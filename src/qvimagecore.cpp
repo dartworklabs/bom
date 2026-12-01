@@ -14,6 +14,9 @@
 #include <QIcon>
 #include <QGuiApplication>
 #include <QScreen>
+#ifdef Q_OS_MACOS
+#  include "qvmacfilerevision.h"
+#endif
 
 QCache<QString, QVImageCore::ReadData> QVImageCore::imageCache;
 
@@ -29,7 +32,7 @@ QVImageCore::QVImageCore(QObject *parent) : QObject(parent)
     connect(&loadedMovie, &QMovie::updated, this, &QVImageCore::animatedFrameChanged);
 
     connect(&loadFutureWatcher, &QFutureWatcher<ReadData>::finished, this,
-            [this]() { loadPixmap(loadFutureWatcher.result()); });
+            [this]() { finishLoad(loadFutureWatcher.result()); });
 
     largestDimension = 0;
     const auto screenList = QGuiApplication::screens();
@@ -84,33 +87,35 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
 
     currentFileDetails.isLoadRequested = true;
     waitingOnLoad = true;
+    retriedChangedFile = false;
 
-    QColorSpace targetColorSpace = getTargetColorSpace();
-    QString cacheKey = getPixmapCacheKey(sanitaryFileName, fileInfo.size(), targetColorSpace);
+    const QColorSpace targetColorSpace = getTargetColorSpace();
+    const QString cacheKey = getPixmapCacheKey(sanitaryFileName, targetColorSpace);
+    if (isReloading) {
+        pendingPreloads.remove(cacheKey);
+        imageCache.remove(cacheKey);
+    }
 
     // check if cached already before loading the long way
-    auto *cachedData = isReloading ? nullptr : QVImageCore::imageCache.take(cacheKey);
+    auto *cachedData = imageCache.take(cacheKey);
     if (cachedData != nullptr) {
         ReadData readData = *cachedData;
         delete cachedData;
         loadPixmap(readData);
     }
     // or see if the preloader is already working on it
-    else if (preloadFilesInProgress.contains(sanitaryFileName)) {
-        waitingOnPreloadFile = sanitaryFileName;
+    else if (pendingPreloads.contains(cacheKey)) {
+        waitingOnPreloadKey = cacheKey;
     } else {
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-        loadFutureWatcher.setFuture(QtConcurrent::run(this, &QVImageCore::readFile,
-                                                      sanitaryFileName, targetColorSpace));
-#else
-        loadFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, this,
-                                                      sanitaryFileName, targetColorSpace));
-#endif
+        loadFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, sanitaryFileName,
+                                                      targetColorSpace, cacheKey,
+                                                      largestDimension));
     }
 }
 
 QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
-                                            const QColorSpace &targetColorSpace)
+                                            const QColorSpace &targetColorSpace,
+                                            const QString &cacheKey, int largestDimension)
 {
     QImageReader imageReader;
     imageReader.setAutoTransform(true);
@@ -156,17 +161,33 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
         readImage.convertToColorSpace(targetColorSpace);
 #endif
 
-    QFileInfo fileInfo(fileName);
-
-    ReadData readData = { readImage,        fileInfo.absoluteFilePath(),
-                          fileInfo.size(),  imageReader.size(),
-                          targetColorSpace, {} };
+    ReadData readData = { readImage, fileName, cacheKey, imageReader.size(), targetColorSpace, {} };
 
     if (readImage.isNull()) {
         readData.errorData = { true, imageReader.error(), imageReader.errorString() };
     }
 
     return readData;
+}
+
+void QVImageCore::finishLoad(ReadData readData)
+{
+    const QString currentKey =
+            getPixmapCacheKey(readData.absoluteFilePath, readData.targetColorSpace);
+    if (currentKey != readData.cacheKey) {
+        // The reader may have opened the previous inode. Retry once, even when navigation
+        // was waiting for a preload. A continually changing file must not stall navigation.
+        if (!retriedChangedFile) {
+            retriedChangedFile = true;
+            loadFutureWatcher.setFuture(
+                    QtConcurrent::run(&QVImageCore::readFile, readData.absoluteFilePath,
+                                      readData.targetColorSpace, currentKey, largestDimension));
+            return;
+        }
+        readData.errorData = { true, QImageReader::UnknownError,
+                               tr("The file changed while it was being read.") };
+    }
+    loadPixmap(readData);
 }
 
 void QVImageCore::loadPixmap(const ReadData &readData)
@@ -205,7 +226,7 @@ void QVImageCore::loadPixmap(const ReadData &readData)
         currentFileDetails.baseImageSize = currentFileDetails.loadedPixmapSize;
     }
 
-    addToCache(std::move(readData));
+    addToCache(readData);
 
     // Animation detection
     loadedMovie.setFormat("");
@@ -437,7 +458,7 @@ void QVImageCore::requestCaching()
     if (preloadingMode > 1)
         preloadingDistance = 4;
 
-    QStringList filesToPreload;
+    QStringList preloadKeys;
     for (int i = currentFileDetails.loadedIndexInFolder - preloadingDistance;
          i <= currentFileDetails.loadedIndexInFolder + preloadingDistance; i++) {
         int index = i;
@@ -460,67 +481,78 @@ void QVImageCore::requestCaching()
             continue;
 
         QString filePath = currentFileDetails.folderFileInfoList[index].absoluteFilePath;
-        filesToPreload.append(filePath);
-
-        requestCachingFile(filePath, targetColorSpace);
+        preloadKeys.append(requestCachingFile(filePath, targetColorSpace));
     }
-    lastFilesPreloaded = filesToPreload;
+    lastPreloadKeys = preloadKeys;
 }
 
-void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace &targetColorSpace)
+QString QVImageCore::requestCachingFile(const QString &filePath,
+                                        const QColorSpace &targetColorSpace)
 {
-    QFile imgFile(filePath);
-    QString cacheKey = getPixmapCacheKey(filePath, imgFile.size(), targetColorSpace);
+    const QString cacheKey = getPixmapCacheKey(filePath, targetColorSpace);
 
-    // check if image is already loaded or requested
-    if (QVImageCore::imageCache.contains(cacheKey) || lastFilesPreloaded.contains(filePath))
-        return;
+    if (cacheKey.isEmpty() || imageCache.contains(cacheKey) || lastPreloadKeys.contains(cacheKey)
+        || pendingPreloads.contains(cacheKey))
+        return cacheKey;
 
-    if (imgFile.size() / 1024 > QVImageCore::imageCache.maxCost() / 2)
-        return;
+    if (QFileInfo(filePath).size() / 1024 > imageCache.maxCost() / 2)
+        return cacheKey;
 
-    preloadFilesInProgress.append(filePath);
-
-    auto *cacheFutureWatcher = new QFutureWatcher<ReadData>();
+    auto *cacheFutureWatcher = new QFutureWatcher<ReadData>(this);
+    pendingPreloads.insert(cacheKey, cacheFutureWatcher);
     connect(cacheFutureWatcher, &QFutureWatcher<ReadData>::finished, this,
             [cacheFutureWatcher, this]() {
                 const ReadData readData = cacheFutureWatcher->result();
-                if (waitingOnPreloadFile == readData.absoluteFilePath) {
-                    loadPixmap(readData);
-                    waitingOnPreloadFile = QString();
-                } else {
-                    addToCache(std::move(readData));
-                }
-                preloadFilesInProgress.removeAll(readData.absoluteFilePath);
                 cacheFutureWatcher->deleteLater();
+                if (pendingPreloads.value(readData.cacheKey) != cacheFutureWatcher)
+                    return;
+                pendingPreloads.remove(readData.cacheKey);
+                if (waitingOnPreloadKey == readData.cacheKey) {
+                    waitingOnPreloadKey.clear();
+                    finishLoad(readData);
+                } else if (!imageCache.contains(readData.cacheKey)
+                           && readData.cacheKey
+                                   == getPixmapCacheKey(readData.absoluteFilePath,
+                                                        readData.targetColorSpace)) {
+                    addToCache(readData);
+                }
             });
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    cacheFutureWatcher->setFuture(
-            QtConcurrent::run(this, &QVImageCore::readFile, filePath, targetColorSpace));
-#else
-    cacheFutureWatcher->setFuture(
-            QtConcurrent::run(&QVImageCore::readFile, this, filePath, targetColorSpace));
-#endif
+    cacheFutureWatcher->setFuture(QtConcurrent::run(&QVImageCore::readFile, filePath,
+                                                    targetColorSpace, cacheKey, largestDimension));
+    return cacheKey;
 }
 
-void QVImageCore::addToCache(const ReadData &&readData)
+void QVImageCore::addToCache(const ReadData &readData)
 {
-    if (readData.image.isNull())
+    if (readData.image.isNull() || readData.cacheKey.isEmpty())
         return;
 
-    QString cacheKey = getPixmapCacheKey(readData.absoluteFilePath, readData.fileSize,
-                                         readData.targetColorSpace);
     qint64 pixmapMemoryBytes = static_cast<qint64>(readData.image.width()) * readData.image.height()
             * readData.image.depth() / 8;
 
     qint64 pixmapMemoryKiB = qMax(pixmapMemoryBytes / 1024, 1LL);
-    QVImageCore::imageCache.insert(cacheKey, new ReadData(std::move(readData)), pixmapMemoryKiB);
+    imageCache.insert(readData.cacheKey, new ReadData(readData), pixmapMemoryKiB);
 }
 
-QString QVImageCore::getPixmapCacheKey(const QString &absoluteFilePath, const qint64 &fileSize,
+QString QVImageCore::getPixmapCacheKey(const QString &absoluteFilePath,
                                        const QColorSpace &targetColorSpace)
 {
+#ifdef Q_OS_MACOS
+    const auto revision =
+            QString::fromStdString(macFileRevision(QFile::encodeName(absoluteFilePath)));
+    if (revision.isEmpty())
+        return {};
+#else
+    const QFileInfo info(absoluteFilePath);
+    if (!info.exists())
+        return {};
+    QString revision = QString::number(info.size()) + ":"
+            + QString::number(info.lastModified().toMSecsSinceEpoch());
+#  if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
+    revision += ":" + QString::number(info.metadataChangeTime().toMSecsSinceEpoch());
+#  endif
+#endif
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     QString targetColorSpaceHash =
             QCryptographicHash::hash(targetColorSpace.iccProfile(), QCryptographicHash::Md5)
@@ -528,7 +560,7 @@ QString QVImageCore::getPixmapCacheKey(const QString &absoluteFilePath, const qi
 #else
     QString targetColorSpaceHash = "";
 #endif
-    return absoluteFilePath + "\n" + QString::number(fileSize) + "\n" + targetColorSpaceHash;
+    return absoluteFilePath + "\n" + revision + "\n" + targetColorSpaceHash;
 }
 
 QColorSpace QVImageCore::getTargetColorSpace() const
