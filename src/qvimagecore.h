@@ -9,6 +9,7 @@
 #include <QFutureWatcher>
 #include <QTimer>
 #include <QCache>
+#include <QHash>
 #include <QElapsedTimer>
 
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
@@ -75,7 +76,7 @@ public:
     {
         QImage image;
         QString absoluteFilePath;
-        qint64 fileSize;
+        QString cacheKey;
         QSize imageSize;
         QColorSpace targetColorSpace;
         ErrorData errorData;
@@ -84,16 +85,11 @@ public:
     explicit QVImageCore(QObject *parent = nullptr);
 
     void loadFile(const QString &fileName, bool isReloading = false);
-    ReadData readFile(const QString &fileName, const QColorSpace &targetColorSpace);
-    void loadPixmap(const ReadData &readData);
     void closeImage();
     QList<CompatibleFile> getCompatibleFiles(const QString &dirPath) const;
     void updateFolderInfo(QString dirPath = QString());
     void requestCaching();
-    void requestCachingFile(const QString &filePath, const QColorSpace &targetColorSpace);
-    void addToCache(const ReadData &&readImageAndFileInfo);
-    static QString getPixmapCacheKey(const QString &absoluteFilePath, const qint64 &fileSize,
-                                     const QColorSpace &targetColorSpace);
+    QString requestCachingFile(const QString &filePath, const QColorSpace &targetColorSpace);
     QColorSpace getTargetColorSpace() const;
     QColorSpace detectDisplayColorSpace() const;
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0) && QT_VERSION < QT_VERSION_CHECK(6, 7, 2)
@@ -131,6 +127,14 @@ protected:
     FileDetails getEmptyFileDetails();
 
 private:
+    static ReadData readFile(const QString &fileName, const QColorSpace &targetColorSpace,
+                             const QString &cacheKey, int largestDimension);
+    static QString getPixmapCacheKey(const QString &absoluteFilePath,
+                                     const QColorSpace &targetColorSpace);
+    static void addToCache(const ReadData &readData);
+    void finishLoad(ReadData readData);
+    void loadPixmap(const ReadData &readData);
+
     QPixmap loadedPixmap;
     QMovie loadedMovie;
 
@@ -139,16 +143,17 @@ private:
 
     QFutureWatcher<ReadData> loadFutureWatcher;
 
-    int colorSpaceConversion;
+    int colorSpaceConversion = 0;
 
     static QCache<QString, ReadData> imageCache;
 
     DirInfo lastDirInfo;
     unsigned randomSortSeed = 0;
 
-    QStringList lastFilesPreloaded;
-    QStringList preloadFilesInProgress;
-    QString waitingOnPreloadFile;
+    QStringList lastPreloadKeys;
+    QHash<QString, QFutureWatcher<ReadData> *> pendingPreloads;
+    QString waitingOnPreloadKey;
+    bool retriedChangedFile = false;
 
     int largestDimension;
 
