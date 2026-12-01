@@ -5,6 +5,7 @@
 
 #include <QWindow>
 #include <QMenu>
+#include <functional>
 
 class QWidget;
 
@@ -37,7 +38,8 @@ public:
 
     static QList<OpenWith::OpenWithItem> getOpenWithItems(const QString &filePath);
 
-    static QString deleteFile(const QString &filePath);
+    using TrashCompletion = std::function<void(bool, const QString &, const QString &)>;
+    static void moveToTrash(const QString &filePath, TrashCompletion completion);
 
     static QByteArray getIccProfileForWindow(const QWindow *window);
 };

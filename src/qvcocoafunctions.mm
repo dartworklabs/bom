@@ -286,22 +286,22 @@ QList<OpenWith::OpenWithItem> QVCocoaFunctions::getOpenWithItems(const QString &
     return listOfOpenWithItems;
 }
 
-QString QVCocoaFunctions::deleteFile(const QString &filePath)
+void QVCocoaFunctions::moveToTrash(const QString &filePath, TrashCompletion completion)
 {
-    auto fileUrl = QUrl(filePath);
-    fileUrl.setScheme("file");
-
-    NSURL *resultUrl = nil;
-    NSError *error = nil;
-    BOOL success = [[NSFileManager defaultManager] trashItemAtURL:fileUrl.toNSURL()
-                                                 resultingItemURL:&resultUrl
-                                                            error:&error];
-    if (!success) {
-        NSLog(@"trashItemAtUrl:resultingItemUrl:error: returned error == %@", error);
-        return "";
-    }
-
-    return QString::fromNSString(resultUrl.absoluteString);
+    NSURL *source = QUrl::fromLocalFile(filePath).toNSURL();
+    // NSWorkspace delivers the completion on the queue used to start the operation.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [[NSWorkspace sharedWorkspace]
+                      recycleURLs:@[ source ]
+                completionHandler:^(NSDictionary<NSURL *, NSURL *> *newURLs, NSError *error) {
+                    NSURL *destination = newURLs[source];
+                    const QString trashPath =
+                            destination ? QUrl::fromNSURL(destination).toLocalFile() : QString();
+                    completion(destination != nil, trashPath,
+                               error ? QString::fromNSString(error.localizedDescription)
+                                     : QString());
+                }];
+    });
 }
 
 QByteArray QVCocoaFunctions::getIccProfileForWindow(const QWindow *window)

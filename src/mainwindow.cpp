@@ -5,6 +5,7 @@
 #include "qvrenamedialog.h"
 
 #include <QFileDialog>
+#include <QPointer>
 #include <QMessageBox>
 #include <QString>
 #include <QGraphicsPixmapItem>
@@ -417,7 +418,10 @@ void MainWindow::disableActions()
             for (const auto &clone : clonesOfAction) {
                 const auto &cloneData = clone->data().toStringList();
                 if (cloneData.last() == "disable") {
-                    clone->setEnabled(getCurrentFileDetails().isPixmapLoaded);
+                    const bool deleting =
+                            data.first() == "delete" || data.first() == "deletepermanent";
+                    clone->setEnabled(getCurrentFileDetails().isPixmapLoaded
+                                      && !(deleting && trashPending));
                 } else if (cloneData.last() == "gifdisable") {
                     clone->setEnabled(getCurrentFileDetails().isMovieLoaded);
                 } else if (cloneData.last() == "undodisable") {
@@ -772,15 +776,24 @@ void MainWindow::showFileInfo()
 
 void MainWindow::askDeleteFile(bool permanent)
 {
+    if (trashPending || getCurrentFileDetails().fileInfo.filePath().isEmpty())
+        return;
+
     if (!permanent && !qvApp->getSettingsManager().getBool(SettingsManager::Setting::AskDelete)) {
         deleteFile(permanent);
         return;
     }
 
     const QFileInfo &fileInfo = getCurrentFileDetails().fileInfo;
-    const QString fileName = getCurrentFileDetails().fileInfo.fileName();
+    const QString filePath = fileInfo.absoluteFilePath();
+    const QString fileName = fileInfo.fileName();
 
+#ifdef COCOA_LOADED
+    // The file provider decides whether it can recycle this item.
+    if (permanent && !fileInfo.isWritable()) {
+#else
     if (!fileInfo.isWritable()) {
+#endif
         QMessageBox::critical(
                 this, tr("Error"),
                 tr("Can't delete %1:\nNo write permission or file is read-only.").arg(fileName));
@@ -804,8 +817,9 @@ void MainWindow::askDeleteFile(bool permanent)
     if (!permanent)
         msgBox->setCheckBox(new QCheckBox(tr("Do not ask again")));
 
-    connect(msgBox, &QMessageBox::finished, this, [this, msgBox, permanent](int result) {
-        if (result != QMessageBox::Yes)
+    connect(msgBox, &QMessageBox::finished, this, [this, msgBox, permanent, filePath](int result) {
+        if (result != QMessageBox::Yes || trashPending
+            || getCurrentFileDetails().fileInfo.absoluteFilePath() != filePath)
             return;
 
         if (!permanent) {
@@ -824,8 +838,10 @@ void MainWindow::deleteFile(bool permanent)
 {
     const QFileInfo &fileInfo = getCurrentFileDetails().fileInfo;
     const QString filePath = fileInfo.absoluteFilePath();
-    const QString fileName = fileInfo.fileName();
 
+#ifdef COCOA_LOADED
+    trashPending = !permanent;
+#endif
     graphicsView->closeImage();
 
     bool success;
@@ -833,16 +849,22 @@ void MainWindow::deleteFile(bool permanent)
     if (permanent) {
         success = QFile::remove(filePath);
     } else {
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0))
+#ifdef COCOA_LOADED
+        QVCocoaFunctions::moveToTrash(
+                filePath,
+                [window = QPointer<MainWindow>(this),
+                 filePath](bool success, const QString &trashPath, const QString &error) {
+                    if (window) {
+                        window->trashPending = false;
+                        window->finishDelete(filePath, success, trashPath, error);
+                    }
+                });
+        return;
+#elif (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0))
         QFile file(filePath);
         success = file.moveToTrash();
         if (success)
             trashFilePath = file.fileName();
-#elif defined Q_OS_MACOS && COCOA_LOADED
-        QString trashedFile = QVCocoaFunctions::deleteFile(filePath);
-        success = !trashedFile.isEmpty();
-        if (success)
-            trashFilePath = QUrl(trashedFile).toLocalFile(); // remove file:// protocol
 #elif defined Q_OS_UNIX && !defined Q_OS_MACOS
         trashFilePath = deleteFileLinuxFallback(filePath, false);
         success = !trashFilePath.isEmpty();
@@ -856,21 +878,37 @@ void MainWindow::deleteFile(bool permanent)
 #endif
     }
 
-    if (!success || QFile::exists(filePath)) {
-        openFile(filePath);
-        QMessageBox::critical(this, tr("Error"), tr("Can't delete %1.").arg(fileName));
+    finishDelete(filePath, success && !QFile::exists(filePath), trashFilePath);
+}
+
+void MainWindow::finishDelete(const QString &filePath, bool success, const QString &trashFilePath,
+                              const QString &error)
+{
+    // A different image may already be loading while Finder finishes recycling the old one.
+    const auto &details = getCurrentFileDetails();
+    const bool stillClosed = !details.isLoadRequested && details.fileInfo.filePath().isEmpty();
+    if (!success) {
+        if (stillClosed)
+            openFile(filePath);
+        disableActions();
+        QString message = tr("Can't delete %1.").arg(QFileInfo(filePath).fileName());
+        if (!error.isEmpty())
+            message += QStringLiteral("\n") + error;
+        QMessageBox::critical(this, tr("Error"), message);
         return;
     }
-
-    auto afterDelete = qvApp->getSettingsManager().getInt(SettingsManager::Setting::AfterDelete);
-    if (afterDelete > 1)
-        nextFile();
-    else if (afterDelete < 1)
-        previousFile();
 
     if (!trashFilePath.isEmpty())
         lastDeletedFiles.push({ trashFilePath, filePath });
 
+    if (stillClosed) {
+        auto afterDelete =
+                qvApp->getSettingsManager().getInt(SettingsManager::Setting::AfterDelete);
+        if (afterDelete > 1)
+            nextFile();
+        else if (afterDelete < 1)
+            previousFile();
+    }
     disableActions();
 }
 
@@ -904,24 +942,19 @@ void MainWindow::undoDelete()
     if (lastDeletedFiles.isEmpty())
         return;
 
-    const DeletedPaths lastDeletedFile = lastDeletedFiles.pop();
+    const DeletedPaths lastDeletedFile = lastDeletedFiles.top();
     if (lastDeletedFile.pathInTrash.isEmpty() || lastDeletedFile.previousPath.isEmpty())
         return;
 
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)) || (defined Q_OS_MACOS && COCOA_LOADED)
-    const QFileInfo fileInfo(lastDeletedFile.pathInTrash);
-    if (!fileInfo.isWritable()) {
-        QMessageBox::critical(this, tr("Error"),
-                              tr("Can't undo deletion of %1:\n"
-                                 "No write permission or file is read-only.")
-                                      .arg(fileInfo.fileName()));
+    QFile trashedFile(lastDeletedFile.pathInTrash);
+    if (!trashedFile.rename(lastDeletedFile.previousPath)) {
+        QMessageBox::critical(
+                this, tr("Error"),
+                tr("Failed undoing deletion of %1.")
+                                .arg(QFileInfo(lastDeletedFile.previousPath).fileName())
+                        + QStringLiteral("\n") + trashedFile.errorString());
         return;
-    }
-
-    bool success = QFile::rename(lastDeletedFile.pathInTrash, lastDeletedFile.previousPath);
-    if (!success) {
-        QMessageBox::critical(this, tr("Error"),
-                              tr("Failed undoing deletion of %1.").arg(fileInfo.fileName()));
     }
 #elif defined Q_OS_UNIX && !defined Q_OS_MACOS
     deleteFileLinuxFallback(lastDeletedFile.pathInTrash, true);
@@ -934,6 +967,7 @@ void MainWindow::undoDelete()
     return;
 #endif
 
+    lastDeletedFiles.pop();
     openFile(lastDeletedFile.previousPath);
     disableActions();
 }
