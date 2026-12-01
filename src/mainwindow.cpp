@@ -916,8 +916,15 @@ void MainWindow::finishDelete(const QString &filePath, const QString &trashFileP
     else if (afterDelete < 1)
         previousFile();
 
-    if (!trashFilePath.isEmpty())
+    if (!trashFilePath.isEmpty()) {
+        // A file put back from the Trash and deleted again can land at the same Trash path. Older
+        // entries for that path no longer refer to what is there, so keep only the newest.
+        for (int i = lastDeletedFiles.size() - 1; i >= 0; --i) {
+            if (lastDeletedFiles.at(i).pathInTrash == trashFilePath)
+                lastDeletedFiles.removeAt(i);
+        }
         lastDeletedFiles.push({ trashFilePath, filePath });
+    }
 
     disableActions();
 }
@@ -1021,8 +1028,11 @@ void MainWindow::undoDelete()
         return;
     }
 
+    const QFileInfo destinationInfo(lastDeletedFile.previousPath);
+    // isSymLink: QFile::rename doesn't see a dangling link there and would write through it.
+    const bool destinationTaken = destinationInfo.exists() || destinationInfo.isSymLink();
     QFile trashedFile(lastDeletedFile.pathInTrash);
-    if (!trashedFile.rename(lastDeletedFile.previousPath)) {
+    if (destinationTaken || !trashedFile.rename(lastDeletedFile.previousPath)) {
         // While the file is still in the Trash, keep the entry: once the problem is out of the way
         // (another file now at the original path, its folder renamed...) the user can retry. Or
         // they can skip it to get to older deletions; the file stays in the Trash either way.
@@ -1030,9 +1040,8 @@ void MainWindow::undoDelete()
                                        tr("Failed undoing deletion of %1.").arg(fileName),
                                        QMessageBox::Ok, this);
         msgBox->setInformativeText(
-                (QFile::exists(lastDeletedFile.previousPath)
-                         ? tr("Another file is already at its original location.")
-                         : trashedFile.errorString())
+                (destinationTaken ? tr("Another file is already at its original location.")
+                                  : trashedFile.errorString())
                 + QStringLiteral("\n\n")
                 + tr("Skip it to restore earlier deletions. The file stays in the Trash."));
         auto *skipButton = msgBox->addButton(tr("Skip"), QMessageBox::ActionRole);
