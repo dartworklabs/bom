@@ -34,6 +34,24 @@
 #include <QNetworkReply>
 #include <QTemporaryFile>
 
+#ifdef COCOA_LOADED
+#  include <sys/stat.h>
+
+// Changes when the file at this path is replaced or rewritten, e.g. by a sync client.
+static QString fileIdentity(const QString &path)
+{
+    struct stat st;
+    if (::stat(QFile::encodeName(path).constData(), &st) != 0)
+        return { };
+    return QStringLiteral("%1:%2:%3:%4.%5")
+            .arg(st.st_dev)
+            .arg(st.st_ino)
+            .arg(st.st_size)
+            .arg(st.st_mtimespec.tv_sec)
+            .arg(st.st_mtimespec.tv_nsec);
+}
+#endif
+
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
@@ -779,6 +797,7 @@ void MainWindow::askDeleteFile(bool permanent)
     }
 
     const QFileInfo &fileInfo = getCurrentFileDetails().fileInfo;
+    const QString filePath = fileInfo.absoluteFilePath();
     const QString fileName = getCurrentFileDetails().fileInfo.fileName();
 
     if (!fileInfo.isWritable()) {
@@ -805,8 +824,10 @@ void MainWindow::askDeleteFile(bool permanent)
     if (!permanent)
         msgBox->setCheckBox(new QCheckBox(tr("Do not ask again")));
 
-    connect(msgBox, &QMessageBox::finished, this, [this, msgBox, permanent](int result) {
-        if (result != QMessageBox::Yes)
+    connect(msgBox, &QMessageBox::finished, this, [this, msgBox, permanent, filePath](int result) {
+        // deleteFile acts on the image showing now; a slideshow may have moved on since asking.
+        if (result != QMessageBox::Yes
+            || getCurrentFileDetails().fileInfo.absoluteFilePath() != filePath)
             return;
 
         if (!permanent) {
@@ -832,18 +853,16 @@ void MainWindow::deleteFile(bool permanent)
         // macOS can move an open file to the Trash, so keep the image open until we know whether
         // that worked. If the location can't take it to the Trash, offer to delete it immediately
         // instead, like Finder does.
+        const QString identity = fileIdentity(filePath);
         const auto result = QVCocoaFunctions::moveToTrash(filePath);
-        if (!result.success || QFile::exists(filePath)) {
-            if (!result.success && !result.permissionDenied && QFile::exists(filePath)) {
-                askDeleteImmediately(filePath,
+        if (!result.success) {
+            if (!result.permissionDenied && QFile::exists(filePath)) {
+                askDeleteImmediately(filePath, identity,
                                      result.trashUnsupported
                                              ? tr("This location doesn't support the Trash.")
                                              : result.errorDescription);
             } else {
-                QMessageBox msgBox(QMessageBox::Critical, tr("Error"),
-                                   tr("Can't delete %1.").arg(fileName), QMessageBox::Ok, this);
-                msgBox.setInformativeText(result.errorDescription);
-                msgBox.exec();
+                showErrorMessage(tr("Can't delete %1.").arg(fileName), result.errorDescription);
             }
             return;
         }
@@ -902,7 +921,17 @@ void MainWindow::finishDelete(const QString &filePath, const QString &trashFileP
     disableActions();
 }
 
-void MainWindow::askDeleteImmediately(const QString &filePath, const QString &reason)
+void MainWindow::showErrorMessage(const QString &text, const QString &informativeText)
+{
+    auto *msgBox = new QMessageBox(QMessageBox::Critical, tr("Error"), text, QMessageBox::Ok, this);
+    msgBox->setInformativeText(informativeText);
+    msgBox->setAttribute(Qt::WA_DeleteOnClose);
+    msgBox->open();
+}
+
+#ifdef COCOA_LOADED
+void MainWindow::askDeleteImmediately(const QString &filePath, const QString &identity,
+                                      const QString &reason)
 {
     const QString fileName = QFileInfo(filePath).fileName();
 
@@ -921,17 +950,27 @@ void MainWindow::askDeleteImmediately(const QString &filePath, const QString &re
     msgBox->setEscapeButton(cancelButton);
     msgBox->setAttribute(Qt::WA_DeleteOnClose);
 
-    connect(msgBox, &QMessageBox::finished, this, [this, msgBox, deleteButton, filePath]() {
-        // The image stays open while asking; don't delete whatever else might be showing now.
-        if (msgBox->clickedButton() != deleteButton
-            || getCurrentFileDetails().fileInfo.absoluteFilePath() != filePath)
-            return;
+    connect(msgBox, &QMessageBox::finished, this,
+            [this, msgBox, deleteButton, filePath, fileName, identity]() {
+                // The image stays open while asking; don't delete whatever else might be showing
+                // now, nor a newer file that has since replaced this one.
+                if (msgBox->clickedButton() != deleteButton
+                    || getCurrentFileDetails().fileInfo.absoluteFilePath() != filePath)
+                    return;
 
-        deleteFile(true);
-    });
+                if (fileIdentity(filePath) != identity) {
+                    showErrorMessage(
+                            tr("%1 changed while you were being asked, so it wasn't deleted.")
+                                    .arg(fileName));
+                    return;
+                }
+
+                deleteFile(true);
+            });
 
     msgBox->open();
 }
+#endif
 
 QString MainWindow::deleteFileLinuxFallback(const QString &path, bool putBack)
 {
@@ -970,39 +1009,21 @@ void MainWindow::undoDelete()
     }
 
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)) || (defined Q_OS_MACOS && COCOA_LOADED)
-    const QFileInfo fileInfo(lastDeletedFile.pathInTrash);
-    if (!fileInfo.exists()) {
+    const QString fileName = QFileInfo(lastDeletedFile.previousPath).fileName();
+    if (!QFileInfo::exists(lastDeletedFile.pathInTrash)) {
         // Gone from the Trash, so this entry can never be restored; move on to the older ones.
         lastDeletedFiles.pop();
         disableActions();
-        QMessageBox::critical(this, tr("Error"),
-                              tr("Failed undoing deletion of %1.").arg(fileInfo.fileName()));
+        showErrorMessage(tr("Failed undoing deletion of %1.").arg(fileName));
         return;
     }
 
-    if (!fileInfo.isWritable()) {
-        lastDeletedFiles.pop();
-        disableActions();
-        QMessageBox::critical(this, tr("Error"),
-                              tr("Can't undo deletion of %1:\n"
-                                 "No write permission or file is read-only.")
-                                      .arg(fileInfo.fileName()));
-        return;
-    }
-
+    // While the file is still in the Trash, keep the entry on failure: once the problem is out of
+    // the way (another file now at the original path, its folder renamed...) the user can retry.
     QFile trashedFile(lastDeletedFile.pathInTrash);
     if (!trashedFile.rename(lastDeletedFile.previousPath)) {
-        // If another file now sits at the original path, keep the entry so the user can retry
-        // once it's out of the way. Otherwise drop it, so older deletions can still be undone.
-        if (!QFile::exists(lastDeletedFile.previousPath)) {
-            lastDeletedFiles.pop();
-            disableActions();
-        }
-        QMessageBox msgBox(QMessageBox::Critical, tr("Error"),
-                           tr("Failed undoing deletion of %1.").arg(fileInfo.fileName()),
-                           QMessageBox::Ok, this);
-        msgBox.setInformativeText(trashedFile.errorString());
-        msgBox.exec();
+        showErrorMessage(tr("Failed undoing deletion of %1.").arg(fileName),
+                         trashedFile.errorString());
         return;
     }
 #elif defined Q_OS_UNIX && !defined Q_OS_MACOS
