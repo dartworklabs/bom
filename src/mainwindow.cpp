@@ -37,11 +37,12 @@
 #ifdef COCOA_LOADED
 #  include <sys/stat.h>
 
-// Changes when the file at this path is replaced or rewritten, e.g. by a sync client.
+// Changes when the entry at this path is replaced or rewritten, e.g. by a sync client. Uses lstat
+// because deleting removes the directory entry itself, even if it is a symbolic link.
 static QString fileIdentity(const QString &path)
 {
     struct stat st;
-    if (::stat(QFile::encodeName(path).constData(), &st) != 0)
+    if (::lstat(QFile::encodeName(path).constData(), &st) != 0)
         return { };
     return QStringLiteral("%1:%2:%3:%4.%5")
             .arg(st.st_dev)
@@ -1010,7 +1011,9 @@ void MainWindow::undoDelete()
 
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)) || (defined Q_OS_MACOS && COCOA_LOADED)
     const QString fileName = QFileInfo(lastDeletedFile.previousPath).fileName();
-    if (!QFileInfo::exists(lastDeletedFile.pathInTrash)) {
+    const QFileInfo trashedInfo(lastDeletedFile.pathInTrash);
+    // isSymLink: a relative symbolic link dangles while it is in the Trash but can be restored.
+    if (!trashedInfo.exists() && !trashedInfo.isSymLink()) {
         // Gone from the Trash, so this entry can never be restored; move on to the older ones.
         lastDeletedFiles.pop();
         disableActions();
@@ -1018,12 +1021,39 @@ void MainWindow::undoDelete()
         return;
     }
 
-    // While the file is still in the Trash, keep the entry on failure: once the problem is out of
-    // the way (another file now at the original path, its folder renamed...) the user can retry.
     QFile trashedFile(lastDeletedFile.pathInTrash);
     if (!trashedFile.rename(lastDeletedFile.previousPath)) {
-        showErrorMessage(tr("Failed undoing deletion of %1.").arg(fileName),
-                         trashedFile.errorString());
+        // While the file is still in the Trash, keep the entry: once the problem is out of the way
+        // (another file now at the original path, its folder renamed...) the user can retry. Or
+        // they can skip it to get to older deletions; the file stays in the Trash either way.
+        auto *msgBox = new QMessageBox(QMessageBox::Critical, tr("Error"),
+                                       tr("Failed undoing deletion of %1.").arg(fileName),
+                                       QMessageBox::Ok, this);
+        msgBox->setInformativeText(
+                (QFile::exists(lastDeletedFile.previousPath)
+                         ? tr("Another file is already at its original location.")
+                         : trashedFile.errorString())
+                + QStringLiteral("\n\n")
+                + tr("Skip it to restore earlier deletions. The file stays in the Trash."));
+        auto *skipButton = msgBox->addButton(tr("Skip"), QMessageBox::ActionRole);
+        msgBox->setDefaultButton(QMessageBox::Ok);
+        msgBox->setEscapeButton(QMessageBox::Ok);
+        msgBox->setAttribute(Qt::WA_DeleteOnClose);
+        connect(msgBox, &QMessageBox::finished, this,
+                [this, msgBox, skipButton, lastDeletedFile]() {
+                    if (msgBox->clickedButton() != skipButton)
+                        return;
+                    for (int i = lastDeletedFiles.size() - 1; i >= 0; --i) {
+                        const auto &entry = lastDeletedFiles.at(i);
+                        if (entry.pathInTrash == lastDeletedFile.pathInTrash
+                            && entry.previousPath == lastDeletedFile.previousPath) {
+                            lastDeletedFiles.removeAt(i);
+                            break;
+                        }
+                    }
+                    disableActions();
+                });
+        msgBox->open();
         return;
     }
 #elif defined Q_OS_UNIX && !defined Q_OS_MACOS
