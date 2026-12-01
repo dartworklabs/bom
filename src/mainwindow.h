@@ -159,6 +159,15 @@ protected slots:
     void shortcutsUpdated();
 
 private:
+    void finishDelete(const QString &filePath, const QString &trashFilePath);
+
+    void showErrorMessage(const QString &text, const QString &informativeText = { });
+
+#ifdef COCOA_LOADED
+    void askDeleteImmediately(const QString &filePath, const QString &identity,
+                              const QString &reason);
+#endif
+
     Ui::MainWindow *ui;
     QVGraphicsView *graphicsView;
 

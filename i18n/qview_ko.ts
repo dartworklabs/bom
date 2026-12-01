@@ -364,7 +364,8 @@
         <translation>이미지를 내려받는 중...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="664"/>
+        <location filename="../src/mainwindow.cpp" line="686"/>
+        <location filename="../src/mainwindow.cpp" line="949"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
@@ -432,6 +433,46 @@ No write permission or file is read-only.</source>
         <location filename="../src/mainwindow.cpp" line="865"/>
         <source>Can&apos;t delete %1.</source>
         <translation>%1 삭제 불가.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="863"/>
+        <source>This location doesn&apos;t support the Trash.</source>
+        <translation>이 위치에서는 휴지통을 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="940"/>
+        <source>%1 can&apos;t be moved to the Trash.</source>
+        <translation>%1 파일을 휴지통으로 이동할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="943"/>
+        <source>Do you want to delete it immediately? You can&apos;t undo this action.</source>
+        <translation>지금 바로 삭제하시겠습니까? 이 동작은 실행 취소할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="947"/>
+        <source>Delete Immediately</source>
+        <translation>즉시 삭제</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="964"/>
+        <source>%1 changed while you were being asked, so it wasn&apos;t deleted.</source>
+        <translation>확인하는 사이 %1 파일이 바뀌어서 삭제하지 않았습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1034"/>
+        <source>Another file is already at its original location.</source>
+        <translation>원래 위치에 이미 다른 파일이 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1037"/>
+        <source>Skip it to restore earlier deletions. The file stays in the Trash.</source>
+        <translation>건너뛰면 그 전에 삭제한 항목을 복구할 수 있습니다. 이 파일은 휴지통에 그대로 남습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1038"/>
+        <source>Skip</source>
+        <translation>건너뛰기</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="855"/>
