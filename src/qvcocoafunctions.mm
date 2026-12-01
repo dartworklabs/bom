@@ -286,6 +286,20 @@ QList<OpenWith::OpenWithItem> QVCocoaFunctions::getOpenWithItems(const QString &
     return listOfOpenWithItems;
 }
 
+static NSString *trashErrorDescription(NSError *error)
+{
+    if (!error)
+        return @"";
+
+    NSString *description = [NSString stringWithFormat:@"%@\n%@ %ld", error.localizedDescription,
+                                                       error.domain, static_cast<long>(error.code)];
+    NSError *cause = error.userInfo[NSUnderlyingErrorKey];
+    if ([cause isKindOfClass:[NSError class]])
+        description = [description stringByAppendingFormat:@" → %@ %ld", cause.domain,
+                                                           static_cast<long>(cause.code)];
+    return description;
+}
+
 void QVCocoaFunctions::moveToTrash(const QString &filePath, TrashCompletion completion)
 {
     NSURL *source = QUrl::fromLocalFile(filePath).toNSURL();
@@ -298,8 +312,7 @@ void QVCocoaFunctions::moveToTrash(const QString &filePath, TrashCompletion comp
                     const QString trashPath =
                             destination ? QUrl::fromNSURL(destination).toLocalFile() : QString();
                     completion(destination != nil, trashPath,
-                               error ? QString::fromNSString(error.localizedDescription)
-                                     : QString());
+                               QString::fromNSString(trashErrorDescription(error)));
                 }];
     });
 }
