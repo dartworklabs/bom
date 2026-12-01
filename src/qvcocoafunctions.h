@@ -37,7 +37,18 @@ public:
 
     static QList<OpenWith::OpenWithItem> getOpenWithItems(const QString &filePath);
 
-    static QString deleteFile(const QString &filePath);
+    struct TrashResult
+    {
+        bool success = false;
+        QString pathInTrash;
+        // The location has no Trash (e.g. a Synology Drive folder or some network volumes).
+        bool trashUnsupported = false;
+        // The file can't be changed at all, so deleting it immediately would fail too.
+        bool permissionDenied = false;
+        QString errorDescription;
+    };
+
+    static TrashResult moveToTrash(const QString &filePath);
 
     static QByteArray getIccProfileForWindow(const QWindow *window);
 };

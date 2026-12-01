@@ -232,14 +232,13 @@ void QVCocoaFunctions::setDockRecents(const QStringList &recentPathsList)
 
 QList<OpenWith::OpenWithItem> QVCocoaFunctions::getOpenWithItems(const QString &filePath)
 {
-    auto fileUrl = QUrl(filePath);
-    fileUrl.setScheme("file");
+    // Build the URL from the path itself: parsing the path as a URL would treat characters such as
+    // '#' or '?' in file names as URL syntax and look up the wrong file.
+    NSURL *fileUrl = [NSURL fileURLWithPath:filePath.toNSString()];
 
     NSString *utiType = nil;
     NSError *error = nil;
-    BOOL success = [fileUrl.toNSURL() getResourceValue:&utiType
-                                                forKey:NSURLTypeIdentifierKey
-                                                 error:&error];
+    BOOL success = [fileUrl getResourceValue:&utiType forKey:NSURLTypeIdentifierKey error:&error];
 
     if (!success) {
         NSLog(@"getResourceValue:forKey:error: returned error == %@", error);
@@ -286,22 +285,55 @@ QList<OpenWith::OpenWithItem> QVCocoaFunctions::getOpenWithItems(const QString &
     return listOfOpenWithItems;
 }
 
-QString QVCocoaFunctions::deleteFile(const QString &filePath)
+static bool isPermissionError(NSError *error)
 {
-    auto fileUrl = QUrl(filePath);
-    fileUrl.setScheme("file");
+    if ([error.domain isEqualToString:NSCocoaErrorDomain]) {
+        switch (error.code) {
+        case NSFileReadNoPermissionError:
+        case NSFileWriteNoPermissionError:
+        case NSFileWriteVolumeReadOnlyError:
+            return true;
+        }
+    } else if ([error.domain isEqualToString:NSPOSIXErrorDomain]) {
+        switch (error.code) {
+        case EACCES:
+        case EPERM:
+        case EROFS:
+            return true;
+        }
+    }
+    return false;
+}
 
+QVCocoaFunctions::TrashResult QVCocoaFunctions::moveToTrash(const QString &filePath)
+{
+    TrashResult result;
+
+    NSURL *fileUrl = [NSURL fileURLWithPath:filePath.toNSString()];
     NSURL *resultUrl = nil;
     NSError *error = nil;
-    BOOL success = [[NSFileManager defaultManager] trashItemAtURL:fileUrl.toNSURL()
-                                                 resultingItemURL:&resultUrl
-                                                            error:&error];
-    if (!success) {
-        NSLog(@"trashItemAtUrl:resultingItemUrl:error: returned error == %@", error);
-        return "";
+    if ([[NSFileManager defaultManager] trashItemAtURL:fileUrl
+                                      resultingItemURL:&resultUrl
+                                                 error:&error]) {
+        result.success = true;
+        if (resultUrl)
+            result.pathInTrash = QString::fromNSString(resultUrl.path);
+        return result;
     }
 
-    return QString::fromNSString(resultUrl.absoluteString);
+    NSLog(@"trashItemAtURL:resultingItemURL:error: returned error == %@", error);
+    // File provider extensions that don't implement trashing, like Synology Drive's, refuse the
+    // move with this error. Finder then offers to delete the item immediately.
+    result.trashUnsupported = [error.domain isEqualToString:NSCocoaErrorDomain]
+            && error.code == NSFeatureUnsupportedError;
+    result.permissionDenied = isPermissionError(error);
+    if (error) {
+        result.errorDescription =
+                QStringLiteral("%1 (%2 %3)")
+                        .arg(QString::fromNSString(error.localizedDescription),
+                             QString::fromNSString(error.domain), QString::number(error.code));
+    }
+    return result;
 }
 
 QByteArray QVCocoaFunctions::getIccProfileForWindow(const QWindow *window)

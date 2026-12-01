@@ -364,7 +364,8 @@
         <translation>이미지를 내려받는 중...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="664"/>
+        <location filename="../src/mainwindow.cpp" line="667"/>
+        <location filename="../src/mainwindow.cpp" line="919"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
@@ -432,6 +433,26 @@ No write permission or file is read-only.</source>
         <location filename="../src/mainwindow.cpp" line="865"/>
         <source>Can&apos;t delete %1.</source>
         <translation>%1 삭제 불가.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="840"/>
+        <source>This location doesn&apos;t support the Trash.</source>
+        <translation>이 위치에서는 휴지통을 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="910"/>
+        <source>%1 can&apos;t be moved to the Trash.</source>
+        <translation>%1 파일을 휴지통으로 이동할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="913"/>
+        <source>Do you want to delete it immediately? You can&apos;t undo this action.</source>
+        <translation>지금 바로 삭제하시겠습니까? 이 동작은 실행 취소할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="917"/>
+        <source>Delete Immediately</source>
+        <translation>즉시 삭제</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="855"/>

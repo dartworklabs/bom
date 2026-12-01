@@ -159,6 +159,10 @@ protected slots:
     void shortcutsUpdated();
 
 private:
+    void finishDelete(const QString &filePath, const QString &trashFilePath);
+
+    void askDeleteImmediately(const QString &filePath, const QString &reason);
+
     Ui::MainWindow *ui;
     QVGraphicsView *graphicsView;
 
