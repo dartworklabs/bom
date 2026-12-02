@@ -59,6 +59,7 @@ public:
     const QMovie &getLoadedMovie() const { return imageCore.getLoadedMovie(); }
     bool isLoading() const { return imageCore.isLoading(); }
     QString getNavigationTargetPath() const { return imageCore.getNavigationTargetPath(); }
+    bool isPausedForLoad() const { return imageCore.isPausedForLoad(); }
 
 signals:
     void cancelSlideshow();

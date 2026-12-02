@@ -1236,7 +1236,9 @@ void MainWindow::pause()
 
     const auto pauseActions = qvApp->getActionManager().getAllClonesOfAction("pause", this);
 
-    if (graphicsView->getLoadedMovie().state() == QMovie::Running) {
+    // Paused only while another file loads counts as playing: the user wants it paused
+    if (graphicsView->getLoadedMovie().state() == QMovie::Running
+        || graphicsView->isPausedForLoad()) {
         graphicsView->setPaused(true);
         for (const auto &pauseAction : pauseActions) {
             pauseAction->setText(tr("Res&ume"));

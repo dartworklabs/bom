@@ -127,6 +127,9 @@ public:
     QString getNavigationTargetPath() const;
     int getNavigationTargetIndex() const;
 
+    // The shown animation is paused only because another file is loading
+    bool isPausedForLoad() const { return pausedForLoad; }
+
     // Whether two absolute paths name the same file, allowing for case and Unicode normalization
     static bool isSameFilePath(const QString &path1, const QString &path2);
 
