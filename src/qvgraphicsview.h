@@ -110,6 +110,13 @@ private slots:
 private:
     void updateFilteringMode();
 
+    void scrollByAngleDelta(const QPoint &angleDelta, Qt::KeyboardModifiers modifiers);
+    void zoomByAngleDelta(int yDelta, const QPoint &pos, bool fractional);
+    bool handleTrackpadSwipe(const QWheelEvent *event, bool scrollPans);
+    bool imageFitsViewHorizontally() const;
+    void endTrackpadGesture();
+    void smartZoom(const QPoint &pos);
+
     QGraphicsPixmapItem *loadedPixmapItem;
 
     constexpr static int MARGIN = -2;
@@ -118,12 +125,35 @@ private:
     // Set to too high a value to activate for now...
     constexpr static qreal MAX_FILTERING_SIZE = 5000;
 
+    // Wheel angle units per pixel when scrolling (to make scrolling less sensitive)
+    constexpr static qreal SCROLL_DIVISOR = 2.0;
+    // Trackpad travel, in pixels, that tells a sideways swipe from a pan, and that turns a
+    // sideways swipe into a move to the next or previous image
+    constexpr static qreal SWIPE_DIRECTION_DISTANCE = 8;
+    constexpr static qreal SWIPE_NAVIGATION_DISTANCE = 50;
+
     qreal currentScale;
     QSize scaledSize;
     bool isOriginalSize;
     QPoint lastZoomEventPos;
     QPointF lastZoomRoundingError;
     QPointF lastScrollRoundingError;
+
+    // The current trackpad scroll gesture, from fingers down to the end of momentum: an ordinary
+    // pan, a possible swipe whose movement is held back, or a gesture that is over (a swipe moved
+    // to another image, or another file was opened meanwhile)
+    enum class SwipeState { panning, tracking, finished };
+    SwipeState swipeState;
+    QPoint swipeAngleDelta;
+    // A scroll begin held until the next event shows whether new fingers or momentum started
+    // it, with where and when it happened, the keys held then, and whether scrolling panned (or
+    // zoomed) with them
+    bool swipeBeginPending;
+    QPoint swipeBeginAngleDelta;
+    QPoint swipeBeginPos;
+    Qt::KeyboardModifiers swipeBeginModifiers;
+    bool swipeBeginScrollPans;
+    quint64 swipeBeginTimestamp;
 
     QTransform absoluteTransform;
     QTransform zoomBasis;
