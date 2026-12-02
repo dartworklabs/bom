@@ -24,8 +24,13 @@ QVGraphicsView::QVGraphicsView(QWidget *parent) : QGraphicsView(parent)
     setTransformationAnchor(QGraphicsView::NoAnchor);
     viewport()->setAutoFillBackground(false);
 
+#ifndef Q_OS_MACOS
     // part of a pathetic attempt at gesture support
     grabGesture(Qt::PinchGesture);
+#else
+    // macOS delivers trackpad pinches and smart zoom as native gesture events, handled in
+    // event(). Qt's pinch recognizer would swallow both and turn a smart zoom into a 1.7x zoom.
+#endif
 
     // Scene setup
     auto *scene = new QGraphicsScene(-1000000.0, -1000000.0, 2000000.0, 2000000.0, this);
@@ -38,6 +43,14 @@ QVGraphicsView::QVGraphicsView(QWidget *parent) : QGraphicsView(parent)
     lastZoomEventPos = QPoint(-1, -1);
     lastZoomRoundingError = QPointF();
     lastScrollRoundingError = QPointF();
+    swipeState = SwipeState::panning;
+    swipeAngleDelta = QPoint();
+    swipeBeginPending = false;
+    swipeBeginAngleDelta = QPoint();
+    swipeBeginPos = QPoint();
+    swipeBeginModifiers = Qt::NoModifier;
+    swipeBeginScrollPans = true;
+    swipeBeginTimestamp = 0;
     mousePressButton = Qt::MouseButton::NoButton;
     mousePressModifiers = Qt::KeyboardModifier::NoModifier;
     mousePressPosition = QPoint();
@@ -221,13 +234,20 @@ bool QVGraphicsView::event(QEvent *event)
         }
     } else if (event->type() == QEvent::NativeGesture) {
         auto *nativeEvent = static_cast<QNativeGestureEvent *>(event);
-        if (nativeEvent->gestureType() == Qt::ZoomNativeGesture) {
+        // Qt hands native gestures on with positions in window coordinates, so map the global one.
 #if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
-            const QPoint eventPos = nativeEvent->position().toPoint();
+        const QPoint eventPos = viewport()->mapFromGlobal(nativeEvent->globalPosition()).toPoint();
 #else
-            const QPoint eventPos = nativeEvent->pos();
+        const QPoint eventPos = viewport()->mapFromGlobal(nativeEvent->globalPos());
 #endif
+        if (nativeEvent->gestureType() == Qt::ZoomNativeGesture) {
             zoom(nativeEvent->value() + 1, eventPos);
+            return true;
+        }
+        if (nativeEvent->gestureType() == Qt::SmartZoomNativeGesture) {
+            // Two-finger double tap. Qt's value alternates per tap across the whole app, so
+            // the view's own state decides the direction.
+            smartZoom(eventPos);
             return true;
         }
     }
@@ -261,26 +281,23 @@ void QVGraphicsView::wheelEvent(QWheelEvent *event)
     }
 #endif
 
+#ifdef Q_OS_MACOS
+    // Cocoa begins every trackpad scroll sequence with ScrollBegin, which swipes rely on
+    if (touchDeviceDetected && handleTrackpadSwipe(event, dontZoom))
+        return;
+#endif
+
     if (dontZoom) {
-        const qreal scrollDivisor = 2.0; // To make scrolling less sensitive
-        qreal scrollX = event->angleDelta().x() * (isRightToLeft() ? 1 : -1) / scrollDivisor;
-        qreal scrollY = event->angleDelta().y() * -1 / scrollDivisor;
-
-        if (event->modifiers() & Qt::ShiftModifier)
-            std::swap(scrollX, scrollY);
-
-        QPointF targetScrollDelta = QPointF(scrollX, scrollY) - lastScrollRoundingError;
-        QPoint roundedScrollDelta = targetScrollDelta.toPoint();
-
-        horizontalScrollBar()->setValue(horizontalScrollBar()->value() + roundedScrollDelta.x());
-        verticalScrollBar()->setValue(verticalScrollBar()->value() + roundedScrollDelta.y());
-
-        lastScrollRoundingError = roundedScrollDelta - targetScrollDelta;
-
+        scrollByAngleDelta(event->angleDelta(), event->modifiers());
         return;
     }
 
-    const int yDelta = event->angleDelta().y();
+    zoomByAngleDelta(event->angleDelta().y(), eventPos,
+                     qvGetSettingBool(FractionalZoom) || touchDeviceDetected);
+}
+
+void QVGraphicsView::zoomByAngleDelta(int yDelta, const QPoint &pos, bool fractional)
+{
     const qreal yScale = 120.0;
 
     if (yDelta == 0)
@@ -288,7 +305,7 @@ void QVGraphicsView::wheelEvent(QWheelEvent *event)
 
     const qreal zoomAmountPerWheelClick = qvGetSettingInt(ScaleFactor)/100.0;
     qreal zoomFactor = zoomAmountPerWheelClick;
-    if (qvGetSettingBool(FractionalZoom) || touchDeviceDetected) {
+    if (fractional) {
         const qreal fractionalWheelClicks = qFabs(yDelta) / yScale;
         zoomFactor *= fractionalWheelClicks;
     }
@@ -297,7 +314,187 @@ void QVGraphicsView::wheelEvent(QWheelEvent *event)
     if (yDelta < 0)
         zoomFactor = qPow(zoomFactor, -1);
 
-    zoom(zoomFactor, eventPos);
+    zoom(zoomFactor, pos);
+}
+
+void QVGraphicsView::scrollByAngleDelta(const QPoint &angleDelta, Qt::KeyboardModifiers modifiers)
+{
+    qreal scrollX = angleDelta.x() * (isRightToLeft() ? 1 : -1) / SCROLL_DIVISOR;
+    qreal scrollY = angleDelta.y() * -1 / SCROLL_DIVISOR;
+
+    if (modifiers & Qt::ShiftModifier)
+        std::swap(scrollX, scrollY);
+
+    QPointF targetScrollDelta = QPointF(scrollX, scrollY) - lastScrollRoundingError;
+    QPoint roundedScrollDelta = targetScrollDelta.toPoint();
+
+    horizontalScrollBar()->setValue(horizontalScrollBar()->value() + roundedScrollDelta.x());
+    verticalScrollBar()->setValue(verticalScrollBar()->value() + roundedScrollDelta.y());
+
+    lastScrollRoundingError = roundedScrollDelta - targetScrollDelta;
+}
+
+bool QVGraphicsView::handleTrackpadSwipe(const QWheelEvent *event, bool scrollPans)
+{
+    // A swipe needs plain scrolling that pans. Qt updates the modifiers while the fingers move
+    // and keeps the last ones for the momentum.
+    const Qt::KeyboardModifiers otherModifiers =
+            Qt::ShiftModifier | Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier;
+    const Qt::KeyboardModifiers modifiers = event->modifiers() & otherModifiers;
+    const bool plainPan = scrollPans && !modifiers;
+
+    // Settles the held begin: momentum continues the current gesture, anything else starts a
+    // new one with the begin's keys. Its movement counts toward a swipe in a plain swipe, is
+    // dropped in a gesture that is over, and otherwise pans or zooms as its keys asked.
+    const auto resolveHeldBegin = [this](bool continuesGesture) {
+        swipeBeginPending = false;
+        const bool beganPlain = swipeBeginScrollPans && !swipeBeginModifiers;
+        if (!continuesGesture) {
+            // It can become a swipe only where a sideways pan has nothing to show: the image
+            // fits the view horizontally. A zoomed-in image pans as before.
+            swipeState = beganPlain && imageFitsViewHorizontally() ? SwipeState::tracking
+                                                                   : SwipeState::panning;
+            swipeAngleDelta = QPoint();
+        }
+        if (swipeState == SwipeState::finished)
+            return;
+        if (swipeState == SwipeState::tracking && beganPlain)
+            swipeAngleDelta += swipeBeginAngleDelta;
+        else if (swipeBeginScrollPans)
+            scrollByAngleDelta(swipeBeginAngleDelta, swipeBeginModifiers);
+        else
+            zoomByAngleDelta(swipeBeginAngleDelta.y(), swipeBeginPos, true);
+    };
+
+    if (event->phase() == Qt::ScrollBegin) {
+        // Qt sends a diagonal begin as two events at the same time; any other begin still held
+        // is from a sequence that never finished, and becomes a gesture of its own.
+        if (swipeBeginPending && event->timestamp() == swipeBeginTimestamp
+            && modifiers == swipeBeginModifiers && scrollPans == swipeBeginScrollPans) {
+            swipeBeginAngleDelta += event->angleDelta();
+            return true;
+        }
+        if (swipeBeginPending)
+            resolveHeldBegin(false);
+
+        // A begin is fingers touching down, or momentum that Qt begins anew when it starts after
+        // the fingers' sequence has ended; only the next event tells which. When both would
+        // scroll the same ordinary way, scroll now. Otherwise (a swipe or a finished gesture
+        // could go on, or a plain touch could start a swipe) hold the begin until then.
+        const bool startsSwipe = plainPan && imageFitsViewHorizontally();
+        if (swipeState == SwipeState::panning && !startsSwipe)
+            return false;
+        swipeBeginPending = true;
+        swipeBeginAngleDelta = event->angleDelta();
+#if (QT_VERSION >= QT_VERSION_CHECK(5, 14, 0))
+        swipeBeginPos = event->position().toPoint();
+#else
+        swipeBeginPos = event->pos();
+#endif
+        swipeBeginModifiers = modifiers;
+        swipeBeginScrollPans = scrollPans;
+        swipeBeginTimestamp = event->timestamp();
+        return true;
+    }
+
+    if (swipeBeginPending && swipeState == SwipeState::finished
+        && event->phase() == Qt::ScrollEnd) {
+        // Right after a gesture is over, a begin and an end may be its momentum starting late and
+        // stopping at once: drop it. (A touch that lifts after one packet barely moved.)
+        swipeBeginPending = false;
+        return true;
+    }
+    if (swipeBeginPending)
+        resolveHeldBegin(event->phase() == Qt::ScrollMomentum);
+
+    switch (swipeState) {
+    case SwipeState::panning:
+        return false;
+    case SwipeState::finished:
+        // The rest of a gesture that is over, momentum included, does nothing.
+        return true;
+    case SwipeState::tracking:
+        break;
+    }
+
+    if (!plainPan || !imageFitsViewHorizontally()) {
+        // A modifier pressed part-way, or the image zoomed past the view's width meanwhile: the
+        // movement held back so far was a plain pan, so pan by it; from here on the scroll does
+        // what it did before.
+        swipeState = SwipeState::panning;
+        scrollByAngleDelta(swipeAngleDelta, Qt::NoModifier);
+        return false;
+    }
+
+    swipeAngleDelta += event->angleDelta();
+    const QPointF distance = QPointF(swipeAngleDelta) / SCROLL_DIVISOR;
+    const bool mostlyVertical = qAbs(distance.x()) <= qAbs(distance.y());
+    // The direction shows after a few pixels. A scroll that ends sooner and is not sideways is a
+    // small pan; a sideways one does nothing, like any swipe too short to move.
+    const bool endsUndecided = event->phase() == Qt::ScrollEnd && !swipeAngleDelta.isNull();
+    if (distance.manhattanLength() < SWIPE_DIRECTION_DISTANCE && !(endsUndecided && mostlyVertical))
+        return true;
+
+    if (mostlyVertical) {
+        // Mostly vertical so far: an ordinary pan, including the movement held back so far.
+        swipeState = SwipeState::panning;
+        scrollByAngleDelta(swipeAngleDelta, event->modifiers());
+        return true;
+    }
+
+    if (qAbs(distance.x()) < SWIPE_NAVIGATION_DISTANCE)
+        return true;
+
+    // Scrolling toward the right reveals what lies to the right of this image: the next one, or
+    // the previous one in a right-to-left layout. macOS has already applied the user's scroll
+    // direction to the deltas, so a swipe goes the way a pan of a zoomed-in image would.
+    const bool towardRight = distance.x() < 0;
+    swipeState = SwipeState::finished;
+    goToFile(towardRight != isRightToLeft() ? GoToFileMode::next : GoToFileMode::previous);
+    return true;
+}
+
+bool QVGraphicsView::imageFitsViewHorizontally() const
+{
+    if (!getCurrentFileDetails().isPixmapLoaded)
+        return false;
+
+    const QRectF shownRect = transform().mapRect(loadedPixmapItem->sceneBoundingRect());
+    // A fitted image overhangs the viewport by the (negative) margin on each side.
+    return shownRect.width() <= viewport()->width() - 2 * MARGIN + 1;
+}
+
+void QVGraphicsView::smartZoom(const QPoint &pos)
+{
+    if (!getCurrentFileDetails().isPixmapLoaded)
+        return;
+
+    // Zoomed in or out, or at original size: back to the fitted view.
+    if (isOriginalSize || !qFuzzyCompare(currentScale, 1.0)) {
+        resetScale();
+        return;
+    }
+
+    // Fitted: show the original size. Original size swaps in the unscaled pixmap, so remember
+    // the tapped spot as a fraction of the image (a tap beside the image takes the nearest edge).
+    const QRectF fittedRect = loadedPixmapItem->boundingRect();
+    const QPointF tapped = loadedPixmapItem->mapFromScene(mapToScene(pos));
+    const QPointF fraction(qBound(0.0, tapped.x() / fittedRect.width(), 1.0),
+                           qBound(0.0, tapped.y() / fittedRect.height(), 1.0));
+
+    originalSize();
+
+    if (!qvGetSettingBool(CursorZoom))
+        return;
+
+    // Keep that spot under the fingers, as zooming toward the cursor does.
+    const QRectF originalRect = loadedPixmapItem->boundingRect();
+    const QPointF scenePos = loadedPixmapItem->mapToScene(
+            QPointF(fraction.x() * originalRect.width(), fraction.y() * originalRect.height()));
+    const QPointF move = mapFromScene(scenePos) - pos;
+    horizontalScrollBar()->setValue(horizontalScrollBar()->value()
+                                    + (move.x() * (isRightToLeft() ? -1 : 1)));
+    verticalScrollBar()->setValue(verticalScrollBar()->value() + move.y());
 }
 
 // Functions
@@ -338,7 +535,18 @@ void QVGraphicsView::loadMimeData(const QMimeData *mimeData)
 
 void QVGraphicsView::loadFile(const QString &fileName)
 {
+    endTrackpadGesture();
     imageCore.loadFile(fileName);
+}
+
+void QVGraphicsView::endTrackpadGesture()
+{
+    // Opening a file, and the new image appearing (an image not read before loads in the
+    // background), end the trackpad gesture under way or whose momentum may still come (a
+    // swipe's own move has already ended it): the rest of it does nothing to the new image.
+    // The next touch starts afresh.
+    swipeState = SwipeState::finished;
+    swipeBeginPending = false;
 }
 
 void QVGraphicsView::reloadFile()
@@ -351,6 +559,7 @@ void QVGraphicsView::reloadFile()
 
 void QVGraphicsView::postLoad()
 {
+    endTrackpadGesture();
     updateLoadedPixmapItem();
     qvApp->getActionManager().addFileToRecentsList(getCurrentFileDetails().fileInfo);
 
@@ -553,24 +762,28 @@ void QVGraphicsView::resetScale()
 
 void QVGraphicsView::originalSize()
 {
-    // A pending rescale from before would undo Original Size
-    expensiveScaleTimerNew->stop();
+    // Mirroring and flipping live in the view transform; keep them
+    const bool mirrored = transform().m11() < 0;
+    const bool flipped = transform().m22() < 0;
+    const QTransform orientation = QTransform::fromScale(mirrored ? -1 : 1, flipped ? -1 : 1);
 
     if (isOriginalSize) {
         // If we are at the actual original size
-        if (transform() == QTransform()) {
+        if (transform() == orientation) {
             resetScale(); // back to normal mode
             return;
         }
     }
+    // A pending rescale for the fitted view would resample the original pixels
+    expensiveScaleTimerNew->stop();
     makeUnscaled();
 
-    resetTransform();
+    setTransform(orientation);
     centerOn(loadedPixmapItem);
 
     zoomBasis = transform();
     zoomBasisScaleFactor = 1.0;
-    absoluteTransform = transform();
+    absoluteTransform = QTransform();
 
     isOriginalSize = true;
 }
