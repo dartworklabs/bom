@@ -217,7 +217,6 @@ private:
     FileVersion loadedFileVersion;
     QString loadedSourceFilePath;
     bool loadedIsSvg = false;
-    qint64 loadedSvgRenderMilliseconds = 0;
     // What the loaded pixels really are in (the target, or the file's own color space when there
     // was no target), and the file's own color space
     QColorSpace loadedPixelColorSpace;
@@ -255,6 +254,9 @@ private:
     // How often each file was reloaded in any window, so reads that started before a reload
     // don't go into the shared cache
     static QHash<QString, unsigned> fileReloadCounts;
+    // The longest each SVG took to render in any window, loaded or rendered again, which a load
+    // from the cache doesn't measure
+    static QHash<QString, qint64> slowestSvgRenders;
     QString waitingOnPreloadFile;
 
     int largestDimension;
