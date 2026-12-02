@@ -80,8 +80,11 @@ QVImageCore::QVImageCore(QObject *parent) : QObject(parent)
 
     connect(&loadFutureWatcher, &QFutureWatcher<ReadData>::finished, this, [this]() {
         const ReadData readData = loadFutureWatcher.result();
-        // The file was reloaded, maybe in another window, after this read started
-        if (readData.reloadCount != fileReloadCounts.value(readData.absoluteFilePath)) {
+        // The file was reloaded, maybe in another window, after this read started. Read it once
+        // more; if it keeps being reloaded, show what the second read got.
+        if (readData.reloadCount != fileReloadCounts.value(readData.absoluteFilePath)
+            && !isRetryingLoad) {
+            isRetryingLoad = true;
             const QString path = readData.absoluteFilePath;
             const QColorSpace targetColorSpace = readData.targetColorSpace;
             // Not from inside this watcher's own signal
@@ -92,6 +95,7 @@ QVImageCore::QVImageCore(QObject *parent) : QObject(parent)
             });
             return;
         }
+        isRetryingLoad = false;
         loadPixmap(readData);
     });
 
@@ -284,6 +288,8 @@ void QVImageCore::loadPixmap(const ReadData &readData)
 
     loadedPixmap = QPixmap::fromImage(matchCurrentRotation(readData.image));
     loadedColorSpace = readData.targetColorSpace;
+    loadedFileSize = readData.fileSize;
+    loadedFileModified = readData.fileModified;
 
     // Set file details
     currentFileDetails.isPixmapLoaded = true;
@@ -345,6 +351,8 @@ void QVImageCore::loadEmptyPixmap()
     loadedPixmap = QPixmap();
     currentFramePixmap = QPixmap();
     loadedColorSpace = QColorSpace();
+    loadedFileSize = -1;
+    loadedFileModified = 0;
     loadedMovie.stop();
     loadedMovie.setFileName("");
 
@@ -751,12 +759,17 @@ void QVImageCore::refreshDisplayColorSpace()
     const QString cacheKey =
             getPixmapCacheKey(filePath, fileInfo.size(),
                               fileInfo.lastModified().toMSecsSinceEpoch(), targetColorSpace);
-    if (auto *cachedData = QVImageCore::imageCache.take(cacheKey)) {
-        ReadData readData = *cachedData;
-        delete cachedData;
-        qCDebug(lcColorSpace) << "using cached data";
-        applyRecoloredData(readData);
-        return;
+    if (const ReadData *cachedData = QVImageCore::imageCache.object(cacheKey)) {
+        // An SVG rendered by another window for a larger screen doesn't fit this view
+        QSize cachedSize = cachedData->image.size();
+        if (currentRotation % 180 != 0)
+            cachedSize.transpose();
+        if (cachedSize == currentFileDetails.loadedPixmapSize) {
+            const ReadData readData = *cachedData;
+            qCDebug(lcColorSpace) << "using cached data";
+            applyRecoloredData(readData);
+            return;
+        }
     }
 
     recolorGeneration = loadGeneration;
@@ -800,9 +813,26 @@ void QVImageCore::finishDisplayColorSpaceRefresh(const ReadData &readData)
 
 void QVImageCore::applyRecoloredData(const ReadData &readData)
 {
-    const QImage image = matchCurrentRotation(readData.image);
+    const QFileInfo fileInfo(readData.absoluteFilePath);
+    const qint64 fileSize = fileInfo.size();
+    const qint64 fileModified = fileInfo.lastModified().toMSecsSinceEpoch();
 
-    // The file changed on disk since it was loaded, so the view has to start over
+    // The file changed on disk since the shown image was read. Its animation and details come
+    // from the old version too, so load it again like any other file; the view starts over.
+    if (fileSize != loadedFileSize || fileModified != loadedFileModified) {
+        qCDebug(lcColorSpace) << "file changed on disk, loading" << readData.absoluteFilePath
+                              << "again";
+        loadFile(readData.absoluteFilePath);
+        return;
+    }
+
+    // Read from another version than the one on disk, which is the one shown; look again
+    if (readData.fileSize != fileSize || readData.fileModified != fileModified) {
+        displayChangeTimer.start();
+        return;
+    }
+
+    const QImage image = matchCurrentRotation(readData.image);
     if (image.size() != currentFileDetails.loadedPixmapSize) {
         loadFile(readData.absoluteFilePath);
         return;

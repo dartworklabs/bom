@@ -157,13 +157,17 @@ private:
     QPixmap currentFramePixmap;
     QMovie loadedMovie;
 
-    // The color space the loaded pixmap was converted to
+    // The color space the loaded pixmap was converted to, and the version of the file it shows
     QColorSpace loadedColorSpace;
+    qint64 loadedFileSize = -1;
+    qint64 loadedFileModified = 0;
     QTimer displayChangeTimer;
     QFutureWatcher<ReadData> recolorFutureWatcher;
     // Counts loaded images, so a recolor read for one that has been replaced is dropped
     unsigned loadGeneration = 0;
     unsigned recolorGeneration = 0;
+    // A load already read the file again because it was reloaded meanwhile
+    bool isRetryingLoad = false;
 
     FileDetails currentFileDetails;
     int currentRotation;
