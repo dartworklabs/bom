@@ -178,6 +178,13 @@ private:
     // of date
     bool loadingIsStale = false;
     bool shownIsStale = false;
+    // The file being read was closed (e.g. deleted while being reloaded): drop the result
+    bool loadingIsClosed = false;
+    // The shown animation was paused only because another file started loading
+    bool pausedForLoad = false;
+    // Changes with the colour settings, so preloads started before a change can be told apart
+    int preloadGeneration = 0;
+    int waitingOnPreloadGeneration = 0;
 };
 
 #endif // QVIMAGECORE_H

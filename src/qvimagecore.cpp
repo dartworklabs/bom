@@ -88,13 +88,17 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
         return;
     }
 
-    // Pause playing movie because it feels better that way
+    // Pause playing movie because it feels better that way (and remember to resume it if the user
+    // comes back to it before anything else shows)
+    if (currentFileDetails.isMovieLoaded && loadedMovie.state() == QMovie::Running)
+        pausedForLoad = true;
     setPaused(true);
 
     currentFileDetails.isLoadRequested = true;
     waitingOnLoad = true;
     loadingFilePath = sanitaryFileName;
     loadingIsStale = false;
+    loadingIsClosed = false;
 
     QColorSpace targetColorSpace = getTargetColorSpace();
     QString cacheKey = getPixmapCacheKey(sanitaryFileName, fileInfo.size(), targetColorSpace);
@@ -111,6 +115,7 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     // or see if the preloader is already working on it (a reload reads the file again)
     if (!isReloading && preloadFilesInProgress.contains(sanitaryFileName)) {
         waitingOnPreloadFile = sanitaryFileName;
+        waitingOnPreloadGeneration = preloadGeneration;
     } else {
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
         loadFutureWatcher.setFuture(QtConcurrent::run(this, &QVImageCore::readFile,
@@ -125,29 +130,37 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
 
 void QVImageCore::finishLoad(const ReadData &readData)
 {
-    if (queuedFilePath.isEmpty() && !loadingIsStale) {
+    if (queuedFilePath.isEmpty() && !loadingIsStale && !loadingIsClosed) {
         loadPixmap(readData);
         return;
     }
 
-    // Another file was requested while this one loaded, or the colour settings changed meanwhile.
-    // Don't show this one, but keep it cached in case the user comes back to it.
+    // Another file was requested while this one loaded, the colour settings changed meanwhile, or
+    // the file was closed (e.g. deleted while it was being reloaded). Don't show this one, but
+    // keep it cached in case the user comes back to it, unless it was closed.
     QString nextFilePath = queuedFilePath;
     bool nextIsReloading = queuedIsReloading;
-    if (nextFilePath.isEmpty()) {
+    if (nextFilePath.isEmpty() && !loadingIsClosed) {
         nextFilePath = readData.absoluteFilePath;
         nextIsReloading = true;
     }
     queuedFilePath.clear();
     waitingOnLoad = false;
     loadingFilePath.clear();
-    addToCache(std::move(readData));
+    if (!loadingIsClosed)
+        addToCache(std::move(readData));
     emit loadingChanged();
 
-    // The user went back to the image that is still shown
-    if (!nextIsReloading && currentFileDetails.isPixmapLoaded && !shownIsStale
-        && isSameFilePath(nextFilePath, currentFileDetails.fileInfo.absoluteFilePath()))
+    if (nextFilePath.isEmpty())
         return;
+
+    // The user went back to the image that is still shown: carry on where it was
+    if (!nextIsReloading && currentFileDetails.isPixmapLoaded && !shownIsStale
+        && isSameFilePath(nextFilePath, currentFileDetails.fileInfo.absoluteFilePath())) {
+        if (pausedForLoad)
+            setPaused(false);
+        return;
+    }
 
     loadFile(nextFilePath, nextIsReloading);
 }
@@ -262,6 +275,7 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     waitingOnLoad = false;
     loadingFilePath.clear();
     shownIsStale = false;
+    pausedForLoad = false;
     emit loadingChanged();
 
     if (currentFileDetails.errorData.hasError) {
@@ -313,12 +327,17 @@ void QVImageCore::loadPixmap(const ReadData &readData)
 
 void QVImageCore::closeImage()
 {
-    // A request to come back to the file being closed (e.g. deleted) no longer applies
-    if (isSameFilePath(queuedFilePath, currentFileDetails.fileInfo.absoluteFilePath()))
+    // Requests for the file being closed (e.g. deleted) no longer apply: one to come back to it,
+    // and a reload of it still under way
+    const QString closedFilePath = currentFileDetails.fileInfo.absoluteFilePath();
+    if (isSameFilePath(queuedFilePath, closedFilePath))
         queuedFilePath.clear();
+    if (waitingOnLoad && isSameFilePath(loadingFilePath, closedFilePath))
+        loadingIsClosed = true;
 
     currentFileDetails = getEmptyFileDetails();
     shownIsStale = false;
+    pausedForLoad = false;
     loadEmptyPixmap();
 }
 
@@ -568,13 +587,17 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
     preloadFilesInProgress.append(filePath);
 
     auto *cacheFutureWatcher = new QFutureWatcher<ReadData>();
+    const int generation = preloadGeneration;
     connect(cacheFutureWatcher, &QFutureWatcher<ReadData>::finished, this,
-            [cacheFutureWatcher, this]() {
+            [cacheFutureWatcher, this, generation]() {
                 const ReadData readData = cacheFutureWatcher->result();
                 // Clear the bookkeeping first: finishing a load can start the next one, which may
-                // wait on another preload.
-                preloadFilesInProgress.removeAll(readData.absoluteFilePath);
-                if (waitingOnPreloadFile == readData.absoluteFilePath) {
+                // wait on another preload. A preload from before a colour settings change is no
+                // longer listed, and a newer one for the same file may be.
+                if (generation == preloadGeneration)
+                    preloadFilesInProgress.removeAll(readData.absoluteFilePath);
+                if (waitingOnPreloadFile == readData.absoluteFilePath
+                    && waitingOnPreloadGeneration == generation) {
                     waitingOnPreloadFile = QString();
                     finishLoad(readData);
                 } else {
@@ -840,6 +863,7 @@ void QVImageCore::settingsUpdated()
         // Reads under way use the old settings: don't wait on those preloads, and read again what
         // is loading now (finishLoad) and, if the user comes back to it, the image shown now.
         preloadFilesInProgress.clear();
+        preloadGeneration++;
         if (waitingOnLoad) {
             loadingIsStale = true;
             shownIsStale = currentFileDetails.isPixmapLoaded;
