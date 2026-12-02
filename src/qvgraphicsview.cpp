@@ -50,6 +50,10 @@ QVGraphicsView::QVGraphicsView(QWidget *parent) : QGraphicsView(parent)
     connect(&imageCore, &QVImageCore::updateLoadedPixmapItem, this,
             &QVGraphicsView::updateLoadedPixmapItem);
 
+    loadingIndicator = new QVLoadingIndicator(this);
+    connect(&imageCore, &QVImageCore::loadingChanged, this,
+            [this]() { loadingIndicator->setLoading(imageCore.isLoading()); });
+
     // Should replace the other timer eventually
     expensiveScaleTimerNew = new QTimer(this);
     expensiveScaleTimerNew->setSingleShot(true);
@@ -74,6 +78,7 @@ void QVGraphicsView::resizeEvent(QResizeEvent *event)
         resetScale();
     else
         centerOn(loadedPixmapItem);
+    loadingIndicator->updatePosition();
 }
 
 void QVGraphicsView::dropEvent(QDropEvent *event)
@@ -571,7 +576,9 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
     if (fileList.isEmpty())
         return;
 
-    int newIndex = getCurrentFileDetails().loadedIndexInFolder;
+    // Count from the file still loading, if any, so repeated presses add up to their final
+    // position instead of being lost while a slow (e.g. cloud) file loads.
+    int newIndex = imageCore.getNavigationTargetIndex();
     int searchDirection = 0;
 
     switch (mode) {
@@ -637,7 +644,7 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
     const QString nextImageFilePath = fileList.value(newIndex).absoluteFilePath;
 
     if (!QFile::exists(nextImageFilePath)
-        || nextImageFilePath == getCurrentFileDetails().fileInfo.absoluteFilePath())
+        || nextImageFilePath == imageCore.getNavigationTargetPath())
         return;
 
     if (shouldRetryFolderInfoUpdate) {

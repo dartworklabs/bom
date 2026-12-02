@@ -55,6 +55,7 @@ public:
         ErrorData errorData;
 
         void updateLoadedIndexInFolder();
+        int indexInFolder(const QFileInfo &file) const;
     };
 
     struct DirInfo
@@ -119,6 +120,13 @@ public:
     const FileDetails &getCurrentFileDetails() const { return currentFileDetails; }
     int getCurrentRotation() const { return currentRotation; }
 
+    // True while a requested file is still being read, e.g. while a cloud drive downloads it.
+    bool isLoading() const { return waitingOnLoad; }
+    // Where navigation continues from: the latest requested file while one is loading, otherwise
+    // the file shown.
+    QString getNavigationTargetPath() const;
+    int getNavigationTargetIndex() const;
+
 signals:
     void animatedFrameChanged(QRect rect);
 
@@ -126,11 +134,16 @@ signals:
 
     void fileChanged();
 
+    // isLoading() or the navigation target changed
+    void loadingChanged();
+
 protected:
     void loadEmptyPixmap();
     FileDetails getEmptyFileDetails();
 
 private:
+    void finishLoad(const ReadData &readData);
+
     QPixmap loadedPixmap;
     QMovie loadedMovie;
 
@@ -153,6 +166,11 @@ private:
     int largestDimension;
 
     bool waitingOnLoad;
+    // The file being read while waitingOnLoad
+    QString loadingFilePath;
+    // The latest file requested while another was loading; it is loaded next
+    QString queuedFilePath;
+    bool queuedIsReloading = false;
 };
 
 #endif // QVIMAGECORE_H

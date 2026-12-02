@@ -910,11 +910,15 @@ void MainWindow::deleteFile(bool permanent)
 
 void MainWindow::finishDelete(const QString &filePath, const QString &trashFilePath)
 {
-    auto afterDelete = qvApp->getSettingsManager().getInt(SettingsManager::Setting::AfterDelete);
-    if (afterDelete > 1)
-        nextFile();
-    else if (afterDelete < 1)
-        previousFile();
+    // If the user already moved on and that file is still loading, that is where we end up
+    if (!graphicsView->isLoading()) {
+        auto afterDelete =
+                qvApp->getSettingsManager().getInt(SettingsManager::Setting::AfterDelete);
+        if (afterDelete > 1)
+            nextFile();
+        else if (afterDelete < 1)
+            previousFile();
+    }
 
     if (!trashFilePath.isEmpty()) {
         // A file put back from the Trash and deleted again can land at the same Trash path. Older
@@ -1281,6 +1285,10 @@ void MainWindow::cancelSlideshow()
 
 void MainWindow::slideshowAction()
 {
+    // Let a slow load finish and show before moving on, rather than skipping past it
+    if (graphicsView->isLoading())
+        return;
+
     if (qvApp->getSettingsManager().getBool(SettingsManager::Setting::SlideshowReversed))
         previousFile();
     else

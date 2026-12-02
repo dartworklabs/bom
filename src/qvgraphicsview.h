@@ -2,6 +2,7 @@
 #define QVGRAPHICSVIEW_H
 
 #include "qvimagecore.h"
+#include "qvloadingindicator.h"
 #include <QGraphicsView>
 #include <QImageReader>
 #include <QMimeData>
@@ -56,6 +57,7 @@ public:
     }
     const QPixmap &getLoadedPixmap() const { return imageCore.getLoadedPixmap(); }
     const QMovie &getLoadedMovie() const { return imageCore.getLoadedMovie(); }
+    bool isLoading() const { return imageCore.isLoading(); }
 
 signals:
     void cancelSlideshow();
@@ -130,6 +132,8 @@ private:
     qreal zoomBasisScaleFactor;
 
     QVImageCore imageCore{ this };
+
+    QVLoadingIndicator *loadingIndicator;
 
     QTimer *expensiveScaleTimerNew;
     QPointF centerPoint;
