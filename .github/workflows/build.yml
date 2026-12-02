@@ -1,4 +1,4 @@
-name: Build qView
+name: Build Bom
 on:
   push:
   pull_request:
@@ -21,11 +21,12 @@ jobs:
         include:
           - runner: 'ubuntu-22.04'
             qtVersion: '5.15.2'
-          - runner: 'macos-14'
+          # macos-14 runners are retired; the plugin binaries are still the macos-14 builds
+          - runner: 'macos-15'
             qtVersion: '6.8.3'
             qtModules: 'qtimageformats'
             buildArch: 'Universal'
-          - runner: 'macos-14'
+          - runner: 'macos-15-intel'
             qtVersion: '5.15.2'
             osSuffix: '_legacy'
             buildArch: 'X64'
@@ -69,11 +70,11 @@ jobs:
           cache: true
           modules: ${{ matrix.qtModules }}
 
-      - name: Build qView
+      - name: Build Bom
         shell: pwsh
         run: dist/scripts/build.ps1 -CI
 
-      - name: Deploy qView
+      - name: Deploy Bom
         env:
           APPLE_NOTARIZE_REQUESTED: ${{ inputs.appleNotarize }}
           APPLE_DEVID_APP_CERT_DATA: ${{ secrets.APPLE_DEVID_APP_CERT_DATA }}
@@ -97,7 +98,7 @@ jobs:
       - name: 'Upload Artifact'
         uses: actions/upload-artifact@v4
         with:
-          name: qView${{ env.nightlyString }}-${{ runner.os }}${{ matrix.osSuffix }}-${{ env.buildNumString }}
+          name: Bom${{ env.nightlyString }}-${{ runner.os }}${{ matrix.osSuffix }}-${{ env.buildNumString }}
           path: bin
 
   nightly-release:
@@ -129,7 +130,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: nightly
-          name: "qView Nightly"
+          name: "Bom Nightly"
           prerelease: true
           body: |
             Latest automatic build from the main branch. Might be broken.

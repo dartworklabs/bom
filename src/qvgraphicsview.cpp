@@ -138,12 +138,12 @@ void QVGraphicsView::mousePressEvent(QMouseEvent *event)
 #ifdef COCOA_LOADED
         return QVCocoaFunctions::startSystemMove(window());
 #else
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+#  if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
         return window()->windowHandle()->startSystemMove();
-#else
+#  else
         Q_UNUSED(event)
         return false;
-#endif
+#  endif
 #endif
     };
 
@@ -154,9 +154,8 @@ void QVGraphicsView::mousePressEvent(QMouseEvent *event)
     };
 
     // Check for Ctrl/Cmd drag
-    if (event->button() == Qt::LeftButton &&
-        event->modifiers().testFlag(Qt::ControlModifier) &&
-        qvApp->getSettingsManager().getBool(SettingsManager::Setting::CtrlDragWindow)) {
+    if (event->button() == Qt::LeftButton && event->modifiers().testFlag(Qt::ControlModifier)
+        && qvApp->getSettingsManager().getBool(SettingsManager::Setting::CtrlDragWindow)) {
         const auto windowState = window()->windowState();
         if (!windowState.testFlag(Qt::WindowFullScreen)
             && !windowState.testFlag(Qt::WindowMaximized)) {
@@ -308,7 +307,7 @@ void QVGraphicsView::zoomByAngleDelta(int yDelta, const QPoint &pos, bool fracti
     if (yDelta == 0)
         return;
 
-    const qreal zoomAmountPerWheelClick = qvGetSettingInt(ScaleFactor)/100.0;
+    const qreal zoomAmountPerWheelClick = qvGetSettingInt(ScaleFactor) / 100.0;
     qreal zoomFactor = zoomAmountPerWheelClick;
     if (fractional) {
         const qreal fractionalWheelClicks = qFabs(yDelta) / yScale;
@@ -573,12 +572,12 @@ void QVGraphicsView::postLoad()
 
 void QVGraphicsView::zoomIn(const QPoint &pos)
 {
-    zoom(qvGetSettingInt(ScaleFactor)/100.0 + 1, pos);
+    zoom(qvGetSettingInt(ScaleFactor) / 100.0 + 1, pos);
 }
 
 void QVGraphicsView::zoomOut(const QPoint &pos)
 {
-    zoom(qPow(qvGetSettingInt(ScaleFactor)/100.0 + 1, -1), pos);
+    zoom(qPow(qvGetSettingInt(ScaleFactor) / 100.0 + 1, -1), pos);
 }
 
 void QVGraphicsView::zoom(qreal scaleFactor, const QPoint &pos)
@@ -736,7 +735,7 @@ void QVGraphicsView::loadedPixmapRecolored()
     // Swap in the converted pixels without touching zoom, scroll position or rotation; an
     // animation takes the same path as its next frame will
     if (getCurrentFileDetails().isMovieLoaded)
-        animatedFrameChanged({ });
+        animatedFrameChanged({});
     else if (qvGetSettingBool(ScalingEnabled) && !isOriginalSize)
         scaleExpensively();
     else
@@ -878,8 +877,7 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
         if (fileList.size() > 1) {
             int randomIndex;
             do {
-                randomIndex = QRandomGenerator::global()->bounded(
-                        int(fileList.size()));
+                randomIndex = QRandomGenerator::global()->bounded(int(fileList.size()));
             } while (randomIndex == newIndex);
             newIndex = randomIndex;
         }
@@ -904,7 +902,7 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
         return;
 
     if (shouldRetryFolderInfoUpdate) {
-        // If the user just deleted a file through qView, closeImage will have been called which
+        // If the user just deleted a file through Bom, closeImage will have been called which
         // empties currentFileDetails.fileInfo. In this case updateFolderInfo can't infer the
         // directory from fileInfo like it normally does, so we'll explicity pass in the folder
         // here.

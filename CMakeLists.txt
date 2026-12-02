@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(qView VERSION 7.0 LANGUAGES CXX)
+project(Bom VERSION 1.0 LANGUAGES CXX)
 
 # Optional test building
 option(BUILD_TESTS "Build tests" OFF)
@@ -64,6 +64,7 @@ set(PROJECT_SOURCES
     src/actionmanager.cpp
     src/settingsmanager.cpp
     src/shortcutmanager.cpp
+    src/legacysettings.cpp
 )
 
 # Header files
@@ -83,6 +84,7 @@ set(PROJECT_HEADERS
     src/actionmanager.h
     src/settingsmanager.h
     src/shortcutmanager.h
+    src/legacysettings.h
 )
 
 # UI form files
@@ -98,6 +100,9 @@ set(PROJECT_FORMS
 
 # To disables both manual and automatic checking for updates
 option(QV_DISABLE_ONLINE_VERSION_CHECK "Disable online version check" OFF)
+
+# The GitHub repository ("owner/repo") the app links to and checks for new releases
+set(QV_GITHUB_REPO "dartworklabs/bom" CACHE STRING "GitHub repository for links and update checks")
 if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
     list(APPEND PROJECT_SOURCES src/updatechecker.cpp)
     list(APPEND PROJECT_HEADERS src/updatechecker.h)
@@ -131,13 +136,13 @@ endif()
 # Add the executable and link Qt libraries
 set(PROJECT_RESOURCES resources/resources.qrc)
 if(WIN32)
-    set(ICON_PATH_RAW "${CMAKE_CURRENT_SOURCE_DIR}/dist/win/qView.ico")
+    set(ICON_PATH_RAW "${CMAKE_CURRENT_SOURCE_DIR}/dist/win/Bom.ico")
     string(REPLACE "\\" "\\\\" ICON_PATH "${ICON_PATH_RAW}")
     configure_file(
-        "${CMAKE_CURRENT_SOURCE_DIR}/dist/win/qView.rc.in"
-        "${CMAKE_CURRENT_BINARY_DIR}/qView.rc"
+        "${CMAKE_CURRENT_SOURCE_DIR}/dist/win/Bom.rc.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/Bom.rc"
     )
-    list(APPEND PROJECT_RESOURCES "${CMAKE_CURRENT_BINARY_DIR}/qView.rc")
+    list(APPEND PROJECT_RESOURCES "${CMAKE_CURRENT_BINARY_DIR}/Bom.rc")
 endif()
 add_executable(${PROJECT_NAME} ${EXECUTABLE_TYPE} ${PROJECT_SOURCES} ${PROJECT_HEADERS} ${PROJECT_FORMS} ${PROJECT_RESOURCES})
 
@@ -145,11 +150,11 @@ target_link_libraries(${PROJECT_NAME} PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT
 
 # Set the executable name to lowercase on Linux
 if(UNIX AND NOT APPLE)
-    set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "qview")
+    set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "bom")
 endif()
 
 # Add compile definitions based on options
-if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
+if(QV_DISABLE_ONLINE_VERSION_CHECK)
     target_compile_definitions(${PROJECT_NAME} PRIVATE QV_DISABLE_ONLINE_VERSION_CHECK)
 endif()
 
@@ -170,12 +175,10 @@ elseif(APPLE)
         target_link_libraries(${PROJECT_NAME} PRIVATE ${PLATFORM_SPECIFIC_LIBS})
     endif()
 
-    # Set the icon based on the Qt version, as per the Qt documentation.
-    if(QT_VERSION_MAJOR LESS 6)
-        set(MACOSX_BUNDLE_ICON_FILE "qView_legacy.icns")
-    else()
-        set(MACOSX_BUNDLE_ICON_FILE "qView.icns")
-    endif()
+    set(MACOSX_BUNDLE_ICON_FILE "Bom.icns")
+    # The bundle identifier is also the macOS settings domain QSettings uses (organization
+    # "dartworklabs" + application name)
+    set(QV_BUNDLE_IDENTIFIER "com.dartworklabs.Bom")
 
     set(app_icon_macos "${CMAKE_CURRENT_SOURCE_DIR}/dist/mac/${MACOSX_BUNDLE_ICON_FILE}")
     set_source_files_properties(${app_icon_macos} PROPERTIES
@@ -212,6 +215,7 @@ endif()
 # Compile definitions
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     "VERSION=${PROJECT_VERSION}"
+    "QV_GITHUB_REPO=\"${QV_GITHUB_REPO}\""
     QT_DEPRECATED_WARNINGS
     QT_NO_FOREACH
 )
@@ -248,10 +252,10 @@ install(TARGETS ${PROJECT_NAME}
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
 )
 
-install(FILES dist/linux/com.interversehq.qView.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES dist/linux/com.dartworklabs.Bom.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(DIRECTORY dist/linux/hicolor/ DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor)
-install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/qview)
-install(FILES dist/linux/com.interversehq.qView.appdata.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/bom)
+install(FILES dist/linux/com.dartworklabs.Bom.appdata.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
 
 # Include tests if requested
 if(BUILD_TESTS)

@@ -161,7 +161,7 @@ protected slots:
 private:
     void finishDelete(const QString &filePath, const QString &trashFilePath);
 
-    void showErrorMessage(const QString &text, const QString &informativeText = { });
+    void showErrorMessage(const QString &text, const QString &informativeText = {});
 
 #ifdef COCOA_LOADED
     void askDeleteImmediately(const QString &filePath, const QString &identity,

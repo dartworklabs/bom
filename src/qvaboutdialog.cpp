@@ -57,12 +57,15 @@ QVAboutDialog::QVAboutDialog(double givenLatestVersionNum, QWidget *parent)
     // set infolabel2 font, text, and properties
     QFont font4 = QFont("Lato", 8 + modifier);
     font4.setStyleName("Regular");
+    // %4 is the GitHub repository this build's source is published in
     const QString labelText2 =
             tr("Built with Qt %1 (%2)<br>"
-               R"(Source code available under GPLv3 on <a style="color: #03A9F4; text-decoration:none;" href="https://github.com/jurplel/qView">GitHub</a><br>)"
-               "Icon glyph created by Guilhem from the Noun Project<br>"
+               R"(Source code available under GPLv3 on <a style="color: #03A9F4; text-decoration:none;" href="https://github.com/%4">GitHub</a><br>)"
                "Copyright © %3 jurplel and qView contributors")
-                    .arg(QT_VERSION_STR, QSysInfo::buildCpuArchitecture(), "2018-2025");
+                    .arg(QT_VERSION_STR, QSysInfo::buildCpuArchitecture(), "2018-2025",
+                         QV_GITHUB_REPO)
+            + "<br>"
+            + tr(R"(A fork of <a style="color: #03A9F4; text-decoration:none;" href="https://github.com/jurplel/qView">qView</a>, maintained by dartworklabs)");
 
     ui->infoLabel2->setFont(font4);
     ui->infoLabel2->setText(labelText2);
@@ -103,7 +106,8 @@ void QVAboutDialog::updateText()
 #endif // QV_DISABLE_ONLINE_VERSION_CHECK
     ui->updateLabel->setText(
             updateText
-            + R"(<a style="color: #03A9F4; text-decoration:none;" href="https://interversehq.com/qview/">interversehq.com/qview</a>)");
+            + R"(<a style="color: #03A9F4; text-decoration:none;" href="https://github.com/)" QV_GITHUB_REPO
+              R"(">github.com/)" QV_GITHUB_REPO "</a>");
 }
 
 double QVAboutDialog::getLatestVersionNum() const

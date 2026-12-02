@@ -1,13 +1,13 @@
 [Desktop Entry]
-Name=qView
+Name=Bom
 GenericName=Image Viewer
 GenericName[pt]=Visualizador de imagens
 GenericName[ru]=Программа для просмотра изображений
 Type=Application
-Exec=qview %U
-Icon=com.interversehq.qView
+Exec=bom %U
+Icon=com.dartworklabs.Bom
 StartupNotify=true
-StartupWMClass=qview
+StartupWMClass=bom
 Comment=Minimal image viewer
 Comment[pt]=Visualizador de imagens minimalista
 Comment[ru]=Легковесный просмотрщик изображений

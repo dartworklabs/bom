@@ -292,9 +292,9 @@
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="826"/>
-        <source>&amp;About qView</source>
+        <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
-        <translation>&amp;Acerca de qview</translation>
+        <translation>&amp;Acerca de Bom</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="830"/>
@@ -522,8 +522,8 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
     <name>QVAboutDialog</name>
     <message>
         <location filename="../src/qvaboutdialog.ui" line="20"/>
-        <source>About qView</source>
-        <translation>Sobre qview</translation>
+        <source>About Bom</source>
+        <translation>Sobre Bom</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="44"/>
@@ -537,8 +537,8 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="62"/>
-        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Icon glyph created by Guilhem from the Noun Project&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>Creado con Qt %1 (%2)&lt;br&gt;O código fonte dispoñible baixo GPLv3 en &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Glifo de icona creado por Guilhem a partir do Proxecto Noun&lt;br&gt;Dereitos de autor © %3 jurplel e colaboradores de qView</translation>
+        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
+        <translation>Creado con Qt %1 (%2)&lt;br&gt;O código fonte dispoñible baixo GPLv3 en &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Dereitos de autor © %3 jurplel e colaboradores de qView</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="93"/>
@@ -1088,8 +1088,8 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="617"/>
-        <source>Controls whether or not qView should go back to the first item after reaching the end of a folder</source>
-        <translation>Controla se qView debe voltar ao primeiro elemento despois de chegar ao final dun cartafol</translation>
+        <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
+        <translation>Controla se Bom debe voltar ao primeiro elemento despois de chegar ao final dun cartafol</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="620"/>
@@ -1139,7 +1139,7 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="720"/>
         <source>&amp;Update notifications on startup</source>
-        <extracomment>The notifications are for new qView releases</extracomment>
+        <extracomment>The notifications are for new Bom releases</extracomment>
         <translation>&amp;Notificacións de actualización ao comezar</translation>
     </message>
     <message>
@@ -1206,8 +1206,8 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.cpp" line="483"/>
-        <source>You must restart qView to change the language.</source>
-        <translation>Debes reiniciar qView para trocar a lingua.</translation>
+        <source>You must restart Bom to change the language.</source>
+        <translation>Debes reiniciar Bom para trocar a lingua.</translation>
     </message>
 </context>
 <context>
@@ -1276,8 +1276,8 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="42"/>
-        <source>Thank you for downloading qView.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Grazas por descargar qView.&lt;br&gt;Aquí tes algúns consellos para comezar:</translation>
+        <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
+        <translation>Grazas por descargar Bom.&lt;br&gt;Aquí tes algúns consellos para comezar:</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="49"/>
@@ -1511,13 +1511,13 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="97"/>
-        <source>qView Update Available</source>
-        <translation>qView actualización dispoñible</translation>
+        <source>Bom Update Available</source>
+        <translation>Bom actualización dispoñible</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="98"/>
-        <source>qView %1 is available to download.</source>
-        <translation>qView %1 está dispoñible para descargar.</translation>
+        <source>Bom %1 is available to download.</source>
+        <translation>Bom %1 está dispoñible para descargar.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="102"/>
@@ -1526,8 +1526,8 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>
-        <source>qView Update Checking Disabled</source>
-        <translation>qView comprobación de actualizacións desactivada</translation>
+        <source>Bom Update Checking Disabled</source>
+        <translation>Bom comprobación de actualizacións desactivada</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>

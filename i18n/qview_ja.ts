@@ -292,9 +292,9 @@
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="826"/>
-        <source>&amp;About qView</source>
+        <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
-        <translation>qView について</translation>
+        <translation>Bom について</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="830"/>
@@ -520,8 +520,8 @@ No write permission or file is read-only.</source>
     <name>QVAboutDialog</name>
     <message>
         <location filename="../src/qvaboutdialog.ui" line="20"/>
-        <source>About qView</source>
-        <translation>qViewについて</translation>
+        <source>About Bom</source>
+        <translation>Bomについて</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="44"/>
@@ -535,8 +535,8 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="62"/>
-        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Icon glyph created by Guilhem from the Noun Project&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>Qtによって構築 %1 (%2)&lt;br&gt;ソースコードは&lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt; にてGPLv3で利用可能です&lt;br&gt;アイコンはNoun Project の Guilhem によって作成されました&lt;br&gt;Copyright © %3 jurplel and qView contributors</translation>
+        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
+        <translation>Qtによって構築 %1 (%2)&lt;br&gt;ソースコードは&lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt; にてGPLv3で利用可能です&lt;br&gt;Copyright © %3 jurplel and qView contributors</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="93"/>
@@ -1086,8 +1086,8 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="617"/>
-        <source>Controls whether or not qView should go back to the first item after reaching the end of a folder</source>
-        <translation>フォルダーの最後に到達した後に qView が最初の項目に戻るかどうかを制御します</translation>
+        <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
+        <translation>フォルダーの最後に到達した後に Bom が最初の項目に戻るかどうかを制御します</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="620"/>
@@ -1137,7 +1137,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="720"/>
         <source>&amp;Update notifications on startup</source>
-        <extracomment>The notifications are for new qView releases</extracomment>
+        <extracomment>The notifications are for new Bom releases</extracomment>
         <translation>アップデート時に通知を表示</translation>
     </message>
     <message>
@@ -1204,8 +1204,8 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.cpp" line="483"/>
-        <source>You must restart qView to change the language.</source>
-        <translation>言語を変更するには、qViewを再起動する必要があります</translation>
+        <source>You must restart Bom to change the language.</source>
+        <translation>言語を変更するには、Bomを再起動する必要があります</translation>
     </message>
 </context>
 <context>
@@ -1274,8 +1274,8 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="42"/>
-        <source>Thank you for downloading qView.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>qViewをダウンロードしていただきありがとうございます。&lt;br&gt;始めるためのヒントをいくつか紹介します:</translation>
+        <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
+        <translation>Bomをダウンロードしていただきありがとうございます。&lt;br&gt;始めるためのヒントをいくつか紹介します:</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="49"/>
@@ -1509,13 +1509,13 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="97"/>
-        <source>qView Update Available</source>
-        <translation>qViewの更新が利用可能</translation>
+        <source>Bom Update Available</source>
+        <translation>Bomの更新が利用可能</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="98"/>
-        <source>qView %1 is available to download.</source>
-        <translation>qView %1 をダウンロードできます。</translation>
+        <source>Bom %1 is available to download.</source>
+        <translation>Bom %1 をダウンロードできます。</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="102"/>
@@ -1524,8 +1524,8 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>
-        <source>qView Update Checking Disabled</source>
-        <translation>qViewアップデートの確認が無効です</translation>
+        <source>Bom Update Checking Disabled</source>
+        <translation>Bomアップデートの確認が無効です</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>

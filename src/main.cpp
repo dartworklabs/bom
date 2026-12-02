@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "qvapplication.h"
 #include "qvwin32functions.h"
+#include "legacysettings.h"
 
 #include <QCommandLineParser>
 #include <QThreadPool>
@@ -10,9 +11,11 @@ int main(int argc, char *argv[])
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
 #endif
-    QCoreApplication::setOrganizationName("qView");
-    QCoreApplication::setApplicationName("qView");
-    QCoreApplication::setApplicationVersion(QString::number(VERSION));
+    QCoreApplication::setOrganizationName("dartworklabs");
+    QCoreApplication::setApplicationName("Bom");
+    QCoreApplication::setApplicationVersion(QString::number(VERSION, 'f', 1));
+    // Bring over the settings of qView, which this app was forked from, before anything reads them
+    LegacySettings::importFromQView();
     QVApplication app(argc, argv);
 
     QCommandLineParser parser;

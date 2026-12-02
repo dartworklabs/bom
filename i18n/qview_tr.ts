@@ -292,9 +292,9 @@
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="826"/>
-        <source>&amp;About qView</source>
+        <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
-        <translation>QView &amp;Hakkında</translation>
+        <translation>Bom &amp;Hakkında</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="830"/>
@@ -520,8 +520,8 @@ Yazma izni yok veya dosya salt okunur.</translation>
     <name>QVAboutDialog</name>
     <message>
         <location filename="../src/qvaboutdialog.ui" line="20"/>
-        <source>About qView</source>
-        <translation>qView Hakkında</translation>
+        <source>About Bom</source>
+        <translation>Bom Hakkında</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="44"/>
@@ -535,8 +535,8 @@ Yazma izni yok veya dosya salt okunur.</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="62"/>
-        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Icon glyph created by Guilhem from the Noun Project&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>Qt %1 (%2) ile oluşturulmuştur&lt;br&gt;Kaynak kodu GPLv3 lisansı altında &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt; üstünde yayınlanmıştır&lt;br&gt;Simge glyph Guilhem tarafından Noun Project oluşturulmuştur&lt;br&gt;Telif Hakkı © %3 jurplel ve qView katkıcıları</translation>
+        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
+        <translation>Qt %1 (%2) ile oluşturulmuştur&lt;br&gt;Kaynak kodu GPLv3 lisansı altında &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt; üstünde yayınlanmıştır&lt;br&gt;Telif Hakkı © %3 jurplel ve qView katkıcıları</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="93"/>
@@ -1086,8 +1086,8 @@ Yazma izni yok veya dosya salt okunur.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="617"/>
-        <source>Controls whether or not qView should go back to the first item after reaching the end of a folder</source>
-        <translation>qView uygulamasının klasörün sonuna ulaştıktan sonra ilk öğeye geri dönüp dönmeyeceğini denetler</translation>
+        <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
+        <translation>Bom uygulamasının klasörün sonuna ulaştıktan sonra ilk öğeye geri dönüp dönmeyeceğini denetler</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="620"/>
@@ -1137,7 +1137,7 @@ Yazma izni yok veya dosya salt okunur.</translation>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="720"/>
         <source>&amp;Update notifications on startup</source>
-        <extracomment>The notifications are for new qView releases</extracomment>
+        <extracomment>The notifications are for new Bom releases</extracomment>
         <translation>&amp;Başlangıçta güncelleme bildirimleri</translation>
     </message>
     <message>
@@ -1204,8 +1204,8 @@ Yazma izni yok veya dosya salt okunur.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.cpp" line="483"/>
-        <source>You must restart qView to change the language.</source>
-        <translation>Dili değiştirmek için qView uygulamasını yeniden başlatmanız gerekir.</translation>
+        <source>You must restart Bom to change the language.</source>
+        <translation>Dili değiştirmek için Bom uygulamasını yeniden başlatmanız gerekir.</translation>
     </message>
 </context>
 <context>
@@ -1274,8 +1274,8 @@ Yazma izni yok veya dosya salt okunur.</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="42"/>
-        <source>Thank you for downloading qView.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>qView uygulamasını indirdiğiniz için teşekkür ederiz.&lt;br&gt;Başlamanıza yardımcı olacak birkaç ipucu:</translation>
+        <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
+        <translation>Bom uygulamasını indirdiğiniz için teşekkür ederiz.&lt;br&gt;Başlamanıza yardımcı olacak birkaç ipucu:</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="49"/>
@@ -1509,13 +1509,13 @@ Yazma izni yok veya dosya salt okunur.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="97"/>
-        <source>qView Update Available</source>
-        <translation>qView Güncellemesi Var</translation>
+        <source>Bom Update Available</source>
+        <translation>Bom Güncellemesi Var</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="98"/>
-        <source>qView %1 is available to download.</source>
-        <translation>qView %1 indirilebilir.</translation>
+        <source>Bom %1 is available to download.</source>
+        <translation>Bom %1 indirilebilir.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="102"/>
@@ -1524,8 +1524,8 @@ Yazma izni yok veya dosya salt okunur.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>
-        <source>qView Update Checking Disabled</source>
-        <translation>qView Güncelleme Denetimi Devre Dışı</translation>
+        <source>Bom Update Checking Disabled</source>
+        <translation>Bom Güncelleme Denetimi Devre Dışı</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>

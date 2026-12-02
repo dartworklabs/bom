@@ -274,9 +274,9 @@
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="807"/>
-        <source>&amp;About qView</source>
+        <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
-        <translation>&amp;Derbarê qView</translation>
+        <translation>&amp;Derbarê Bom</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="811"/>
@@ -491,8 +491,8 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     <name>QVAboutDialog</name>
     <message>
         <location filename="../src/qvaboutdialog.ui" line="20"/>
-        <source>About qView</source>
-        <translation>Derbarê qView</translation>
+        <source>About Bom</source>
+        <translation>Derbarê Bom</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="44"/>
@@ -506,8 +506,8 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="62"/>
-        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Icon glyph created by Guilhem from the Noun Project&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>Avakirin pêk hatiye ligel %1 (%2)&lt;br&gt; Koda çavkaniyê peyda dibe di bin GPLv3 de li ser &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;îkona glyph ji hêla Guilhem ve hatiye çêkirin ji projeya The Noun&lt;br&gt;Mafêjêgirtinê ©%3 jurplel û tevkarên qView</translation>
+        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
+        <translation>Avakirin pêk hatiye ligel %1 (%2)&lt;br&gt; Koda çavkaniyê peyda dibe di bin GPLv3 de li ser &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Mafêjêgirtinê ©%3 jurplel û tevkarên qView</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="90"/>
@@ -1025,8 +1025,8 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="562"/>
-        <source>Controls whether or not qView should go back to the first item after reaching the end of a folder</source>
-        <translation>Kontrol dike ka qView divê piştî gihîştina dawiya peldankê vegere hêmana yekem an na</translation>
+        <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
+        <translation>Kontrol dike ka Bom divê piştî gihîştina dawiya peldankê vegere hêmana yekem an na</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="565"/>
@@ -1066,7 +1066,7 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="655"/>
         <source>&amp;Update notifications on startup</source>
-        <extracomment>The notifications are for new qView releases</extracomment>
+        <extracomment>The notifications are for new Bom releases</extracomment>
         <translation>Di destpêkê de agahdariyan &amp;rojane bike</translation>
     </message>
     <message>
@@ -1122,8 +1122,8 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.cpp" line="476"/>
-        <source>You must restart qView to change the language.</source>
-        <translation>Ji bo guhertina ziman divê tu qView ji nû ve bidî destpêkirin.</translation>
+        <source>You must restart Bom to change the language.</source>
+        <translation>Ji bo guhertina ziman divê tu Bom ji nû ve bidî destpêkirin.</translation>
     </message>
 </context>
 <context>
@@ -1192,8 +1192,8 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="42"/>
-        <source>Thank you for downloading qView.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Spas ji bo daxistina qView. Ji &lt;br&gt;bo ku tu dest pê bikî çend pêşnîyarî hene:</translation>
+        <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
+        <translation>Spas ji bo daxistina Bom. Ji &lt;br&gt;bo ku tu dest pê bikî çend pêşnîyarî hene:</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="49"/>
@@ -1413,13 +1413,13 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="72"/>
-        <source>qView Update Available</source>
-        <translation>Rojanekirina qView heye</translation>
+        <source>Bom Update Available</source>
+        <translation>Rojanekirina Bom heye</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="73"/>
-        <source>qView %1 is available to download.</source>
-        <translation>qView%1 ji bo daxistinê heye.</translation>
+        <source>Bom %1 is available to download.</source>
+        <translation>Bom%1 ji bo daxistinê heye.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="77"/>
@@ -1428,8 +1428,8 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="87"/>
-        <source>qView Update Checking Disabled</source>
-        <translation>Kontrolkirina rojanekirina qView neçalak e</translation>
+        <source>Bom Update Checking Disabled</source>
+        <translation>Kontrolkirina rojanekirina Bom neçalak e</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="87"/>

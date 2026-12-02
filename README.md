@@ -1,28 +1,34 @@
-<h1 align=center>qView</h1>
-
-<p align=center>qView is an image viewer designed with minimalism and usability in mind.</p>
-
-<h3 align=center>
-    <a href="https://interversehq.com/qview/">Visit the website</a>
-</h3>
-
-<h4 align=center>
-    <a href="https://interversehq.com/qview/download">Downloads</a> |
-    <a href="https://interversehq.com/qview/changelog">Changelog</a> | <a href="https://interversehq.com/discord">Discord</a>
-</h4>
-
 <p align=center>
-    <a href="https://interversehq.com/qview/download">
-        <img alt="Downloads shield" src="https://img.shields.io/github/downloads/jurplel/qview/total?color=blue&style=flat-square">
-    </a>
-    <a href="https://aur.archlinux.org/packages/qview/">
-        <img alt="AUR shield" src="https://img.shields.io/aur/version/qview?style=flat-square">
-    </a>
-    <a href="https://formulae.brew.sh/cask/qview">
-        <img alt="Homebrew cask shield" src="https://img.shields.io/homebrew/cask/v/qview?style=flat-square">
-    </a>
+    <img alt="Bom icon" src="dist/linux/hicolor/256x256/apps/com.dartworklabs.Bom.png" width="128">
 </p>
 
-<p align=center>
-    <img alt="Screenshot" src="https://interversehq.com/qview/assets/img/screenshot3.png">
-</p>
+<h1 align=center>Bom · 봄</h1>
+
+<p align=center>A light image viewer for macOS that gets out of your way.</p>
+
+Bom is a fork of [qView](https://github.com/jurplel/qView) by jurplel and the qView contributors,
+maintained by dartworklabs. It keeps qView's minimal viewer and adds fixes for everyday use on
+macOS, such as deleting files in cloud folders that have no Trash, trackpad gestures and display
+colour.
+
+Bom is not affiliated with or endorsed by the qView project. qView's source is licensed under the
+GNU General Public License v3.0, and so is this fork; see [LICENSE](LICENSE). The original
+copyright notices are kept in the source and in Bom's About window.
+
+## Coming from qView
+
+On its first run Bom copies qView's settings (recent files, window position, options and
+shortcuts). qView's own settings are left as they are, so both apps can be installed side by side.
+
+## Building
+
+Bom builds with CMake and Qt 5.15 or Qt 6:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+```
+
+On macOS, `dist/scripts/macdeploy.sh` bundles Qt into the app and makes a disk image.
+HEIC, AVIF, JPEG XL and RAW support comes from the KDE Image Formats plugins
+(`dist/scripts/download-plugins.ps1`).
