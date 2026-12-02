@@ -263,23 +263,6 @@ void QVApplication::openOptionsDialog(QWidget *parent)
     optionsDialog->show();
 }
 
-void QVApplication::openWelcomeDialog(QWidget *parent)
-{
-#ifdef Q_OS_MACOS
-    // On macOS, the dialog should not be dependent on any window
-    parent = nullptr;
-#endif
-
-    if (welcomeDialog) {
-        welcomeDialog->raise();
-        welcomeDialog->activateWindow();
-        return;
-    }
-
-    welcomeDialog = new QVWelcomeDialog(parent);
-    welcomeDialog->show();
-}
-
 void QVApplication::openAboutDialog(QWidget *parent)
 {
 #ifdef Q_OS_MACOS

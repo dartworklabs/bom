@@ -13,7 +13,6 @@ set(TEST_SOURCES
     ../src/qvapplication.cpp
     ../src/qvaboutdialog.cpp
     ../src/qvrenamedialog.cpp
-    ../src/qvwelcomedialog.cpp
     ../src/qvinfodialog.cpp
     ../src/qvimagecore.cpp
     ../src/qvshortcutdialog.cpp
@@ -25,6 +24,7 @@ set(TEST_SOURCES
     ../src/bomshadow.cpp
     ../src/bomglyphs.cpp
     ../src/bompillbutton.cpp
+    ../src/bomemptyview.cpp
 )
 
 # Add platform-specific sources
@@ -102,6 +102,9 @@ qview_add_test(brandtests BrandTests tst_brandtests.cpp)
 
 # Bom's palette, type and the appearance setting
 qview_add_test(themetests ThemeTests tst_themetests.cpp)
+
+# The empty window's guide, the shared glyphs and shadows, and no welcome dialog
+qview_add_test(emptyviewtests EmptyViewTests tst_emptyviewtests.cpp)
 
 # First-run import of qView's settings
 add_executable(legacysettingstests tst_legacysettingstests.cpp ../src/legacysettings.cpp)

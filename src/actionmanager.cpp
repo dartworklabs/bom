@@ -292,7 +292,6 @@ QMenu *ActionManager::buildHelpMenu(bool addIcon, QWidget *parent)
         helpMenu->setIcon(QIcon::fromTheme("help-about"));
 
     addCloneOfAction(helpMenu, "about");
-    addCloneOfAction(helpMenu, "welcome");
 
     menuCloneLibrary.insert(helpMenu->menuAction()->data().toString(), helpMenu);
     return helpMenu;
@@ -491,7 +490,7 @@ void ActionManager::actionTriggered(QAction *triggeredAction)
     // For some actions, do not look for a relevant window
     QStringList windowlessActions = { "newwindow", "quit", "clearrecents", "open" };
 #ifdef Q_OS_MACOS
-    windowlessActions << "about" << "welcome" << "options";
+    windowlessActions << "about" << "options";
 #endif
     for (const auto &actionName : qAsConst(windowlessActions)) {
         if (key == actionName) {
@@ -547,8 +546,6 @@ void ActionManager::actionTriggered(QAction *triggeredAction, MainWindow *releva
         qvApp->openOptionsDialog(relevantWindow);
     } else if (key == "about") {
         qvApp->openAboutDialog(relevantWindow);
-    } else if (key == "welcome") {
-        qvApp->openWelcomeDialog(relevantWindow);
     } else if (key == "clearrecents") {
         qvApp->getActionManager().clearRecentsList();
     }
@@ -830,10 +827,6 @@ void ActionManager::initializeActionLibrary()
     aboutAction->setText(tr("&About Bom"));
 #endif
     actionLibrary.insert("about", aboutAction);
-
-    auto *welcomeAction = new QAction(QIcon::fromTheme("help-faq", QIcon::fromTheme("help-about")),
-                                      tr("&Welcome"));
-    actionLibrary.insert("welcome", welcomeAction);
 
     //: This is for clearing the recents menu
     auto *clearRecentsAction = new QAction(QIcon::fromTheme("edit-delete"), tr("Clear &Menu"));

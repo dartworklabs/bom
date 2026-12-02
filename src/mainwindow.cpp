@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include "bomemptyview.h"
 #include "bomtheme.h"
 #include "qvapplication.h"
 #include "qvcocoafunctions.h"
@@ -74,6 +75,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     // Initialize graphicsviewkDefaultBufferAlignment
     graphicsView = new QVGraphicsView(this);
     centralWidget()->layout()->addWidget(graphicsView);
+
+    // What the window shows while it has no photo: drop one, open one or pick a recent one
+    emptyView = new BomEmptyView(graphicsView);
+    connect(emptyView, &BomEmptyView::openRequested, this,
+            [this]() { QVApplication::pickFile(this); });
+    connect(emptyView, &BomEmptyView::recentRequested, this, &MainWindow::openFile);
+    connect(emptyView, &BomEmptyView::mimeDataDropped, this, [this](const QMimeData *mimeData) {
+        graphicsView->loadMimeData(mimeData);
+        updateEmptyView();
+    });
+    // Drops around it go to the graphics view, which says nothing until the image is there
+    graphicsView->viewport()->installEventFilter(this);
 
     // Hide fullscreen label by default
     ui->fullscreenLabel->hide();
@@ -178,13 +191,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     // Load window geometry
     QSettings settings;
     restoreGeometry(settings.value("geometry").toByteArray());
-
-    // Show welcome dialog on first launch
-    if (!settings.value("firstlaunch", false).toBool()) {
-        settings.setValue("firstlaunch", true);
-        settings.setValue("configversion", VERSION);
-        qvApp->openWelcomeDialog(this);
-    }
 }
 
 MainWindow::~MainWindow()
@@ -198,6 +204,14 @@ bool MainWindow::event(QEvent *event)
         qvApp->addToLastActiveWindows(this);
     }
     return QMainWindow::event(event);
+}
+
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    // A photo dropped on the canvas starts loading during the drop; look again once it has
+    if (event->type() == QEvent::Drop && watched == graphicsView->viewport())
+        QTimer::singleShot(0, this, &MainWindow::updateEmptyView);
+    return QMainWindow::eventFilter(watched, event);
 }
 
 void MainWindow::contextMenuEvent(QContextMenuEvent *event)
@@ -229,6 +243,8 @@ void MainWindow::showEvent(QShowEvent *event)
         QVCocoaFunctions::setTitlebarHidden(
                 qvApp->getSettingsManager().getBool(SettingsManager::Setting::HideTitlebar),
                 windowHandle());
+        // The titlebar now lies over the top of the content
+        updateEmptyView();
     });
 #endif
 
@@ -314,7 +330,9 @@ void MainWindow::paintEvent(QPaintEvent *event)
 
     QPainter painter(this);
 
-    const QColor backgroundColor = getBackgroundColor();
+    // The empty window is always the theme's canvas, so its text stays readable
+    const QColor backgroundColor =
+            emptyView->isHidden() ? getBackgroundColor() : BomTheme::palette().canvas;
 
     // Find the top of the viewport to account for the menu bar if it's inside the window
     // and/or the label that displays titlebar text in full screen mode.
@@ -365,12 +383,14 @@ void MainWindow::fullscreenChanged()
     ui->fullscreenLabel->setVisible(
             isFullscreen
             && qvApp->getSettingsManager().getBool(SettingsManager::Setting::FullScreenDetails));
+    updateEmptyView();
 }
 
 void MainWindow::openFile(const QString &fileName)
 {
     graphicsView->loadFile(fileName);
     cancelSlideshow();
+    updateEmptyView();
 }
 
 void MainWindow::settingsUpdated()
@@ -415,6 +435,9 @@ void MainWindow::settingsUpdated()
 
     setWindowSize();
 
+    // hidetitlebar changes how much of the content the titlebar covers
+    updateEmptyView();
+
     // repaint in case background color changed
     update();
 }
@@ -431,6 +454,9 @@ void MainWindow::shortcutsUpdated()
             break;
         }
     }
+
+    if (const QAction *openAction = qvApp->getActionManager().getAction("open"))
+        emptyView->setOpenShortcut(openAction->shortcut());
 }
 
 void MainWindow::openRecent(int i)
@@ -438,6 +464,7 @@ void MainWindow::openRecent(int i)
     auto recentsList = qvApp->getActionManager().getRecentsList();
     graphicsView->loadFile(recentsList.value(i).filePath);
     cancelSlideshow();
+    updateEmptyView();
 }
 
 void MainWindow::fileChanged()
@@ -449,9 +476,25 @@ void MainWindow::fileChanged()
         refreshProperties();
     updateWindowTitle();
     updateWindowFilePath();
+    updateEmptyView();
 
     // repaint to handle error message
     update();
+}
+
+void MainWindow::updateEmptyView()
+{
+    // Nothing shown and nothing on the way: not while a file loads, nor when it couldn't be opened
+    const auto &fileDetails = getCurrentFileDetails();
+    const bool isEmpty = !fileDetails.isLoadRequested && !fileDetails.isPixmapLoaded
+            && !fileDetails.errorData.hasError;
+
+    // On macOS the titlebar can lie over the top of the graphics view. Only ask a window that has
+    // its native window: asking a closing one would create it again.
+    const QWindow *window = windowHandle();
+    const int titlebarOverlap = window && window->handle() ? getTitlebarOverlap() : 0;
+    emptyView->setTopInset(qMax(0, titlebarOverlap - graphicsView->mapTo(this, QPoint()).y()));
+    emptyView->setVisible(isEmpty);
 }
 
 void MainWindow::disableActions()
@@ -1138,6 +1181,7 @@ void MainWindow::paste()
     }
 
     graphicsView->loadMimeData(mimeData);
+    updateEmptyView();
 }
 
 void MainWindow::rename()
