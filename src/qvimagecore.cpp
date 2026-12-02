@@ -622,9 +622,15 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
 #ifdef Q_OS_UNIX
     const FileVersion openedVersion = fileVersion;
 #elif defined(Q_OS_WIN)
-    const FileVersion openedVersion = expectedVersion && file.isOpen()
-            ? versionFromHandle(reinterpret_cast<HANDLE>(::_get_osfhandle(file.handle())))
-            : fileVersion;
+    // _get_osfhandle reports an invalid descriptor through the CRT's invalid parameter handler,
+    // which ends the process by default, so don't pass one; an unknown version decodes nothing
+    FileVersion openedVersion = fileVersion;
+    if (expectedVersion && file.isOpen()) {
+        const int descriptor = file.handle();
+        openedVersion = descriptor >= 0
+                ? versionFromHandle(reinterpret_cast<HANDLE>(::_get_osfhandle(descriptor)))
+                : FileVersion();
+    }
 #else
     const FileVersion openedVersion =
             expectedVersion ? getFileVersion(sourceFileName) : fileVersion;
