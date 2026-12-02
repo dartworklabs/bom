@@ -911,7 +911,8 @@ void MainWindow::deleteFile(bool permanent)
 void MainWindow::finishDelete(const QString &filePath, const QString &trashFilePath)
 {
     // If the user already moved on and that file is still loading, that is where we end up
-    if (!graphicsView->isLoading()) {
+    if (!graphicsView->isLoading()
+        || QVImageCore::isSameFilePath(graphicsView->getNavigationTargetPath(), filePath)) {
         auto afterDelete =
                 qvApp->getSettingsManager().getInt(SettingsManager::Setting::AfterDelete);
         if (afterDelete > 1)

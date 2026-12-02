@@ -11,7 +11,12 @@ QVLoadingIndicator::QVLoadingIndicator(QWidget *parent) : QWidget(parent)
     setAccessibleName(text);
 
     const QFontMetrics metrics = fontMetrics();
-    setFixedSize(PADDING + SPINNER_SIZE + SPACING + metrics.horizontalAdvance(text) + PADDING,
+#if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
+    const int textWidth = metrics.horizontalAdvance(text);
+#else
+    const int textWidth = metrics.width(text);
+#endif
+    setFixedSize(PADDING + SPINNER_SIZE + SPACING + textWidth + PADDING,
                  qMax(28, metrics.height() + 12));
 
     showDelayTimer.setSingleShot(true);

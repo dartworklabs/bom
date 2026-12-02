@@ -579,6 +579,9 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
     // Count from the file still loading, if any, so repeated presses add up to their final
     // position instead of being lost while a slow (e.g. cloud) file loads.
     int newIndex = imageCore.getNavigationTargetIndex();
+    // A file from another folder is on its way; its folder's files are known once it loads
+    if (newIndex == -1 && imageCore.isLoading())
+        return;
     int searchDirection = 0;
 
     switch (mode) {
@@ -644,7 +647,7 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
     const QString nextImageFilePath = fileList.value(newIndex).absoluteFilePath;
 
     if (!QFile::exists(nextImageFilePath)
-        || nextImageFilePath == imageCore.getNavigationTargetPath())
+        || QVImageCore::isSameFilePath(nextImageFilePath, imageCore.getNavigationTargetPath()))
         return;
 
     if (shouldRetryFolderInfoUpdate) {

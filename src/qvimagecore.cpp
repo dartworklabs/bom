@@ -69,7 +69,7 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     if (waitingOnLoad) {
         // Reading can take seconds when a cloud drive has to download the file first. Rather than
         // dropping requests made meanwhile, keep the latest one and load it once this one is done.
-        if (sanitaryFileName == loadingFilePath && !isReloading) {
+        if (!isReloading && isSameFilePath(sanitaryFileName, loadingFilePath)) {
             queuedFilePath.clear();
         } else {
             queuedFilePath = sanitaryFileName;
@@ -94,6 +94,7 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     currentFileDetails.isLoadRequested = true;
     waitingOnLoad = true;
     loadingFilePath = sanitaryFileName;
+    loadingIsStale = false;
 
     QColorSpace targetColorSpace = getTargetColorSpace();
     QString cacheKey = getPixmapCacheKey(sanitaryFileName, fileInfo.size(), targetColorSpace);
@@ -107,8 +108,8 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
         return;
     }
 
-    // or see if the preloader is already working on it
-    if (preloadFilesInProgress.contains(sanitaryFileName)) {
+    // or see if the preloader is already working on it (a reload reads the file again)
+    if (!isReloading && preloadFilesInProgress.contains(sanitaryFileName)) {
         waitingOnPreloadFile = sanitaryFileName;
     } else {
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
@@ -124,26 +125,29 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
 
 void QVImageCore::finishLoad(const ReadData &readData)
 {
-    if (queuedFilePath.isEmpty()) {
+    if (queuedFilePath.isEmpty() && !loadingIsStale) {
         loadPixmap(readData);
         return;
     }
 
-    // Another file was requested while this one loaded. Go straight there instead of showing this
-    // one, but keep it cached in case the user comes back to it.
-    const QString nextFilePath = queuedFilePath;
-    const bool nextIsReloading = queuedIsReloading;
+    // Another file was requested while this one loaded, or the colour settings changed meanwhile.
+    // Don't show this one, but keep it cached in case the user comes back to it.
+    QString nextFilePath = queuedFilePath;
+    bool nextIsReloading = queuedIsReloading;
+    if (nextFilePath.isEmpty()) {
+        nextFilePath = readData.absoluteFilePath;
+        nextIsReloading = true;
+    }
     queuedFilePath.clear();
     waitingOnLoad = false;
     loadingFilePath.clear();
     addToCache(std::move(readData));
+    emit loadingChanged();
 
     // The user went back to the image that is still shown
-    if (!nextIsReloading && currentFileDetails.isPixmapLoaded
-        && nextFilePath == currentFileDetails.fileInfo.absoluteFilePath()) {
-        emit loadingChanged();
+    if (!nextIsReloading && currentFileDetails.isPixmapLoaded && !shownIsStale
+        && isSameFilePath(nextFilePath, currentFileDetails.fileInfo.absoluteFilePath()))
         return;
-    }
 
     loadFile(nextFilePath, nextIsReloading);
 }
@@ -162,8 +166,21 @@ int QVImageCore::getNavigationTargetIndex() const
     if (!waitingOnLoad)
         return currentFileDetails.loadedIndexInFolder;
 
-    const int index = currentFileDetails.indexInFolder(QFileInfo(getNavigationTargetPath()));
-    return index != -1 ? index : currentFileDetails.loadedIndexInFolder;
+    // -1 if the file on its way isn't in this folder, e.g. one opened from another folder
+    return currentFileDetails.indexInFolder(QFileInfo(getNavigationTargetPath()));
+}
+
+bool QVImageCore::isSameFilePath(const QString &path1, const QString &path2)
+{
+    if (path1.isEmpty() || path2.isEmpty())
+        return path1 == path2;
+
+    // Compare the strings first because it's way faster, but double-check with
+    // QFileInfo::operator== because it respects file system case sensitivity rules
+    return path1.normalized(QString::NormalizationForm_D)
+                    .compare(path2.normalized(QString::NormalizationForm_D), Qt::CaseInsensitive)
+            == 0
+            && QFileInfo(path1) == QFileInfo(path2);
 }
 
 QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
@@ -244,6 +261,7 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     // Reset mechanism to avoid stalling while loading
     waitingOnLoad = false;
     loadingFilePath.clear();
+    shownIsStale = false;
     emit loadingChanged();
 
     if (currentFileDetails.errorData.hasError) {
@@ -295,7 +313,12 @@ void QVImageCore::loadPixmap(const ReadData &readData)
 
 void QVImageCore::closeImage()
 {
+    // A request to come back to the file being closed (e.g. deleted) no longer applies
+    if (isSameFilePath(queuedFilePath, currentFileDetails.fileInfo.absoluteFilePath()))
+        queuedFilePath.clear();
+
     currentFileDetails = getEmptyFileDetails();
+    shownIsStale = false;
     loadEmptyPixmap();
 }
 
@@ -813,9 +836,17 @@ void QVImageCore::settingsUpdated()
         changedImagePreprocessing = true;
     }
 
-    // Reload where the user is heading; a file still loading was read with the old settings
-    if (changedImagePreprocessing && (currentFileDetails.isPixmapLoaded || waitingOnLoad))
-        loadFile(getNavigationTargetPath(), waitingOnLoad);
+    if (changedImagePreprocessing) {
+        // Reads under way use the old settings: don't wait on those preloads, and read again what
+        // is loading now (finishLoad) and, if the user comes back to it, the image shown now.
+        preloadFilesInProgress.clear();
+        if (waitingOnLoad) {
+            loadingIsStale = true;
+            shownIsStale = currentFileDetails.isPixmapLoaded;
+        } else if (currentFileDetails.isPixmapLoaded) {
+            loadFile(currentFileDetails.fileInfo.absoluteFilePath());
+        }
+    }
 }
 
 void QVImageCore::FileDetails::updateLoadedIndexInFolder()

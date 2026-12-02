@@ -127,6 +127,9 @@ public:
     QString getNavigationTargetPath() const;
     int getNavigationTargetIndex() const;
 
+    // Whether two absolute paths name the same file, allowing for case and Unicode normalization
+    static bool isSameFilePath(const QString &path1, const QString &path2);
+
 signals:
     void animatedFrameChanged(QRect rect);
 
@@ -171,6 +174,10 @@ private:
     // The latest file requested while another was loading; it is loaded next
     QString queuedFilePath;
     bool queuedIsReloading = false;
+    // The colour settings changed while loading: the file being read, and the one shown, are out
+    // of date
+    bool loadingIsStale = false;
+    bool shownIsStale = false;
 };
 
 #endif // QVIMAGECORE_H

@@ -58,6 +58,7 @@ public:
     const QPixmap &getLoadedPixmap() const { return imageCore.getLoadedPixmap(); }
     const QMovie &getLoadedMovie() const { return imageCore.getLoadedMovie(); }
     bool isLoading() const { return imageCore.isLoading(); }
+    QString getNavigationTargetPath() const { return imageCore.getNavigationTargetPath(); }
 
 signals:
     void cancelSlideshow();
