@@ -65,6 +65,10 @@ QVGraphicsView::QVGraphicsView(QWidget *parent) : QGraphicsView(parent)
     connect(&imageCore, &QVImageCore::loadedPixmapRecolored, this,
             &QVGraphicsView::loadedPixmapRecolored);
 
+    loadingIndicator = new QVLoadingIndicator(this);
+    connect(&imageCore, &QVImageCore::loadingChanged, this,
+            [this]() { loadingIndicator->setLoading(imageCore.isLoading()); });
+
     // Should replace the other timer eventually
     expensiveScaleTimerNew = new QTimer(this);
     expensiveScaleTimerNew->setSingleShot(true);
@@ -89,6 +93,7 @@ void QVGraphicsView::resizeEvent(QResizeEvent *event)
         resetScale();
     else
         centerOn(loadedPixmapItem);
+    loadingIndicator->updatePosition();
 }
 
 void QVGraphicsView::dropEvent(QDropEvent *event)
@@ -133,12 +138,12 @@ void QVGraphicsView::mousePressEvent(QMouseEvent *event)
 #ifdef COCOA_LOADED
         return QVCocoaFunctions::startSystemMove(window());
 #else
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+#  if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
         return window()->windowHandle()->startSystemMove();
-#else
+#  else
         Q_UNUSED(event)
         return false;
-#endif
+#  endif
 #endif
     };
 
@@ -149,9 +154,8 @@ void QVGraphicsView::mousePressEvent(QMouseEvent *event)
     };
 
     // Check for Ctrl/Cmd drag
-    if (event->button() == Qt::LeftButton &&
-        event->modifiers().testFlag(Qt::ControlModifier) &&
-        qvApp->getSettingsManager().getBool(SettingsManager::Setting::CtrlDragWindow)) {
+    if (event->button() == Qt::LeftButton && event->modifiers().testFlag(Qt::ControlModifier)
+        && qvApp->getSettingsManager().getBool(SettingsManager::Setting::CtrlDragWindow)) {
         const auto windowState = window()->windowState();
         if (!windowState.testFlag(Qt::WindowFullScreen)
             && !windowState.testFlag(Qt::WindowMaximized)) {
@@ -303,7 +307,7 @@ void QVGraphicsView::zoomByAngleDelta(int yDelta, const QPoint &pos, bool fracti
     if (yDelta == 0)
         return;
 
-    const qreal zoomAmountPerWheelClick = qvGetSettingInt(ScaleFactor)/100.0;
+    const qreal zoomAmountPerWheelClick = qvGetSettingInt(ScaleFactor) / 100.0;
     qreal zoomFactor = zoomAmountPerWheelClick;
     if (fractional) {
         const qreal fractionalWheelClicks = qFabs(yDelta) / yScale;
@@ -568,12 +572,12 @@ void QVGraphicsView::postLoad()
 
 void QVGraphicsView::zoomIn(const QPoint &pos)
 {
-    zoom(qvGetSettingInt(ScaleFactor)/100.0 + 1, pos);
+    zoom(qvGetSettingInt(ScaleFactor) / 100.0 + 1, pos);
 }
 
 void QVGraphicsView::zoomOut(const QPoint &pos)
 {
-    zoom(qPow(qvGetSettingInt(ScaleFactor)/100.0 + 1, -1), pos);
+    zoom(qPow(qvGetSettingInt(ScaleFactor) / 100.0 + 1, -1), pos);
 }
 
 void QVGraphicsView::zoom(qreal scaleFactor, const QPoint &pos)
@@ -731,7 +735,7 @@ void QVGraphicsView::loadedPixmapRecolored()
     // Swap in the converted pixels without touching zoom, scroll position or rotation; an
     // animation takes the same path as its next frame will
     if (getCurrentFileDetails().isMovieLoaded)
-        animatedFrameChanged({ });
+        animatedFrameChanged({});
     else if (qvGetSettingBool(ScalingEnabled) && !isOriginalSize)
         scaleExpensively();
     else
@@ -814,7 +818,22 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
     if (fileList.isEmpty())
         return;
 
-    int newIndex = getCurrentFileDetails().loadedIndexInFolder;
+    // Count from the file still loading, if any, so repeated presses add up to their final
+    // position instead of being lost while a slow (e.g. cloud) file loads.
+    int newIndex = imageCore.getNavigationTargetIndex();
+    // The file on its way isn't in this list: it is from another folder, or is a folder to open,
+    // whose files are known once it loads (opening a folder shows its first file), or it left
+    // this folder (e.g. renamed) since the list was read. Only moves that don't count from it can
+    // go ahead, and only for a file in this folder.
+    if (newIndex == -1 && imageCore.isLoading()) {
+        const bool countsFromTarget = mode == GoToFileMode::previous || mode == GoToFileMode::next
+                || mode == GoToFileMode::random;
+        const QFileInfo target(imageCore.getNavigationTargetPath());
+        const QString listFolder = QFileInfo(fileList.first().absoluteFilePath).absolutePath();
+        if (countsFromTarget || target.isDir()
+            || !QVImageCore::isSameFilePath(target.absolutePath(), listFolder))
+            return;
+    }
     int searchDirection = 0;
 
     switch (mode) {
@@ -858,8 +877,7 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
         if (fileList.size() > 1) {
             int randomIndex;
             do {
-                randomIndex = QRandomGenerator::global()->bounded(
-                        int(fileList.size()));
+                randomIndex = QRandomGenerator::global()->bounded(int(fileList.size()));
             } while (randomIndex == newIndex);
             newIndex = randomIndex;
         }
@@ -880,7 +898,7 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
     const QString nextImageFilePath = fileList.value(newIndex).absoluteFilePath;
 
     if (!QFile::exists(nextImageFilePath)
-        || nextImageFilePath == getCurrentFileDetails().fileInfo.absoluteFilePath())
+        || QVImageCore::isSameFilePath(nextImageFilePath, imageCore.getNavigationTargetPath()))
         return;
 
     if (shouldRetryFolderInfoUpdate) {
@@ -1041,7 +1059,7 @@ void QVGraphicsView::jumpToNextFrame()
 
 void QVGraphicsView::setPaused(const bool &desiredState)
 {
-    imageCore.setPaused(desiredState);
+    imageCore.setPaused(desiredState, true);
 }
 
 void QVGraphicsView::setSpeed(const int &desiredSpeed)
