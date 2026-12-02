@@ -348,18 +348,13 @@ void QVImageCore::loadPixmap(const ReadData &readData)
 
     requestCaching();
 
-    // The color setting changed while this file was being read
-    if (colorSpaceConversionChangedDuringLoad) {
-        colorSpaceConversionChangedDuringLoad = false;
+    // The color setting changed while this file was being read, the window moved to another
+    // display meanwhile, or the data came from a preload for the previous display. This only
+    // converts the version on screen, so it is safe where display changes aren't followed.
+    const bool settingChanged = colorSpaceConversionChangedDuringLoad;
+    colorSpaceConversionChangedDuringLoad = false;
+    if (settingChanged || (isWindowShowing() && readData.targetColorSpace != getTargetColorSpace()))
         displayChangeTimer.start();
-    }
-#ifdef COCOA_LOADED
-    // The window may have moved to another display while this file was being read, or the data
-    // came from a preload for the previous display
-    else if (colorSpaceConversion == 1) {
-        displayChangeTimer.start();
-    }
-#endif
 }
 
 void QVImageCore::closeImage()
