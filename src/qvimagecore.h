@@ -125,6 +125,8 @@ public:
         QString sourceFilePath;
         // The color space of the file's pixels before any conversion
         QColorSpace sourceColorSpace;
+        // An SVG rendered at one window's raster size, which other windows' loads can't use
+        bool isRenderedForWindow = false;
     };
 
     explicit QVImageCore(QObject *parent = nullptr);

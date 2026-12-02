@@ -18,6 +18,7 @@
 #include <QWindow>
 #include <QLoggingCategory>
 #include <QBuffer>
+#include <QRegularExpression>
 
 #ifdef Q_OS_WIN
 #  include <qt_windows.h>
@@ -477,7 +478,16 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
     if (imageReader.format() == "svg" || imageReader.format() == "svgz") {
         if (!svgPixelSize.isValid())
             return readData;
+        // A linked file (an <image> href, a url(…)) can change while the SVG doesn't, so only a
+        // self-contained, uncompressed SVG is rendered again
+        static const QRegularExpression fileReference(
+                QStringLiteral(R"((?:href\s*=\s*["']|url\(\s*["']?)\s*(?!#|data:)[^"'\s)])"),
+                QRegularExpression::CaseInsensitiveOption);
+        if (imageReader.format() == "svgz"
+            || QString::fromUtf8(file.peek(file.size())).contains(fileReference))
+            return readData;
         imageReader.setScaledSize(svgPixelSize);
+        readData.isRenderedForWindow = true;
     }
     QImage readImage = imageReader.read();
     if (readImage.isNull()) {
@@ -916,9 +926,10 @@ void QVImageCore::addToCache(const ReadData &&readData)
     if (readData.image.isNull())
         return;
 
-    // Read before the file was reloaded, or while it changed, so it may not show the file as it is
+    // Read before the file was reloaded, or while it changed, so it may not show the file as it
+    // is; or rendered for one window's size, which a load elsewhere shouldn't pick up
     if (readData.reloadCount != fileReloadCounts.value(readData.absoluteFilePath)
-        || readData.fileVersion.size < 0)
+        || readData.fileVersion.size < 0 || readData.isRenderedForWindow)
         return;
 
     QString cacheKey = getPixmapCacheKey(readData.absoluteFilePath, readData.fileVersion,
