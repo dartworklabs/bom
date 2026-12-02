@@ -145,7 +145,8 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     QColorSpace targetColorSpace = getTargetColorSpace();
     QString cacheKey = getPixmapCacheKey(sanitaryFileName, fileInfo.size(), targetColorSpace);
 
-    // A reload reads the file again, so what is cached for other displays may be outdated too
+    // A reload reads the file again, so what is cached or being preloaded for any display may
+    // show the file as it was. Preloads that started before this are neither waited for nor kept.
     if (isReloading) {
         const QString keyPrefix = sanitaryFileName + "\n";
         const auto cacheKeys = QVImageCore::imageCache.keys();
@@ -153,6 +154,8 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
             if (key.startsWith(keyPrefix))
                 QVImageCore::imageCache.remove(key);
         }
+        preloadFilesInProgress.removeAll(sanitaryFileName);
+        fileReloadCounts[sanitaryFileName]++;
     }
 
     // check if cached already before loading the long way
@@ -565,9 +568,15 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
                           << describeColorSpace(targetColorSpace);
 
     auto *cacheFutureWatcher = new QFutureWatcher<ReadData>();
+    const unsigned reloadCount = fileReloadCounts.value(filePath);
     connect(cacheFutureWatcher, &QFutureWatcher<ReadData>::finished, this,
-            [cacheFutureWatcher, this]() {
+            [cacheFutureWatcher, reloadCount, this]() {
                 const ReadData readData = cacheFutureWatcher->result();
+                // The file was reloaded after this read started; loadFile forgot this preload
+                if (fileReloadCounts.value(readData.absoluteFilePath) != reloadCount) {
+                    cacheFutureWatcher->deleteLater();
+                    return;
+                }
                 if (waitingOnPreloadFile == readData.absoluteFilePath) {
                     loadPixmap(readData);
                     waitingOnPreloadFile = QString();

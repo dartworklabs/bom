@@ -10,6 +10,7 @@
 #include <QTimer>
 #include <QCache>
 #include <QElapsedTimer>
+#include <QHash>
 
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
 #  include <QColorSpace>
@@ -174,6 +175,8 @@ private:
     QStringList lastFilesPreloaded;
     QColorSpace lastPreloadColorSpace;
     QStringList preloadFilesInProgress;
+    // How often each file was reloaded, so preloads that started before a reload are dropped
+    QHash<QString, unsigned> fileReloadCounts;
     QString waitingOnPreloadFile;
 
     int largestDimension;
