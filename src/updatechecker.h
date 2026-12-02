@@ -19,6 +19,16 @@ public:
     // The running app's version, e.g. 1.10 (not the VERSION double, which would read 1.1)
     static QVersionNumber currentVersion() { return QVersionNumber::fromString(QV_VERSION_STRING); }
 
+    // Whether a release is newer than the running app; "1.0.0" is the same as "1.0"
+    static bool isNewer(const QVersionNumber &latest, const QVersionNumber &current)
+    {
+        return latest.normalized() > current.normalized();
+    }
+    static bool isNewerThanCurrent(const QVersionNumber &latest)
+    {
+        return isNewer(latest, currentVersion());
+    }
+
     // Marks a failed check; no release tag reads as a negative version
     static QVersionNumber errorVersion() { return QVersionNumber(-1); }
 
@@ -28,9 +38,18 @@ public:
     {
         if (tag.startsWith('v', Qt::CaseInsensitive))
             tag.remove(0, 1);
+        // Only digits and dots; QVersionNumber alone would also take "1.+10" and "1. 10"
+        static const QRegularExpression releaseTagRegEx(
+                QRegularExpression::anchoredPattern("[0-9]+(?:\\.[0-9]+)*"));
+        if (!releaseTagRegEx.match(tag).hasMatch())
+            return QVersionNumber();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 4, 0)
+        qsizetype suffixIndex = 0;
+#else
         int suffixIndex = 0;
+#endif
         QVersionNumber version = QVersionNumber::fromString(tag, &suffixIndex);
-        // "1.0-beta" is not a release version
+        // A segment too large for an int stops the parse early
         return suffixIndex == tag.size() ? version : QVersionNumber();
     }
 

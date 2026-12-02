@@ -93,7 +93,7 @@ void QVAboutDialog::updateText()
 {
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
     QString updateText = tr("Checking for updates...");
-    if (latestVersion > UpdateChecker::currentVersion()) {
+    if (UpdateChecker::isNewerThanCurrent(latestVersion)) {
         //: %1 is a version number e.g. "4.0 update available"
         updateText = tr("%1 update available").arg(latestVersion.toString());
     } else if (!latestVersion.isNull() && latestVersion != UpdateChecker::errorVersion()) {

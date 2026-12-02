@@ -58,6 +58,12 @@ void UpdateChecker::readReply(QNetworkReply *reply)
     QJsonObject object = json.object();
 
     latestVersion = versionFromTag(object.value("tag_name").toString());
+    if (latestVersion.isNull()) {
+        qWarning() << "Error checking for updates: Release tag is not a version";
+        latestVersion = errorVersion();
+        emit checkedUpdates();
+        return;
+    }
 
     static const QRegularExpression newLineRegEx("\r?\n");
     QStringList changelogList = object.value("body").toString().split(newLineRegEx);

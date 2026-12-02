@@ -193,7 +193,7 @@ void QVApplication::checkedUpdates()
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
     if (aboutDialog) {
         aboutDialog->setLatestVersion(updateChecker.getLatestVersion());
-    } else if (updateChecker.getLatestVersion() > UpdateChecker::currentVersion()
+    } else if (UpdateChecker::isNewerThanCurrent(updateChecker.getLatestVersion())
                && getSettingsManager().getBool("updatenotifications")) {
         updateChecker.openDialog();
     }
