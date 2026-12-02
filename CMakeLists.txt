@@ -250,14 +250,17 @@ if(Qt${QT_VERSION_MAJOR}LinguistTools_FOUND)
         # them, :/i18n/qview_<language>.qm, which is where the app loads them and finds the
         # languages it offers
         qt5_add_translation(QM_FILES ${TRANSLATIONS})
+        # Paths relative to the qrc, which sits beside the .qm files: an absolute path would put the
+        # build directory's name into the XML, where an "&" in it breaks the file
+        set(TRANSLATIONS_QRC "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}_translations.qrc")
         set(TRANSLATIONS_QRC_CONTENT "<RCC>\n  <qresource prefix=\"/i18n\">\n")
         foreach(QM_FILE ${QM_FILES})
             get_filename_component(QM_NAME "${QM_FILE}" NAME)
-            string(APPEND TRANSLATIONS_QRC_CONTENT "    <file alias=\"${QM_NAME}\">${QM_FILE}</file>\n")
+            file(RELATIVE_PATH QM_PATH "${CMAKE_CURRENT_BINARY_DIR}" "${QM_FILE}")
+            string(APPEND TRANSLATIONS_QRC_CONTENT "    <file alias=\"${QM_NAME}\">${QM_PATH}</file>\n")
         endforeach()
         string(APPEND TRANSLATIONS_QRC_CONTENT "  </qresource>\n</RCC>\n")
         # Rewritten only when the list changes, so a configure run doesn't rebuild the resource
-        set(TRANSLATIONS_QRC "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}_translations.qrc")
         file(WRITE "${TRANSLATIONS_QRC}.in" "${TRANSLATIONS_QRC_CONTENT}")
         configure_file("${TRANSLATIONS_QRC}.in" "${TRANSLATIONS_QRC}" COPYONLY)
         # Not through AUTORCC: qt5_add_resources makes the resource depend on the .qm files it lists,
