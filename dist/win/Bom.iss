@@ -4,11 +4,11 @@
 #define MyAppExeName "Bom.exe"
 
 ; Update these when building
-#define MyAppVersion "7.1"
+#define MyAppVersion "1.0"
 #define MyAppYear "2025"
 
 [Setup]
-AppId={{A6A9BAAB-C59E-4EAB-ACE1-3EEDE3031880}
+AppId={{01823756-B123-4E99-B4E0-4D2FBBF76F91}
 AppName={#MyAppName}
 AppPublisher={#MyAppPublisher}
 AppVersion={#MyAppVersion}

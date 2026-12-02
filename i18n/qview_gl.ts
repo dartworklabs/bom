@@ -294,7 +294,7 @@
         <location filename="../src/actionmanager.cpp" line="826"/>
         <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
-        <translation>&amp;Acerca de qview</translation>
+        <translation>&amp;Acerca de Bom</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="830"/>
@@ -523,7 +523,7 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
     <message>
         <location filename="../src/qvaboutdialog.ui" line="20"/>
         <source>About Bom</source>
-        <translation>Sobre qview</translation>
+        <translation>Sobre Bom</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="44"/>

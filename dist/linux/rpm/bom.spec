@@ -1,12 +1,12 @@
 Name:		bom
-Version:	6.1
+Version:	1.0
 Release:	1
 Summary:	Practical and minimal image viewer
 
 Group:		Productivity/Graphics/Viewers
 License:	GPL-3.0-or-later
 URL:		https://github.com/dartworklabs/bom
-Source:	    https://github.com/dartworklabs/bom/archive/refs/tags/%{version}.tar.gz
+Source:	    https://github.com/dartworklabs/bom/archive/refs/tags/v%{version}.tar.gz
 
 BuildRequires: pkgconfig
 BuildRequires: pkgconfig(Qt5Concurrent) >= 5.9

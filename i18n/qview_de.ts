@@ -1158,7 +1158,7 @@ Keine Schreibberechtigung oder Datei ist schreibgeschützt.</translation>
         <location filename="../src/qvoptionsdialog.ui" line="720"/>
         <source>&amp;Update notifications on startup</source>
         <extracomment>The notifications are for new Bom releases</extracomment>
-        <translation>Benachrichtige über qView-Aktualisierungen beim Programmstart</translation>
+        <translation>Benachrichtige über Bom-Aktualisierungen beim Programmstart</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="501"/>

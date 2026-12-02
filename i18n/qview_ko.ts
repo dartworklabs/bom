@@ -288,7 +288,7 @@
     <message>
         <location filename="../src/actionmanager.cpp" line="823"/>
         <source>&amp;About</source>
-        <translation>qView에 대해(&amp;A)</translation>
+        <translation>Bom에 대해(&amp;A)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="826"/>

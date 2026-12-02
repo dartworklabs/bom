@@ -294,7 +294,7 @@
         <location filename="../src/actionmanager.cpp" line="826"/>
         <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
-        <translation>QView &amp;Hakkında</translation>
+        <translation>Bom &amp;Hakkında</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="830"/>
