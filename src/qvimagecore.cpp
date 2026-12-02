@@ -687,7 +687,7 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
 
     ReadData readData = { readImage,        fileInfo.absoluteFilePath(),
                           fileVersion.size, imageReader.size(),
-                          targetColorSpace, { } };
+                          targetColorSpace, {} };
     readData.reloadCount = reloadCount;
     readData.sourceFilePath = QFileInfo(sourceFileName).absoluteFilePath();
     readData.isSvg = isSvg;
@@ -845,7 +845,7 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
     readData.image = readImage;
     readData.imageSize = imageReader.size();
     readData.fileVersion = shownVersion;
-    readData.errorData = { };
+    readData.errorData = {};
 #else
     Q_UNUSED(shownVersion)
     Q_UNUSED(targetColorSpace)
