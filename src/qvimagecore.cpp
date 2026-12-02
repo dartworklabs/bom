@@ -192,10 +192,15 @@ QString describeColorSpace(const QColorSpace &colorSpace)
 #endif
 }
 
-// Tells preloads apart: the file version and display (the cache key) and the reloads it follows
-QString getPreloadKey(const QString &cacheKey, unsigned reloadCount)
+// Tells preloads apart: the file, the display it converts for and the reloads it follows. Not the
+// file version, which a preload only learns once it opens the file: a load that waits on one that
+// read another version reads the file again.
+QString getPreloadKey(const QString &absoluteFilePath, const QColorSpace &targetColorSpace,
+                      unsigned reloadCount)
 {
-    return cacheKey + "\n" + QString::number(reloadCount);
+    return QVImageCore::getPixmapCacheKey(absoluteFilePath, QVImageCore::FileVersion(),
+                                          targetColorSpace)
+            + "\n" + QString::number(reloadCount);
 }
 
 // Converts an animation frame the same way readFile converts still images
@@ -362,9 +367,10 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
         return;
     }
 
-    // or see if the preloader is already reading this version for this display (a reload reads
-    // the file again)
-    const QString preloadKey = getPreloadKey(cacheKey, fileReloadCounts.value(sanitaryFileName));
+    // or see if the preloader is already reading it for this display (a reload reads the file
+    // again)
+    const QString preloadKey = getPreloadKey(sanitaryFileName, targetColorSpace,
+                                             fileReloadCounts.value(sanitaryFileName));
     if (!isReloading && preloadFilesInProgress.contains(preloadKey)) {
         waitingOnPreloadKey = preloadKey;
     } else {
@@ -1126,8 +1132,9 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
 {
     const FileVersion fileVersion = getFileVersion(filePath);
     QString cacheKey = getPixmapCacheKey(filePath, fileVersion, targetColorSpace);
-    // A preload for another display or version, or from before a reload, doesn't count
-    const QString preloadKey = getPreloadKey(cacheKey, fileReloadCounts.value(filePath));
+    // A preload for another display, or from before a reload, doesn't count
+    const QString preloadKey =
+            getPreloadKey(filePath, targetColorSpace, fileReloadCounts.value(filePath));
 
     // check if image is already loaded or requested
     if (QVImageCore::imageCache.contains(cacheKey) || lastFilesPreloaded.contains(filePath)

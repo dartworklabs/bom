@@ -822,13 +822,15 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
     // Count from the file still loading, if any, so repeated presses add up to their final
     // position instead of being lost while a slow (e.g. cloud) file loads.
     int newIndex = imageCore.getNavigationTargetIndex();
-    // The file on its way isn't in this list: it is from another folder, whose files are known
-    // once it loads, or it left this folder (e.g. renamed) since the list was read. Only moves
-    // that don't count from it can go ahead, and only within its folder.
+    // The file on its way isn't in this list: it is from another folder (or is a folder to open),
+    // whose files are known once it loads, or it left this folder (e.g. renamed) since the list
+    // was read. Only moves that don't count from it can go ahead, and only within its folder.
     if (newIndex == -1 && imageCore.isLoading()) {
         const bool countsFromTarget = mode == GoToFileMode::previous || mode == GoToFileMode::next
                 || mode == GoToFileMode::random;
-        const QString targetFolder = QFileInfo(imageCore.getNavigationTargetPath()).absolutePath();
+        const QFileInfo target(imageCore.getNavigationTargetPath());
+        const QString targetFolder =
+                target.isDir() ? target.absoluteFilePath() : target.absolutePath();
         const QString listFolder = QFileInfo(fileList.first().absoluteFilePath).absolutePath();
         if (countsFromTarget || !QVImageCore::isSameFilePath(targetFolder, listFolder))
             return;
