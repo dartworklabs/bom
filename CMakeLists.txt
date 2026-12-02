@@ -230,6 +230,7 @@ endif()
 # Compile definitions
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     "VERSION=${PROJECT_VERSION}"
+    "QV_VERSION_STRING=\"${PROJECT_VERSION}\""
     "QV_GITHUB_REPO=\"${QV_GITHUB_REPO}\""
     QT_DEPRECATED_WARNINGS
     QT_NO_FOREACH
