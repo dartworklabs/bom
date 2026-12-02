@@ -127,6 +127,8 @@ public:
         QColorSpace sourceColorSpace;
         // Drawn from an SVG, which may show other files that can change while it doesn't
         bool isSvg = false;
+        // How long the SVG took to render when loaded
+        qint64 svgRenderMilliseconds = 0;
         // An SVG rendered at one window's raster size, which other windows' loads can't use
         bool isRenderedForWindow = false;
     };
@@ -215,6 +217,7 @@ private:
     FileVersion loadedFileVersion;
     QString loadedSourceFilePath;
     bool loadedIsSvg = false;
+    qint64 loadedSvgRenderMilliseconds = 0;
     // What the loaded pixels really are in (the target, or the file's own color space when there
     // was no target), and the file's own color space
     QColorSpace loadedPixelColorSpace;

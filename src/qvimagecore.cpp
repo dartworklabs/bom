@@ -424,7 +424,9 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
 
     QImage readImage;
     const bool isSvg = imageReader.format() == "svg" || imageReader.format() == "svgz";
+    QElapsedTimer svgRenderTimer;
     if (isSvg) {
+        svgRenderTimer.start();
         // Render vectors into a high resolution
         QIcon icon;
         icon.addFile(fileName);
@@ -444,6 +446,8 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
     readData.reloadCount = reloadCount;
     readData.sourceFilePath = QFileInfo(sourceFileName).absoluteFilePath();
     readData.isSvg = isSvg;
+    if (isSvg)
+        readData.svgRenderMilliseconds = svgRenderTimer.elapsed();
 
     // The version taken before reading only holds if the opened file wasn't written meanwhile and
     // the path still leads to it
@@ -623,6 +627,7 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     loadedFileVersion = readData.fileVersion;
     loadedSourceFilePath = readData.sourceFilePath;
     loadedIsSvg = readData.isSvg;
+    loadedSvgRenderMilliseconds = readData.svgRenderMilliseconds;
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     loadedPixelColorSpace = readData.image.colorSpace();
 #endif
@@ -701,6 +706,7 @@ void QVImageCore::loadEmptyPixmap()
     loadedFileVersion = FileVersion();
     loadedSourceFilePath = QString();
     loadedIsSvg = false;
+    loadedSvgRenderMilliseconds = 0;
     loadedPixelColorSpace = QColorSpace();
     loadedSourceColorSpace = QColorSpace();
     unreadableFileImage = QImage();
@@ -1199,6 +1205,16 @@ void QVImageCore::refreshDisplayColorSpace()
         const ReadData readData = *cachedData;
         qCDebug(lcColorSpace) << "using cached data";
         applyRecoloredData(readData);
+        return;
+    }
+
+    // An SVG that was slow to render when loaded (a complex drawing, or one made slow on purpose)
+    // would hold up later display changes about as long again, so convert what is shown instead
+    constexpr qint64 maxSvgRenderMilliseconds = 1000;
+    if (loadedIsSvg && loadedSvgRenderMilliseconds > maxSvgRenderMilliseconds) {
+        qCDebug(lcColorSpace) << "the SVG took" << loadedSvgRenderMilliseconds
+                              << "ms to render, converting what is shown";
+        recolorShownPixels(targetColorSpace);
         return;
     }
 
