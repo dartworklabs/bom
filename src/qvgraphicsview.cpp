@@ -24,8 +24,13 @@ QVGraphicsView::QVGraphicsView(QWidget *parent) : QGraphicsView(parent)
     setTransformationAnchor(QGraphicsView::NoAnchor);
     viewport()->setAutoFillBackground(false);
 
+#ifndef Q_OS_MACOS
     // part of a pathetic attempt at gesture support
     grabGesture(Qt::PinchGesture);
+#else
+    // macOS delivers trackpad pinches and smart zoom as native gesture events, handled in
+    // event(). Qt's pinch recognizer would swallow both and turn a smart zoom into a 1.7x zoom.
+#endif
 
     // Scene setup
     auto *scene = new QGraphicsScene(-1000000.0, -1000000.0, 2000000.0, 2000000.0, this);
@@ -38,6 +43,8 @@ QVGraphicsView::QVGraphicsView(QWidget *parent) : QGraphicsView(parent)
     lastZoomEventPos = QPoint(-1, -1);
     lastZoomRoundingError = QPointF();
     lastScrollRoundingError = QPointF();
+    swipeState = SwipeState::panning;
+    swipeAngleDelta = QPoint();
     mousePressButton = Qt::MouseButton::NoButton;
     mousePressModifiers = Qt::KeyboardModifier::NoModifier;
     mousePressPosition = QPoint();
@@ -219,13 +226,19 @@ bool QVGraphicsView::event(QEvent *event)
         }
     } else if (event->type() == QEvent::NativeGesture) {
         auto *nativeEvent = static_cast<QNativeGestureEvent *>(event);
-        if (nativeEvent->gestureType() == Qt::ZoomNativeGesture) {
 #if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
-            const QPoint eventPos = nativeEvent->position().toPoint();
+        const QPoint eventPos = nativeEvent->position().toPoint();
 #else
-            const QPoint eventPos = nativeEvent->pos();
+        const QPoint eventPos = nativeEvent->pos();
 #endif
+        if (nativeEvent->gestureType() == Qt::ZoomNativeGesture) {
             zoom(nativeEvent->value() + 1, eventPos);
+            return true;
+        }
+        if (nativeEvent->gestureType() == Qt::SmartZoomNativeGesture) {
+            // Two-finger double tap. Qt's value alternates per tap across the whole app, so
+            // the view's own state decides the direction.
+            smartZoom(eventPos);
             return true;
         }
     }
@@ -260,21 +273,10 @@ void QVGraphicsView::wheelEvent(QWheelEvent *event)
 #endif
 
     if (dontZoom) {
-        const qreal scrollDivisor = 2.0; // To make scrolling less sensitive
-        qreal scrollX = event->angleDelta().x() * (isRightToLeft() ? 1 : -1) / scrollDivisor;
-        qreal scrollY = event->angleDelta().y() * -1 / scrollDivisor;
+        if (touchDeviceDetected && handleTrackpadSwipe(event))
+            return;
 
-        if (event->modifiers() & Qt::ShiftModifier)
-            std::swap(scrollX, scrollY);
-
-        QPointF targetScrollDelta = QPointF(scrollX, scrollY) - lastScrollRoundingError;
-        QPoint roundedScrollDelta = targetScrollDelta.toPoint();
-
-        horizontalScrollBar()->setValue(horizontalScrollBar()->value() + roundedScrollDelta.x());
-        verticalScrollBar()->setValue(verticalScrollBar()->value() + roundedScrollDelta.y());
-
-        lastScrollRoundingError = roundedScrollDelta - targetScrollDelta;
-
+        scrollByAngleDelta(event->angleDelta(), event->modifiers());
         return;
     }
 
@@ -296,6 +298,116 @@ void QVGraphicsView::wheelEvent(QWheelEvent *event)
         zoomFactor = qPow(zoomFactor, -1);
 
     zoom(zoomFactor, eventPos);
+}
+
+void QVGraphicsView::scrollByAngleDelta(const QPoint &angleDelta, Qt::KeyboardModifiers modifiers)
+{
+    qreal scrollX = angleDelta.x() * (isRightToLeft() ? 1 : -1) / SCROLL_DIVISOR;
+    qreal scrollY = angleDelta.y() * -1 / SCROLL_DIVISOR;
+
+    if (modifiers & Qt::ShiftModifier)
+        std::swap(scrollX, scrollY);
+
+    QPointF targetScrollDelta = QPointF(scrollX, scrollY) - lastScrollRoundingError;
+    QPoint roundedScrollDelta = targetScrollDelta.toPoint();
+
+    horizontalScrollBar()->setValue(horizontalScrollBar()->value() + roundedScrollDelta.x());
+    verticalScrollBar()->setValue(verticalScrollBar()->value() + roundedScrollDelta.y());
+
+    lastScrollRoundingError = roundedScrollDelta - targetScrollDelta;
+}
+
+bool QVGraphicsView::handleTrackpadSwipe(const QWheelEvent *event)
+{
+    // A swipe can only start where a sideways pan has nothing to show: the image fits the view
+    // horizontally. A zoomed-in image pans as before.
+    if (event->phase() == Qt::ScrollBegin) {
+        const Qt::KeyboardModifiers otherModifiers =
+                Qt::ShiftModifier | Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier;
+        const bool canSwipe = !(event->modifiers() & otherModifiers) && imageFitsViewHorizontally();
+        swipeState = canSwipe ? SwipeState::undecided : SwipeState::panning;
+        swipeAngleDelta = QPoint();
+    }
+
+    switch (swipeState) {
+    case SwipeState::panning:
+        return false;
+    case SwipeState::done:
+        // One swipe moves one image: the rest of it, momentum included, does nothing.
+        return true;
+    case SwipeState::undecided:
+    case SwipeState::swiping:
+        break;
+    }
+
+    swipeAngleDelta += event->angleDelta();
+    const QPointF distance = QPointF(swipeAngleDelta) / SCROLL_DIVISOR;
+
+    if (swipeState == SwipeState::undecided) {
+        if (distance.manhattanLength() < SWIPE_DIRECTION_DISTANCE)
+            return true;
+        if (qAbs(distance.x()) <= qAbs(distance.y())) {
+            // Mostly vertical: an ordinary pan, including the movement held back so far.
+            swipeState = SwipeState::panning;
+            scrollByAngleDelta(swipeAngleDelta, event->modifiers());
+            return true;
+        }
+        swipeState = SwipeState::swiping;
+    }
+
+    if (qAbs(distance.x()) < SWIPE_NAVIGATION_DISTANCE)
+        return true;
+
+    // Scrolling toward the right reveals what lies to the right of this image: the next one, or
+    // the previous one in a right-to-left layout. macOS has already applied the user's scroll
+    // direction to the deltas, so a swipe goes the way a pan of a zoomed-in image would.
+    const bool towardRight = distance.x() < 0;
+    swipeState = SwipeState::done;
+    goToFile(towardRight != isRightToLeft() ? GoToFileMode::next : GoToFileMode::previous);
+    return true;
+}
+
+bool QVGraphicsView::imageFitsViewHorizontally() const
+{
+    if (!getCurrentFileDetails().isPixmapLoaded)
+        return false;
+
+    const QRectF shownRect = transform().mapRect(loadedPixmapItem->sceneBoundingRect());
+    // A fitted image overhangs the viewport by the (negative) margin on each side.
+    return shownRect.width() <= viewport()->width() - 2 * MARGIN + 1;
+}
+
+void QVGraphicsView::smartZoom(const QPoint &pos)
+{
+    if (!getCurrentFileDetails().isPixmapLoaded)
+        return;
+
+    // Zoomed in or out, or at original size: back to the fitted view.
+    if (isOriginalSize || !qFuzzyCompare(currentScale, 1.0)) {
+        resetScale();
+        return;
+    }
+
+    // Fitted: show the original size. Original size swaps in the unscaled pixmap, so remember
+    // the tapped spot as a fraction of the image (a tap beside the image takes the nearest edge).
+    const QRectF fittedRect = loadedPixmapItem->boundingRect();
+    const QPointF tapped = loadedPixmapItem->mapFromScene(mapToScene(pos));
+    const QPointF fraction(qBound(0.0, tapped.x() / fittedRect.width(), 1.0),
+                           qBound(0.0, tapped.y() / fittedRect.height(), 1.0));
+
+    originalSize();
+
+    if (!qvGetSettingBool(CursorZoom))
+        return;
+
+    // Keep that spot under the fingers, as zooming toward the cursor does.
+    const QRectF originalRect = loadedPixmapItem->boundingRect();
+    const QPointF scenePos = loadedPixmapItem->mapToScene(
+            QPointF(fraction.x() * originalRect.width(), fraction.y() * originalRect.height()));
+    const QPointF move = mapFromScene(scenePos) - pos;
+    horizontalScrollBar()->setValue(horizontalScrollBar()->value()
+                                    + (move.x() * (isRightToLeft() ? -1 : 1)));
+    verticalScrollBar()->setValue(verticalScrollBar()->value() + move.y());
 }
 
 // Functions

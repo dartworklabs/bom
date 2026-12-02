@@ -1,0 +1,408 @@
+#include <QtTest>
+
+#include "mainwindow.h"
+#include "qvapplication.h"
+#include "qvgraphicsview.h"
+
+#include <QGraphicsPixmapItem>
+#include <QPainter>
+#include <QPointingDevice>
+#include <QScrollBar>
+#include <QTemporaryDir>
+
+// Trackpad gestures on the image view, sent as the events Qt makes from macOS trackpad input.
+class GraphicsViewTests : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void init();
+    void cleanup();
+    void cleanupTestCase();
+
+    void swipeLeftShowsNextImage();
+    void swipeRightShowsPreviousImage();
+    void momentumAfterEndDoesNotMoveAgain();
+    void quickFlickCountsMomentum();
+    void shortSwipeDoesNothing();
+    void verticalScrollStillPans();
+    void zoomedInImagePansSideways();
+    void shiftScrollPans();
+    void swipeFollowsRightToLeftLayout();
+    void mouseWheelStillZooms();
+    void scrollZoomSettingKeepsTrackpadZooming();
+    void pinchStillZooms();
+    void smartZoomTogglesFitAndOriginal();
+    void smartZoomKeepsTappedSpot();
+    void smartZoomWithoutCursorZoomCenters();
+    void smartZoomFromZoomedReturnsToFit();
+
+private:
+    void setOption(const QString &key, const QVariant &value);
+    void scroll(QPoint pixelDelta, Qt::ScrollPhase phase,
+                Qt::KeyboardModifiers modifiers = Qt::NoModifier);
+    void swipe(QPoint stepDelta, int steps, int momentumSteps = 0);
+    void smartZoomAt(QPointF pos);
+    QString shownFile() const;
+    QGraphicsPixmapItem *pixmapItem() const;
+    qreal shownWidth() const;
+    QPointF imageFractionAt(QPointF viewportPos) const;
+    bool isFitted() const;
+    bool isOriginalSize() const;
+
+    QTemporaryDir dir;
+    QPointingDevice *trackpad = nullptr;
+    MainWindow *window = nullptr;
+    QVGraphicsView *view = nullptr;
+};
+
+void GraphicsViewTests::initTestCase()
+{
+    QVERIFY(dir.isValid());
+    // Five images, so a swipe that moved twice would land on a different one than a single move.
+    const QStringList names = { "a", "b", "c", "d", "e" };
+    for (const QString &name : names) {
+        QImage image(2400, 1600, QImage::Format_RGB32);
+        image.fill(QColor(40, 90, 160));
+        QPainter painter(&image);
+        painter.setPen(Qt::white);
+        for (int x = 0; x < image.width(); x += 100)
+            painter.drawLine(x, 0, x, image.height());
+        painter.end();
+        QVERIFY(image.save(dir.filePath(name + ".png")));
+    }
+
+    trackpad = new QPointingDevice("test trackpad", 4242, QInputDevice::DeviceType::TouchPad,
+                                   QPointingDevice::PointerType::Finger,
+                                   QInputDevice::Capability::Position
+                                           | QInputDevice::Capability::Scroll
+                                           | QInputDevice::Capability::PixelScroll,
+                                   2, 0, QString(), QPointingDeviceUniqueId(), this);
+
+    QSettings settings;
+    settings.setValue("firstlaunch", true); // no welcome dialog
+    setOption("saverecents", false);
+}
+
+void GraphicsViewTests::init()
+{
+    window = new MainWindow();
+    window->resize(1000, 700);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    view = window->findChild<QVGraphicsView *>();
+    QVERIFY(view);
+    QVApplication::openFile(window, dir.filePath("b.png"), false);
+    QTRY_COMPARE(shownFile(), QString("b.png"));
+    QTRY_VERIFY(isFitted());
+}
+
+void GraphicsViewTests::cleanup()
+{
+    window->close();
+    delete window;
+    window = nullptr;
+    view = nullptr;
+    setOption("scrollzoom", 1);
+    setOption("cursorzoom", true);
+}
+
+void GraphicsViewTests::cleanupTestCase()
+{
+    QSettings().clear();
+}
+
+void GraphicsViewTests::setOption(const QString &key, const QVariant &value)
+{
+    QSettings settings;
+    settings.beginGroup("options");
+    settings.setValue(key, value);
+    settings.sync();
+    qvApp->getSettingsManager().loadSettings();
+}
+
+void GraphicsViewTests::scroll(QPoint pixelDelta, Qt::ScrollPhase phase,
+                               Qt::KeyboardModifiers modifiers)
+{
+    // Qt's macOS backend gives trackpad scrolls as points and as twice that in angle units.
+    const QPointF pos = view->viewport()->rect().center();
+    QWheelEvent event(pos, view->viewport()->mapToGlobal(pos), pixelDelta, pixelDelta * 2,
+                      Qt::NoButton, modifiers, phase, false, Qt::MouseEventSynthesizedBySystem,
+                      trackpad);
+    QApplication::sendEvent(view->viewport(), &event);
+}
+
+void GraphicsViewTests::swipe(QPoint stepDelta, int steps, int momentumSteps)
+{
+    // The order Qt delivers when the momentum is queued before the fingers' end arrives.
+    scroll({ }, Qt::ScrollBegin);
+    for (int i = 0; i < steps; ++i)
+        scroll(stepDelta, Qt::ScrollUpdate);
+    for (int i = 0; i < momentumSteps; ++i)
+        scroll(stepDelta, Qt::ScrollMomentum);
+    scroll({ }, Qt::ScrollEnd);
+}
+
+void GraphicsViewTests::smartZoomAt(QPointF pos)
+{
+    QNativeGestureEvent event(Qt::SmartZoomNativeGesture, trackpad, 2, pos, pos,
+                              view->viewport()->mapToGlobal(pos), 1.0, QPointF());
+    QApplication::sendEvent(view->viewport(), &event);
+}
+
+QString GraphicsViewTests::shownFile() const
+{
+    return view->getCurrentFileDetails().fileInfo.fileName();
+}
+
+QGraphicsPixmapItem *GraphicsViewTests::pixmapItem() const
+{
+    for (QGraphicsItem *item : view->scene()->items())
+        if (auto *pixmap = qgraphicsitem_cast<QGraphicsPixmapItem *>(item))
+            return pixmap;
+    return nullptr;
+}
+
+qreal GraphicsViewTests::shownWidth() const
+{
+    return view->transform().mapRect(pixmapItem()->sceneBoundingRect()).width();
+}
+
+QPointF GraphicsViewTests::imageFractionAt(QPointF viewportPos) const
+{
+    const QGraphicsPixmapItem *item = pixmapItem();
+    const QPointF itemPos = item->mapFromScene(view->mapToScene(viewportPos.toPoint()));
+    return { itemPos.x() / item->boundingRect().width(),
+             itemPos.y() / item->boundingRect().height() };
+}
+
+bool GraphicsViewTests::isFitted() const
+{
+    // The fitted image fills the viewport in one direction (plus the 2 px overhang per side)
+    const QRectF shown = view->transform().mapRect(pixmapItem()->sceneBoundingRect());
+    const QRect viewport = view->viewport()->rect();
+    return qAbs(shown.width() - (viewport.width() + 4)) <= 2
+            || qAbs(shown.height() - (viewport.height() + 4)) <= 2;
+}
+
+bool GraphicsViewTests::isOriginalSize() const
+{
+    return qAbs(shownWidth() - 2400) < 1;
+}
+
+void GraphicsViewTests::swipeLeftShowsNextImage()
+{
+    // Fingers to the left (natural scrolling): content moves left, the next image comes in.
+    swipe({ -12, 1 }, 8, 15);
+    QTRY_COMPARE(shownFile(), QString("c.png"));
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("c.png"));
+    QTRY_VERIFY(isFitted());
+}
+
+void GraphicsViewTests::swipeRightShowsPreviousImage()
+{
+    swipe({ 12, -1 }, 8, 15);
+    QTRY_COMPARE(shownFile(), QString("a.png"));
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("a.png"));
+}
+
+void GraphicsViewTests::momentumAfterEndDoesNotMoveAgain()
+{
+    // Qt may deliver the fingers' end before the momentum. That momentum is still this swipe.
+    scroll({ }, Qt::ScrollBegin);
+    for (int i = 0; i < 8; ++i)
+        scroll({ -12, 0 }, Qt::ScrollUpdate);
+    scroll({ }, Qt::ScrollEnd);
+    for (int i = 0; i < 20; ++i)
+        scroll({ -12, 0 }, Qt::ScrollMomentum);
+    scroll({ }, Qt::ScrollEnd);
+    QTRY_COMPARE(shownFile(), QString("c.png"));
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("c.png"));
+
+    // A new swipe moves again.
+    swipe({ -12, 0 }, 8);
+    QTRY_COMPARE(shownFile(), QString("d.png"));
+}
+
+void GraphicsViewTests::quickFlickCountsMomentum()
+{
+    // A short flick whose fingers travel less than the distance still moves once with momentum.
+    swipe({ -10, 0 }, 3, 10);
+    QTRY_COMPARE(shownFile(), QString("c.png"));
+}
+
+void GraphicsViewTests::shortSwipeDoesNothing()
+{
+    const int scrollX = view->horizontalScrollBar()->value();
+    const int scrollY = view->verticalScrollBar()->value();
+    swipe({ -5, 0 }, 6); // 30 px
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("b.png"));
+    // Before, a sideways scroll pushed the fitted image off-centre.
+    QCOMPARE(view->horizontalScrollBar()->value(), scrollX);
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY);
+}
+
+void GraphicsViewTests::verticalScrollStillPans()
+{
+    const int scrollY = view->verticalScrollBar()->value();
+    swipe({ 1, -12 }, 8); // 96 px down, as before; the first few px are not lost
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("b.png"));
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY + 96);
+}
+
+void GraphicsViewTests::zoomedInImagePansSideways()
+{
+    view->originalSize();
+    QVERIFY(shownWidth() > view->viewport()->width());
+    const int scrollX = view->horizontalScrollBar()->value();
+    swipe({ -12, 0 }, 8, 10);
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("b.png"));
+    QVERIFY(view->horizontalScrollBar()->value() > scrollX);
+}
+
+void GraphicsViewTests::shiftScrollPans()
+{
+    const int scrollY = view->verticalScrollBar()->value();
+    scroll({ }, Qt::ScrollBegin, Qt::ShiftModifier);
+    for (int i = 0; i < 8; ++i)
+        scroll({ -12, 0 }, Qt::ScrollUpdate, Qt::ShiftModifier);
+    scroll({ }, Qt::ScrollEnd, Qt::ShiftModifier);
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("b.png"));
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY + 96); // Shift turns it vertical
+}
+
+void GraphicsViewTests::swipeFollowsRightToLeftLayout()
+{
+    // In a right-to-left layout the next image lies to the left.
+    view->setLayoutDirection(Qt::RightToLeft);
+    swipe({ -12, 0 }, 8);
+    QTRY_COMPARE(shownFile(), QString("a.png"));
+    swipe({ 12, 0 }, 8);
+    QTRY_COMPARE(shownFile(), QString("b.png"));
+}
+
+void GraphicsViewTests::mouseWheelStillZooms()
+{
+    const qreal width = shownWidth();
+    const QPointF pos = view->viewport()->rect().center();
+    QWheelEvent event(pos, view->viewport()->mapToGlobal(pos), QPoint(), QPoint(0, 120),
+                      Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+    QApplication::sendEvent(view->viewport(), &event);
+    QTRY_VERIFY(shownWidth() > width * 1.2);
+    QCOMPARE(shownFile(), QString("b.png"));
+
+    // A sideways mouse wheel is not a swipe either.
+    QWheelEvent sideways(pos, view->viewport()->mapToGlobal(pos), QPoint(), QPoint(-120, 0),
+                         Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+    QApplication::sendEvent(view->viewport(), &sideways);
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("b.png"));
+}
+
+void GraphicsViewTests::scrollZoomSettingKeepsTrackpadZooming()
+{
+    // "Scrolling behavior: Zoom" makes the trackpad zoom; a sideways swipe does not navigate.
+    setOption("scrollzoom", 0);
+    QTRY_VERIFY(isFitted());
+    swipe({ -12, 0 }, 8, 10);
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("b.png"));
+    QVERIFY(isFitted());
+
+    // "Scrolling behavior: Scroll" pans with the mouse wheel and swipes with the trackpad.
+    setOption("scrollzoom", 2);
+    QTRY_VERIFY(isFitted());
+    swipe({ -12, 0 }, 8, 10);
+    QTRY_COMPARE(shownFile(), QString("c.png"));
+}
+
+void GraphicsViewTests::pinchStillZooms()
+{
+#ifdef Q_OS_MACOS
+    const qreal width = shownWidth();
+    const QPointF pos = view->viewport()->rect().center();
+    const QPointF global = view->viewport()->mapToGlobal(pos);
+    QNativeGestureEvent begin(Qt::BeginNativeGesture, trackpad, 2, pos, pos, global, 0, { });
+    QApplication::sendEvent(view->viewport(), &begin);
+    for (int i = 0; i < 6; ++i) {
+        QNativeGestureEvent zoom(Qt::ZoomNativeGesture, trackpad, 2, pos, pos, global, 0.05, { });
+        QApplication::sendEvent(view->viewport(), &zoom);
+    }
+    QNativeGestureEvent end(Qt::EndNativeGesture, trackpad, 2, pos, pos, global, 0, { });
+    QApplication::sendEvent(view->viewport(), &end);
+    // Six steps of 5 %; Qt's pinch recognizer used to apply the last step once more on release.
+    QTRY_VERIFY2(qAbs(shownWidth() / width - qPow(1.05, 6)) < 0.005,
+                 qPrintable(QString::number(shownWidth() / width)));
+#else
+    QSKIP("Native pinch gestures come from the macOS trackpad");
+#endif
+}
+
+void GraphicsViewTests::smartZoomTogglesFitAndOriginal()
+{
+    const QPointF centre = view->viewport()->rect().center();
+    smartZoomAt(centre);
+    QTRY_VERIFY(isOriginalSize());
+
+    smartZoomAt(centre);
+    QTRY_VERIFY(isFitted());
+
+    smartZoomAt(centre);
+    QTRY_VERIFY(isOriginalSize());
+}
+
+void GraphicsViewTests::smartZoomKeepsTappedSpot()
+{
+    const QPointF tap(view->viewport()->width() * 0.25, view->viewport()->height() * 0.3);
+    const QPointF before = imageFractionAt(tap);
+    smartZoomAt(tap);
+    QTRY_VERIFY(isOriginalSize());
+    const QPointF after = imageFractionAt(tap);
+    // Within 2 image pixels
+    QVERIFY2(qAbs(after.x() - before.x()) * 2400 <= 2 && qAbs(after.y() - before.y()) * 1600 <= 2,
+             qPrintable(QString("before %1,%2 after %3,%4")
+                                .arg(before.x())
+                                .arg(before.y())
+                                .arg(after.x())
+                                .arg(after.y())));
+}
+
+void GraphicsViewTests::smartZoomWithoutCursorZoomCenters()
+{
+    setOption("cursorzoom", false);
+    QTRY_VERIFY(isFitted());
+    const QPointF centre = view->viewport()->rect().center();
+    smartZoomAt(QPointF(view->viewport()->width() * 0.25, view->viewport()->height() * 0.3));
+    QTRY_VERIFY(isOriginalSize());
+    const QPointF middle = imageFractionAt(centre);
+    QVERIFY(qAbs(middle.x() - 0.5) * 2400 <= 2);
+}
+
+void GraphicsViewTests::smartZoomFromZoomedReturnsToFit()
+{
+    view->zoomIn();
+    view->zoomIn();
+    QVERIFY(!isFitted());
+    smartZoomAt(view->viewport()->rect().center());
+    QTRY_VERIFY(isFitted());
+}
+
+int main(int argc, char *argv[])
+{
+    // Settings of their own, so the tests neither read nor change the user's qView settings
+    QCoreApplication::setOrganizationName("qView-tests");
+    QCoreApplication::setApplicationName("graphicsviewtests");
+    QVApplication app(argc, argv);
+    GraphicsViewTests tests;
+    return QTest::qExec(&tests, argc, argv);
+}
+
+#include "tst_graphicsviewtests.moc"

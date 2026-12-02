@@ -6,7 +6,6 @@ find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Core Gui Network Widgets Svg Test 
 
 # Get the same source files as the main project
 set(TEST_SOURCES
-    tst_actionmanagertests.cpp
     ../src/mainwindow.cpp
     ../src/openwith.cpp
     ../src/qvgraphicsview.cpp
@@ -43,47 +42,56 @@ if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
     list(APPEND TEST_SOURCES ../src/updatechecker.cpp)
 endif()
 
-# Test executable
-add_executable(actionmanagertests ${TEST_SOURCES})
+# One test executable: the test file plus the app's sources
+function(qview_add_test target test_name test_source)
+    add_executable(${target} ${test_source} ${TEST_SOURCES})
 
-# Add include directory for source headers
-target_include_directories(actionmanagertests PRIVATE ../src)
+    # Add include directory for source headers
+    target_include_directories(${target} PRIVATE ../src)
 
-# Add Qt resources
-set(TEST_RESOURCES ../resources/resources.qrc)
-target_sources(actionmanagertests PRIVATE ${TEST_RESOURCES})
+    # Add Qt resources
+    set(TEST_RESOURCES ../resources/resources.qrc)
+    target_sources(${target} PRIVATE ${TEST_RESOURCES})
 
-# Link to Qt libraries
-target_link_libraries(actionmanagertests PRIVATE 
-    Qt${QT_VERSION_MAJOR}::Core 
-    Qt${QT_VERSION_MAJOR}::Gui 
-    Qt${QT_VERSION_MAJOR}::Network 
-    Qt${QT_VERSION_MAJOR}::Widgets 
-    Qt${QT_VERSION_MAJOR}::Svg 
-    Qt${QT_VERSION_MAJOR}::Test
-)
+    # Link to Qt libraries
+    target_link_libraries(${target} PRIVATE
+        Qt${QT_VERSION_MAJOR}::Core
+        Qt${QT_VERSION_MAJOR}::Gui
+        Qt${QT_VERSION_MAJOR}::Network
+        Qt${QT_VERSION_MAJOR}::Widgets
+        Qt${QT_VERSION_MAJOR}::Svg
+        Qt${QT_VERSION_MAJOR}::Test
+    )
 
-# Platform-specific libraries
-if(WIN32 AND NOT NO_WIN32)
-    target_compile_definitions(actionmanagertests PRIVATE WIN32_LOADED)
-elseif(APPLE AND NOT NO_COCOA)
-    target_compile_definitions(actionmanagertests PRIVATE COCOA_LOADED)
+    # Platform-specific libraries
+    if(WIN32 AND NOT NO_WIN32)
+        target_compile_definitions(${target} PRIVATE WIN32_LOADED)
+    elseif(APPLE AND NOT NO_COCOA)
+        target_compile_definitions(${target} PRIVATE COCOA_LOADED)
+    endif()
+
+    if(PLATFORM_SPECIFIC_LIBS)
+        target_link_libraries(${target} PRIVATE ${PLATFORM_SPECIFIC_LIBS})
+    endif()
+
+    # Add compile definitions
+    target_compile_definitions(${target} PRIVATE
+        "VERSION=${PROJECT_VERSION}"
+        QT_DEPRECATED_WARNINGS
+        QT_NO_FOREACH
+    )
+
+    if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
+        target_compile_definitions(${target} PRIVATE QV_DISABLE_ONLINE_VERSION_CHECK)
+    endif()
+
+    # Add the test
+    add_test(NAME ${test_name} COMMAND ${target})
+endfunction()
+
+qview_add_test(actionmanagertests ActionManagerTests tst_actionmanagertests.cpp)
+
+# Trackpad input as Qt 6 delivers it (input devices and scroll phases)
+if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+    qview_add_test(graphicsviewtests GraphicsViewTests tst_graphicsviewtests.cpp)
 endif()
-
-if(PLATFORM_SPECIFIC_LIBS)
-    target_link_libraries(actionmanagertests PRIVATE ${PLATFORM_SPECIFIC_LIBS})
-endif()
-
-# Add compile definitions
-target_compile_definitions(actionmanagertests PRIVATE
-    "VERSION=${PROJECT_VERSION}"
-    QT_DEPRECATED_WARNINGS
-    QT_NO_FOREACH
-)
-
-if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
-    target_compile_definitions(actionmanagertests PRIVATE QV_DISABLE_ONLINE_VERSION_CHECK)
-endif()
-
-# Add the test
-add_test(NAME ActionManagerTests COMMAND actionmanagertests)

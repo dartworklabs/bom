@@ -110,6 +110,11 @@ private slots:
 private:
     void updateFilteringMode();
 
+    void scrollByAngleDelta(const QPoint &angleDelta, Qt::KeyboardModifiers modifiers);
+    bool handleTrackpadSwipe(const QWheelEvent *event);
+    bool imageFitsViewHorizontally() const;
+    void smartZoom(const QPoint &pos);
+
     QGraphicsPixmapItem *loadedPixmapItem;
 
     constexpr static int MARGIN = -2;
@@ -118,12 +123,24 @@ private:
     // Set to too high a value to activate for now...
     constexpr static qreal MAX_FILTERING_SIZE = 5000;
 
+    // Wheel angle units per pixel when scrolling (to make scrolling less sensitive)
+    constexpr static qreal SCROLL_DIVISOR = 2.0;
+    // Trackpad travel, in pixels, that tells a sideways swipe from a pan, and that turns a
+    // sideways swipe into a move to the next or previous image
+    constexpr static qreal SWIPE_DIRECTION_DISTANCE = 8;
+    constexpr static qreal SWIPE_NAVIGATION_DISTANCE = 50;
+
     qreal currentScale;
     QSize scaledSize;
     bool isOriginalSize;
     QPoint lastZoomEventPos;
     QPointF lastZoomRoundingError;
     QPointF lastScrollRoundingError;
+
+    // State of the current trackpad scroll gesture, from fingers down to the end of momentum
+    enum class SwipeState { panning, undecided, swiping, done };
+    SwipeState swipeState;
+    QPoint swipeAngleDelta;
 
     QTransform absoluteTransform;
     QTransform zoomBasis;
