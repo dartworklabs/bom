@@ -80,13 +80,15 @@ public:
         QSize imageSize;
         QColorSpace targetColorSpace;
         ErrorData errorData;
+        // How often the file had been reloaded when this read started
+        unsigned reloadCount = 0;
     };
 
     explicit QVImageCore(QObject *parent = nullptr);
 
     void loadFile(const QString &fileName, bool isReloading = false);
     static ReadData readFile(const QString &fileName, const QColorSpace &targetColorSpace,
-                             int svgSize);
+                             int svgSize, unsigned reloadCount);
     void loadPixmap(const ReadData &readData);
     void closeImage();
     QList<CompatibleFile> getCompatibleFiles(const QString &dirPath) const;
@@ -175,8 +177,9 @@ private:
     QStringList lastFilesPreloaded;
     QColorSpace lastPreloadColorSpace;
     QStringList preloadFilesInProgress;
-    // How often each file was reloaded, so preloads that started before a reload are dropped
-    QHash<QString, unsigned> fileReloadCounts;
+    // How often each file was reloaded in any window, so reads that started before a reload
+    // don't go into the shared cache
+    static QHash<QString, unsigned> fileReloadCounts;
     QString waitingOnPreloadFile;
 
     int largestDimension;

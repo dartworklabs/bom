@@ -21,6 +21,7 @@
 Q_LOGGING_CATEGORY(lcColorSpace, "qview.colorspace", QtWarningMsg)
 
 QCache<QString, QVImageCore::ReadData> QVImageCore::imageCache;
+QHash<QString, unsigned> QVImageCore::fileReloadCounts;
 
 namespace {
 // Display profiles often share a description such as "Display", so add a hash of the profile
@@ -145,8 +146,8 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     QColorSpace targetColorSpace = getTargetColorSpace();
     QString cacheKey = getPixmapCacheKey(sanitaryFileName, fileInfo.size(), targetColorSpace);
 
-    // A reload reads the file again, so what is cached or being preloaded for any display may
-    // show the file as it was. Preloads that started before this are neither waited for nor kept.
+    // A reload reads the file again, so what is cached or being read for any display, in any
+    // window, may show the file as it was. Reads that started before this aren't cached.
     if (isReloading) {
         const QString keyPrefix = sanitaryFileName + "\n";
         const auto cacheKeys = QVImageCore::imageCache.keys();
@@ -154,7 +155,6 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
             if (key.startsWith(keyPrefix))
                 QVImageCore::imageCache.remove(key);
         }
-        preloadFilesInProgress.removeAll(sanitaryFileName);
         fileReloadCounts[sanitaryFileName]++;
     }
 
@@ -166,16 +166,18 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
         loadPixmap(readData);
     }
     // or see if the preloader is already working on it
-    else if (preloadFilesInProgress.contains(sanitaryFileName)) {
+    else if (!isReloading && preloadFilesInProgress.contains(sanitaryFileName)) {
         waitingOnPreloadFile = sanitaryFileName;
     } else {
         loadFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, sanitaryFileName,
-                                                      targetColorSpace, largestDimension));
+                                                      targetColorSpace, largestDimension,
+                                                      fileReloadCounts.value(sanitaryFileName)));
     }
 }
 
 QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
-                                            const QColorSpace &targetColorSpace, int svgSize)
+                                            const QColorSpace &targetColorSpace, int svgSize,
+                                            unsigned reloadCount)
 {
     QImageReader imageReader;
     imageReader.setAutoTransform(true);
@@ -226,6 +228,7 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
     ReadData readData = { readImage,        fileInfo.absoluteFilePath(),
                           fileInfo.size(),  imageReader.size(),
                           targetColorSpace, {} };
+    readData.reloadCount = reloadCount;
 
     if (readImage.isNull()) {
         readData.errorData = { true, imageReader.error(), imageReader.errorString() };
@@ -568,16 +571,23 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
                           << describeColorSpace(targetColorSpace);
 
     auto *cacheFutureWatcher = new QFutureWatcher<ReadData>();
-    const unsigned reloadCount = fileReloadCounts.value(filePath);
     connect(cacheFutureWatcher, &QFutureWatcher<ReadData>::finished, this,
-            [cacheFutureWatcher, reloadCount, this]() {
+            [cacheFutureWatcher, this]() {
                 const ReadData readData = cacheFutureWatcher->result();
-                // The file was reloaded after this read started; loadFile forgot this preload
-                if (fileReloadCounts.value(readData.absoluteFilePath) != reloadCount) {
-                    cacheFutureWatcher->deleteLater();
-                    return;
-                }
-                if (waitingOnPreloadFile == readData.absoluteFilePath) {
+                const QString &path = readData.absoluteFilePath;
+                const QColorSpace targetColorSpace =
+                        waitingOnPreloadFile == path ? getTargetColorSpace() : QColorSpace();
+                if (waitingOnPreloadFile == path
+                    && (readData.reloadCount != fileReloadCounts.value(path)
+                        || readData.targetColorSpace != targetColorSpace)) {
+                    // The file was reloaded after this read started, or it was read for another
+                    // display or setting, so read it again for the load waiting on it
+                    waitingOnPreloadFile = QString();
+                    loadFutureWatcher.setFuture(
+                            QtConcurrent::run(&QVImageCore::readFile, path, targetColorSpace,
+                                              largestDimension, fileReloadCounts.value(path)));
+                    addToCache(std::move(readData));
+                } else if (waitingOnPreloadFile == path) {
                     loadPixmap(readData);
                     waitingOnPreloadFile = QString();
                 } else {
@@ -588,12 +598,17 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
             });
 
     cacheFutureWatcher->setFuture(QtConcurrent::run(&QVImageCore::readFile, filePath,
-                                                    targetColorSpace, largestDimension));
+                                                    targetColorSpace, largestDimension,
+                                                    fileReloadCounts.value(filePath)));
 }
 
 void QVImageCore::addToCache(const ReadData &&readData)
 {
     if (readData.image.isNull())
+        return;
+
+    // Read before the file was reloaded, so it may show the file as it was
+    if (readData.reloadCount != fileReloadCounts.value(readData.absoluteFilePath))
         return;
 
     QString cacheKey = getPixmapCacheKey(readData.absoluteFilePath, readData.fileSize,
@@ -710,7 +725,8 @@ void QVImageCore::refreshDisplayColorSpace()
 
     recolorGeneration = loadGeneration;
     recolorFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, filePath,
-                                                     targetColorSpace, largestDimension));
+                                                     targetColorSpace, largestDimension,
+                                                     fileReloadCounts.value(filePath)));
 #endif
 }
 
@@ -728,17 +744,17 @@ void QVImageCore::finishDisplayColorSpaceRefresh(const ReadData &readData)
         return;
     }
 
+    // The window moved again while the file was being read; a failed read isn't cached
+    if (readData.targetColorSpace != getTargetColorSpace()) {
+        addToCache(std::move(readData));
+        handleDisplayChange();
+        return;
+    }
+
     // Keep what is shown; checking again would only read the file again
     if (readData.errorData.hasError) {
         qCDebug(lcColorSpace) << "could not read" << readData.absoluteFilePath
                               << "again:" << readData.errorData.errorString;
-        return;
-    }
-
-    // The window moved again while the file was being read
-    if (readData.targetColorSpace != getTargetColorSpace()) {
-        addToCache(std::move(readData));
-        handleDisplayChange();
         return;
     }
 
