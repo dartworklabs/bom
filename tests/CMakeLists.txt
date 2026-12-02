@@ -22,6 +22,9 @@ set(TEST_SOURCES
     ../src/shortcutmanager.cpp
     ../src/legacysettings.cpp
     ../src/bomtheme.cpp
+    ../src/bomshadow.cpp
+    ../src/bomglyphs.cpp
+    ../src/bompillbutton.cpp
 )
 
 # Add platform-specific sources

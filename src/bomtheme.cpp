@@ -3,6 +3,7 @@
 #include "qvcocoafunctions.h"
 
 #include <QGuiApplication>
+#include <QPaintDevice>
 #include <QPalette>
 #include <QPointer>
 #include <QScreen>
@@ -114,7 +115,8 @@ BomTheme::Palette BomTheme::palette()
     return p;
 }
 
-QFont BomTheme::font(qreal pointSize, int weight, qreal trackingEm, bool tabularDigits)
+QFont BomTheme::font(qreal pointSize, int weight, qreal trackingEm, bool tabularDigits,
+                     const QPaintDevice *device)
 {
     QFont font = QGuiApplication::font();
     font.setPointSizeF(pointSize);
@@ -132,10 +134,15 @@ QFont BomTheme::font(qreal pointSize, int weight, qreal trackingEm, bool tabular
     else
         font.setWeight(QFont::Normal);
 #endif
-    // Absolute spacing is in pixels, and a point is 1/72 inch at the screen's logical DPI (72 on
-    // macOS, so there 1pt = 1px)
-    const QScreen *screen = QGuiApplication::primaryScreen();
-    const qreal pixelSize = pointSize * (screen ? screen->logicalDotsPerInchY() : 72.0) / 72.0;
+    // Absolute spacing is in pixels, and a point is 1/72 inch at the logical DPI of the device the
+    // text is drawn on (72 for screens on macOS, so there 1pt = 1px)
+    qreal dpi = 72.0;
+    if (device) {
+        dpi = device->logicalDpiY();
+    } else if (const QScreen *screen = QGuiApplication::primaryScreen()) {
+        dpi = screen->logicalDotsPerInchY();
+    }
+    const qreal pixelSize = pointSize * dpi / 72.0;
     font.setLetterSpacing(QFont::AbsoluteSpacing, trackingEm * pixelSize);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
     if (tabularDigits)

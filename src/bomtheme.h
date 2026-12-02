@@ -5,6 +5,8 @@
 #include <QFont>
 #include <QObject>
 
+class QPaintDevice;
+
 // Tells the windows to repaint when the theme may look different: the "appearance" setting
 // changed, or it follows the system and the system switched between light and dark
 class BomThemeNotifier : public QObject
@@ -42,7 +44,10 @@ Palette palette();
 
 // The app's system font at a size from the type scale. Weight is CSS-style (400, 500, 600, 700),
 // tracking is in em, and tabular digits need Qt 6.7 (other versions keep proportional digits).
-QFont font(qreal pointSize, int weight, qreal trackingEm = 0, bool tabularDigits = false);
+// Tracking becomes pixels at the logical DPI of the device the text is drawn on (a widget, or an
+// image), or of the primary screen without one.
+QFont font(qreal pointSize, int weight, qreal trackingEm = 0, bool tabularDigits = false,
+           const QPaintDevice *device = nullptr);
 
 // Emits changed() when the theme may look different; lives as long as the application
 BomThemeNotifier *notifier();

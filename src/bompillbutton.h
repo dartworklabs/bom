@@ -1,0 +1,53 @@
+#ifndef BOMPILLBUTTON_H
+#define BOMPILLBUTTON_H
+
+#include "bomglyphs.h"
+
+#include <QAbstractButton>
+
+// A fully round button in Bom's colours (spec §6.1): the ink pill (ink fill, canvas text) or the
+// grey pill (soft fill, softHover under the mouse). It can carry a glyph before or after its text.
+// Space and Return press it. Anything around it, like the ink pill's shadow, is its parent's to
+// paint.
+class BomPillButton : public QAbstractButton
+{
+public:
+    enum class Style { Ink, Soft };
+
+    explicit BomPillButton(Style style, QWidget *parent = nullptr);
+
+    void setLeadingGlyph(BomGlyph glyph);
+    void setTrailingGlyph(BomGlyph glyph);
+
+    // Point size of the label; 14 by default (the empty window's pills)
+    void setLabelPointSize(qreal pointSize);
+
+    // Whether the focus ring shows: the button has focus and got it from the keyboard
+    bool showsFocusRing() const;
+
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override { return sizeHint(); }
+
+    // Pill height, glyph size and the space between glyph and text (an enum, so Qt 5's C++14
+    // build needs no out-of-line definitions)
+    enum : int { Height = 46, GlyphSize = 18, GlyphGap = 6 };
+
+protected:
+    bool event(QEvent *event) override;
+    void paintEvent(QPaintEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+    void focusInEvent(QFocusEvent *event) override;
+
+private:
+    QFont labelFont() const;
+
+    Style style;
+    bool hasLeadingGlyph = false;
+    bool hasTrailingGlyph = false;
+    BomGlyph leadingGlyph = BomGlyph::Photo;
+    BomGlyph trailingGlyph = BomGlyph::ChevronDown;
+    qreal labelPointSize = 14;
+    bool focusFromKeyboard = false;
+};
+
+#endif // BOMPILLBUTTON_H
