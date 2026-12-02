@@ -76,13 +76,16 @@ public:
     // replacing the file (even with both kept) changes the inode where there is one
     struct FileVersion
     {
-        qint64 size = -1;
+        qint64 size = -1; // negative when unknown: missing, not a regular file, or see below
         qint64 modified = 0; // ns since the epoch where available
+        // Not the status change time: opening a file through Finder or `open` adds an extended
+        // attribute (com.apple.lastuseddate#PS) about a second later, which moves it
         quint64 inode = 0;
 
+        // An unknown version matches nothing, itself included
         bool operator==(const FileVersion &other) const
         {
-            if (size == -2 || other.size == -2)
+            if (size < 0 || other.size < 0)
                 return false;
             return size == other.size && modified == other.modified && inode == other.inode;
         }

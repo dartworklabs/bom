@@ -275,6 +275,10 @@ void QVImageCore::loadPixmap(const ReadData &readData)
 {
     loadGeneration++;
 
+    // The color setting changed while this load ran; consumed here even if the load failed
+    const bool colorSettingChanged = colorSpaceConversionChangedDuringLoad;
+    colorSpaceConversionChangedDuringLoad = false;
+
     if (readData.errorData.hasError) {
         currentFileDetails = getEmptyFileDetails();
         currentFileDetails.errorData = readData.errorData;
@@ -351,14 +355,15 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     // The color setting changed while this file was being read, the window moved to another
     // display meanwhile, or the data came from a preload for the previous display. This only
     // converts the version on screen, so it is safe where display changes aren't followed.
-    const bool settingChanged = colorSpaceConversionChangedDuringLoad;
-    colorSpaceConversionChangedDuringLoad = false;
-    if (settingChanged || (isWindowShowing() && readData.targetColorSpace != getTargetColorSpace()))
+    if (colorSettingChanged
+        || (isWindowShowing() && readData.targetColorSpace != getTargetColorSpace()))
         displayChangeTimer.start();
 }
 
 void QVImageCore::closeImage()
 {
+    if (!waitingOnLoad)
+        colorSpaceConversionChangedDuringLoad = false;
     currentFileDetails = getEmptyFileDetails();
     loadEmptyPixmap();
 }
@@ -697,7 +702,7 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
     FileVersion version;
 #ifdef Q_OS_UNIX
     struct stat st;
-    if (::stat(QFile::encodeName(filePath).constData(), &st) == 0) {
+    if (::stat(QFile::encodeName(filePath).constData(), &st) == 0 && S_ISREG(st.st_mode)) {
         version.size = st.st_size;
         version.inode = st.st_ino;
 #  ifdef Q_OS_DARWIN
@@ -708,7 +713,7 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
     }
 #else
     const QFileInfo fileInfo(filePath);
-    if (fileInfo.exists()) {
+    if (fileInfo.isFile()) {
         version.size = fileInfo.size();
         version.modified = fileInfo.lastModified().toMSecsSinceEpoch();
     }
@@ -810,6 +815,15 @@ void QVImageCore::refreshDisplayColorSpace()
             applyRecoloredData(readData);
             return;
         }
+    }
+
+    // Only the version on screen is read again. A file that changed, went away or isn't a regular
+    // file any more is not opened at all; the pixels on screen are converted instead.
+    if (getFileVersion(filePath) != loadedFileVersion) {
+        qCDebug(lcColorSpace) << filePath
+                              << "is no longer the version on screen, converting what is shown";
+        recolorShownPixels(targetColorSpace);
+        return;
     }
 
     recolorGeneration = loadGeneration;
