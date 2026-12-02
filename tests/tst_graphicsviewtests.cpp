@@ -25,12 +25,17 @@ private slots:
     void swipeRightShowsPreviousImage();
     void lateMomentumDoesNotMoveAgain();
     void quickFlickCountsMomentum();
+    void lateMomentumCompletesQuickFlick();
+    void lateMomentumKeepsPanning();
+    void beginWithMovementIsKept();
+    void splitBeginCountsBothParts();
     void shortSwipeDoesNothing();
     void verticalScrollStillPans();
     void verticalAfterSidewaysStartPans();
     void zoomedInImagePansSideways();
     void shiftScrollPans();
     void modifierPressedMidSwipeDoesNotNavigate();
+    void optionPressedMidSwipePansHeldMovement();
     void swipeFollowsRightToLeftLayout();
     void mouseWheelStillZooms();
     void scrollZoomSettingKeepsTrackpadZooming();
@@ -255,6 +260,69 @@ void GraphicsViewTests::quickFlickCountsMomentum()
     expectLoads(loads, 1, "c.png");
 }
 
+void GraphicsViewTests::lateMomentumCompletesQuickFlick()
+{
+    // Fingers 35 px, momentum 20 px: the same flick as quickFlickCountsMomentum, but with the
+    // momentum starting late, so Qt delivers it as a new sequence.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
+    scroll({ }, Qt::ScrollBegin);
+    for (int i = 0; i < 5; ++i)
+        scroll({ -7, 0 }, Qt::ScrollUpdate);
+    scroll({ }, Qt::ScrollEnd);
+    scroll({ -5, 0 }, Qt::ScrollBegin);
+    for (int i = 0; i < 3; ++i)
+        scroll({ -5, 0 }, Qt::ScrollMomentum);
+    scroll({ }, Qt::ScrollEnd);
+    expectLoads(loads, 1, "c.png");
+}
+
+void GraphicsViewTests::lateMomentumKeepsPanning()
+{
+    // A pan stays a pan through late momentum, even if the momentum runs sideways.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
+    const int scrollY = view->verticalScrollBar()->value();
+    swipe({ 0, -12 }, 4);
+    scroll({ -12, 0 }, Qt::ScrollBegin);
+    for (int i = 0; i < 10; ++i)
+        scroll({ -12, 0 }, Qt::ScrollMomentum);
+    scroll({ }, Qt::ScrollEnd);
+    QTest::qWait(300);
+    QCOMPARE(loads.count(), 0);
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY + 48);
+}
+
+void GraphicsViewTests::beginWithMovementIsKept()
+{
+    // Fingers that touch down already moving give a begin with movement; after a swipe that
+    // movement belongs to the new pan.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
+    swipe({ -12, 0 }, 8);
+    expectLoads(loads, 1, "c.png");
+    QTRY_VERIFY(isFitted());
+    const int scrollY = view->verticalScrollBar()->value();
+    scroll({ 0, -12 }, Qt::ScrollBegin);
+    for (int i = 0; i < 3; ++i)
+        scroll({ 0, -12 }, Qt::ScrollUpdate);
+    scroll({ }, Qt::ScrollEnd);
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY + 48);
+}
+
+void GraphicsViewTests::splitBeginCountsBothParts()
+{
+    // Qt splits a diagonal begin into a vertical and a horizontal event. After a swipe, both
+    // parts belong to the next one.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
+    swipe({ -12, 0 }, 8);
+    expectLoads(loads, 1, "c.png");
+    QTRY_VERIFY(isFitted());
+    scroll({ 0, -2 }, Qt::ScrollBegin);
+    scroll({ -30, 0 }, Qt::ScrollBegin);
+    scroll({ -12, 0 }, Qt::ScrollUpdate);
+    scroll({ -12, 0 }, Qt::ScrollUpdate); // 54 px with the begin, 24 without
+    scroll({ }, Qt::ScrollEnd);
+    expectLoads(loads, 2, "d.png");
+}
+
 void GraphicsViewTests::shortSwipeDoesNothing()
 {
     const int scrollX = view->horizontalScrollBar()->value();
@@ -341,6 +409,22 @@ void GraphicsViewTests::modifierPressedMidSwipeDoesNotNavigate()
     scroll({ }, Qt::ScrollEnd);
     QTest::qWait(100);
     QCOMPARE(shownFile(), QString("b.png"));
+}
+
+void GraphicsViewTests::optionPressedMidSwipePansHeldMovement()
+{
+    // The held-back movement pans once, as the plain pan it was, before the scroll goes on with
+    // the modifier.
+    const int scrollX = view->horizontalScrollBar()->value();
+    const int scrollY = view->verticalScrollBar()->value();
+    scroll({ }, Qt::ScrollBegin);
+    scroll({ -12, -4 }, Qt::ScrollUpdate);
+    scroll({ -12, -4 }, Qt::ScrollUpdate, Qt::AltModifier);
+    scroll({ }, Qt::ScrollEnd, Qt::AltModifier);
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("b.png"));
+    QCOMPARE(view->horizontalScrollBar()->value(), scrollX + 24);
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY + 8);
 }
 
 void GraphicsViewTests::swipeFollowsRightToLeftLayout()
