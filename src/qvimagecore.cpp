@@ -597,13 +597,20 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
             [cacheFutureWatcher, this]() {
                 const ReadData readData = cacheFutureWatcher->result();
                 const QString &path = readData.absoluteFilePath;
-                const QColorSpace targetColorSpace =
-                        waitingOnPreloadFile == path ? getTargetColorSpace() : QColorSpace();
-                if (waitingOnPreloadFile == path
-                    && (readData.reloadCount != fileReloadCounts.value(path)
-                        || readData.targetColorSpace != targetColorSpace)) {
-                    // The file was reloaded after this read started, or it was read for another
-                    // display or setting, so read it again for the load waiting on it
+                bool isOutdatedForWaitingLoad = false;
+                QColorSpace targetColorSpace;
+                if (waitingOnPreloadFile == path) {
+                    // The file was reloaded or rewritten after this read started, or it was read
+                    // for another display or setting
+                    const QFileInfo fileInfo(path);
+                    targetColorSpace = getTargetColorSpace();
+                    isOutdatedForWaitingLoad = readData.reloadCount != fileReloadCounts.value(path)
+                            || readData.targetColorSpace != targetColorSpace
+                            || readData.fileSize != fileInfo.size()
+                            || readData.fileModified != fileInfo.lastModified().toMSecsSinceEpoch();
+                }
+                if (isOutdatedForWaitingLoad) {
+                    // Read it again for the load waiting on it; that result is shown as it is
                     waitingOnPreloadFile = QString();
                     loadFutureWatcher.setFuture(
                             QtConcurrent::run(&QVImageCore::readFile, path, targetColorSpace,
