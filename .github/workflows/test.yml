@@ -60,7 +60,11 @@ jobs:
           modules: 'qtimageformats'
 
       - name: Install clang-format
-        run: sudo apt-get update && sudo apt-get install -y clang-format
+        # Pinned: the Ubuntu package's version moves with the runner image, and other versions
+        # format some lines differently
+        run: |
+          pipx install clang-format==18.1.8
+          clang-format --version
 
       - name: Run clang-format
         run: ./build.sh --format-check
