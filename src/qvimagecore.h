@@ -125,6 +125,8 @@ public:
         QString sourceFilePath;
         // The color space of the file's pixels before any conversion
         QColorSpace sourceColorSpace;
+        // Drawn from an SVG, which may show other files that can change while it doesn't
+        bool isSvg = false;
         // An SVG rendered at one window's raster size, which other windows' loads can't use
         bool isRenderedForWindow = false;
     };
@@ -212,6 +214,7 @@ private:
     QColorSpace loadedColorSpace;
     FileVersion loadedFileVersion;
     QString loadedSourceFilePath;
+    bool loadedIsSvg = false;
     // What the loaded pixels really are in (the target, or the file's own color space when there
     // was no target), and the file's own color space
     QColorSpace loadedPixelColorSpace;

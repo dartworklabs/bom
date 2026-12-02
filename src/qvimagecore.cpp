@@ -18,7 +18,7 @@
 #include <QWindow>
 #include <QLoggingCategory>
 #include <QBuffer>
-#include <QRegularExpression>
+#include <QXmlStreamReader>
 
 #ifdef Q_OS_WIN
 #  include <qt_windows.h>
@@ -62,6 +62,75 @@ public:
 private:
     QString reportedFileName;
 };
+
+// Whether Qt draws this SVG from its own bytes alone. A file it links (an <image>, a <use> of
+// another file, a url(…), a style sheet, an external entity) can change while the SVG doesn't, so
+// anything that may load another file counts as linked, and so does a document that doesn't parse.
+static bool isSelfContainedSvg(const QByteArray &svgData)
+{
+    const auto isInDocument = [](QString reference, bool allowFragment) {
+        reference = reference.trimmed();
+        if (reference.startsWith(QLatin1String("data:"), Qt::CaseInsensitive))
+            return true;
+        // Qt loads an <image> reference as a file whatever it starts with
+        return allowFragment && reference.startsWith(QLatin1Char('#'));
+    };
+    // In attributes and style sheets, every url(…) must point into the document
+    const auto linksFile = [&isInDocument](const QString &text) {
+        if (text.contains(QLatin1String("@import"), Qt::CaseInsensitive))
+            return true;
+        const QLatin1String url("url(");
+        for (auto i = text.indexOf(url, 0, Qt::CaseInsensitive); i >= 0;
+             i = text.indexOf(url, i + 1, Qt::CaseInsensitive)) {
+            QString target = text.mid(i + url.size()).trimmed();
+            if (target.startsWith(QLatin1Char('"')) || target.startsWith(QLatin1Char('\'')))
+                target.remove(0, 1);
+            if (!isInDocument(target, true))
+                return true;
+        }
+        return false;
+    };
+
+    // Read as Qt's SVG handler does, which also detects UTF-16 and expands internal entities
+    QXmlStreamReader xml(svgData);
+    xml.setNamespaceProcessing(false);
+    while (!xml.atEnd()) {
+        switch (xml.readNext()) {
+        case QXmlStreamReader::DTD:
+            for (const QXmlStreamEntityDeclaration &entity : xml.entityDeclarations()) {
+                if (!entity.systemId().isEmpty() || !entity.publicId().isEmpty())
+                    return false;
+            }
+            break;
+        case QXmlStreamReader::EntityReference:
+        case QXmlStreamReader::ProcessingInstruction:
+            return false;
+        case QXmlStreamReader::StartElement: {
+            const QString element = xml.qualifiedName().toString();
+            const bool isImage =
+                    element == QLatin1String("image") || element.endsWith(QLatin1String(":image"));
+            const QXmlStreamAttributes attributes = xml.attributes();
+            for (const QXmlStreamAttribute &attribute : attributes) {
+                const QString name = attribute.qualifiedName().toString();
+                const QString value = attribute.value().toString();
+                if ((name == QLatin1String("href") || name.endsWith(QLatin1String(":href")))
+                    && !isInDocument(value, !isImage))
+                    return false;
+                if (linksFile(value))
+                    return false;
+            }
+            break;
+        }
+        case QXmlStreamReader::Characters:
+            if (linksFile(xml.text().toString()))
+                return false;
+            break;
+        default:
+            break;
+        }
+    }
+    return !xml.hasError();
+}
 #endif
 
 QHash<QString, unsigned> QVImageCore::fileReloadCounts;
@@ -353,7 +422,8 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
 #endif
 
     QImage readImage;
-    if (imageReader.format() == "svg" || imageReader.format() == "svgz") {
+    const bool isSvg = imageReader.format() == "svg" || imageReader.format() == "svgz";
+    if (isSvg) {
         // Render vectors into a high resolution
         QIcon icon;
         icon.addFile(fileName);
@@ -372,6 +442,7 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
                           targetColorSpace, { } };
     readData.reloadCount = reloadCount;
     readData.sourceFilePath = QFileInfo(sourceFileName).absoluteFilePath();
+    readData.isSvg = isSvg;
 
     // The version taken before reading only holds if the opened file wasn't written meanwhile and
     // the path still leads to it
@@ -470,22 +541,29 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
     }
     ::fcntl(fd, F_SETFL, ::fcntl(fd, F_GETFL) & ~O_NONBLOCK);
 
+    // Declared before the reader too, which reads an SVG from it
+    QBuffer svgBuffer;
     QImageReader imageReader(&file);
     imageReader.setAutoTransform(true);
     // SVGs are loaded through QIcon, which opens the path itself. Render this verified file with
     // Qt's SVG reader instead, at the size of the raster on screen, so its colors are converted
     // once from the file rather than again from the pixels shown.
     if (imageReader.format() == "svg" || imageReader.format() == "svgz") {
-        if (!svgPixelSize.isValid())
+        readData.isSvg = true;
+        // Only a self-contained, uncompressed SVG small enough to check is rendered again, from
+        // the bytes checked. Others keep converting the pixels shown.
+        constexpr qint64 maxCheckedSvgSize = 16 * 1024 * 1024;
+        const qint64 svgSize = file.size();
+        if (!svgPixelSize.isValid() || imageReader.format() == "svgz" || svgSize <= 0
+            || svgSize > maxCheckedSvgSize)
             return readData;
-        // A linked file (an <image> href, a url(…)) can change while the SVG doesn't, so only a
-        // self-contained, uncompressed SVG is rendered again
-        static const QRegularExpression fileReference(
-                QStringLiteral(R"((?:href\s*=\s*["']|url\(\s*["']?)\s*(?!#|data:)[^"'\s)])"),
-                QRegularExpression::CaseInsensitiveOption);
-        if (imageReader.format() == "svgz"
-            || QString::fromUtf8(file.peek(file.size())).contains(fileReference))
+        const QByteArray svgData = file.read(svgSize);
+        if (svgData.size() != svgSize || !isSelfContainedSvg(svgData))
             return readData;
+        svgBuffer.setData(svgData);
+        svgBuffer.open(QIODevice::ReadOnly);
+        imageReader.setDevice(&svgBuffer);
+        imageReader.setFormat("svg");
         imageReader.setScaledSize(svgPixelSize);
         readData.isRenderedForWindow = true;
     }
@@ -543,6 +621,7 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     loadedColorSpace = readData.targetColorSpace;
     loadedFileVersion = readData.fileVersion;
     loadedSourceFilePath = readData.sourceFilePath;
+    loadedIsSvg = readData.isSvg;
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     loadedPixelColorSpace = readData.image.colorSpace();
 #endif
@@ -620,6 +699,7 @@ void QVImageCore::loadEmptyPixmap()
     loadedColorSpace = QColorSpace();
     loadedFileVersion = FileVersion();
     loadedSourceFilePath = QString();
+    loadedIsSvg = false;
     loadedPixelColorSpace = QColorSpace();
     loadedSourceColorSpace = QColorSpace();
     unreadableFileImage = QImage();
@@ -1109,19 +1189,16 @@ void QVImageCore::refreshDisplayColorSpace()
     qCDebug(lcColorSpace) << "display color space changed:" << describeColorSpace(loadedColorSpace)
                           << "->" << describeColorSpace(targetColorSpace) << "for" << filePath;
 
-    // The file may already be converted for this display, e.g. when the window moves back
+    // The file may already be converted for this display, e.g. when the window moves back. Not an
+    // SVG: a cached one may be another window's size, or show a linked file as it was at another
+    // time, so it is checked and rendered again instead.
     const QString cacheKey = getPixmapCacheKey(filePath, loadedFileVersion, targetColorSpace);
-    if (const ReadData *cachedData = QVImageCore::imageCache.object(cacheKey)) {
-        // An SVG rendered by another window for a larger screen doesn't fit this view
-        QSize cachedSize = cachedData->image.size();
-        if (currentRotation % 180 != 0)
-            cachedSize.transpose();
-        if (cachedSize == currentFileDetails.loadedPixmapSize) {
-            const ReadData readData = *cachedData;
-            qCDebug(lcColorSpace) << "using cached data";
-            applyRecoloredData(readData);
-            return;
-        }
+    const ReadData *cachedData = loadedIsSvg ? nullptr : QVImageCore::imageCache.object(cacheKey);
+    if (cachedData) {
+        const ReadData readData = *cachedData;
+        qCDebug(lcColorSpace) << "using cached data";
+        applyRecoloredData(readData);
+        return;
     }
 
     recolorGeneration = loadGeneration;
@@ -1194,8 +1271,8 @@ void QVImageCore::applyRecoloredData(const ReadData &readData)
     QImage image = matchCurrentRotation(readData.image);
     const QSize shownSize = currentFileDetails.loadedPixmapSize;
     if (image.size() != shownSize) {
-        // The same version rendered at another size: an SVG rasterized by a window on another
-        // screen. Scale the fresh raster, converted once from the file, to the size on screen
+        // The same version rendered at another size: an SVG rasterized for another set of
+        // screens. Scale the fresh raster, converted once from the file, to the size on screen
         // instead of loading again, which would reset the view.
         // Both rasters have their sides rounded to whole pixels, so scaled to the same width the
         // heights differ by at most half a pixel of each, and likewise for the heights
