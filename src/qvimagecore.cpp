@@ -832,24 +832,24 @@ void QVImageCore::applyRecoloredData(const ReadData &readData)
         return;
     }
 
-    const QImage image = matchCurrentRotation(readData.image);
-    if (image.size() == currentFileDetails.loadedPixmapSize) {
-        loadedPixmap = QPixmap::fromImage(image);
-#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
-    } else if (loadedColorSpace.isValid() && readData.targetColorSpace.isValid()) {
+    QImage image = matchCurrentRotation(readData.image);
+    const QSize shownSize = currentFileDetails.loadedPixmapSize;
+    if (image.size() != shownSize) {
         // The same version rendered at another size: an SVG rasterized by a window on another
-        // screen. Convert the pixels on screen instead of loading again, which would reset the
-        // view.
-        QImage shownImage = loadedPixmap.toImage();
-        shownImage.setColorSpace(loadedColorSpace);
-        shownImage.convertToColorSpace(readData.targetColorSpace);
-        loadedPixmap = QPixmap::fromImage(shownImage);
-#endif
-    } else {
-        loadFile(readData.absoluteFilePath);
-        return;
+        // screen. Scale the fresh raster, converted once from the file, to the size on screen
+        // instead of loading again, which would reset the view.
+        const bool sameShape = !image.isNull() && !shownSize.isEmpty()
+                && qAbs(qreal(image.width()) / image.height()
+                        - qreal(shownSize.width()) / shownSize.height())
+                        < 0.01;
+        if (!sameShape) {
+            loadFile(readData.absoluteFilePath);
+            return;
+        }
+        image = image.scaled(shownSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     }
 
+    loadedPixmap = QPixmap::fromImage(image);
     loadedColorSpace = readData.targetColorSpace;
     if (currentFileDetails.isMovieLoaded)
         updateCurrentFramePixmap();
