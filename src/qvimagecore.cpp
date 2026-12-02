@@ -347,8 +347,10 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     if (waitingOnLoad) {
         // Reading can take seconds when a cloud drive has to download the file first. Rather than
         // dropping requests made meanwhile, keep the latest one and load it once this one is done.
-        // (a closed file's result will be dropped, so a request to open it again must wait)
-        if (!isReloading && !loadingIsClosed && isSameFilePath(sanitaryFileName, loadingFilePath)) {
+        // (a closed file's result will be dropped, so a request to open it again must wait, and
+        // so must one for a file replaced since its read started)
+        if (!isReloading && !loadingIsClosed && isSameFilePath(sanitaryFileName, loadingFilePath)
+            && getFileVersion(sanitaryFileName) == loadingFileVersion) {
             queuedFilePath.clear();
         } else {
             queuedFilePath = sanitaryFileName;
@@ -376,11 +378,11 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     currentFileDetails.isLoadRequested = true;
     waitingOnLoad = true;
     loadingFilePath = sanitaryFileName;
+    loadingFileVersion = getFileVersion(sanitaryFileName);
     loadingIsClosed = false;
 
     QColorSpace targetColorSpace = getTargetColorSpace();
-    QString cacheKey =
-            getPixmapCacheKey(sanitaryFileName, getFileVersion(sanitaryFileName), targetColorSpace);
+    QString cacheKey = getPixmapCacheKey(sanitaryFileName, loadingFileVersion, targetColorSpace);
 
     // A reload reads the file again, so what is cached or being read for any display, in any
     // window, may show the file as it was. Reads that started before this aren't cached.
@@ -622,18 +624,21 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
 #ifdef Q_OS_UNIX
     const FileVersion openedVersion = fileVersion;
 #elif defined(Q_OS_WIN)
-    // _get_osfhandle reports an invalid descriptor through the CRT's invalid parameter handler,
-    // which ends the process by default, so don't pass one; an unknown version decodes nothing
+    // A file this couldn't open is opened by the reader later, unchecked, so its version counts as
+    // unknown. _get_osfhandle reports an invalid descriptor through the CRT's invalid parameter
+    // handler, which ends the process by default, so don't pass one. An unknown version decodes
+    // nothing.
     FileVersion openedVersion = fileVersion;
-    if (expectedVersion && file.isOpen()) {
-        const int descriptor = file.handle();
+    if (expectedVersion) {
+        const int descriptor = file.isOpen() ? file.handle() : -1;
         openedVersion = descriptor >= 0
                 ? versionFromHandle(reinterpret_cast<HANDLE>(::_get_osfhandle(descriptor)))
                 : FileVersion();
     }
 #else
-    const FileVersion openedVersion =
-            expectedVersion ? getFileVersion(sourceFileName) : fileVersion;
+    FileVersion openedVersion = fileVersion;
+    if (expectedVersion)
+        openedVersion = file.isOpen() ? getFileVersion(sourceFileName) : FileVersion();
 #endif
     if (expectedVersion && openedVersion != *expectedVersion) {
         ReadData readData = { QImage(),
