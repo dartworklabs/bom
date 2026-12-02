@@ -3,6 +3,7 @@
 
 #include <QDialog>
 #include <QtNetwork>
+#include <QVersionNumber>
 
 namespace Ui {
 class QVAboutDialog;
@@ -13,18 +14,19 @@ class QVAboutDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit QVAboutDialog(double latestVersionNum = -1.0, QWidget *parent = nullptr);
+    explicit QVAboutDialog(const QVersionNumber &latestVersion = QVersionNumber(-1),
+                           QWidget *parent = nullptr);
     ~QVAboutDialog() override;
 
     void updateText();
 
-    double getLatestVersionNum() const;
-    void setLatestVersionNum(double value);
+    QVersionNumber getLatestVersion() const;
+    void setLatestVersion(const QVersionNumber &value);
 
 private:
     Ui::QVAboutDialog *ui;
 
-    double latestVersionNum;
+    QVersionNumber latestVersion;
 };
 
 #endif // QVABOUTDIALOG_H

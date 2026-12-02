@@ -79,6 +79,7 @@ function(qview_add_test target test_name test_source)
     # Add compile definitions
     target_compile_definitions(${target} PRIVATE
         "VERSION=${PROJECT_VERSION}"
+        "QV_VERSION_STRING=\"${PROJECT_VERSION}\""
         "QV_GITHUB_REPO=\"${QV_GITHUB_REPO}\""
         QT_DEPRECATED_WARNINGS
         QT_NO_FOREACH
@@ -103,13 +104,9 @@ target_include_directories(legacysettingstests PRIVATE ../src)
 target_link_libraries(legacysettingstests PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test)
 add_test(NAME LegacySettingsTests COMMAND legacysettingstests)
 
-# How release tags read as versions for the update check
+# How release tags read as versions for the update check, and how a reply to it is handled
 if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
-    add_executable(updatecheckertests tst_updatecheckertests.cpp)
-    target_include_directories(updatecheckertests PRIVATE ../src)
-    target_link_libraries(updatecheckertests PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Test)
-    target_compile_definitions(updatecheckertests PRIVATE "QV_GITHUB_REPO=\"${QV_GITHUB_REPO}\"")
-    add_test(NAME UpdateCheckerTests COMMAND updatecheckertests)
+    qview_add_test(updatecheckertests UpdateCheckerTests tst_updatecheckertests.cpp)
 endif()
 
 # macOS trackpad input as Qt 6 delivers it: swipes are handled on macOS only, and the native
