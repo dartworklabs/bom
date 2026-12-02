@@ -1,0 +1,155 @@
+#include "bomtheme.h"
+#include "qvapplication.h"
+#include "qvcocoafunctions.h"
+
+#include <QGuiApplication>
+#include <QPalette>
+#include <QPointer>
+#include <QScreen>
+#include <QStyleHints>
+
+namespace {
+
+// 0 follows the system, 1 is light, 2 is dark; anything else follows the system
+int appearance()
+{
+    if (!qvApp)
+        return 0;
+    const int value = qvApp->getSettingsManager().getInt(SettingsManager::Setting::Appearance);
+    return value == 1 || value == 2 ? value : 0;
+}
+
+bool systemIsDark()
+{
+#ifdef COCOA_LOADED
+    // Ask AppKit directly: right after the appearance setting goes back to 0 it already has the
+    // system's look, while Qt may still report the forced one for a moment
+    static const bool isCocoa = QGuiApplication::platformName() == QLatin1String("cocoa");
+    if (isCocoa)
+        return QVCocoaFunctions::isEffectiveAppearanceDark();
+#endif
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    const Qt::ColorScheme scheme = QGuiApplication::styleHints()->colorScheme();
+    if (scheme != Qt::ColorScheme::Unknown)
+        return scheme == Qt::ColorScheme::Dark;
+#endif
+    return QGuiApplication::palette().window().color().lightness() < 128;
+}
+
+} // namespace
+
+BomThemeNotifier::BomThemeNotifier(QObject *parent)
+    : QObject(parent), lastAppearance(appearance()), lastDark(BomTheme::isDark())
+{
+    if (qvApp) {
+        // Queued, so on macOS QVApplication has handed the new appearance to AppKit by then
+        connect(&qvApp->getSettingsManager(), &SettingsManager::settingsUpdated, this,
+                &BomThemeNotifier::recheck, Qt::QueuedConnection);
+    }
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
+            &BomThemeNotifier::recheck);
+#endif
+    // Palette changes matter when the platform reports no colour scheme. Qt 6 has no signal for
+    // them, so QVApplication passes on QEvent::ApplicationPaletteChange there.
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    if (qGuiApp)
+        connect(qGuiApp, &QGuiApplication::paletteChanged, this, &BomThemeNotifier::recheck);
+#endif
+}
+
+void BomThemeNotifier::recheck()
+{
+    // Settings reload for many reasons, and one switch on macOS also changes the scheme and the
+    // palette Qt reports, so only a real difference counts
+    const int currentAppearance = appearance();
+    const bool dark = BomTheme::isDark();
+    if (currentAppearance == lastAppearance && dark == lastDark)
+        return;
+
+    lastAppearance = currentAppearance;
+    lastDark = dark;
+    emit changed();
+}
+
+bool BomTheme::isDark()
+{
+    switch (appearance()) {
+    case 1:
+        return false;
+    case 2:
+        return true;
+    default:
+        return systemIsDark();
+    }
+}
+
+BomTheme::Palette BomTheme::palette()
+{
+    // Spec §6.1. Percentages there are alpha: 5% = 13, 8% = 20, 10% = 26, 96% = 245, 97% = 247.
+    Palette p;
+    if (isDark()) {
+        p.canvas = QColor(0x16, 0x16, 0x16);
+        p.ink = QColor(0xF2, 0xF2, 0xF0);
+        p.muted = QColor(0x9A, 0x9A, 0x96);
+        p.faint = QColor(0x6B, 0x6B, 0x68);
+        p.soft = QColor(0x23, 0x23, 0x23);
+        p.softHover = QColor(0x2E, 0x2E, 0x2E);
+        p.hover = QColor(255, 255, 255, 26);
+        p.hairline = QColor(255, 255, 255, 26);
+        p.bar = QColor(0x22, 0x22, 0x22, 245);
+    } else {
+        p.canvas = QColor(0xFF, 0xFF, 0xFF);
+        p.ink = QColor(0x15, 0x15, 0x15);
+        p.muted = QColor(0x85, 0x85, 0x82);
+        p.faint = QColor(0xA6, 0xA6, 0xA3);
+        p.soft = QColor(0xF4, 0xF4, 0xF3);
+        p.softHover = QColor(0xEC, 0xEC, 0xEA);
+        p.hover = QColor(0, 0, 0, 13);
+        p.hairline = QColor(0, 0, 0, 20);
+        p.bar = QColor(255, 255, 255, 247);
+    }
+    // Only for the logo's petals, never for controls
+    p.accent = QColor(0xEC, 0x6E, 0x5A);
+    return p;
+}
+
+QFont BomTheme::font(qreal pointSize, int weight, qreal trackingEm, bool tabularDigits)
+{
+    QFont font = QGuiApplication::font();
+    font.setPointSizeF(pointSize);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    // Qt 6 uses the same 100-900 scale
+    font.setWeight(static_cast<QFont::Weight>(weight));
+#else
+    // Qt 5 has its own scale: 400 Normal, 500 Medium, 600 DemiBold, 700 Bold
+    if (weight >= 700)
+        font.setWeight(QFont::Bold);
+    else if (weight >= 600)
+        font.setWeight(QFont::DemiBold);
+    else if (weight >= 500)
+        font.setWeight(QFont::Medium);
+    else
+        font.setWeight(QFont::Normal);
+#endif
+    // Absolute spacing is in pixels, and a point is 1/72 inch at the screen's logical DPI (72 on
+    // macOS, so there 1pt = 1px)
+    const QScreen *screen = QGuiApplication::primaryScreen();
+    const qreal pixelSize = pointSize * (screen ? screen->logicalDotsPerInchY() : 72.0) / 72.0;
+    font.setLetterSpacing(QFont::AbsoluteSpacing, trackingEm * pixelSize);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+    if (tabularDigits)
+        font.setFeature(QFont::Tag("tnum"), 1);
+#else
+    Q_UNUSED(tabularDigits)
+#endif
+    return font;
+}
+
+BomThemeNotifier *BomTheme::notifier()
+{
+    static QPointer<BomThemeNotifier> instance;
+    if (!instance)
+        instance = new BomThemeNotifier(QCoreApplication::instance());
+    return instance;
+}

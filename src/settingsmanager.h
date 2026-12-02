@@ -23,7 +23,7 @@ public:
         MinWindowResizedPercentage,
         MaxWindowResizedPercentage,
         HideTitlebar,
-        ForceDarkMode,
+        Appearance,
         QuitOnLastWindow,
         MenuBarEnabled,
         FullScreenDetails,

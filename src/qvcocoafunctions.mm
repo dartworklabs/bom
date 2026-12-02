@@ -131,8 +131,11 @@ void QVCocoaFunctions::setFullSizeContentView(QWindow *window, const bool enable
 #endif
 }
 
-void QVCocoaFunctions::setVibrancy(bool isHidden, bool alwaysDark, QWindow *window)
+void QVCocoaFunctions::setTitlebarHidden(bool isHidden, QWindow *window)
 {
+    if (!window)
+        return;
+
     auto *view = reinterpret_cast<NSView *>(window->winId());
 
     if (isHidden) {
@@ -142,12 +145,38 @@ void QVCocoaFunctions::setVibrancy(bool isHidden, bool alwaysDark, QWindow *wind
         view.window.titleVisibility = NSWindowTitleVisible;
         view.window.titlebarAppearsTransparent = false;
     }
+}
 
-    if (alwaysDark) {
-        [NSApp setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameVibrantDark]];
-    } else {
-        [NSApp setAppearance:nil];
+void QVCocoaFunctions::setAppAppearance(int mode)
+{
+    NSAppearance *appearance = nil;
+    if (mode == 1) {
+        appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+    } else if (mode == 2) {
+        if (@available(macOS 10.14, *))
+            appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+        else
+            appearance = [NSAppearance appearanceNamed:NSAppearanceNameVibrantDark];
     }
+
+    // Leave an unchanged appearance alone: setting it notifies Qt, which then reloads its theme
+    NSAppearance *current = NSApp.appearance;
+    if (current == appearance
+        || (current && appearance && [current.name isEqualToString:appearance.name]))
+        return;
+
+    [NSApp setAppearance:appearance];
+}
+
+bool QVCocoaFunctions::isEffectiveAppearanceDark()
+{
+    if (@available(macOS 10.14, *)) {
+        NSAppearanceName name = [NSApp.effectiveAppearance bestMatchFromAppearancesWithNames:@[
+            NSAppearanceNameAqua, NSAppearanceNameDarkAqua
+        ]];
+        return [name isEqualToString:NSAppearanceNameDarkAqua];
+    }
+    return false;
 }
 
 bool QVCocoaFunctions::startSystemMove(QWidget *widget)

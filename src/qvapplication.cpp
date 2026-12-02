@@ -1,4 +1,5 @@
 #include "qvapplication.h"
+#include "bomtheme.h"
 #include "qvoptionsdialog.h"
 #include "qvcocoafunctions.h"
 #include "updatechecker.h"
@@ -66,6 +67,13 @@ QVApplication::QVApplication(int &argc, char **argv) : QApplication(argc, argv)
     // Set mac-specific application settings
 #ifdef COCOA_LOADED
     QVCocoaFunctions::setUserDefaults();
+    // Light, dark or the system's appearance for every window, titlebar and dialog
+    QVCocoaFunctions::setAppAppearance(
+            settingsManager.getInt(SettingsManager::Setting::Appearance));
+    connect(&settingsManager, &SettingsManager::settingsUpdated, this, [this]() {
+        QVCocoaFunctions::setAppAppearance(
+                settingsManager.getInt(SettingsManager::Setting::Appearance));
+    });
 #endif
 #ifdef Q_OS_MACOS
     setQuitOnLastWindowClosed(getSettingsManager().getBool("quitonlastwindow"));
@@ -90,6 +98,11 @@ bool QVApplication::event(QEvent *event)
         if (stateEvent->applicationState() == Qt::ApplicationActive)
             settingsManager.loadSettings();
     }
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    // Without a colour scheme from the platform, the theme follows the palette
+    if (event->type() == QEvent::ApplicationPaletteChange)
+        BomTheme::notifier()->recheck();
+#endif
     return QApplication::event(event);
 }
 
@@ -194,8 +207,8 @@ void QVApplication::checkedUpdates()
 {
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
     if (aboutDialog) {
-        aboutDialog->setLatestVersionNum(updateChecker.getLatestVersionNum());
-    } else if (updateChecker.getLatestVersionNum() > VERSION
+        aboutDialog->setLatestVersion(updateChecker.getLatestVersion());
+    } else if (UpdateChecker::isNewerThanCurrent(updateChecker.getLatestVersion())
                && getSettingsManager().getBool("updatenotifications")) {
         updateChecker.openDialog();
     }
@@ -283,9 +296,9 @@ void QVApplication::openAboutDialog(QWidget *parent)
     }
 
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    aboutDialog = new QVAboutDialog(updateChecker.getLatestVersionNum(), parent);
+    aboutDialog = new QVAboutDialog(updateChecker.getLatestVersion(), parent);
 #else
-    aboutDialog = new QVAboutDialog(-1, parent);
+    aboutDialog = new QVAboutDialog(QVersionNumber(-1), parent);
 #endif // QV_DISABLE_ONLINE_VERSION_CHECK
     aboutDialog->show();
 }

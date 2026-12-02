@@ -66,6 +66,7 @@ set(PROJECT_SOURCES
     src/settingsmanager.cpp
     src/shortcutmanager.cpp
     src/legacysettings.cpp
+    src/bomtheme.cpp
 )
 
 # Header files
@@ -87,6 +88,7 @@ set(PROJECT_HEADERS
     src/settingsmanager.h
     src/shortcutmanager.h
     src/legacysettings.h
+    src/bomtheme.h
 )
 
 # UI form files
@@ -102,6 +104,11 @@ set(PROJECT_FORMS
 
 # To disables both manual and automatic checking for updates
 option(QV_DISABLE_ONLINE_VERSION_CHECK "Disable online version check" OFF)
+
+# For builds you run by hand while developing: they keep their own settings and macOS bundle
+# identifier (com.dartworklabs-test.Bom) and don't import qView's, so the installed Bom's settings
+# and Dock recents stay as they are
+option(QV_TEST_IDENTITY "Use a separate settings domain for manual test runs" OFF)
 
 # The GitHub repository ("owner/repo") the app links to and checks for new releases
 set(QV_GITHUB_REPO "dartworklabs/bom" CACHE STRING "GitHub repository for links and update checks")
@@ -159,6 +166,9 @@ endif()
 if(QV_DISABLE_ONLINE_VERSION_CHECK)
     target_compile_definitions(${PROJECT_NAME} PRIVATE QV_DISABLE_ONLINE_VERSION_CHECK)
 endif()
+if(QV_TEST_IDENTITY)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE QV_TEST_IDENTITY)
+endif()
 
 # Platform-specific configurations
 # Apply settings, link libraries, and define properties for each platform.
@@ -179,8 +189,13 @@ elseif(APPLE)
 
     set(MACOSX_BUNDLE_ICON_FILE "Bom.icns")
     # The bundle identifier is also the macOS settings domain QSettings uses (organization
-    # "dartworklabs" + application name)
-    set(QV_BUNDLE_IDENTIFIER "com.dartworklabs.Bom")
+    # "dartworklabs" + application name). A test build gets its own, so what AppKit stores for the
+    # app (user defaults, Dock recents) stays apart from the installed Bom's too.
+    if(QV_TEST_IDENTITY)
+        set(QV_BUNDLE_IDENTIFIER "com.dartworklabs-test.Bom")
+    else()
+        set(QV_BUNDLE_IDENTIFIER "com.dartworklabs.Bom")
+    endif()
 
     set(app_icon_macos "${CMAKE_CURRENT_SOURCE_DIR}/dist/mac/${MACOSX_BUNDLE_ICON_FILE}")
     set_source_files_properties(${app_icon_macos} PROPERTIES
@@ -217,6 +232,7 @@ endif()
 # Compile definitions
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     "VERSION=${PROJECT_VERSION}"
+    "QV_VERSION_STRING=\"${PROJECT_VERSION}\""
     "QV_GITHUB_REPO=\"${QV_GITHUB_REPO}\""
     QT_DEPRECATED_WARNINGS
     QT_NO_FOREACH

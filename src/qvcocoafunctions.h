@@ -19,7 +19,14 @@ public:
 
     static void setFullSizeContentView(QWindow *window, const bool enable);
 
-    static void setVibrancy(bool isHidden, bool alwaysDark, QWindow *window);
+    // Hides the titlebar's text and background, leaving only the window controls
+    static void setTitlebarHidden(bool isHidden, QWindow *window);
+
+    // 0 follows the system's appearance, 1 is always light (Aqua), 2 always dark (Dark Aqua)
+    static void setAppAppearance(int mode);
+
+    // Whether the app looks dark right now, with setAppAppearance's choice applied
+    static bool isEffectiveAppearanceDark();
 
     static int getObscuredHeight(QWindow *window);
 
