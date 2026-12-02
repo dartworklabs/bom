@@ -537,8 +537,8 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="62"/>
-        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Icon glyph created by Guilhem from the Noun Project&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>A program a Qt %1 verziójával készült (%2)&lt;br&gt;A forráskód GPLv3 licenc alatt elérhető &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt;-on&lt;br&gt;Az ikonokat/jelképeket Guilhem készítette a Noun Project keretében&lt;br&gt;Minden jog fenntartva %3 jurplel és a qView hozzájáruló felé</translation>
+        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
+        <translation>A program a Qt %1 verziójával készült (%2)&lt;br&gt;A forráskód GPLv3 licenc alatt elérhető &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;-on&lt;br&gt;Minden jog fenntartva %3 jurplel és a qView hozzájáruló felé</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="93"/>

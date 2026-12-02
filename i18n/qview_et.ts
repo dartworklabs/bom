@@ -523,8 +523,8 @@ Puuduvad kirjutamise õigused või fail on vaid lugemisõigustega.</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="62"/>
-        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Icon glyph created by Guilhem from the Noun Project&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>Kompileerimisel oli kasutusel Qt %1 (%2)&lt;br&gt;Lähtekood on saadaval GPLv3 alusel &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHubis&lt;/a&gt;&lt;br&gt;Ikoonis kasutatud glüüfi on teinud Guilhem Noun Projectist&lt;br&gt;Autoriõigused © %3 jurplel and qView kaasautorid</translation>
+        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
+        <translation>Kompileerimisel oli kasutusel Qt %1 (%2)&lt;br&gt;Lähtekood on saadaval GPLv3 alusel &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHubis&lt;/a&gt;&lt;br&gt;Autoriõigused © %3 jurplel and qView kaasautorid</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="93"/>

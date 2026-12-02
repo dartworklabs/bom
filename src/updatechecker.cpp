@@ -57,7 +57,11 @@ void UpdateChecker::readReply(QNetworkReply *reply)
 
     QJsonObject object = json.object();
 
-    latestVersionNum = object.value("tag_name").toString("0.0").toDouble();
+    // Tags are "1.0" or "v1.0"
+    QString tagName = object.value("tag_name").toString("0.0");
+    if (tagName.startsWith('v', Qt::CaseInsensitive))
+        tagName.remove(0, 1);
+    latestVersionNum = tagName.toDouble();
 
     static const QRegularExpression newLineRegEx("\r?\n");
     QStringList changelogList = object.value("body").toString().split(newLineRegEx);

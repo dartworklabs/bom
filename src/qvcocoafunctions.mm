@@ -253,9 +253,10 @@ QList<OpenWith::OpenWithItem> QVCocoaFunctions::getOpenWithItems(const QString &
                     autorelease];
 
     QList<OpenWith::OpenWithItem> listOfOpenWithItems;
+    NSString *ownAppId = [[NSBundle mainBundle] bundleIdentifier];
     for (NSString *appId in supportedApplications) {
-        if ([appId isEqualToString:@"com.qview.qView"] ||
-            [appId isEqualToString:@"com.interversehq.qView"])
+        // Don't offer this app itself
+        if (ownAppId && [appId caseInsensitiveCompare:ownAppId] == NSOrderedSame)
             continue;
 
         OpenWith::OpenWithItem openWithItem;

@@ -20,6 +20,7 @@ set(TEST_SOURCES
     ../src/actionmanager.cpp
     ../src/settingsmanager.cpp
     ../src/shortcutmanager.cpp
+    ../src/legacysettings.cpp
 )
 
 # Add platform-specific sources
@@ -77,11 +78,12 @@ function(qview_add_test target test_name test_source)
     # Add compile definitions
     target_compile_definitions(${target} PRIVATE
         "VERSION=${PROJECT_VERSION}"
+        "QV_GITHUB_REPO=\"${QV_GITHUB_REPO}\""
         QT_DEPRECATED_WARNINGS
         QT_NO_FOREACH
     )
 
-    if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
+    if(QV_DISABLE_ONLINE_VERSION_CHECK)
         target_compile_definitions(${target} PRIVATE QV_DISABLE_ONLINE_VERSION_CHECK)
     endif()
 
@@ -90,6 +92,12 @@ function(qview_add_test target test_name test_source)
 endfunction()
 
 qview_add_test(actionmanagertests ActionManagerTests tst_actionmanagertests.cpp)
+
+# First-run import of qView's settings
+add_executable(legacysettingstests tst_legacysettingstests.cpp ../src/legacysettings.cpp)
+target_include_directories(legacysettingstests PRIVATE ../src)
+target_link_libraries(legacysettingstests PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test)
+add_test(NAME LegacySettingsTests COMMAND legacysettingstests)
 
 # macOS trackpad input as Qt 6 delivers it: swipes are handled on macOS only, and the native
 # gesture event constructor the tests use arrived in Qt 6.2

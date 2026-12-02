@@ -537,8 +537,8 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="62"/>
-        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Icon glyph created by Guilhem from the Noun Project&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>Creado con Qt %1 (%2)&lt;br&gt;O código fonte dispoñible baixo GPLv3 en &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Glifo de icona creado por Guilhem a partir do Proxecto Noun&lt;br&gt;Dereitos de autor © %3 jurplel e colaboradores de qView</translation>
+        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
+        <translation>Creado con Qt %1 (%2)&lt;br&gt;O código fonte dispoñible baixo GPLv3 en &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Dereitos de autor © %3 jurplel e colaboradores de qView</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="93"/>

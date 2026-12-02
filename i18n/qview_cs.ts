@@ -535,8 +535,8 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="62"/>
-        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Icon glyph created by Guilhem from the Noun Project&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>Vytvořeno pomocí Qt %1 (%2)&lt;br&gt;Zdrojový kód je k dispozici pod licencí GPLv3 na &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;GitHubu&lt;/a&gt;&lt;br&gt;Glyf ikony vytvořil Guilhem z projektu Noun&lt;br&gt;Copyright © %3 jurplel a přispěvatelé qView</translation>
+        <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
+        <translation>Vytvořeno pomocí Qt %1 (%2)&lt;br&gt;Zdrojový kód je k dispozici pod licencí GPLv3 na &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHubu&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel a přispěvatelé qView</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="93"/>

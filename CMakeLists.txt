@@ -63,6 +63,7 @@ set(PROJECT_SOURCES
     src/actionmanager.cpp
     src/settingsmanager.cpp
     src/shortcutmanager.cpp
+    src/legacysettings.cpp
 )
 
 # Header files
@@ -81,6 +82,7 @@ set(PROJECT_HEADERS
     src/actionmanager.h
     src/settingsmanager.h
     src/shortcutmanager.h
+    src/legacysettings.h
 )
 
 # UI form files
@@ -96,6 +98,9 @@ set(PROJECT_FORMS
 
 # To disables both manual and automatic checking for updates
 option(QV_DISABLE_ONLINE_VERSION_CHECK "Disable online version check" OFF)
+
+# The GitHub repository ("owner/repo") the app links to and checks for new releases
+set(QV_GITHUB_REPO "dartworklabs/qView" CACHE STRING "GitHub repository for links and update checks")
 if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
     list(APPEND PROJECT_SOURCES src/updatechecker.cpp)
     list(APPEND PROJECT_HEADERS src/updatechecker.h)
@@ -147,7 +152,7 @@ if(UNIX AND NOT APPLE)
 endif()
 
 # Add compile definitions based on options
-if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
+if(QV_DISABLE_ONLINE_VERSION_CHECK)
     target_compile_definitions(${PROJECT_NAME} PRIVATE QV_DISABLE_ONLINE_VERSION_CHECK)
 endif()
 
@@ -210,6 +215,7 @@ endif()
 # Compile definitions
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     "VERSION=${PROJECT_VERSION}"
+    "QV_GITHUB_REPO=\"${QV_GITHUB_REPO}\""
     QT_DEPRECATED_WARNINGS
     QT_NO_FOREACH
 )
