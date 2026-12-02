@@ -7,4 +7,9 @@
     <qresource prefix="/images">
         <file>checkmark.png</file>
     </qresource>
+    <qresource prefix="/brand">
+        <file alias="bom-icon.svg">brand/bom-icon.svg</file>
+        <file alias="bom-wordmark.svg">brand/bom-wordmark.svg</file>
+        <file alias="bom-wordmark-light.svg">brand/bom-wordmark-light.svg</file>
+    </qresource>
 </RCC>
