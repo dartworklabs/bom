@@ -1270,14 +1270,24 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
                 // result is shown as it is), unless the load won't be shown anyway because
                 // another file was requested or this one was closed.
                 const QColorSpace targetColorSpace = getTargetColorSpace();
+                const FileVersion fileVersion = getFileVersion(path);
                 if (isLoadStillWanted()
                     && (readData.reloadCount != fileReloadCounts.value(path)
                         || readData.targetColorSpace != targetColorSpace
-                        || readData.fileVersion != getFileVersion(path))) {
-                    loadFutureWatcher.setFuture(
-                            QtConcurrent::run(&QVImageCore::readFile, path, targetColorSpace,
-                                              largestDimension, fileReloadCounts.value(path)));
+                        || readData.fileVersion != fileVersion)) {
                     addToCache(std::move(readData));
+                    // The version on disk may already be cached for this display
+                    auto *cachedData = QVImageCore::imageCache.take(
+                            getPixmapCacheKey(path, fileVersion, targetColorSpace));
+                    if (cachedData) {
+                        const ReadData currentData = *cachedData;
+                        delete cachedData;
+                        finishLoad(currentData);
+                    } else {
+                        loadFutureWatcher.setFuture(
+                                QtConcurrent::run(&QVImageCore::readFile, path, targetColorSpace,
+                                                  largestDimension, fileReloadCounts.value(path)));
+                    }
                 } else {
                     finishLoad(readData);
                 }
@@ -1582,8 +1592,12 @@ void QVImageCore::applyRecoloredData(const ReadData &readData)
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     loadedPixelColorSpace = readData.image.colorSpace();
 #endif
+    // A still image now shows these freshly read pixels, maybe from after a Reload File in another
+    // window; an animation keeps showing frames from the movie it opened
     if (currentFileDetails.isMovieLoaded)
         updateCurrentFramePixmap();
+    else
+        loadedReloadCount = readData.reloadCount;
 
     qCDebug(lcColorSpace) << "recolored" << readData.absoluteFilePath << "for"
                           << describeColorSpace(loadedColorSpace);
