@@ -72,6 +72,21 @@ public:
         }
     };
 
+    // Which version of a file is meant: a rewrite changes the size or modification time, and
+    // replacing the file (even with both kept) changes the inode where there is one
+    struct FileVersion
+    {
+        qint64 size = -1;
+        qint64 modified = 0; // ns since the epoch where available
+        quint64 inode = 0;
+
+        bool operator==(const FileVersion &other) const
+        {
+            return size == other.size && modified == other.modified && inode == other.inode;
+        }
+        bool operator!=(const FileVersion &other) const { return !(*this == other); }
+    };
+
     struct ReadData
     {
         QImage image;
@@ -82,8 +97,8 @@ public:
         ErrorData errorData;
         // How often the file had been reloaded when this read started
         unsigned reloadCount = 0;
-        // The file's modification time before it was read, in ms since the epoch
-        qint64 fileModified = 0;
+        // The file's version before it was read
+        FileVersion fileVersion;
     };
 
     explicit QVImageCore(QObject *parent = nullptr);
@@ -98,9 +113,10 @@ public:
     void requestCaching();
     void requestCachingFile(const QString &filePath, const QColorSpace &targetColorSpace);
     void addToCache(const ReadData &&readImageAndFileInfo);
-    static QString getPixmapCacheKey(const QString &absoluteFilePath, const qint64 &fileSize,
-                                     const qint64 &fileModified,
+    static QString getPixmapCacheKey(const QString &absoluteFilePath,
+                                     const FileVersion &fileVersion,
                                      const QColorSpace &targetColorSpace);
+    static FileVersion getFileVersion(const QString &filePath);
     QColorSpace getTargetColorSpace() const;
     QColorSpace detectDisplayColorSpace() const;
 
@@ -152,6 +168,7 @@ private:
     void refreshDisplayColorSpace();
     void finishDisplayColorSpaceRefresh(const ReadData &readData);
     void applyRecoloredData(const ReadData &readData);
+    void recolorShownPixels(const QColorSpace &targetColorSpace);
 
     QPixmap loadedPixmap;
     QPixmap currentFramePixmap;
@@ -159,8 +176,11 @@ private:
 
     // The color space the loaded pixmap was converted to, and the version of the file it shows
     QColorSpace loadedColorSpace;
-    qint64 loadedFileSize = -1;
-    qint64 loadedFileModified = 0;
+    FileVersion loadedFileVersion;
+    // The pixels first shown, kept only once the file can't be read again, so further display
+    // changes convert from them instead of stacking conversions
+    QImage unreadableFileImage;
+    QColorSpace unreadableFileColorSpace;
     QTimer displayChangeTimer;
     QFutureWatcher<ReadData> recolorFutureWatcher;
     // Counts loaded images, so a recolor read for one that has been replaced is dropped
