@@ -954,9 +954,12 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
 #elif defined(Q_OS_WIN)
     // Open for no access, only to read the file's identity, size and last write time. Like Qt, use
     // the extended-length form of the absolute path, so paths beyond MAX_PATH work too.
-    QString longPath =
-            QDir::toNativeSeparators(QDir::cleanPath(QFileInfo(filePath).absoluteFilePath()));
-    if (!longPath.startsWith(QLatin1String("\\\\?\\"))) {
+    // Paths that already use a Win32 prefix (\\?\ or \\.\) are passed through as they are.
+    QString longPath = QDir::toNativeSeparators(filePath);
+    if (!longPath.startsWith(QLatin1String("\\\\?\\"))
+        && !longPath.startsWith(QLatin1String("\\\\.\\"))) {
+        longPath =
+                QDir::toNativeSeparators(QDir::cleanPath(QFileInfo(filePath).absoluteFilePath()));
         if (longPath.startsWith(QLatin1String("\\\\")))
             longPath = QLatin1String("\\\\?\\UNC\\") + longPath.mid(2);
         else
@@ -975,18 +978,27 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
                     | info.ftLastWriteTime.dwLowDateTime;
             version.inode = (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
             version.device = info.dwVolumeSerialNumber;
-#  if defined(_WIN32_WINNT) && _WIN32_WINNT >= 0x0602
-            // ReFS file IDs are 128 bits; the 64-bit index above can collide there
-            FILE_ID_INFO idInfo;
-            if (::GetFileInformationByHandleEx(handle, FileIdInfo, &idInfo, sizeof(idInfo))) {
-                static_assert(sizeof(idInfo.FileId.Identifier) == 2 * sizeof(quint64),
-                              "FILE_ID_128 is 128 bits");
-                std::memcpy(&version.inode, idInfo.FileId.Identifier, sizeof(quint64));
-                std::memcpy(&version.inodeHigh, idInfo.FileId.Identifier + sizeof(quint64),
+            // ReFS file IDs are 128 bits; the 64-bit index above can collide there. The call is
+            // looked up at run time with its documented layout, so builds that target older
+            // Windows versions still use it where the system has it (Windows 8 and later).
+            struct FileIdInfo
+            {
+                ULONGLONG volumeSerialNumber;
+                BYTE identifier[16];
+            } idInfo;
+            using GetFileInformationByHandleExFunction = BOOL(WINAPI *)(HANDLE, int, LPVOID, DWORD);
+            static const auto getFileInformationByHandleEx =
+                    reinterpret_cast<GetFileInformationByHandleExFunction>(reinterpret_cast<void *>(
+                            ::GetProcAddress(::GetModuleHandleW(L"kernel32.dll"),
+                                             "GetFileInformationByHandleEx")));
+            const int fileIdInfoClass = 18; // FileIdInfo in FILE_INFO_BY_HANDLE_CLASS
+            if (getFileInformationByHandleEx
+                && getFileInformationByHandleEx(handle, fileIdInfoClass, &idInfo, sizeof(idInfo))) {
+                std::memcpy(&version.inode, idInfo.identifier, sizeof(quint64));
+                std::memcpy(&version.inodeHigh, idInfo.identifier + sizeof(quint64),
                             sizeof(quint64));
-                version.device = idInfo.VolumeSerialNumber;
+                version.device = idInfo.volumeSerialNumber;
             }
-#  endif
         }
         ::CloseHandle(handle);
     }
