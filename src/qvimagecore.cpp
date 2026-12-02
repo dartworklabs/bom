@@ -838,11 +838,17 @@ void QVImageCore::applyRecoloredData(const ReadData &readData)
         // The same version rendered at another size: an SVG rasterized by a window on another
         // screen. Scale the fresh raster, converted once from the file, to the size on screen
         // instead of loading again, which would reset the view.
-        const bool sameShape = !image.isNull() && !shownSize.isEmpty()
-                && qAbs(qreal(image.width()) / image.height()
-                        - qreal(shownSize.width()) / shownSize.height())
-                        < 0.01;
-        if (!sameShape) {
+        // Both rasters have their sides rounded to whole pixels, so scaled to the same width the
+        // heights differ by at most half a pixel of each, and likewise for the heights
+        const auto sameShape = [&image, &shownSize]() {
+            if (image.isNull() || shownSize.isEmpty())
+                return false;
+            const qreal widthScale = qreal(shownSize.width()) / image.width();
+            const qreal heightScale = qreal(shownSize.height()) / image.height();
+            return qAbs(image.height() * widthScale - shownSize.height()) <= widthScale / 2 + 1
+                    || qAbs(image.width() * heightScale - shownSize.width()) <= heightScale / 2 + 1;
+        };
+        if (!sameShape()) {
             loadFile(readData.absoluteFilePath);
             return;
         }
