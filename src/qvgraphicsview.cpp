@@ -514,10 +514,11 @@ void QVGraphicsView::animatedFrameChanged(QRect rect)
 void QVGraphicsView::loadedPixmapRecolored()
 {
     // Swap in the converted pixels without touching zoom, scroll position or rotation
-    if (getCurrentFileDetails().isMovieLoaded)
-        animatedFrameChanged({ });
-    else if (qvGetSettingBool(ScalingEnabled) && !isOriginalSize)
+    if (qvGetSettingBool(ScalingEnabled) && !isOriginalSize)
         scaleExpensively();
+    else if (getCurrentFileDetails().isMovieLoaded)
+        loadedPixmapItem->setPixmap(
+                imageCore.matchCurrentRotation(imageCore.getCurrentFramePixmap()));
     else
         loadedPixmapItem->setPixmap(getLoadedPixmap());
 }

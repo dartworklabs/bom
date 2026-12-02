@@ -44,7 +44,20 @@ static QVImageCore::FileVersion versionFromStat(const struct stat &st)
 #  endif
     return version;
 }
+
+// A QFile that adopted a descriptor reports no file name, which QImageReader uses for the format
+// hint and for "@2x" names. QFileDevice::fileName() is virtual, so report the path it came from.
+class NamedDescriptorFile : public QFile
+{
+public:
+    void setReportedFileName(const QString &fileName) { reportedFileName = fileName; }
+    QString fileName() const override { return reportedFileName; }
+
+private:
+    QString reportedFileName;
+};
 #endif
+
 QHash<QString, unsigned> QVImageCore::fileReloadCounts;
 
 namespace {
@@ -222,48 +235,61 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
                                             const QColorSpace &targetColorSpace, int svgSize,
                                             unsigned reloadCount)
 {
+    QFileInfo fileInfo(fileName);
     // Taken before reading, so a file that changes meanwhile isn't cached as the newer version
     FileVersion fileVersion = getFileVersion(fileName);
-    QFileInfo fileInfo(fileName);
+    // The file the pixels come from: the path, or the file found by adding an extension to it
+    QString sourceFileName = fileName;
 
     // Declared before the reader, which may use it until it is destroyed
-    QFile file(fileName);
+#ifdef Q_OS_UNIX
+    NamedDescriptorFile file;
+#endif
     QImageReader imageReader;
     imageReader.setAutoTransform(true);
 
 #ifdef Q_OS_UNIX
-    // Opening a named pipe for reading waits for a writer forever. Open the path without blocking,
+    // Opening a named pipe for reading waits for a writer forever. Open the file without blocking,
     // check that it is a regular file, and decode from that descriptor, so the path is never
-    // opened a second time. The QFile keeps the path, which Qt uses as the format hint. A missing
-    // path still goes to Qt, which may try other extensions.
-    const int fd =
-            ::open(QFile::encodeName(fileName).constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
-    if (fd >= 0) {
-        struct stat st;
-        if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
-            ::close(fd);
-            ReadData readData = {
-                QImage(),
-                fileInfo.absoluteFilePath(),
-                fileVersion.size,
-                QSize(),
-                targetColorSpace,
-                { true, QImageReader::DeviceError, QStringLiteral("Not a regular file") }
-            };
-            readData.reloadCount = reloadCount;
-            readData.fileVersion = FileVersion::changedWhileReading();
-            return readData;
-        }
-        ::fcntl(fd, F_SETFL, ::fcntl(fd, F_GETFL) & ~O_NONBLOCK);
-        if (file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
-            fileVersion = versionFromStat(st);
-            imageReader.setDevice(&file);
-        } else {
-            ::close(fd);
+    // opened a second time. The QFile keeps the name, which Qt uses as the format hint and for
+    // "@2x" names. When the path can't be opened, try it with each supported extension added, in
+    // the order QImageReader itself would, so its version is known before decoding too.
+    const auto openWithoutBlocking = [](const QString &path) {
+        return ::open(QFile::encodeName(path).constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    };
+    int fd = openWithoutBlocking(fileName);
+    if (fd < 0) {
+        const auto extensions = QImageReader::supportedImageFormats();
+        for (const QByteArray &extension : extensions) {
+            const QString candidate = fileName + QLatin1Char('.') + QString::fromLatin1(extension);
+            fd = openWithoutBlocking(candidate);
+            if (fd >= 0) {
+                sourceFileName = candidate;
+                break;
+            }
         }
     }
-    if (!imageReader.device())
-        imageReader.setFileName(fileName);
+
+    struct stat st;
+    const bool isRegularFile = fd >= 0 && ::fstat(fd, &st) == 0 && S_ISREG(st.st_mode);
+    file.setReportedFileName(sourceFileName);
+    if (!isRegularFile || !file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
+        if (fd >= 0)
+            ::close(fd);
+        ReadData readData = { QImage(),         fileInfo.absoluteFilePath(),
+                              fileVersion.size, QSize(),
+                              targetColorSpace, { } };
+        readData.errorData = fd < 0 ? ErrorData{ true, QImageReader::FileNotFoundError,
+                                                 QStringLiteral("File not found") }
+                                    : ErrorData{ true, QImageReader::DeviceError,
+                                                 QStringLiteral("Not a regular file") };
+        readData.reloadCount = reloadCount;
+        readData.fileVersion = FileVersion::changedWhileReading();
+        return readData;
+    }
+    ::fcntl(fd, F_SETFL, ::fcntl(fd, F_GETFL) & ~O_NONBLOCK);
+    fileVersion = versionFromStat(st);
+    imageReader.setDevice(&file);
 #else
     imageReader.setFileName(fileName);
 #endif
@@ -287,16 +313,7 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
                           fileVersion.size, imageReader.size(),
                           targetColorSpace, { } };
     readData.reloadCount = reloadCount;
-    // Qt may have found the file by adding an extension to a path that doesn't exist; then its
-    // version can only be taken now
-    readData.sourceFilePath = fileInfo.absoluteFilePath();
-    if (!imageReader.device() || !file.isOpen()) {
-        const QString foundFileName = imageReader.fileName();
-        if (!foundFileName.isEmpty() && foundFileName != fileName) {
-            readData.sourceFilePath = QFileInfo(foundFileName).absoluteFilePath();
-            fileVersion = getFileVersion(foundFileName);
-        }
-    }
+    readData.sourceFilePath = QFileInfo(sourceFileName).absoluteFilePath();
 
     // The version taken before reading only holds if the opened file wasn't written meanwhile and
     // the path still leads to it
@@ -378,7 +395,8 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
 #ifdef Q_OS_UNIX
     // Declared before the reader, which may use it until it is destroyed. It keeps the path, which
     // Qt uses as the format hint and for "@2x" names, exactly as when the file was loaded.
-    QFile file(sourceFilePath);
+    NamedDescriptorFile file;
+    file.setReportedFileName(sourceFilePath);
     const int fd = ::open(QFile::encodeName(sourceFilePath).constData(),
                           O_RDONLY | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0)
