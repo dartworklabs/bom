@@ -291,7 +291,20 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
     fileVersion = versionFromStat(st);
     imageReader.setDevice(&file);
 #else
-    imageReader.setFileName(fileName);
+    // When the path can't be opened, find the file the way QImageReader would, by adding each
+    // supported extension in turn, so its version is taken before decoding
+    if (!QFile(fileName).open(QIODevice::ReadOnly)) {
+        const auto extensions = QImageReader::supportedImageFormats();
+        for (const QByteArray &extension : extensions) {
+            const QString candidate = fileName + QLatin1Char('.') + QString::fromLatin1(extension);
+            if (QFile(candidate).open(QIODevice::ReadOnly)) {
+                sourceFileName = candidate;
+                fileVersion = getFileVersion(candidate);
+                break;
+            }
+        }
+    }
+    imageReader.setFileName(sourceFileName);
 #endif
 
     QImage readImage;
@@ -313,15 +326,6 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
                           fileVersion.size, imageReader.size(),
                           targetColorSpace, { } };
     readData.reloadCount = reloadCount;
-#ifndef Q_OS_UNIX
-    // Qt may have found the file by adding an extension to a path that doesn't exist; its version
-    // can only be taken now
-    const QString foundFileName = imageReader.fileName();
-    if (!foundFileName.isEmpty() && foundFileName != fileName) {
-        sourceFileName = foundFileName;
-        fileVersion = getFileVersion(foundFileName);
-    }
-#endif
     readData.sourceFilePath = QFileInfo(sourceFileName).absoluteFilePath();
 
     // The version taken before reading only holds if the opened file wasn't written meanwhile and
