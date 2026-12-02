@@ -8,8 +8,9 @@
 // A fully round button in Bom's colours (spec §6.1): the ink pill (ink fill, canvas text) or the
 // grey pill (soft fill, softHover under the mouse). It can carry a glyph before or after its text,
 // or show only its glyph in a round button where there is no room for words. Space and Return
-// press it. Only its round shape takes clicks and drops; its corners belong to what is underneath.
-// Anything around it, like the ink pill's shadow, is its parent's to paint.
+// press it. Only its rounded shape counts as the button: a click must start and end inside it, and
+// the mouse is over it only there. Anything around it, like the ink pill's shadow, is its parent's
+// to paint.
 class BomPillButton : public QAbstractButton
 {
 public:
@@ -37,6 +38,14 @@ public:
     // Whether the focus ring shows: the button has focus and got it from the keyboard
     bool showsFocusRing() const;
 
+    // Whether a point (in this widget's coordinates) is on the pill's rounded shape, not in the
+    // transparent corners around it
+    bool shapeContains(const QPointF &pos) const;
+
+    // Under the mouse: set from hover events, or by whoever passes the mouse on to the pill
+    void setHovered(bool hovered);
+    bool isHovered() const { return hovered; }
+
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override { return sizeHint(); }
 
@@ -52,7 +61,7 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void focusInEvent(QFocusEvent *event) override;
-    void resizeEvent(QResizeEvent *event) override;
+    bool hitButton(const QPoint &pos) const override;
 
 private:
     QFont labelFont() const;
@@ -66,6 +75,7 @@ private:
     qreal labelPointSize = 14;
     bool focusFromKeyboard = false;
     bool iconOnly = false;
+    bool hovered = false;
 };
 
 #endif // BOMPILLBUTTON_H

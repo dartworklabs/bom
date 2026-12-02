@@ -17,7 +17,10 @@ class QMimeData;
 //
 // This widget paints the block and lets every click and drop through to what is underneath, so the
 // guide's blank parts act exactly like the canvas. The two pills are widgets of their own in the
-// same parent, kept above it; drops on them come out as mimeDataDropped(). The guide keeps itself
+// same parent, kept above it. Given the canvas (setCanvas), the pills let the mouse through too
+// and the guide picks out of the canvas's events those on a pill's rounded shape: clicks go to
+// the pill, drops come out as mimeDataDropped(), and the pills' transparent corners stay canvas.
+// The guide keeps itself
 // centred in its parent. When the parent is too small, the pills go side by side, else one above
 // the other, else as round icon-only buttons side by side, and the guide leaves out the formats
 // line, then the icon, then the sentence's second and first lines. The canvas behind it is the
@@ -42,6 +45,10 @@ public:
 
     // Shown in the Open Photo pill's tooltip
     void setOpenShortcut(const QKeySequence &shortcut);
+
+    // The widget under the guide that takes the mouse and drops (the graphics view's viewport).
+    // Without one, the pills are ordinary buttons.
+    void setCanvas(QWidget *canvas);
 
     QAbstractButton *openButton() const;
     QAbstractButton *recentButton() const;
@@ -95,6 +102,13 @@ protected:
 private:
     // Dark words on a light background, or light words on a dark one
     bool usesDarkPalette() const;
+    // The visible pill whose rounded shape is at this point on the screen, if any
+    BomPillButton *pillAt(const QPointF &globalPos) const;
+    // Takes the canvas's events that belong to a pill
+    bool filterCanvasEvent(QEvent *event);
+    // While the guide shows, the canvas reports the mouse moving with no button down, so the
+    // pills can light up under it; afterwards it goes back to how it was
+    void followCanvasMouse(bool follow);
     void retranslate();
     void updateOpenToolTip();
     void showRecentMenu();
@@ -104,6 +118,11 @@ private:
     QPointer<BomPillButton> openPill;
     QPointer<BomPillButton> recentPill;
     QMenu *menu;
+    QPointer<QWidget> canvas;
+    // The pill a mouse button went down on, which gets the mouse until it is released
+    QPointer<BomPillButton> pressedPill;
+    bool followingCanvasMouse = false;
+    bool canvasHadMouseTracking = false;
 
     QString firstLine;
     QString secondLine;

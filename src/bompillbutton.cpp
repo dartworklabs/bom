@@ -3,9 +3,10 @@
 
 #include <QFocusEvent>
 #include <QFontMetricsF>
+#include <QHelpEvent>
+#include <QHoverEvent>
 #include <QKeyEvent>
 #include <QPainter>
-#include <QRegion>
 #include <QtMath>
 
 namespace {
@@ -102,11 +103,53 @@ QSize BomPillButton::labelledSizeHint() const
     return QSize(qCeil(width), Height);
 }
 
+bool BomPillButton::shapeContains(const QPointF &pos) const
+{
+    // Two half circles joined by a band: the nearest point of the band's centre line is within
+    // the radius
+    const qreal radius = height() / 2.0;
+    const qreal nearestX = qBound(radius, pos.x(), qMax(radius, width() - radius));
+    const qreal dx = pos.x() - nearestX;
+    const qreal dy = pos.y() - radius;
+    return dx * dx + dy * dy <= radius * radius;
+}
+
+void BomPillButton::setHovered(bool newHovered)
+{
+    if (newHovered == hovered)
+        return;
+    hovered = newHovered;
+    update();
+}
+
+bool BomPillButton::hitButton(const QPoint &pos) const
+{
+    return shapeContains(pos);
+}
+
 bool BomPillButton::event(QEvent *event)
 {
     switch (event->type()) {
     case QEvent::HoverEnter:
+    case QEvent::HoverMove: {
+        const auto *hoverEvent = static_cast<QHoverEvent *>(event);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+        setHovered(shapeContains(hoverEvent->position()));
+#else
+        setHovered(shapeContains(hoverEvent->posF()));
+#endif
+        break;
+    }
     case QEvent::HoverLeave:
+        setHovered(false);
+        break;
+    case QEvent::ToolTip:
+        // Only over the pill itself
+        if (!shapeContains(static_cast<QHelpEvent *>(event)->pos())) {
+            event->ignore();
+            return true;
+        }
+        break;
     case QEvent::FocusOut:
         update();
         break;
@@ -122,7 +165,6 @@ void BomPillButton::paintEvent(QPaintEvent *event)
 
     const BomTheme::Palette colors =
             tone == Tone::Theme ? BomTheme::palette() : BomTheme::paletteFor(tone == Tone::Dark);
-    const bool hovered = testAttribute(Qt::WA_UnderMouse);
     QColor fill;
     QColor foreground;
     if (style == Style::Ink) {
@@ -189,22 +231,6 @@ void BomPillButton::keyPressEvent(QKeyEvent *event)
         return;
     }
     QAbstractButton::keyPressEvent(event);
-}
-
-void BomPillButton::resizeEvent(QResizeEvent *event)
-{
-    QAbstractButton::resizeEvent(event);
-
-    // Clicks and drops count only on the pill itself: its two round ends and the band between
-    // them, a pixel wider all round so the mask doesn't cut into the antialiased edge
-    const QRect area = rect().adjusted(-1, -1, 1, 1);
-    const int diameter = area.height();
-    QRegion shape(area.left(), area.top(), diameter, diameter, QRegion::Ellipse);
-    shape += QRegion(area.right() + 1 - diameter, area.top(), diameter, diameter, QRegion::Ellipse);
-    if (area.width() > diameter) {
-        shape += QRegion(area.left() + diameter / 2, area.top(), area.width() - diameter, diameter);
-    }
-    setMask(shape);
 }
 
 void BomPillButton::focusInEvent(QFocusEvent *event)

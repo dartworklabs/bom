@@ -10,11 +10,14 @@
 #include <QDropEvent>
 #include <QFontMetricsF>
 #include <QGuiApplication>
+#include <QHelpEvent>
 #include <QImage>
 #include <QMenu>
 #include <QMimeData>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QSvgRenderer>
+#include <QToolTip>
 #include <QWindow>
 #include <QtMath>
 
@@ -58,6 +61,50 @@ qreal contrastRatio(const QColor &first, const QColor &second)
     const qreal a = relativeLuminance(first);
     const qreal b = relativeLuminance(second);
     return (qMax(a, b) + 0.05) / (qMin(a, b) + 0.05);
+}
+
+QPointF globalPosition(const QMouseEvent *event)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    return event->globalPosition();
+#else
+    return event->screenPos();
+#endif
+}
+
+QPointF widgetPosition(const QWidget *widget, const QPointF &globalPos)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    return widget->mapFromGlobal(globalPos);
+#else
+    return widget->mapFromGlobal(globalPos.toPoint());
+#endif
+}
+
+QPointF dropPosition(const QDropEvent *event)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    return event->position();
+#else
+    return event->posF();
+#endif
+}
+
+// Passes a mouse event on to another widget, at the same place on the screen
+void sendMouseEvent(QMouseEvent *event, QWidget *receiver)
+{
+    const QPointF global = globalPosition(event);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    QMouseEvent passed(event->type(), widgetPosition(receiver, global), event->scenePosition(),
+                       global, event->button(), event->buttons(), event->modifiers(),
+                       event->pointingDevice());
+#else
+    QMouseEvent passed(event->type(), widgetPosition(receiver, global), event->windowPos(), global,
+                       event->button(), event->buttons(), event->modifiers(), event->source());
+#endif
+    passed.setTimestamp(event->timestamp());
+    QCoreApplication::sendEvent(receiver, &passed);
+    event->setAccepted(passed.isAccepted());
 }
 
 // Half, rounded down also below zero, so a centred thing that doesn't fit is cut off evenly
@@ -105,12 +152,6 @@ BomEmptyView::BomEmptyView(QWidget *parent) : QWidget(parent)
     recentPill = new BomPillButton(BomPillButton::Style::Soft, pillParent);
     recentPill->setTrailingGlyph(BomGlyph::ChevronDown);
     connect(recentPill, &QAbstractButton::clicked, this, &BomEmptyView::showRecentMenu);
-
-    // A drop on a pill counts as a drop on the window
-    for (BomPillButton *pill : { openPill.data(), recentPill.data() }) {
-        pill->setAcceptDrops(true);
-        pill->installEventFilter(this);
-    }
 
     menu = new QMenu(this);
     connect(menu, &QMenu::triggered, this, [this](QAction *action) {
@@ -160,6 +201,23 @@ void BomEmptyView::setOpenShortcut(const QKeySequence &shortcut)
 {
     openShortcut = shortcut;
     updateOpenToolTip();
+}
+
+void BomEmptyView::setCanvas(QWidget *newCanvas)
+{
+    if (canvas) {
+        followCanvasMouse(false);
+        canvas->removeEventFilter(this);
+    }
+    canvas = newCanvas;
+    if (canvas) {
+        canvas->installEventFilter(this);
+        followCanvasMouse(!isHidden());
+    }
+    // Qt then hands the canvas everything over the pills, corners included, and the guide sorts it
+    // by the pills' shapes; their painting and focus ring stay whole
+    openPill->setAttribute(Qt::WA_TransparentForMouseEvents, canvas != nullptr);
+    recentPill->setAttribute(Qt::WA_TransparentForMouseEvents, canvas != nullptr);
 }
 
 QAbstractButton *BomEmptyView::openButton() const
@@ -343,38 +401,127 @@ void BomEmptyView::relayout()
     update();
 }
 
+void BomEmptyView::followCanvasMouse(bool follow)
+{
+    if (!canvas || follow == followingCanvasMouse)
+        return;
+    if (follow) {
+        canvasHadMouseTracking = canvas->hasMouseTracking();
+        canvas->setMouseTracking(true);
+    } else {
+        canvas->setMouseTracking(canvasHadMouseTracking);
+    }
+    followingCanvasMouse = follow;
+}
+
 void BomEmptyView::setVisible(bool visible)
 {
     QWidget::setVisible(visible);
-    if (openPill)
-        openPill->setVisible(visible);
-    if (recentPill)
-        recentPill->setVisible(visible);
+    followCanvasMouse(visible);
+    for (BomPillButton *pill : { openPill.data(), recentPill.data() }) {
+        if (!pill)
+            continue;
+        pill->setVisible(visible);
+        if (!visible)
+            pill->setHovered(false);
+    }
+    if (!visible)
+        pressedPill = nullptr;
+}
+
+BomPillButton *BomEmptyView::pillAt(const QPointF &globalPos) const
+{
+    if (isHidden())
+        return nullptr;
+    for (BomPillButton *pill : { openPill.data(), recentPill.data() }) {
+        if (pill && !pill->isHidden() && pill->shapeContains(widgetPosition(pill, globalPos)))
+            return pill;
+    }
+    return nullptr;
+}
+
+bool BomEmptyView::filterCanvasEvent(QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::MouseButtonPress:
+    case QEvent::MouseButtonDblClick: {
+        // A left click on a pill's shape is the pill's; anything else stays the canvas's
+        auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        BomPillButton *pill = mouseEvent->button() == Qt::LeftButton
+                ? pillAt(globalPosition(mouseEvent))
+                : nullptr;
+        if (!pill)
+            return false;
+        pressedPill = pill;
+        sendMouseEvent(mouseEvent, pill);
+        return true;
+    }
+    case QEvent::MouseMove: {
+        auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        if (pressedPill) {
+            // The pill decides by its shape whether it still looks pressed
+            sendMouseEvent(mouseEvent, pressedPill);
+            return true;
+        }
+        BomPillButton *pill = pillAt(globalPosition(mouseEvent));
+        openPill->setHovered(pill == openPill);
+        recentPill->setHovered(pill == recentPill);
+        return false;
+    }
+    case QEvent::MouseButtonRelease: {
+        auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        if (!pressedPill)
+            return false;
+        // The pill clicks only if the button comes up on its shape too
+        const QPointer<BomPillButton> pill = pressedPill;
+        if (mouseEvent->buttons() == Qt::NoButton)
+            pressedPill = nullptr;
+        sendMouseEvent(mouseEvent, pill);
+        return true;
+    }
+    case QEvent::Leave:
+        openPill->setHovered(false);
+        recentPill->setHovered(false);
+        return false;
+    case QEvent::ToolTip: {
+        auto *helpEvent = static_cast<QHelpEvent *>(event);
+        BomPillButton *pill = pillAt(helpEvent->globalPos());
+        if (!pill)
+            return false;
+        QToolTip::showText(helpEvent->globalPos(), pill->toolTip(), pill);
+        return true;
+    }
+    case QEvent::DragEnter:
+    case QEvent::DragMove: {
+        auto *dragEvent = static_cast<QDragMoveEvent *>(event);
+        if (!pillAt(canvas->mapToGlobal(dropPosition(dragEvent).toPoint())))
+            return false;
+        if (dragEvent->mimeData()->hasUrls())
+            dragEvent->acceptProposedAction();
+        else
+            dragEvent->ignore();
+        return true;
+    }
+    case QEvent::Drop: {
+        auto *dropEvent = static_cast<QDropEvent *>(event);
+        if (!pillAt(canvas->mapToGlobal(dropPosition(dropEvent).toPoint())))
+            return false;
+        // A drop on a pill counts as a drop on the window
+        dropEvent->acceptProposedAction();
+        emit mimeDataDropped(dropEvent->mimeData());
+        return true;
+    }
+    default:
+        return false;
+    }
 }
 
 bool BomEmptyView::eventFilter(QObject *watched, QEvent *event)
 {
-    if (watched == parentWidget() && event->type() == QEvent::Resize) {
+    if (watched == parentWidget() && event->type() == QEvent::Resize)
         relayout();
-    } else if (watched == openPill || watched == recentPill) {
-        switch (event->type()) {
-        case QEvent::DragEnter:
-        case QEvent::DragMove: {
-            auto *dragEvent = static_cast<QDragMoveEvent *>(event);
-            if (dragEvent->mimeData()->hasUrls())
-                dragEvent->acceptProposedAction();
-            return true;
-        }
-        case QEvent::Drop: {
-            auto *dropEvent = static_cast<QDropEvent *>(event);
-            dropEvent->acceptProposedAction();
-            emit mimeDataDropped(dropEvent->mimeData());
-            return true;
-        }
-        default:
-            break;
-        }
-    }
+    else if (canvas && watched == canvas && filterCanvasEvent(event))
+        return true;
     return QWidget::eventFilter(watched, event);
 }
 

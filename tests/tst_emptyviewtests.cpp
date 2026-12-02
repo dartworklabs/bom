@@ -19,6 +19,7 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QToolTip>
 #include <QTranslator>
 #include <QVBoxLayout>
 #include <QtMath>
@@ -272,7 +273,10 @@ private slots:
     void openPillOpensDialog();
     void pillsWorkFromKeyboard();
     void guideLetsClicksThrough();
+    void pillCornersBelongToTheCanvas_data();
     void pillCornersBelongToTheCanvas();
+    void pillEdgesStayWhole_data();
+    void pillEdgesStayWhole();
     void dropsReachTheirTargets();
     void dropOnPillLoadsInWindow();
     void themeSwitchRepaints();
@@ -495,12 +499,17 @@ void EmptyViewTests::emptyViewFollowsFile()
     QVERIFY(emptyView);
     QVERIFY(!emptyView->isHidden());
     QVERIFY(!emptyView->openButton()->isHidden());
+    // While it shows, the canvas follows the mouse so the pills can light up
+    QWidget *viewport = window->findChild<QVGraphicsView *>()->viewport();
+    QVERIFY(viewport->hasMouseTracking());
 
-    // Gone as soon as a photo is on its way, pills too, and while it shows
+    // Gone as soon as a photo is on its way, pills too, and while it shows; the canvas tracks
+    // the mouse as the graphics view had it again
     window->openFile(photo);
     QVERIFY(emptyView->isHidden());
     QVERIFY(emptyView->openButton()->isHidden());
     QVERIFY(emptyView->recentButton()->isHidden());
+    QVERIFY(!viewport->hasMouseTracking());
     QTRY_VERIFY(window->getIsPixmapLoaded());
     QVERIFY(emptyView->isHidden());
 
@@ -1189,21 +1198,41 @@ void EmptyViewTests::pillsWorkFromKeyboard()
     view->recentMenu()->close();
 }
 
+// A window laid out like MainWindow, shown: the guide over a graphics view that fills it. The
+// viewport's events are recorded (and left clicks and drops stopped there, see ViewportEvents)
+// before the guide takes the pills' share of them.
+struct CanvasWindow
+{
+    QWidget host;
+    QVGraphicsView *graphicsView;
+    BomEmptyView *view;
+    ViewportEvents events;
+
+    explicit CanvasWindow(const QSize &size)
+    {
+        auto *layout = new QVBoxLayout(&host);
+        layout->setContentsMargins(0, 0, 0, 0);
+        graphicsView = new QVGraphicsView(&host);
+        layout->addWidget(graphicsView);
+        view = new BomEmptyView(graphicsView);
+        graphicsView->viewport()->installEventFilter(&events);
+        view->setCanvas(graphicsView->viewport());
+        host.resize(size);
+        host.show();
+    }
+
+    QWindow *window() const { return host.windowHandle(); }
+};
+
 void EmptyViewTests::guideLetsClicksThrough()
 {
-    // The window's layout: the guide over a graphics view, which fills the window
-    QWidget host;
-    auto *layout = new QVBoxLayout(&host);
-    layout->setContentsMargins(0, 0, 0, 0);
-    auto *graphicsView = new QVGraphicsView(&host);
-    layout->addWidget(graphicsView);
-    auto *view = new BomEmptyView(graphicsView);
-    host.resize(800, 600);
-    host.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&host));
-    QWindow *window = host.windowHandle();
-    ViewportEvents events;
-    graphicsView->viewport()->installEventFilter(&events);
+    CanvasWindow canvas(QSize(800, 600));
+    QVERIFY(QTest::qWaitForWindowExposed(&canvas.host));
+    QWidget &host = canvas.host;
+    QVGraphicsView *graphicsView = canvas.graphicsView;
+    BomEmptyView *view = canvas.view;
+    ViewportEvents &events = canvas.events;
+    QWindow *window = canvas.window();
 
     // Blank parts of the guide: between the icon and the sentence, on the words, on the formats
     // line, between the pills and in the shadow margin
@@ -1237,96 +1266,170 @@ void EmptyViewTests::guideLetsClicksThrough()
         QCOMPARE(events.count(QEvent::ContextMenu), 1);
     }
 
-    // The pills take their own clicks
+    // The pills take their own clicks: Qt hands them to the canvas, and the guide passes those on
+    // the pills' shapes to the pill
     QSignalSpy openSpy(view, &BomEmptyView::openRequested);
     const QPoint openPoint = graphicsView->mapTo(&host, open.center());
-    QCOMPARE(host.childAt(openPoint), view->openButton());
-    QCOMPARE(host.childAt(graphicsView->mapTo(&host, recent.center())), view->recentButton());
+    QCOMPARE(host.childAt(openPoint), graphicsView->viewport());
     events.types.clear();
     QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, openPoint);
     QCOMPARE(openSpy.count(), 1);
     QCOMPARE(events.count(QEvent::MouseButtonPress), 0);
+    QCOMPARE(events.count(QEvent::MouseButtonRelease), 0);
+}
+
+void EmptyViewTests::pillCornersBelongToTheCanvas_data()
+{
+    QTest::addColumn<QSize>("size");
+    QTest::addColumn<bool>("round");
+    QTest::newRow("round") << QSize(200, 88) << true;
+    QTest::newRow("with words") << QSize(800, 600) << false;
 }
 
 void EmptyViewTests::pillCornersBelongToTheCanvas()
 {
-    // The window's layout, small enough for round pills
-    QWidget host;
-    auto *layout = new QVBoxLayout(&host);
-    layout->setContentsMargins(0, 0, 0, 0);
-    auto *graphicsView = new QVGraphicsView(&host);
-    layout->addWidget(graphicsView);
-    auto *view = new BomEmptyView(graphicsView);
-    host.resize(200, 88);
-    host.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&host));
-    QWindow *window = host.windowHandle();
-    ViewportEvents events;
-    graphicsView->viewport()->installEventFilter(&events);
-    QSignalSpy opened(view, &BomEmptyView::openRequested);
+    QFETCH(QSize, size);
+    QFETCH(bool, round);
 
-    auto *open = static_cast<BomPillButton *>(view->openButton());
-    QVERIFY(open->isIconOnly());
-    const QPoint corner = open->mapTo(&host, QPoint(1, 1));
-    const QPoint centre = open->mapTo(&host, open->rect().center());
+    CanvasWindow canvas(size);
+    QVERIFY(QTest::qWaitForWindowExposed(&canvas.host));
+    QWindow *window = canvas.window();
+    ViewportEvents &events = canvas.events;
+    QSignalSpy opened(canvas.view, &BomEmptyView::openRequested);
 
-    // A corner of the round pill is canvas: the press goes to the graphics view
-    QCOMPARE(host.childAt(corner), graphicsView->viewport());
+    auto *open = static_cast<BomPillButton *>(canvas.view->openButton());
+    QCOMPARE(open->isIconOnly(), round);
+    const QPoint corner = open->mapTo(&canvas.host, QPoint(1, 1));
+    const QPoint centre = open->mapTo(&canvas.host, open->rect().center());
+    QVERIFY(!open->shapeContains(QPointF(1, 1)));
+    QVERIFY(open->shapeContains(open->rect().center()));
+
+    // A click in a corner is the canvas's, with its keys: the window-move gesture starts there
     events.types.clear();
-    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, corner);
+    QTest::mousePress(window, Qt::LeftButton, Qt::ControlModifier, corner);
     QCOMPARE(events.count(QEvent::MouseButtonPress), 1);
+    QVERIFY(events.pressModifiers.testFlag(Qt::ControlModifier));
+    QVERIFY(!open->isDown());
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::ControlModifier, corner);
+    QCOMPARE(events.count(QEvent::MouseButtonRelease), 1);
     QCOMPARE(opened.count(), 0);
 
-    // Its middle is the pill
-    QCOMPARE(host.childAt(centre), open);
+    // A click in the middle is the pill's
     events.types.clear();
     QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, centre);
     QCOMPARE(events.count(QEvent::MouseButtonPress), 0);
     QCOMPARE(opened.count(), 1);
 
-    // Drops too: in the corner the canvas takes it, in the middle the pill
-    int dropCount = 0;
-    connect(view, &BomEmptyView::mimeDataDropped, this, [&](const QMimeData *) { ++dropCount; });
+    // Pressed in the middle and let go in a corner, it doesn't count, like a press dragged off
+    events.types.clear();
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QVERIFY(open->isDown());
+    QTest::mouseMove(window, corner);
+    QVERIFY(!open->isDown());
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, corner);
+    QCOMPARE(opened.count(), 1);
+    QCOMPARE(events.count(QEvent::MouseButtonPress), 0);
+    QCOMPARE(events.count(QEvent::MouseButtonRelease), 0);
+
+    // The mouse is over the pill only on its shape, and its tooltip shows only there
+    QVERIFY(canvas.graphicsView->viewport()->hasMouseTracking());
+    QTest::mouseMove(window, centre);
+    QTRY_VERIFY(open->isHovered());
+    QTest::mouseMove(window, corner);
+    QTRY_VERIFY(!open->isHovered());
+    QHelpEvent tipOnPill(QEvent::ToolTip,
+                         canvas.graphicsView->viewport()->mapFrom(&canvas.host, centre),
+                         canvas.host.mapToGlobal(centre));
+    QCoreApplication::sendEvent(canvas.graphicsView->viewport(), &tipOnPill);
+    QCOMPARE(QToolTip::text(), open->toolTip());
+    QToolTip::hideText();
+
+    // Drops: in a corner the canvas takes it, in the middle the pill, each checked as it lands
+    int pillDrops = 0;
+    connect(canvas.view, &BomEmptyView::mimeDataDropped, this,
+            [&](const QMimeData *) { ++pillDrops; });
     QMimeData mimeData;
     mimeData.setUrls({ QUrl::fromLocalFile(makePhoto("corner.png", Qt::cyan)) });
-    for (const QPoint &point : { corner, centre }) {
+    const auto dropAt = [&](const QPoint &point) {
         QDragEnterEvent enter(DragPoint(point), Qt::CopyAction, &mimeData, Qt::LeftButton,
                               Qt::NoModifier);
         QCoreApplication::sendEvent(window, &enter);
-        QVERIFY(enter.isAccepted());
         QDropEvent drop(QPointF(point), Qt::CopyAction, &mimeData, Qt::LeftButton, Qt::NoModifier);
         QCoreApplication::sendEvent(window, &drop);
-        QVERIFY(drop.isAccepted());
-    }
+        return enter.isAccepted() && drop.isAccepted();
+    };
+    events.types.clear();
+    QVERIFY(dropAt(corner));
     QCOMPARE(events.count(QEvent::Drop), 1);
-    QCOMPARE(dropCount, 1);
+    QCOMPARE(pillDrops, 0);
+    QVERIFY(dropAt(centre));
+    QCOMPARE(events.count(QEvent::Drop), 1);
+    QCOMPARE(pillDrops, 1);
+}
 
-    // The same holds for the corners of a pill with words
-    host.resize(800, 600);
-    view->relayout();
-    QVERIFY(!open->isIconOnly());
-    const QPoint wordsCorner = open->mapTo(&host, QPoint(1, 1));
-    QCOMPARE(host.childAt(wordsCorner), graphicsView->viewport());
-    QCOMPARE(host.childAt(open->mapTo(&host, open->rect().center())), open);
+void EmptyViewTests::pillEdgesStayWhole_data()
+{
+    QTest::addColumn<qreal>("ratio");
+    QTest::addColumn<bool>("round");
+    for (qreal ratio : { 1.0, 1.5, 2.0 }) {
+        QTest::addRow("round at %.1fx", ratio) << ratio << true;
+        QTest::addRow("with words at %.1fx", ratio) << ratio << false;
+    }
+}
+
+void EmptyViewTests::pillEdgesStayWhole()
+{
+    QFETCH(qreal, ratio);
+    QFETCH(bool, round);
+
+    // Nothing clips the pills: no mask, so the antialiased edge (and the focus ring inside it) is
+    // painted whole at any scale
+    CanvasWindow canvas(round ? QSize(200, 88) : QSize(800, 600));
+    auto *open = static_cast<BomPillButton *>(canvas.view->openButton());
+    QCOMPARE(open->isIconOnly(), round);
+    QVERIFY(open->mask().isEmpty());
+    QVERIFY(canvas.view->recentButton()->mask().isEmpty());
+
+    // Painted at this ratio, its alpha is exactly that of the same rounded shape painted alone
+    const QSize pixels(qCeil(open->width() * ratio), qCeil(open->height() * ratio));
+    QImage painted(pixels, QImage::Format_ARGB32_Premultiplied);
+    painted.setDevicePixelRatio(ratio);
+    painted.fill(Qt::transparent);
+    open->render(&painted, QPoint(), QRegion(), QWidget::RenderFlags());
+    QImage reference(pixels, QImage::Format_ARGB32_Premultiplied);
+    reference.setDevicePixelRatio(ratio);
+    reference.fill(Qt::transparent);
+    {
+        QPainter painter(&reference);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(Qt::black);
+        const qreal radius = open->height() / 2.0;
+        painter.drawRoundedRect(QRectF(open->rect()), radius, radius);
+    }
+    int edgePixels = 0;
+    for (int y = 0; y < pixels.height(); ++y) {
+        for (int x = 0; x < pixels.width(); ++x) {
+            const int expected = qAlpha(reference.pixel(x, y));
+            QCOMPARE(qAlpha(painted.pixel(x, y)), expected);
+            if (expected > 0 && expected < 255)
+                ++edgePixels;
+        }
+    }
+    QVERIFY(edgePixels > 20);
 }
 
 void EmptyViewTests::dropsReachTheirTargets()
 {
-    QWidget host;
-    auto *layout = new QVBoxLayout(&host);
-    layout->setContentsMargins(0, 0, 0, 0);
-    auto *graphicsView = new QVGraphicsView(&host);
-    layout->addWidget(graphicsView);
-    auto *view = new BomEmptyView(graphicsView);
-    host.resize(800, 600);
-    host.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&host));
-    ViewportEvents events;
-    graphicsView->viewport()->installEventFilter(&events);
-    int dropCount = 0;
+    CanvasWindow canvas(QSize(800, 600));
+    QVERIFY(QTest::qWaitForWindowExposed(&canvas.host));
+    QWidget &host = canvas.host;
+    BomEmptyView *view = canvas.view;
+    ViewportEvents &events = canvas.events;
+    int pillDrops = 0;
     const QMimeData *droppedData = nullptr;
     connect(view, &BomEmptyView::mimeDataDropped, this, [&](const QMimeData *data) {
-        ++dropCount;
+        ++pillDrops;
         droppedData = data;
     });
 
@@ -1337,61 +1440,69 @@ void EmptyViewTests::dropsReachTheirTargets()
         if (type == QEvent::Drop) {
             QDropEvent drop(QPointF(point), Qt::CopyAction, &mimeData, Qt::LeftButton,
                             Qt::NoModifier);
-            QCoreApplication::sendEvent(host.windowHandle(), &drop);
+            QCoreApplication::sendEvent(canvas.window(), &drop);
             return drop.isAccepted();
         }
         if (type == QEvent::DragEnter) {
             QDragEnterEvent enter(DragPoint(point), Qt::CopyAction, &mimeData, Qt::LeftButton,
                                   Qt::NoModifier);
-            QCoreApplication::sendEvent(host.windowHandle(), &enter);
+            QCoreApplication::sendEvent(canvas.window(), &enter);
             return enter.isAccepted();
         }
         QDragMoveEvent move(DragPoint(point), Qt::CopyAction, &mimeData, Qt::LeftButton,
                             Qt::NoModifier);
-        QCoreApplication::sendEvent(host.windowHandle(), &move);
+        QCoreApplication::sendEvent(canvas.window(), &move);
         return move.isAccepted();
     };
-    const QPoint canvas(20, 580);
+    const QPoint canvasPoint(20, 580);
     const QPoint openPill = view->openButton()->mapTo(&host, view->openButton()->rect().center());
     const QPoint recentPill =
             view->recentButton()->mapTo(&host, view->recentButton()->rect().center());
     const QPoint words = view->mapTo(&host, view->sentenceRect().center());
 
-    // From the canvas onto a pill, dropped there: the guide passes it on
-    QVERIFY(send(QEvent::DragEnter, canvas));
+    // From the canvas onto a pill, dropped there: the guide passes it on, the canvas gets nothing
+    QVERIFY(send(QEvent::DragEnter, canvasPoint));
     QCOMPARE(events.count(QEvent::DragEnter), 1);
     QVERIFY(send(QEvent::DragMove, openPill));
     QVERIFY(send(QEvent::Drop, openPill));
-    QCOMPARE(dropCount, 1);
+    QCOMPARE(pillDrops, 1);
     QCOMPARE(droppedData, &mimeData);
     QCOMPARE(events.count(QEvent::Drop), 0);
 
-    // From a pill onto the guide's words, dropped there: the canvas takes it
+    // From a pill onto the guide's words, dropped there: the canvas takes it, the guide doesn't
     QVERIFY(send(QEvent::DragEnter, recentPill));
     QVERIFY(send(QEvent::DragMove, words));
-    QCOMPARE(events.count(QEvent::DragEnter), 2);
     QVERIFY(send(QEvent::Drop, words));
     QCOMPARE(events.count(QEvent::Drop), 1);
-    QCOMPARE(dropCount, 1);
+    QCOMPARE(pillDrops, 1);
+
+    // Straight onto the other pill: the guide again
+    QVERIFY(send(QEvent::DragEnter, recentPill));
+    QVERIFY(send(QEvent::Drop, recentPill));
+    QCOMPARE(pillDrops, 2);
+    QCOMPARE(events.count(QEvent::Drop), 1);
 }
 
 void EmptyViewTests::dropOnPillLoadsInWindow()
 {
     auto *window = new MainWindow;
+    layOut(window, QSize(1000, 700));
     auto *emptyView = window->findChild<BomEmptyView *>();
+    QWidget *viewport = window->findChild<QVGraphicsView *>()->viewport();
     QWidget *pill = emptyView->openButton();
-    QVERIFY(pill->acceptDrops());
-    QVERIFY(emptyView->recentButton()->acceptDrops());
+    // Qt hands what is over a pill to the canvas, which the guide watches
+    QVERIFY(pill->testAttribute(Qt::WA_TransparentForMouseEvents));
+    const QPointF onPill = viewport->mapFromGlobal(pill->mapToGlobal(pill->rect().center()));
 
     const QString photo = makePhoto("dropped.png", Qt::blue);
     QMimeData mimeData;
     mimeData.setUrls({ QUrl::fromLocalFile(photo) });
-    QDragEnterEvent enter(DragPoint(10, 10), Qt::CopyAction, &mimeData, Qt::LeftButton,
+    QDragEnterEvent enter(DragPoint(onPill.toPoint()), Qt::CopyAction, &mimeData, Qt::LeftButton,
                           Qt::NoModifier);
-    QCoreApplication::sendEvent(pill, &enter);
+    QCoreApplication::sendEvent(viewport, &enter);
     QVERIFY(enter.isAccepted());
-    QDropEvent drop(QPointF(10, 10), Qt::CopyAction, &mimeData, Qt::LeftButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(pill, &drop);
+    QDropEvent drop(onPill, Qt::CopyAction, &mimeData, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(viewport, &drop);
     QVERIFY(drop.isAccepted());
 
     QVERIFY(emptyView->isHidden());

@@ -79,6 +79,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     // What the window shows while it has no photo: drop one, open one or pick a recent one. Clicks
     // and drops on it, outside its two buttons, reach the graphics view as on the canvas.
     emptyView = new BomEmptyView(graphicsView);
+    emptyView->setCanvas(graphicsView->viewport());
     connect(emptyView, &BomEmptyView::openRequested, this,
             [this]() { QVApplication::pickFile(this); });
     connect(emptyView, &BomEmptyView::recentRequested, this, &MainWindow::openFile);
