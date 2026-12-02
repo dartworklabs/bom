@@ -145,6 +145,16 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     QColorSpace targetColorSpace = getTargetColorSpace();
     QString cacheKey = getPixmapCacheKey(sanitaryFileName, fileInfo.size(), targetColorSpace);
 
+    // A reload reads the file again, so what is cached for other displays may be outdated too
+    if (isReloading) {
+        const QString keyPrefix = sanitaryFileName + "\n";
+        const auto cacheKeys = QVImageCore::imageCache.keys();
+        for (const QString &key : cacheKeys) {
+            if (key.startsWith(keyPrefix))
+                QVImageCore::imageCache.remove(key);
+        }
+    }
+
     // check if cached already before loading the long way
     auto *cachedData = isReloading ? nullptr : QVImageCore::imageCache.take(cacheKey);
     if (cachedData != nullptr) {
@@ -156,18 +166,13 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     else if (preloadFilesInProgress.contains(sanitaryFileName)) {
         waitingOnPreloadFile = sanitaryFileName;
     } else {
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-        loadFutureWatcher.setFuture(QtConcurrent::run(this, &QVImageCore::readFile,
-                                                      sanitaryFileName, targetColorSpace));
-#else
-        loadFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, this,
-                                                      sanitaryFileName, targetColorSpace));
-#endif
+        loadFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, sanitaryFileName,
+                                                      targetColorSpace, largestDimension));
     }
 }
 
 QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
-                                            const QColorSpace &targetColorSpace)
+                                            const QColorSpace &targetColorSpace, int svgSize)
 {
     QImageReader imageReader;
     imageReader.setAutoTransform(true);
@@ -179,7 +184,7 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
         // Render vectors into a high resolution
         QIcon icon;
         icon.addFile(fileName);
-        readImage = icon.pixmap(largestDimension).toImage();
+        readImage = icon.pixmap(svgSize).toImage();
         // If this fails, try reading the normal way so that a proper error message is given
         if (readImage.isNull())
             readImage = imageReader.read();
@@ -228,6 +233,8 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
 
 void QVImageCore::loadPixmap(const ReadData &readData)
 {
+    loadGeneration++;
+
     if (readData.errorData.hasError) {
         currentFileDetails = getEmptyFileDetails();
         currentFileDetails.errorData = readData.errorData;
@@ -571,13 +578,8 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
                 cacheFutureWatcher->deleteLater();
             });
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    cacheFutureWatcher->setFuture(
-            QtConcurrent::run(this, &QVImageCore::readFile, filePath, targetColorSpace));
-#else
-    cacheFutureWatcher->setFuture(
-            QtConcurrent::run(&QVImageCore::readFile, this, filePath, targetColorSpace));
-#endif
+    cacheFutureWatcher->setFuture(QtConcurrent::run(&QVImageCore::readFile, filePath,
+                                                    targetColorSpace, largestDimension));
 }
 
 void QVImageCore::addToCache(const ReadData &&readData)
@@ -697,23 +699,30 @@ void QVImageCore::refreshDisplayColorSpace()
         return;
     }
 
-#  if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    recolorFutureWatcher.setFuture(
-            QtConcurrent::run(this, &QVImageCore::readFile, filePath, targetColorSpace));
-#  else
-    recolorFutureWatcher.setFuture(
-            QtConcurrent::run(&QVImageCore::readFile, this, filePath, targetColorSpace));
-#  endif
+    recolorGeneration = loadGeneration;
+    recolorFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, filePath,
+                                                     targetColorSpace, largestDimension));
 #endif
 }
 
 void QVImageCore::finishDisplayColorSpaceRefresh(const ReadData &readData)
 {
-    // Another file was opened, the file was closed or unreadable, or the window is closing
-    if (waitingOnLoad || !currentFileDetails.isPixmapLoaded || readData.errorData.hasError
-        || readData.absoluteFilePath != currentFileDetails.fileInfo.absoluteFilePath()
-        || !isWindowShowing()) {
-        qCDebug(lcColorSpace) << "dropped recolored data for" << readData.absoluteFilePath;
+    if (!isWindowShowing())
+        return;
+
+    // Another file was opened or this one was reloaded meanwhile. Its own check may have been
+    // skipped because this read was running, so look again.
+    if (waitingOnLoad || !currentFileDetails.isPixmapLoaded || recolorGeneration != loadGeneration
+        || readData.absoluteFilePath != currentFileDetails.fileInfo.absoluteFilePath()) {
+        qCDebug(lcColorSpace) << "dropped outdated recolored data for" << readData.absoluteFilePath;
+        handleDisplayChange();
+        return;
+    }
+
+    // Keep what is shown; checking again would only read the file again
+    if (readData.errorData.hasError) {
+        qCDebug(lcColorSpace) << "could not read" << readData.absoluteFilePath
+                              << "again:" << readData.errorData.errorString;
         return;
     }
 
@@ -763,9 +772,14 @@ void QVImageCore::updateCurrentFramePixmap()
 {
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     if (loadedColorSpace.isValid()) {
-        currentFramePixmap = QPixmap::fromImage(
-                convertFrameToColorSpace(loadedMovie.currentImage(), loadedColorSpace));
-        return;
+        const QImage frame = loadedMovie.currentImage();
+        const QColorSpace frameColorSpace =
+                frame.colorSpace().isValid() ? frame.colorSpace() : QColorSpace(QColorSpace::SRgb);
+        if (frameColorSpace != loadedColorSpace) {
+            currentFramePixmap =
+                    QPixmap::fromImage(convertFrameToColorSpace(frame, loadedColorSpace));
+            return;
+        }
     }
 #endif
     currentFramePixmap = loadedMovie.currentPixmap();

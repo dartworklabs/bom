@@ -84,7 +84,8 @@ public:
     explicit QVImageCore(QObject *parent = nullptr);
 
     void loadFile(const QString &fileName, bool isReloading = false);
-    ReadData readFile(const QString &fileName, const QColorSpace &targetColorSpace);
+    static ReadData readFile(const QString &fileName, const QColorSpace &targetColorSpace,
+                             int svgSize);
     void loadPixmap(const ReadData &readData);
     void closeImage();
     QList<CompatibleFile> getCompatibleFiles(const QString &dirPath) const;
@@ -154,6 +155,9 @@ private:
     QColorSpace loadedColorSpace;
     QTimer displayChangeTimer;
     QFutureWatcher<ReadData> recolorFutureWatcher;
+    // Counts loaded images, so a recolor read for one that has been replaced is dropped
+    unsigned loadGeneration = 0;
+    unsigned recolorGeneration = 0;
 
     FileDetails currentFileDetails;
     int currentRotation;

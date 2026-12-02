@@ -471,7 +471,8 @@ void QVGraphicsView::makeUnscaled()
 
     // Return to original size
     if (getCurrentFileDetails().isMovieLoaded)
-        loadedPixmapItem->setPixmap(imageCore.getCurrentFramePixmap());
+        loadedPixmapItem->setPixmap(
+                imageCore.matchCurrentRotation(imageCore.getCurrentFramePixmap()));
     else
         loadedPixmapItem->setPixmap(getLoadedPixmap());
 
@@ -505,7 +506,8 @@ void QVGraphicsView::animatedFrameChanged(QRect rect)
     if (qvGetSettingBool(ScalingEnabled)) {
         scaleExpensively();
     } else {
-        loadedPixmapItem->setPixmap(imageCore.getCurrentFramePixmap());
+        loadedPixmapItem->setPixmap(
+                imageCore.matchCurrentRotation(imageCore.getCurrentFramePixmap()));
     }
 }
 
