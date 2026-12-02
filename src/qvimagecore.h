@@ -104,7 +104,7 @@ public:
     void settingsUpdated();
 
     void jumpToNextFrame();
-    void setPaused(bool desiredState);
+    void setPaused(bool desiredState, bool byUser = false);
     void setSpeed(int desiredSpeed);
 
     void rotateImage(int rotation);

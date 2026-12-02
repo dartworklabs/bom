@@ -69,7 +69,8 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     if (waitingOnLoad) {
         // Reading can take seconds when a cloud drive has to download the file first. Rather than
         // dropping requests made meanwhile, keep the latest one and load it once this one is done.
-        if (!isReloading && isSameFilePath(sanitaryFileName, loadingFilePath)) {
+        // (a closed file's result will be dropped, so a request to open it again must wait)
+        if (!isReloading && !loadingIsClosed && isSameFilePath(sanitaryFileName, loadingFilePath)) {
             queuedFilePath.clear();
         } else {
             queuedFilePath = sanitaryFileName;
@@ -151,14 +152,18 @@ void QVImageCore::finishLoad(const ReadData &readData)
         addToCache(std::move(readData));
     emit loadingChanged();
 
-    if (nextFilePath.isEmpty())
+    // A closed file was all that was loading: the window is empty now
+    if (nextFilePath.isEmpty()) {
+        currentFileDetails.isLoadRequested = currentFileDetails.isPixmapLoaded;
         return;
+    }
 
     // The user went back to the image that is still shown: carry on where it was
     if (!nextIsReloading && currentFileDetails.isPixmapLoaded && !shownIsStale
         && isSameFilePath(nextFilePath, currentFileDetails.fileInfo.absoluteFilePath())) {
         if (pausedForLoad)
             setPaused(false);
+        pausedForLoad = false;
         return;
     }
 
@@ -336,6 +341,8 @@ void QVImageCore::closeImage()
         loadingIsClosed = true;
 
     currentFileDetails = getEmptyFileDetails();
+    // Still busy with a load, so not an empty window to open other files in
+    currentFileDetails.isLoadRequested = waitingOnLoad;
     shownIsStale = false;
     pausedForLoad = false;
     loadEmptyPixmap();
@@ -732,8 +739,12 @@ void QVImageCore::jumpToNextFrame()
         loadedMovie.jumpToNextFrame();
 }
 
-void QVImageCore::setPaused(bool desiredState)
+void QVImageCore::setPaused(bool desiredState, bool byUser)
 {
+    // The user's choice stands; don't resume on our own after a load
+    if (byUser)
+        pausedForLoad = false;
+
     if (currentFileDetails.isMovieLoaded)
         loadedMovie.setPaused(desiredState);
 }

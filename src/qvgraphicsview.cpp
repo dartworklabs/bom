@@ -808,7 +808,7 @@ void QVGraphicsView::jumpToNextFrame()
 
 void QVGraphicsView::setPaused(const bool &desiredState)
 {
-    imageCore.setPaused(desiredState);
+    imageCore.setPaused(desiredState, true);
 }
 
 void QVGraphicsView::setSpeed(const int &desiredSpeed)
