@@ -348,3 +348,22 @@ QByteArray QVCocoaFunctions::getIccProfileForWindow(const QWindow *window)
     }
     return {};
 }
+
+void QVCocoaFunctions::observeColorProfileChanges(QWindow *window,
+                                                  const std::function<void()> &callback)
+{
+    NSWindow *nsWindow = reinterpret_cast<NSView *>(window->winId()).window;
+    if (!nsWindow)
+        return;
+
+    // Moving to a display with another profile posts this too, along with QWindow::screenChanged
+    std::function<void()> handler = callback;
+    id observer = [[NSNotificationCenter defaultCenter]
+            addObserverForName:NSWindowDidChangeScreenProfileNotification
+                        object:nsWindow
+                         queue:nil
+                    usingBlock:^(NSNotification *) { handler(); }];
+    QObject::connect(window, &QObject::destroyed, [observer]() {
+        [[NSNotificationCenter defaultCenter] removeObserver:observer];
+    });
+}

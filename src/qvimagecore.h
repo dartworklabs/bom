@@ -10,6 +10,7 @@
 #include <QTimer>
 #include <QCache>
 #include <QElapsedTimer>
+#include <QHash>
 
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
 #  include <QColorSpace>
@@ -72,6 +73,42 @@ public:
         }
     };
 
+    // Which version of a file is meant: a rewrite changes the size or modification time, and
+    // replacing the file (even with both kept) changes the inode where there is one
+    struct FileVersion
+    {
+        qint64 size = -1; // negative when unknown: missing, not a regular file, or see below
+        // Last modification: ns since 1970 on Unix, FILETIME (100 ns units since 1601) on Windows,
+        // ms since 1970 elsewhere
+        qint64 modified = 0;
+        // Not the status change time: opening a file through Finder or `open` adds an extended
+        // attribute (com.apple.lastuseddate#PS) about a second later, which moves it
+        // Which file: inode and device, or the 128-bit file ID (ReFS needs all of it) and volume
+        // serial number on Windows
+        quint64 inode = 0;
+        quint64 inodeHigh = 0;
+        quint64 device = 0;
+
+        // An unknown version matches nothing, itself included
+        bool operator==(const FileVersion &other) const
+        {
+            if (size < 0 || other.size < 0)
+                return false;
+            return size == other.size && modified == other.modified && inode == other.inode
+                    && inodeHigh == other.inodeHigh && device == other.device;
+        }
+        bool operator!=(const FileVersion &other) const { return !(*this == other); }
+
+        // Not a real version: the file changed while it was being read, so the pixels may be of
+        // either version, or a mix. Equal to no version, itself included.
+        static FileVersion changedWhileReading()
+        {
+            FileVersion version;
+            version.size = -2;
+            return version;
+        }
+    };
+
     struct ReadData
     {
         QImage image;
@@ -80,23 +117,52 @@ public:
         QSize imageSize;
         QColorSpace targetColorSpace;
         ErrorData errorData;
+        // How often the file had been reloaded when this read started
+        unsigned reloadCount = 0;
+        // The file's version before it was read
+        FileVersion fileVersion;
+        // The file the pixels came from: absoluteFilePath, or the file Qt found by adding an
+        // extension to it
+        QString sourceFilePath;
+        // The color space of the file's pixels before any conversion
+        QColorSpace sourceColorSpace;
+        // Drawn from an SVG, which may show other files that can change while it doesn't
+        bool isSvg = false;
+        // How long the SVG took to render when loaded, or to check and render again, and the
+        // version that took it, kept also when a check turns the SVG down
+        qint64 svgRenderMilliseconds = 0;
+        FileVersion svgRenderVersion;
+        // An SVG rendered at one window's raster size, which other windows' loads can't use
+        bool isRenderedForWindow = false;
     };
 
     explicit QVImageCore(QObject *parent = nullptr);
 
     void loadFile(const QString &fileName, bool isReloading = false);
-    ReadData readFile(const QString &fileName, const QColorSpace &targetColorSpace);
+    static ReadData readFile(const QString &fileName, const QColorSpace &targetColorSpace,
+                             int svgSize, unsigned reloadCount);
+    static ReadData readShownVersion(const QString &fileName, const QString &sourceFilePath,
+                                     const FileVersion &shownVersion,
+                                     const QColorSpace &targetColorSpace, unsigned reloadCount,
+                                     const QSize &svgPixelSize);
+    static QColorSpace prepareReadImage(QImage &readImage, const QColorSpace &targetColorSpace);
     void loadPixmap(const ReadData &readData);
     void closeImage();
     QList<CompatibleFile> getCompatibleFiles(const QString &dirPath) const;
     void updateFolderInfo(QString dirPath = QString());
     void requestCaching();
+    void requestCaching(const QColorSpace &targetColorSpace);
     void requestCachingFile(const QString &filePath, const QColorSpace &targetColorSpace);
     void addToCache(const ReadData &&readImageAndFileInfo);
-    static QString getPixmapCacheKey(const QString &absoluteFilePath, const qint64 &fileSize,
+    static QString getPixmapCacheKey(const QString &absoluteFilePath,
+                                     const FileVersion &fileVersion,
                                      const QColorSpace &targetColorSpace);
+    static FileVersion getFileVersion(const QString &filePath);
     QColorSpace getTargetColorSpace() const;
     QColorSpace detectDisplayColorSpace() const;
+
+    // Call when the window may now show on a display with another color profile
+    void handleDisplayChange();
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0) && QT_VERSION < QT_VERSION_CHECK(6, 7, 2)
     static bool removeTinyDataTagsFromIccProfile(QByteArray &profile);
 #endif
@@ -117,6 +183,8 @@ public:
     // returned const reference is read-only
     const QPixmap &getLoadedPixmap() const { return loadedPixmap; }
     const QMovie &getLoadedMovie() const { return loadedMovie; }
+    // The current animation frame, converted like the loaded pixmap
+    const QPixmap &getCurrentFramePixmap() const { return currentFramePixmap; }
     const FileDetails &getCurrentFileDetails() const { return currentFileDetails; }
     int getCurrentRotation() const { return currentRotation; }
 
@@ -138,6 +206,9 @@ signals:
 
     void updateLoadedPixmapItem();
 
+    // The loaded pixmap and frame were converted again for another display; view state stays
+    void loadedPixmapRecolored();
+
     void fileChanged();
 
     // isLoading() or the navigation target changed
@@ -149,16 +220,48 @@ protected:
 
 private:
     void finishLoad(const ReadData &readData);
+    bool isWindowShowing() const;
+    void movieFrameUpdated(const QRect &rect);
+    void updateCurrentFramePixmap();
+    void refreshDisplayColorSpace();
+    void finishDisplayColorSpaceRefresh(const ReadData &readData);
+    void applyRecoloredData(const ReadData &readData);
+    void recolorShownPixels(const QColorSpace &targetColorSpace);
 
     QPixmap loadedPixmap;
+    QPixmap currentFramePixmap;
     QMovie loadedMovie;
+
+    // The color space the loaded pixmap was converted to, and the version of the file it shows
+    QColorSpace loadedColorSpace;
+    FileVersion loadedFileVersion;
+    QString loadedSourceFilePath;
+    bool loadedIsSvg = false;
+    // What the loaded pixels really are in (the target, or the file's own color space when there
+    // was no target), and the file's own color space
+    QColorSpace loadedPixelColorSpace;
+    QColorSpace loadedSourceColorSpace;
+    // The pixels first shown, kept only once the file can't be read again, so further display
+    // changes convert from them instead of stacking conversions
+    QImage unreadableFileImage;
+    QColorSpace unreadableFileColorSpace;
+    QTimer displayChangeTimer;
+    QFutureWatcher<ReadData> recolorFutureWatcher;
+    // Counts loaded images, so a recolor read for one that has been replaced is dropped
+    unsigned loadGeneration = 0;
+    unsigned recolorGeneration = 0;
+    // A load already read the file again because it was reloaded meanwhile
+    bool isRetryingLoad = false;
+    // The color setting changed while a file was being read
+    bool colorSpaceConversionChangedDuringLoad = false;
 
     FileDetails currentFileDetails;
     int currentRotation;
 
     QFutureWatcher<ReadData> loadFutureWatcher;
 
-    int colorSpaceConversion;
+    // Set from the settings in the constructor; -1 until then
+    int colorSpaceConversion = -1;
 
     static QCache<QString, ReadData> imageCache;
 
@@ -166,7 +269,11 @@ private:
     unsigned randomSortSeed = 0;
 
     QStringList lastFilesPreloaded;
+    QColorSpace lastPreloadColorSpace;
     QStringList preloadFilesInProgress;
+    // How often each file was reloaded in any window, so reads that started before a reload
+    // don't go into the shared cache
+    static QHash<QString, unsigned> fileReloadCounts;
     QString waitingOnPreloadFile;
 
     int largestDimension;
@@ -177,17 +284,10 @@ private:
     // The latest file requested while another was loading; it is loaded next
     QString queuedFilePath;
     bool queuedIsReloading = false;
-    // The colour settings changed while loading: the file being read, and the one shown, are out
-    // of date
-    bool loadingIsStale = false;
-    bool shownIsStale = false;
     // The file being read was closed (e.g. deleted while being reloaded): drop the result
     bool loadingIsClosed = false;
     // The shown animation was paused only because another file started loading
     bool pausedForLoad = false;
-    // Changes with the colour settings, so preloads started before a change can be told apart
-    int preloadGeneration = 0;
-    int waitingOnPreloadGeneration = 0;
 };
 
 #endif // QVIMAGECORE_H
