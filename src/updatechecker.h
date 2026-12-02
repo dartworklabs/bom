@@ -15,6 +15,14 @@ public:
 
     double getLatestVersionNum() const { return latestVersionNum; }
 
+    // A release tag as a version number: "1.0" and "v1.0" give 1.0, anything else 0.0
+    static double versionFromTag(QString tag)
+    {
+        if (tag.startsWith('v', Qt::CaseInsensitive))
+            tag.remove(0, 1);
+        return tag.toDouble();
+    }
+
 signals:
     void checkedUpdates();
 

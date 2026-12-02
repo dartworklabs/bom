@@ -99,6 +99,15 @@ target_include_directories(legacysettingstests PRIVATE ../src)
 target_link_libraries(legacysettingstests PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test)
 add_test(NAME LegacySettingsTests COMMAND legacysettingstests)
 
+# How release tags read as versions for the update check
+if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
+    add_executable(updatecheckertests tst_updatecheckertests.cpp)
+    target_include_directories(updatecheckertests PRIVATE ../src)
+    target_link_libraries(updatecheckertests PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Test)
+    target_compile_definitions(updatecheckertests PRIVATE "QV_GITHUB_REPO=\"${QV_GITHUB_REPO}\"")
+    add_test(NAME UpdateCheckerTests COMMAND updatecheckertests)
+endif()
+
 # macOS trackpad input as Qt 6 delivers it: swipes are handled on macOS only, and the native
 # gesture event constructor the tests use arrived in Qt 6.2
 if(APPLE AND QT_VERSION_MAJOR GREATER_EQUAL 6 AND Qt6_VERSION VERSION_GREATER_EQUAL 6.2)
