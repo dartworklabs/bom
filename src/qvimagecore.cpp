@@ -1027,14 +1027,18 @@ void QVImageCore::rotateImage(int rotation)
     if (currentFileDetails.isMovieLoaded) {
         transform.rotate(currentRotation);
         transformedImage = currentFramePixmap.toImage().transformed(transform);
+        // Rebuilt from the movie's own frame, converted once, so it can serve as the kept
+        // pixels of an unreadable file again
+        unreadableFileImage = QImage();
     } else {
         transform.rotate(rotation);
         transformedImage = loadedPixmap.toImage().transformed(transform);
+        // Keep the pixels of an unreadable file in the same orientation as the ones on screen
+        if (!unreadableFileImage.isNull())
+            unreadableFileImage = unreadableFileImage.transformed(transform);
     }
 
     loadedPixmap.convertFromImage(transformedImage);
-    // Kept pixels of an unreadable file would no longer match the orientation
-    unreadableFileImage = QImage();
 
     currentFileDetails.loadedPixmapSize = QSize(loadedPixmap.width(), loadedPixmap.height());
     emit updateLoadedPixmapItem();
