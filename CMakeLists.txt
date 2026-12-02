@@ -58,6 +58,7 @@ set(PROJECT_SOURCES
     src/qvrenamedialog.cpp
     src/qvwelcomedialog.cpp
     src/qvinfodialog.cpp
+    src/qvloadingindicator.cpp
     src/qvimagecore.cpp
     src/qvshortcutdialog.cpp
     src/actionmanager.cpp
@@ -78,6 +79,7 @@ set(PROJECT_HEADERS
     src/qvrenamedialog.h
     src/qvwelcomedialog.h
     src/qvinfodialog.h
+    src/qvloadingindicator.h
     src/qvimagecore.h
     src/qvshortcutdialog.h
     src/actionmanager.h
