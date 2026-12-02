@@ -548,6 +548,7 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
 
     // Declared before the reader too, which reads an SVG from it
     QBuffer svgBuffer;
+    QElapsedTimer svgRenderTimer;
     QImageReader imageReader(&file);
     imageReader.setAutoTransform(true);
     // SVGs are loaded through QIcon, which opens the path itself. Render this verified file with
@@ -555,6 +556,7 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
     // once from the file rather than again from the pixels shown.
     if (imageReader.format() == "svg" || imageReader.format() == "svgz") {
         readData.isSvg = true;
+        svgRenderTimer.start();
         // Only a self-contained, uncompressed SVG small enough to check is rendered again, from
         // the bytes checked. Others keep converting the pixels shown.
         constexpr qint64 maxCheckedSvgSize = 16 * 1024 * 1024;
@@ -563,8 +565,10 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
             || svgSize > maxCheckedSvgSize)
             return readData;
         const QByteArray svgData = file.read(svgSize);
-        if (svgData.size() != svgSize || !isSelfContainedSvg(svgData))
+        if (svgData.size() != svgSize || !isSelfContainedSvg(svgData)) {
+            readData.svgRenderMilliseconds = svgRenderTimer.elapsed();
             return readData;
+        }
         svgBuffer.setData(svgData);
         svgBuffer.open(QIODevice::ReadOnly);
         imageReader.setDevice(&svgBuffer);
@@ -573,6 +577,8 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
         readData.isRenderedForWindow = true;
     }
     QImage readImage = imageReader.read();
+    if (readData.isSvg)
+        readData.svgRenderMilliseconds = svgRenderTimer.elapsed();
     if (readImage.isNull()) {
         readData.errorData = { true, imageReader.error(), imageReader.errorString() };
         return readData;
@@ -1208,8 +1214,8 @@ void QVImageCore::refreshDisplayColorSpace()
         return;
     }
 
-    // An SVG that was slow to render when loaded (a complex drawing, or one made slow on purpose)
-    // would hold up later display changes about as long again, so convert what is shown instead
+    // An SVG that was slow to render when loaded or rendered again (a complex drawing, or one made
+    // slow on purpose) would hold up later display changes as long, so convert what is shown
     constexpr qint64 maxSvgRenderMilliseconds = 1000;
     if (loadedIsSvg && loadedSvgRenderMilliseconds > maxSvgRenderMilliseconds) {
         qCDebug(lcColorSpace) << "the SVG took" << loadedSvgRenderMilliseconds
@@ -1258,6 +1264,11 @@ void QVImageCore::finishDisplayColorSpaceRefresh(const ReadData &readData)
         displayChangeTimer.start();
         return;
     }
+
+    // Checking and rendering this SVG again may have been slower than loading it
+    if (readData.isSvg)
+        loadedSvgRenderMilliseconds =
+                qMax(loadedSvgRenderMilliseconds, readData.svgRenderMilliseconds);
 
     // The window moved again while the file was being read; a failed read isn't cached
     if (readData.targetColorSpace != getTargetColorSpace()) {
