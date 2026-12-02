@@ -1,3 +1,5 @@
+#include <QImage>
+#include <QPainter>
 #include <QSvgRenderer>
 #include <QtTest>
 
@@ -36,6 +38,20 @@ void BrandTests::resourcesRender()
         const double aspect = double(size.width()) / size.height();
         QVERIFY2(qAbs(aspect - 2.578) < 0.05, qPrintable(QString::number(aspect)));
     }
+
+    // The artwork must actually draw something, not just parse
+    QImage image(size, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    renderer.render(&painter);
+    painter.end();
+    int opaque = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        const auto *line = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+        for (int x = 0; x < image.width(); ++x)
+            opaque += qAlpha(line[x]) > 0 ? 1 : 0;
+    }
+    QVERIFY2(opaque > image.width() * image.height() / 20, qPrintable(QString::number(opaque)));
 }
 
 QTEST_MAIN(BrandTests)

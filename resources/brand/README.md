@@ -22,3 +22,17 @@ with the centre cut out, in one colour. The platform files (`dist/mac/Bom.icns`,
 `dist/win/Bom.ico`, `win-tile-*.png`, `wiz*.bmp`, `dist/linux/hicolor/**`) are rendered from
 that artwork: the macOS tile as is, the Windows tile full-bleed at 1.15x, the installer
 image at 0.8x on a 638 x 1240 field.
+
+To rebuild the platform icons, use the icon generator from the rename work (`mkassets.sh`,
+`mkicons.py`, `svg2png`, `png2bmp24`, `mkico.py`, `pngstrip.py`; kept outside the repository)
+with the F1 glyph above, then copy the outputs over the shipped files:
+
+    mkassets.sh F1 OUTDIR
+    cp OUTDIR/F1.icns dist/mac/Bom.icns
+    cp OUTDIR/F1.ico dist/win/Bom.ico
+    cp OUTDIR/win-tile-m.png OUTDIR/win-tile-s.png OUTDIR/wiz.bmp OUTDIR/wiz-small.bmp dist/win/
+    for s in 16 32 64 128 256; do
+        cp OUTDIR/hicolor-$s.png dist/linux/hicolor/${s}x${s}/apps/com.dartworklabs.Bom.png
+    done
+    cp OUTDIR/F1.svg dist/linux/hicolor/scalable/apps/com.dartworklabs.Bom.svg
+    cp OUTDIR/F1-symbolic.svg dist/linux/hicolor/symbolic/apps/com.dartworklabs.Bom-symbolic.svg
