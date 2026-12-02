@@ -16,6 +16,7 @@ set(TEST_SOURCES
     ../src/qvwelcomedialog.cpp
     ../src/qvinfodialog.cpp
     ../src/qvimagecore.cpp
+    ../src/imageformats.cpp
     ../src/qvshortcutdialog.cpp
     ../src/actionmanager.cpp
     ../src/settingsmanager.cpp
@@ -92,6 +93,9 @@ function(qview_add_test target test_name test_source)
 endfunction()
 
 qview_add_test(actionmanagertests ActionManagerTests tst_actionmanagertests.cpp)
+
+# The image formats listed at startup, from plugin metadata without loading the plugins
+qview_add_test(imageformatstests ImageFormatsTests tst_imageformatstests.cpp)
 
 # First-run import of qView's settings
 add_executable(legacysettingstests tst_legacysettingstests.cpp ../src/legacysettings.cpp)
