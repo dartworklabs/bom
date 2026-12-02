@@ -63,29 +63,30 @@ private:
     QString reportedFileName;
 };
 
-// Whether Qt draws this SVG from its own bytes alone. A file it links (an <image>, a <use> of
-// another file, a url(…), a style sheet, an external entity) can change while the SVG doesn't, so
-// anything that may load another file counts as linked, and so does a document that doesn't parse.
+// Whether Qt draws this SVG from its own bytes alone. A file it links (an <image>, a style sheet,
+// an external entity) can change while the SVG doesn't, so anything that may load another file
+// counts as linked, and so does a document that doesn't parse. Qt reads an <image> from a file
+// even when it looks inline (a data: URL that doesn't decode, an embedded SVG that links a file),
+// so any <image> counts as linked.
 static bool isSelfContainedSvg(const QByteArray &svgData)
 {
-    const auto isInDocument = [](QString reference, bool allowFragment) {
-        reference = reference.trimmed();
-        if (reference.startsWith(QLatin1String("data:"), Qt::CaseInsensitive))
-            return true;
-        // Qt loads an <image> reference as a file whatever it starts with
-        return allowFragment && reference.startsWith(QLatin1Char('#'));
-    };
-    // In attributes and style sheets, every url(…) must point into the document
-    const auto linksFile = [&isInDocument](const QString &text) {
+    // Every url(…) in attributes and style sheets must point into the document. Scanned in place,
+    // as a style sheet can hold many of them.
+    const auto linksFile = [](const QString &text) {
         if (text.contains(QLatin1String("@import"), Qt::CaseInsensitive))
             return true;
         const QLatin1String url("url(");
         for (auto i = text.indexOf(url, 0, Qt::CaseInsensitive); i >= 0;
-             i = text.indexOf(url, i + 1, Qt::CaseInsensitive)) {
-            QString target = text.mid(i + url.size()).trimmed();
-            if (target.startsWith(QLatin1Char('"')) || target.startsWith(QLatin1Char('\'')))
-                target.remove(0, 1);
-            if (!isInDocument(target, true))
+             i = text.indexOf(url, i + url.size(), Qt::CaseInsensitive)) {
+            auto at = i + url.size();
+            while (at < text.size() && text.at(at).isSpace())
+                ++at;
+            if (at < text.size()
+                && (text.at(at) == QLatin1Char('"') || text.at(at) == QLatin1Char('\'')))
+                ++at;
+            while (at < text.size() && text.at(at).isSpace())
+                ++at;
+            if (at >= text.size() || text.at(at) != QLatin1Char('#'))
                 return true;
         }
         return false;
@@ -107,14 +108,14 @@ static bool isSelfContainedSvg(const QByteArray &svgData)
             return false;
         case QXmlStreamReader::StartElement: {
             const QString element = xml.qualifiedName().toString();
-            const bool isImage =
-                    element == QLatin1String("image") || element.endsWith(QLatin1String(":image"));
+            if (element == QLatin1String("image") || element.endsWith(QLatin1String(":image")))
+                return false;
             const QXmlStreamAttributes attributes = xml.attributes();
             for (const QXmlStreamAttribute &attribute : attributes) {
                 const QString name = attribute.qualifiedName().toString();
                 const QString value = attribute.value().toString();
                 if ((name == QLatin1String("href") || name.endsWith(QLatin1String(":href")))
-                    && !isInDocument(value, !isImage))
+                    && !value.trimmed().startsWith(QLatin1Char('#')))
                     return false;
                 if (linksFile(value))
                     return false;
@@ -1215,6 +1216,11 @@ void QVImageCore::refreshDisplayColorSpace()
                                 reloadCount, svgPixelSize);
     }));
 #  else
+    // Reading an SVG again here would also read the files it links, which may have changed
+    if (loadedIsSvg) {
+        recolorShownPixels(targetColorSpace);
+        return;
+    }
     recolorFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, filePath,
                                                      targetColorSpace, largestDimension,
                                                      fileReloadCounts.value(filePath)));
