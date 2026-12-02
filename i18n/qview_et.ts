@@ -318,32 +318,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="192"/>
+        <location filename="../src/bomemptyview.cpp" line="198"/>
         <source>No recent photos</source>
         <translation type="unfinished">Hiljutisi fotosid pole</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="455"/>
+        <location filename="../src/bomemptyview.cpp" line="466"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Lohista foto siia.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="456"/>
+        <location filename="../src/bomemptyview.cpp" line="467"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">Või vali üks avamiseks.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="461"/>
+        <location filename="../src/bomemptyview.cpp" line="472"/>
         <source>Open Photo</source>
         <translation type="unfinished">Ava foto</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="465"/>
+        <location filename="../src/bomemptyview.cpp" line="476"/>
         <source>Recent</source>
         <translation type="unfinished">Hiljutised</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="467"/>
+        <location filename="../src/bomemptyview.cpp" line="478"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Hiljuti avatud fotod</translation>
     </message>

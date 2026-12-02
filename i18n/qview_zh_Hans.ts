@@ -328,32 +328,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="192"/>
+        <location filename="../src/bomemptyview.cpp" line="198"/>
         <source>No recent photos</source>
         <translation type="unfinished">没有最近的照片</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="455"/>
+        <location filename="../src/bomemptyview.cpp" line="466"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">将照片拖到这里。</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="456"/>
+        <location filename="../src/bomemptyview.cpp" line="467"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">或者选择一张来打开。</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="461"/>
+        <location filename="../src/bomemptyview.cpp" line="472"/>
         <source>Open Photo</source>
         <translation type="unfinished">打开照片</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="465"/>
+        <location filename="../src/bomemptyview.cpp" line="476"/>
         <source>Recent</source>
         <translation type="unfinished">最近项目</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="467"/>
+        <location filename="../src/bomemptyview.cpp" line="478"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">最近打开的照片</translation>
     </message>
