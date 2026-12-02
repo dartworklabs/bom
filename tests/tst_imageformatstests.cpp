@@ -35,6 +35,8 @@ private slots:
     void pluginFormats_data();
     void pluginFormats();
     void aliasDoesNotBypassHeifScreen();
+    void modeledQtVersions_data();
+    void modeledQtVersions();
 
 private:
     static QStringList imageFormatPlugins();
@@ -100,6 +102,8 @@ QString ImageFormatsTests::describeDifference(const QSet<QString> &lazy, const Q
 void ImageFormatsTests::listingLoadsNoPlugin()
 {
     QVERIFY(!lazySuffixes.isEmpty());
+    if (!LoaderRules::forThisQt().isModeled())
+        QSKIP("This Qt's lists come from QImageReader, which loads the plugins");
     QCOMPARE(loadedPlugins(), QStringList());
 
     // The check sees a plugin that is loaded: QImageReader's own list loads them all
@@ -406,6 +410,31 @@ void ImageFormatsTests::aliasDoesNotBypassHeifScreen()
             ImageFormats::formatsInPluginFolders({ copyRoot.path() }, LoaderRules::forThisQt());
     QCOMPARE(copied.suffixes, QStringList({ "avci", "heic", "heif", "hej2" }));
 #endif
+}
+
+void ImageFormatsTests::modeledQtVersions_data()
+{
+    QTest::addColumn<QVersionNumber>("qtVersion");
+    QTest::addColumn<bool>("isModeled");
+    QTest::newRow("5.14.2") << QVersionNumber(5, 14, 2) << false;
+    QTest::newRow("5.15.2") << QVersionNumber(5, 15, 2) << true;
+    QTest::newRow("6.0.0") << QVersionNumber(6, 0, 0) << false;
+    QTest::newRow("6.4.0") << QVersionNumber(6, 4, 0) << false;
+    QTest::newRow("6.7.3") << QVersionNumber(6, 7, 3) << false;
+    QTest::newRow("6.8.0") << QVersionNumber(6, 8, 0) << true;
+    QTest::newRow("6.8.3") << QVersionNumber(6, 8, 3) << true;
+    QTest::newRow("6.12.0") << QVersionNumber(6, 12, 0) << true;
+    QTest::newRow("7.0.0") << QVersionNumber(7, 0, 0) << false;
+}
+
+// The lists come from metadata only under the Qt versions Bom is built with
+void ImageFormatsTests::modeledQtVersions()
+{
+    QFETCH(QVersionNumber, qtVersion);
+    QFETCH(bool, isModeled);
+    LoaderRules rules;
+    rules.qtVersion = qtVersion;
+    QCOMPARE(rules.isModeled(), isModeled);
 }
 
 QTEST_GUILESS_MAIN(ImageFormatsTests)

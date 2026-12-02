@@ -16,6 +16,9 @@
 // plugin known to declare formats it can't read has them left out (see pluginFormats()); any
 // other such format is listed here, and opening such a file shows the read error.
 //
+// Under a Qt whose plugin loader isn't modeled here (see LoaderRules::isModeled()), they are
+// QImageReader's own lists, which load every plugin.
+//
 // Call them once the application object exists; the result is kept for later calls.
 namespace ImageFormats {
 // Lower-case suffixes without the dot, sorted and unique
@@ -50,6 +53,10 @@ struct LoaderRules
     bool needsSameDebugMode = false;
 
     static LoaderRules forThisQt();
+
+    // Whether the choice of plugins below follows this Qt's loader: Qt 5.15, and Qt 6 from 6.8,
+    // the versions Bom is built with and whose loaders were checked
+    bool isModeled() const;
 };
 
 struct PluginFile
@@ -61,16 +68,17 @@ struct PluginFile
     QJsonObject metaData;
 };
 
-// What plugin files add to the lists, given in the order Qt's plugin loader meets them. A file
-// counts when, as in Qt's loader, it passes the rules above, is an image format plugin built for
-// this Qt's major version and its minor version or an older one, isn't a file met before under
-// another name, and keeps at least one of its keys from the plugins before it (by the rules of
-// the Qt version given). A plugin can still declare a format it can't read (see the .cpp for the
-// one left out). Only well-formed suffixes count (letters and digits, no dot), each with the MIME
-// type at the same position.
+// What plugin files add to the lists, given in the order Qt's plugin loader meets them, under
+// rules for which isModeled() holds. A file counts when, as in Qt's loader, it passes the rules
+// above, is an image format plugin built for this Qt's major version and its minor version or an
+// older one, isn't a file met before under another name, and keeps at least one of its keys from
+// the plugins before it (by the rules of the Qt version given). A plugin can still declare a
+// format it can't read (see the .cpp for the one left out). Only well-formed suffixes count
+// (letters and digits, no dot), each with the MIME type at the same position.
 Formats pluginFormats(const QList<PluginFile> &plugins, const LoaderRules &rules);
 
-// The plugin files in the imageformats folders of the library paths given, read without loading
+// The plugin files in the imageformats folders of the library paths given. Each file's metadata
+// is read, without loading it, only if Qt's loader would look at the file.
 Formats formatsInPluginFolders(const QStringList &libraryPaths, const LoaderRules &rules);
 } // namespace ImageFormats
 

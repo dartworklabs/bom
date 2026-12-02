@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QImageIOPlugin>
+#include <QImageReader>
 #include <QJsonArray>
 #include <QLibraryInfo>
 #include <QPluginLoader>
@@ -127,12 +128,141 @@ void sortAndRemoveDuplicates(ImageFormats::Formats &formats)
     formats.mimeTypes.sort();
 }
 
+// Chooses plugin files as Qt's plugin loader does (Qt 5.15 and 6.8 or later), given in the order
+// it meets them. Of the plugins it keeps only what decides between them for each key.
+class PluginChooser
+{
+public:
+    explicit PluginChooser(const ImageFormats::LoaderRules &rules) : rules(rules)
+    {
+        const int major = rules.qtVersion.majorVersion();
+        qtVersionNoPatch = (major << 16) | (rules.qtVersion.minorVersion() << 8);
+        qtVersion = qtVersionNoPatch | rules.qtVersion.microVersion();
+    }
+
+    // Whether Qt's loader passes over a file by its name in the folder
+    bool skipsName(const QString &fileName) const
+    {
+        if (rules.skipsAvxCopies
+            && (fileName.endsWith(QLatin1String(".avx2"))
+                || fileName.endsWith(QLatin1String(".avx512"))))
+            return true;
+        return rules.skipsOtherBuildDylibs
+                && fileName.endsWith(QLatin1String("_debug.dylib")) != rules.isDebugQt;
+    }
+
+    // Whether the file is new: Qt keeps one library per file, which a second name adds nothing to
+    bool meetsFile(const QString &canonicalFilePath)
+    {
+        if (canonicalFilePath.isEmpty() || filesMet.contains(canonicalFilePath))
+            return false;
+        filesMet.insert(canonicalFilePath);
+        return true;
+    }
+
+    // Adds the plugin's formats if Qt's loader would use it
+    void add(const QJsonObject &plugin, const QString &canonicalFilePath)
+    {
+        // Not a plugin Qt can use
+        const Holder candidate = { versionOf(plugin), isDebugPlugin(plugin) };
+        if (((candidate.version >> 16) & 0xff) != rules.qtVersion.majorVersion()
+            || ((candidate.version >> 8) & 0xff) > rules.qtVersion.minorVersion())
+            return;
+        if (rules.needsSameDebugMode && candidate.isDebug != rules.isDebugQt)
+            return;
+        if (!isImageFormatPlugin(plugin))
+            return;
+
+        // Qt uses a plugin only if it takes at least one key, or has none
+        const QStringList keys = keysOf(plugin);
+        int keysTaken = 0;
+        for (const QString &key : keys) {
+            const auto holder = keyHolders.constFind(key);
+            if (holder == keyHolders.constEnd() || takesKey(*holder, candidate)) {
+                keyHolders.insert(key, candidate);
+                ++keysTaken;
+            }
+        }
+        if (keysTaken == 0 && !keys.isEmpty())
+            return;
+
+        addDeclaredFormats(plugin, unreadableKeys(canonicalFilePath), found);
+    }
+
+    ImageFormats::Formats result()
+    {
+        sortAndRemoveDuplicates(found);
+        return found;
+    }
+
+private:
+    struct Holder
+    {
+        int version;
+        bool isDebug;
+    };
+
+    // Whether a plugin takes a key from the earlier plugin holding it
+    bool takesKey(const Holder &earlier, const Holder &plugin) const
+    {
+        // Qt 5.15: the first plugin keeps it, unless built for a newer Qt and this one isn't
+        if (rules.qtVersion.majorVersion() < 6)
+            return earlier.version > qtVersion && plugin.version <= qtVersion;
+
+        if (plugin.isDebug != earlier.isDebug && plugin.isDebug != rules.isDebugQt)
+            return false;
+        // Qt 6.8: as Qt 5.15, without the patch
+        if (rules.qtVersion < QVersionNumber(6, 9))
+            return earlier.version > qtVersionNoPatch && plugin.version <= qtVersionNoPatch;
+        // Qt 6.9 and later: the plugin built for this Qt's minor version keeps it; otherwise the
+        // newest plugin built for an older one
+        if (earlier.version == qtVersionNoPatch)
+            return false;
+        return !(earlier.version < qtVersionNoPatch
+                 && (plugin.version > qtVersionNoPatch || plugin.version < earlier.version));
+    }
+
+    const ImageFormats::LoaderRules rules;
+    int qtVersionNoPatch = 0;
+    int qtVersion = 0;
+    QSet<QString> filesMet;
+    QHash<QString, Holder> keyHolders;
+    ImageFormats::Formats found;
+};
+
+// What QImageReader lists, which loads every image format plugin to ask it, kept to well-formed
+// suffixes
+ImageFormats::Formats formatsFromQt()
+{
+    ImageFormats::Formats formats;
+    const QList<QByteArray> suffixes = QImageReader::supportedImageFormats();
+    for (const QByteArray &suffix : suffixes) {
+        const QString lowerCase = QString::fromLatin1(suffix).toLower();
+        if (isWellFormedSuffix(lowerCase))
+            formats.suffixes << lowerCase;
+    }
+    const QList<QByteArray> mimeTypes = QImageReader::supportedMimeTypes();
+    for (const QByteArray &mimeType : mimeTypes) {
+        if (!mimeType.isEmpty())
+            formats.mimeTypes << QString::fromLatin1(mimeType);
+    }
+    sortAndRemoveDuplicates(formats);
+    return formats;
+}
+
 ImageFormats::Formats findFormats()
 {
+    // Qt 6.0 to 6.7 meet and choose plugins in ways not modeled here: by name on macOS, and from
+    // 6.4 in the file system's order. Bom is built with Qt 5.15 and 6.8 or later, so under any
+    // other Qt it asks QImageReader, though that loads every plugin.
+    const ImageFormats::LoaderRules rules = ImageFormats::LoaderRules::forThisQt();
+    if (!rules.isModeled())
+        return formatsFromQt();
+
     ImageFormats::Formats formats = ImageFormats::builtInFormats();
 
-    const ImageFormats::Formats pluginFormats = ImageFormats::formatsInPluginFolders(
-            QCoreApplication::libraryPaths(), ImageFormats::LoaderRules::forThisQt());
+    const ImageFormats::Formats pluginFormats =
+            ImageFormats::formatsInPluginFolders(QCoreApplication::libraryPaths(), rules);
     formats.suffixes << pluginFormats.suffixes;
     formats.mimeTypes << pluginFormats.mimeTypes;
 
@@ -201,96 +331,34 @@ ImageFormats::LoaderRules ImageFormats::LoaderRules::forThisQt()
     return rules;
 }
 
+bool ImageFormats::LoaderRules::isModeled() const
+{
+    const int major = qtVersion.majorVersion();
+    return (major == 5 && qtVersion.minorVersion() == 15)
+            || (major == 6 && qtVersion >= QVersionNumber(6, 8));
+}
+
 ImageFormats::Formats ImageFormats::pluginFormats(const QList<PluginFile> &plugins,
                                                   const LoaderRules &rules)
 {
-    const int major = rules.qtVersion.majorVersion();
-    const int minor = rules.qtVersion.minorVersion();
-    const int qtVersionNoPatch = (major << 16) | (minor << 8);
-    const int qtVersion = qtVersionNoPatch | rules.qtVersion.microVersion();
-
-    // Whether a plugin takes a key from the earlier plugin that has it, as Qt's loader decides
-    const auto takesKey = [&](const QJsonObject &earlier, const QJsonObject &plugin) {
-        const int earlierVersion = versionOf(earlier);
-        const int pluginVersion = versionOf(plugin);
-        // Qt 5.15: the first plugin keeps it, unless built for a newer Qt and this one isn't
-        if (major < 6)
-            return earlierVersion > qtVersion && pluginVersion <= qtVersion;
-
-        const bool pluginIsDebug = isDebugPlugin(plugin);
-        if (pluginIsDebug != isDebugPlugin(earlier) && pluginIsDebug != rules.isDebugQt)
-            return false;
-        // Qt 6.8 (6.0 to 6.7 unchecked): as Qt 5.15
-        if (rules.qtVersion < QVersionNumber(6, 9))
-            return earlierVersion > qtVersionNoPatch && pluginVersion <= qtVersionNoPatch;
-        // Qt 6.9 and later: the plugin built for this Qt's minor version keeps it; otherwise the
-        // newest plugin built for an older one
-        if (earlierVersion == qtVersionNoPatch)
-            return false;
-        return !(earlierVersion < qtVersionNoPatch
-                 && (pluginVersion > qtVersionNoPatch || pluginVersion < earlierVersion));
-    };
-
-    Formats formats;
-    QSet<QString> filesMet;
-    QHash<QString, int> keyHolders;
-    for (int i = 0; i < plugins.size(); ++i) {
-        const PluginFile &file = plugins.at(i);
-        const QJsonObject &plugin = file.metaData;
-
-        // Skipped by name in the folder
-        if (rules.skipsAvxCopies
-            && (file.fileName.endsWith(QLatin1String(".avx2"))
-                || file.fileName.endsWith(QLatin1String(".avx512"))))
+    PluginChooser chooser(rules);
+    for (const PluginFile &file : plugins) {
+        if (chooser.skipsName(file.fileName) || !chooser.meetsFile(file.canonicalFilePath))
             continue;
-        if (rules.skipsOtherBuildDylibs
-            && file.fileName.endsWith(QLatin1String("_debug.dylib")) != rules.isDebugQt)
-            continue;
-
-        // Qt keeps one library per file, which a second name adds nothing to
-        if (filesMet.contains(file.canonicalFilePath))
-            continue;
-        filesMet.insert(file.canonicalFilePath);
-
-        // Not a plugin Qt can use
-        const int version = versionOf(plugin);
-        if (((version >> 16) & 0xff) != major || ((version >> 8) & 0xff) > minor)
-            continue;
-        if (rules.needsSameDebugMode && isDebugPlugin(plugin) != rules.isDebugQt)
-            continue;
-        if (!isImageFormatPlugin(plugin))
-            continue;
-
-        // Qt uses a plugin only if it takes at least one key, or has none
-        const QStringList keys = keysOf(plugin);
-        int keysTaken = 0;
-        for (const QString &key : keys) {
-            const auto holder = keyHolders.constFind(key);
-            if (holder == keyHolders.constEnd() || takesKey(plugins.at(*holder).metaData, plugin)) {
-                keyHolders.insert(key, i);
-                ++keysTaken;
-            }
-        }
-        if (keysTaken == 0 && !keys.isEmpty())
-            continue;
-
-        addDeclaredFormats(plugin, unreadableKeys(file.canonicalFilePath), formats);
+        chooser.add(file.metaData, file.canonicalFilePath);
     }
-
-    sortAndRemoveDuplicates(formats);
-    return formats;
+    return chooser.result();
 }
 
 ImageFormats::Formats ImageFormats::formatsInPluginFolders(const QStringList &libraryPaths,
                                                            const LoaderRules &rules)
 {
     // Qt 6.8 and later meet the files in the order the file system lists them; Qt 5.15 by name
-    // (6.0 to 6.7 unchecked, taken as 5.15)
     const QDir::SortFlags order = rules.qtVersion >= QVersionNumber(6, 8)
             ? QDir::Unsorted
             : QDir::Name | QDir::IgnoreCase;
 
-    QList<PluginFile> plugins;
+    PluginChooser chooser(rules);
     for (const QString &libraryPath : libraryPaths) {
         const QDir dir(libraryPath + QLatin1String("/imageformats"));
 #ifdef Q_OS_WIN
@@ -299,14 +367,15 @@ ImageFormats::Formats ImageFormats::formatsInPluginFolders(const QStringList &li
         const QStringList files = dir.entryList(QDir::Files, order);
 #endif
         for (const QString &file : files) {
+            if (chooser.skipsName(file))
+                continue;
             const QString canonicalFilePath =
                     QFileInfo(dir.absoluteFilePath(file)).canonicalFilePath();
-            if (canonicalFilePath.isEmpty())
+            if (!chooser.meetsFile(canonicalFilePath))
                 continue;
-            // Read from the file without loading it
-            plugins.append(
-                    { file, canonicalFilePath, QPluginLoader(canonicalFilePath).metaData() });
+            // Read from the file without loading it, and only for files Qt's loader looks at
+            chooser.add(QPluginLoader(canonicalFilePath).metaData(), canonicalFilePath);
         }
     }
-    return pluginFormats(plugins, rules);
+    return chooser.result();
 }
