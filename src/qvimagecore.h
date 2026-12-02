@@ -127,8 +127,10 @@ public:
         QColorSpace sourceColorSpace;
         // Drawn from an SVG, which may show other files that can change while it doesn't
         bool isSvg = false;
-        // How long the SVG took to render when loaded, or to check and render again
+        // How long the SVG took to render when loaded, or to check and render again, and the
+        // version that took it, kept also when a check turns the SVG down
         qint64 svgRenderMilliseconds = 0;
+        FileVersion svgRenderVersion;
         // An SVG rendered at one window's raster size, which other windows' loads can't use
         bool isRenderedForWindow = false;
     };

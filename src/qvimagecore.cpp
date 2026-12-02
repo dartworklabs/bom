@@ -142,14 +142,18 @@ namespace {
 // shown instead
 constexpr qint64 maxSvgRenderMilliseconds = 1000;
 
-// The slowest render of each SVG version that was too slow, in any window. A load from the cache
-// doesn't render, so it can't tell by itself.
-struct SlowSvgRender
+// The slowest render of each SVG version that was too slow, in any window, by path and version.
+// A load from the cache doesn't render, so it can't tell by itself.
+QHash<QString, qint64> slowSvgRenders;
+
+QString getSvgVersionKey(const QString &absoluteFilePath,
+                         const QVImageCore::FileVersion &fileVersion)
 {
-    QVImageCore::FileVersion fileVersion;
-    qint64 milliseconds = 0;
-};
-QHash<QString, SlowSvgRender> slowSvgRenders;
+    return absoluteFilePath + "\n" + QString::number(fileVersion.size) + "\n"
+            + QString::number(fileVersion.modified) + "\n" + QString::number(fileVersion.inode)
+            + "\n" + QString::number(fileVersion.inodeHigh) + "\n"
+            + QString::number(fileVersion.device);
+}
 
 void noteSvgRender(const QString &absoluteFilePath, const QVImageCore::FileVersion &fileVersion,
                    qint64 milliseconds)
@@ -157,19 +161,28 @@ void noteSvgRender(const QString &absoluteFilePath, const QVImageCore::FileVersi
     // A version that can't be told apart from others (unknown, or changed while read) isn't kept
     if (milliseconds <= maxSvgRenderMilliseconds || fileVersion.size < 0)
         return;
-    SlowSvgRender &slowRender = slowSvgRenders[absoluteFilePath];
-    if (slowRender.fileVersion != fileVersion)
-        slowRender = { fileVersion, 0 };
-    slowRender.milliseconds = qMax(slowRender.milliseconds, milliseconds);
+    qint64 &slowest = slowSvgRenders[getSvgVersionKey(absoluteFilePath, fileVersion)];
+    slowest = qMax(slowest, milliseconds);
 }
 
-qint64 slowSvgRenderMilliseconds(const QString &absoluteFilePath,
-                                 const QVImageCore::FileVersion &fileVersion)
+qint64 getSlowSvgRenderMilliseconds(const QString &absoluteFilePath,
+                                    const QVImageCore::FileVersion &fileVersion)
 {
-    const auto slowRender = slowSvgRenders.constFind(absoluteFilePath);
-    if (slowRender == slowSvgRenders.constEnd() || slowRender->fileVersion != fileVersion)
+    if (fileVersion.size < 0)
         return 0;
-    return slowRender->milliseconds;
+    return slowSvgRenders.value(getSvgVersionKey(absoluteFilePath, fileVersion));
+}
+
+void forgetSvgRenders(const QString &absoluteFilePath)
+{
+    const QString keyPrefix = absoluteFilePath + "\n";
+    auto slowRender = slowSvgRenders.begin();
+    while (slowRender != slowSvgRenders.end()) {
+        if (slowRender.key().startsWith(keyPrefix))
+            slowRender = slowSvgRenders.erase(slowRender);
+        else
+            ++slowRender;
+    }
 }
 
 // Display profiles often share a description such as "Display", so add a hash of the profile
@@ -324,7 +337,7 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
         }
         fileReloadCounts[sanitaryFileName]++;
         // Measured again by this load
-        slowSvgRenders.remove(sanitaryFileName);
+        forgetSvgRenders(sanitaryFileName);
     }
 
     // check if cached already before loading the long way
@@ -497,6 +510,7 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
     }
 #endif
     readData.fileVersion = isSameVersion ? fileVersion : FileVersion::changedWhileReading();
+    readData.svgRenderVersion = readData.fileVersion;
     readData.sourceColorSpace = sourceColorSpace;
 
     if (readImage.isNull()) {
@@ -604,6 +618,7 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
         const QByteArray svgData = file.read(svgSize);
         if (svgData.size() != svgSize || !isSelfContainedSvg(svgData)) {
             readData.svgRenderMilliseconds = svgRenderTimer.elapsed();
+            readData.svgRenderVersion = shownVersion;
             return readData;
         }
         svgBuffer.setData(svgData);
@@ -614,8 +629,10 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
         readData.isRenderedForWindow = true;
     }
     QImage readImage = imageReader.read();
-    if (readData.isSvg)
+    if (readData.isSvg) {
         readData.svgRenderMilliseconds = svgRenderTimer.elapsed();
+        readData.svgRenderVersion = shownVersion;
+    }
     if (readImage.isNull()) {
         readData.errorData = { true, imageReader.error(), imageReader.errorString() };
         return readData;
@@ -670,8 +687,9 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     loadedFileVersion = readData.fileVersion;
     loadedSourceFilePath = readData.sourceFilePath;
     loadedIsSvg = readData.isSvg;
-    if (readData.isSvg)
-        noteSvgRender(readData.absoluteFilePath, readData.fileVersion,
+    // A read that started before Reload File doesn't bring back what the reload forgot
+    if (readData.isSvg && readData.reloadCount == fileReloadCounts.value(readData.absoluteFilePath))
+        noteSvgRender(readData.absoluteFilePath, readData.svgRenderVersion,
                       readData.svgRenderMilliseconds);
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     loadedPixelColorSpace = readData.image.colorSpace();
@@ -1253,7 +1271,7 @@ void QVImageCore::refreshDisplayColorSpace()
     }
 
     // An SVG too slow to render would hold up later display changes as long
-    const qint64 slowRender = slowSvgRenderMilliseconds(filePath, loadedFileVersion);
+    const qint64 slowRender = getSlowSvgRenderMilliseconds(filePath, loadedFileVersion);
     if (loadedIsSvg && slowRender > maxSvgRenderMilliseconds) {
         qCDebug(lcColorSpace) << "the SVG took" << slowRender
                               << "ms to render, converting what is shown";
@@ -1290,9 +1308,9 @@ void QVImageCore::refreshDisplayColorSpace()
 void QVImageCore::finishDisplayColorSpaceRefresh(const ReadData &readData)
 {
     // Rendering this SVG again may have been slower than loading it; noted even if the result is
-    // no longer wanted, as the version may be shown again
-    if (readData.isSvg)
-        noteSvgRender(readData.absoluteFilePath, readData.fileVersion,
+    // no longer wanted, as the version may be shown again, unless Reload File started over since
+    if (readData.isSvg && readData.reloadCount == fileReloadCounts.value(readData.absoluteFilePath))
+        noteSvgRender(readData.absoluteFilePath, readData.svgRenderVersion,
                       readData.svgRenderMilliseconds);
 
     if (!isWindowShowing())
