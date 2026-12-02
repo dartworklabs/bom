@@ -310,32 +310,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="198"/>
+        <location filename="../src/bomemptyview.cpp" line="256"/>
         <source>No recent photos</source>
         <translation type="unfinished">Wêneyên dawî tune ne</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="466"/>
+        <location filename="../src/bomemptyview.cpp" line="613"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Wêneyekê bikişîne vir.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="467"/>
+        <location filename="../src/bomemptyview.cpp" line="614"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">An jî yekê hilbijêre ku vekî.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="472"/>
+        <location filename="../src/bomemptyview.cpp" line="619"/>
         <source>Open Photo</source>
         <translation type="unfinished">Wêneyê veke</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="476"/>
+        <location filename="../src/bomemptyview.cpp" line="623"/>
         <source>Recent</source>
         <translation type="unfinished">Yên dawî</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="478"/>
+        <location filename="../src/bomemptyview.cpp" line="625"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Wêneyên ku te dawiyê vekirin</translation>
     </message>

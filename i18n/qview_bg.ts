@@ -328,32 +328,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="198"/>
+        <location filename="../src/bomemptyview.cpp" line="256"/>
         <source>No recent photos</source>
         <translation type="unfinished">Няма скорошни снимки</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="466"/>
+        <location filename="../src/bomemptyview.cpp" line="613"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Плъзнете снимка тук.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="467"/>
+        <location filename="../src/bomemptyview.cpp" line="614"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">Или изберете една, за да я отворите.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="472"/>
+        <location filename="../src/bomemptyview.cpp" line="619"/>
         <source>Open Photo</source>
         <translation type="unfinished">Отваряне на снимка</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="476"/>
+        <location filename="../src/bomemptyview.cpp" line="623"/>
         <source>Recent</source>
         <translation type="unfinished">Скорошни</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="478"/>
+        <location filename="../src/bomemptyview.cpp" line="625"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Снимки, които сте отваряли наскоро</translation>
     </message>
