@@ -2,6 +2,7 @@
 #include "qvapplication.h"
 #include "qvcocoafunctions.h"
 #include "openwith.h"
+#include "imageformats.h"
 
 #include <QSettings>
 #include <QMimeDatabase>
@@ -155,8 +156,16 @@ void ActionManager::hideAllInstancesOfAction(const QString &key)
 
 QMenuBar *ActionManager::buildMenuBar(QWidget *parent)
 {
-    // Global menubar
-    auto *menuBar = new QMenuBar(parent);
+    // Global menubar. Qt reads a PNG as it makes one, the icon of the button that shows the menus
+    // that don't fit, which before Qt 6.9 loads every image format plugin. The app's menu bar is
+    // made before anything else reads an image, so made without plugins it leaves them unloaded
+    // until an image needs one: macOS's style keeps that icon in Qt's pixmap cache for later menu
+    // bars. Other styles read it again for each one, so there a window's menu bar loads them.
+    QMenuBar *menuBar = nullptr;
+    {
+        const ImageFormats::QtReadsWithoutPlugins withoutPlugins;
+        menuBar = new QMenuBar(parent);
+    }
 
     // Beginning of file menu
     auto *fileMenu = new QMenu(tr("&File"), menuBar);

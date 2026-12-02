@@ -108,6 +108,10 @@ target_compile_definitions(imageformatstests PRIVATE
 qview_add_test(imagecoretests ImageCoreTests tst_imagecoretests.cpp)
 set_tests_properties(ImageCoreTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
+# Starting the app loads no image format plugin; needs no screen
+qview_add_test(startuptests StartupTests tst_startuptests.cpp)
+set_tests_properties(StartupTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
 # First-run import of qView's settings
 add_executable(legacysettingstests tst_legacysettingstests.cpp ../src/legacysettings.cpp)
 target_include_directories(legacysettingstests PRIVATE ../src)

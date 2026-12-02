@@ -37,6 +37,7 @@ private slots:
     void aliasDoesNotBypassHeifScreen();
     void modeledQtVersions_data();
     void modeledQtVersions();
+    void qtReadsWithoutPluginsRestoresPaths();
 
 private:
     static QStringList imageFormatPlugins();
@@ -435,6 +436,22 @@ void ImageFormatsTests::modeledQtVersions()
     LoaderRules rules;
     rules.qtVersion = qtVersion;
     QCOMPARE(rules.isModeled(), isModeled);
+}
+
+// Qt's plugin folders are out of the library paths while one exists, and back as they were after
+void ImageFormatsTests::qtReadsWithoutPluginsRestoresPaths()
+{
+    const QStringList paths = QCoreApplication::libraryPaths();
+    QVERIFY(!paths.isEmpty());
+    {
+        const ImageFormats::QtReadsWithoutPlugins withoutPlugins;
+#if QT_VERSION < QT_VERSION_CHECK(6, 9, 0)
+        QCOMPARE(QCoreApplication::libraryPaths(), QStringList());
+#else
+        QCOMPARE(QCoreApplication::libraryPaths(), paths);
+#endif
+    }
+    QCOMPARE(QCoreApplication::libraryPaths(), paths);
 }
 
 QTEST_GUILESS_MAIN(ImageFormatsTests)

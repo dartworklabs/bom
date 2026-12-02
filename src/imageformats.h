@@ -81,6 +81,25 @@ Formats pluginFormats(const QList<PluginFile> &plugins, const LoaderRules &rules
 // The plugin files in the imageformats folders of the library paths given. Each file's metadata
 // is read, without loading it, only if Qt's loader would look at the file.
 Formats formatsInPluginFolders(const QStringList &libraryPaths, const LoaderRules &rules);
+
+// While one exists, the library paths are empty, so the images Qt reads in the meantime load no
+// image format plugin, if they are Qt's first: Qt before 6.9 loads every image format plugin to
+// ask whether it reads a format QtGui reads itself, such as PNG, before it reads the image
+// (createReadHandlerHelper in qimagereader.cpp; 6.9 tries QtGui's own readers first). Qt makes its
+// image plugin loader for its first image read and then finds no plugin; once the paths are back,
+// it reads the plugins' metadata from the files, still without loading any. Later reads of such a
+// format load them all again. Under Qt 6.9 and later it does nothing.
+class QtReadsWithoutPlugins
+{
+public:
+    QtReadsWithoutPlugins();
+    ~QtReadsWithoutPlugins();
+    QtReadsWithoutPlugins(const QtReadsWithoutPlugins &) = delete;
+    QtReadsWithoutPlugins &operator=(const QtReadsWithoutPlugins &) = delete;
+
+private:
+    QStringList libraryPaths;
+};
 } // namespace ImageFormats
 
 #endif // IMAGEFORMATS_H
