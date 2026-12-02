@@ -240,6 +240,8 @@ private:
     // The color space the loaded pixmap was converted to, and the version of the file it shows
     QColorSpace loadedColorSpace;
     FileVersion loadedFileVersion;
+    // How often the file had been reloaded when the pixels shown were read
+    unsigned loadedReloadCount = 0;
     QString loadedSourceFilePath;
     bool loadedIsSvg = false;
     // What the loaded pixels really are in (the target, or the file's own color space when there

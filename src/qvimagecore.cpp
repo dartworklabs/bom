@@ -450,13 +450,16 @@ void QVImageCore::finishLoad(const ReadData &readData)
         return;
     }
 
-    // The user went back to the image that is still shown, and the file is still the version
-    // shown (a changed one is read again, as any other open would): carry on where it was. The
+    // The user went back to the image that is still shown, the file is still the version shown
+    // and it wasn't reloaded since (here or in another window): carry on where it was. Otherwise it
+    // is opened as any other file would be, which takes a reload's result from the cache. The
     // color setting or the display may have changed during the load, which skips those checks,
     // so check now; this converts the shown version without resetting the view.
     if (!nextIsReloading && currentFileDetails.isPixmapLoaded
         && isSameFilePath(nextFilePath, currentFileDetails.fileInfo.absoluteFilePath())
-        && getFileVersion(nextFilePath) == loadedFileVersion) {
+        && getFileVersion(nextFilePath) == loadedFileVersion
+        && fileReloadCounts.value(currentFileDetails.fileInfo.absoluteFilePath())
+                == loadedReloadCount) {
         if (pausedForLoad)
             setPaused(false);
         pausedForLoad = false;
@@ -878,6 +881,7 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     loadedPixmap = QPixmap::fromImage(matchCurrentRotation(readData.image));
     loadedColorSpace = readData.targetColorSpace;
     loadedFileVersion = readData.fileVersion;
+    loadedReloadCount = readData.reloadCount;
     loadedSourceFilePath = readData.sourceFilePath;
     loadedIsSvg = readData.isSvg;
     // A read that started before Reload File doesn't bring back what the reload forgot
