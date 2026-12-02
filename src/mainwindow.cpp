@@ -223,11 +223,11 @@ void MainWindow::showEvent(QShowEvent *event)
             0, this, [this]() { QVCocoaFunctions::setFullSizeContentView(windowHandle(), true); });
 #endif
 
+#ifdef COCOA_LOADED
     // Convert the image again when the window moves to a display with another color profile
     if (QWindow *window = windowHandle()) {
         connect(window, &QWindow::screenChanged, graphicsView, &QVGraphicsView::handleDisplayChange,
                 Qt::UniqueConnection);
-#ifdef COCOA_LOADED
         if (!isObservingColorProfile) {
             QPointer<QVGraphicsView> view = graphicsView;
             QVCocoaFunctions::observeColorProfileChanges(window, [view]() {
@@ -236,10 +236,10 @@ void MainWindow::showEvent(QShowEvent *event)
             });
             isObservingColorProfile = true;
         }
-#endif
     }
     // The window can show up on another display than the one the image was converted for
     graphicsView->handleDisplayChange();
+#endif
 
     if (!menuBar()->sizeHint().isEmpty()) {
         ui->fullscreenLabel->setMargin(0);

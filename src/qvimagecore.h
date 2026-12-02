@@ -99,6 +99,8 @@ public:
         unsigned reloadCount = 0;
         // The file's version before it was read
         FileVersion fileVersion;
+        // The color space of the file's pixels before any conversion
+        QColorSpace sourceColorSpace;
     };
 
     explicit QVImageCore(QObject *parent = nullptr);
@@ -177,6 +179,10 @@ private:
     // The color space the loaded pixmap was converted to, and the version of the file it shows
     QColorSpace loadedColorSpace;
     FileVersion loadedFileVersion;
+    // What the loaded pixels really are in (the target, or the file's own color space when there
+    // was no target), and the file's own color space
+    QColorSpace loadedPixelColorSpace;
+    QColorSpace loadedSourceColorSpace;
     // The pixels first shown, kept only once the file can't be read again, so further display
     // changes convert from them instead of stacking conversions
     QImage unreadableFileImage;

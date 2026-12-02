@@ -245,9 +245,13 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
     if (!readImage.colorSpace().isValid())
         readImage.setColorSpace(QColorSpace::SRgb);
 
+    const QColorSpace sourceColorSpace = readImage.colorSpace();
+
     // Convert image color space if we have a target that's different
     if (targetColorSpace.isValid() && readImage.colorSpace() != targetColorSpace)
         readImage.convertToColorSpace(targetColorSpace);
+#else
+    const QColorSpace sourceColorSpace;
 #endif
 
     ReadData readData = { readImage,        fileInfo.absoluteFilePath(),
@@ -255,6 +259,7 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
                           targetColorSpace, { } };
     readData.reloadCount = reloadCount;
     readData.fileVersion = fileVersion;
+    readData.sourceColorSpace = sourceColorSpace;
 
     if (readImage.isNull()) {
         readData.errorData = { true, imageReader.error(), imageReader.errorString() };
@@ -291,6 +296,10 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     loadedPixmap = QPixmap::fromImage(matchCurrentRotation(readData.image));
     loadedColorSpace = readData.targetColorSpace;
     loadedFileVersion = readData.fileVersion;
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+    loadedPixelColorSpace = readData.image.colorSpace();
+#endif
+    loadedSourceColorSpace = readData.sourceColorSpace;
     unreadableFileImage = QImage();
 
     // Set file details
@@ -354,6 +363,8 @@ void QVImageCore::loadEmptyPixmap()
     currentFramePixmap = QPixmap();
     loadedColorSpace = QColorSpace();
     loadedFileVersion = FileVersion();
+    loadedPixelColorSpace = QColorSpace();
+    loadedSourceColorSpace = QColorSpace();
     unreadableFileImage = QImage();
     loadedMovie.stop();
     loadedMovie.setFileName("");
@@ -838,20 +849,25 @@ void QVImageCore::finishDisplayColorSpaceRefresh(const ReadData &readData)
 
 void QVImageCore::applyRecoloredData(const ReadData &readData)
 {
-    const FileVersion fileVersion = getFileVersion(readData.absoluteFilePath);
-
-    // The file changed on disk since the shown image was read. Its animation and details come
-    // from the old version too, so load it again like any other file; the view starts over.
-    if (fileVersion != loadedFileVersion) {
-        qCDebug(lcColorSpace) << "file changed on disk, loading" << readData.absoluteFilePath
-                              << "again";
-        loadFile(readData.absoluteFilePath);
-        return;
-    }
-
-    // Read from another version than the one on disk, which is the one shown; look again
-    if (readData.fileVersion != fileVersion) {
-        displayChangeTimer.start();
+    const FileVersion diskVersion = getFileVersion(readData.absoluteFilePath);
+    if (readData.fileVersion != diskVersion) {
+        // The file changed or went away after this read started. Read what is there now, or
+        // when nothing is, keep the view and convert what is on screen.
+        if (diskVersion.size >= 0) {
+            displayChangeTimer.start();
+            return;
+        }
+        if (readData.fileVersion != loadedFileVersion) {
+            recolorShownPixels(readData.targetColorSpace);
+            return;
+        }
+        // This read is of the version on screen, so it still applies
+    } else if (readData.fileVersion != loadedFileVersion) {
+        // A newer version than the one on screen, read without error. Show it like a newly
+        // opened file so the animation and details match it; the view starts over.
+        qCDebug(lcColorSpace) << "file changed on disk, showing the new version of"
+                              << readData.absoluteFilePath;
+        loadPixmap(readData);
         return;
     }
 
@@ -872,7 +888,7 @@ void QVImageCore::applyRecoloredData(const ReadData &readData)
                     || qAbs(image.width() * heightScale - shownSize.width()) <= heightScale / 2 + 1;
         };
         if (!sameShape()) {
-            loadFile(readData.absoluteFilePath);
+            loadPixmap(readData);
             return;
         }
         image = image.scaled(shownSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
@@ -882,6 +898,9 @@ void QVImageCore::applyRecoloredData(const ReadData &readData)
     loadedPixmap = QPixmap::fromImage(image);
     unreadableFileImage = QImage();
     loadedColorSpace = readData.targetColorSpace;
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+    loadedPixelColorSpace = readData.image.colorSpace();
+#endif
     if (currentFileDetails.isMovieLoaded)
         updateCurrentFramePixmap();
 
@@ -899,20 +918,25 @@ void QVImageCore::applyRecoloredData(const ReadData &readData)
 void QVImageCore::recolorShownPixels(const QColorSpace &targetColorSpace)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
-    if (!loadedColorSpace.isValid() || !targetColorSpace.isValid())
-        return;
+    // Without a display profile, show the file's own colors as a load without a target would
+    const QColorSpace pixelColorSpace =
+            targetColorSpace.isValid() ? targetColorSpace : loadedSourceColorSpace;
 
     if (unreadableFileImage.isNull()) {
         unreadableFileImage = loadedPixmap.toImage();
-        unreadableFileColorSpace = loadedColorSpace;
+        unreadableFileColorSpace = loadedPixelColorSpace;
     }
+    if (!unreadableFileColorSpace.isValid() || !pixelColorSpace.isValid())
+        return;
+
     QImage image = unreadableFileImage;
     image.setColorSpace(unreadableFileColorSpace);
-    if (image.colorSpace() != targetColorSpace)
-        image.convertToColorSpace(targetColorSpace);
+    if (image.colorSpace() != pixelColorSpace)
+        image.convertToColorSpace(pixelColorSpace);
 
     loadedPixmap = QPixmap::fromImage(image);
     loadedColorSpace = targetColorSpace;
+    loadedPixelColorSpace = pixelColorSpace;
     // Animation frames still come from the open movie and convert from its own pixels
     if (currentFileDetails.isMovieLoaded)
         updateCurrentFramePixmap();
