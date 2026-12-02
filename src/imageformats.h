@@ -6,11 +6,12 @@
 #include <QStringList>
 #include <QVersionNumber>
 
-// The image formats QImageReader can read, found without loading any image format plugin.
-// QImageReader::supportedImageFormats() and supportedMimeTypes() load every plugin, and with them
-// libraries such as libheif and LibRaw, so asking them at startup costs time and memory even when
-// no such file is ever opened. These lists come from the formats built into QtGui and the
-// metadata each plugin carries, which Qt reads from the file without loading it.
+// The image formats QImageReader can read, found without loading any image format plugin on the
+// Qt versions Bom is built with (see the fallback below). QImageReader::supportedImageFormats()
+// and supportedMimeTypes() load every plugin, and with them libraries such as libheif and LibRaw,
+// so asking them at startup costs time and memory even when no such file is ever opened. These
+// lists come from the formats built into QtGui and the metadata each plugin carries, which Qt
+// reads from the file without loading it.
 //
 // Unlike QImageReader, these can't ask a plugin whether it reads each format it declares. A
 // plugin known to declare formats it can't read has them left out (see pluginFormats()); any
