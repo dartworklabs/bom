@@ -1586,6 +1586,11 @@ You can reenable them in the options dialog.</source>
         <translation type="unfinished">Розмір</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Невідомо</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Після останнього фото повертатися до першого</translation>

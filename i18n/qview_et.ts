@@ -1547,6 +1547,11 @@ Seadistuste vaatest saad selle jälle sisse lülitada.</translation>
         <translation type="unfinished">Suurus</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Tundmatu</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Pärast viimast fotot mine tagasi esimese juurde</translation>

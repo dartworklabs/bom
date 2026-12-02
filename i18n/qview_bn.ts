@@ -1543,6 +1543,11 @@ You can reenable them in the options dialog.</source>
         <translation type="unfinished">আকার</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">অজানা</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">শেষ ছবির পরে প্রথম ছবিতে ফিরে যান</translation>

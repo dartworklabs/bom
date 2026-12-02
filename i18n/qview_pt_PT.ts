@@ -1604,6 +1604,11 @@ Pode reativar esta definição nas Opções.</translation>
         <translation type="unfinished">Tamanho</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Desconhecido</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Voltar à primeira fotografia depois da última</translation>

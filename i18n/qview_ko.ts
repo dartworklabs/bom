@@ -1694,6 +1694,11 @@ You can reenable them in the options dialog.</source>
         <translation>크기</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation>알 수 없음</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation>마지막 사진 다음에 처음으로 돌아가기</translation>
@@ -1727,32 +1732,32 @@ You can reenable them in the options dialog.</source>
 <context>
     <name>MAC_APPLICATION_MENU</name>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="152"/>
+        <location filename="../src/settingsmanager.cpp" line="151"/>
         <source>Services</source>
         <translation>서비스</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="153"/>
+        <location filename="../src/settingsmanager.cpp" line="152"/>
         <source>Hide %1</source>
         <translation>%1 가리기</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="154"/>
+        <location filename="../src/settingsmanager.cpp" line="153"/>
         <source>Hide Others</source>
         <translation>기타 가리기</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="155"/>
+        <location filename="../src/settingsmanager.cpp" line="154"/>
         <source>Show All</source>
         <translation>모두 보기</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="156"/>
+        <location filename="../src/settingsmanager.cpp" line="155"/>
         <source>Quit %1</source>
         <translation>%1 종료</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="157"/>
+        <location filename="../src/settingsmanager.cpp" line="156"/>
         <source>About %1</source>
         <translation>%1에 관하여</translation>
     </message>
@@ -1760,92 +1765,92 @@ You can reenable them in the options dialog.</source>
 <context>
     <name>QPlatformTheme</name>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="134"/>
+        <location filename="../src/settingsmanager.cpp" line="133"/>
         <source>OK</source>
         <translation>확인</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="135"/>
+        <location filename="../src/settingsmanager.cpp" line="134"/>
         <source>Save</source>
         <translation>저장</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="136"/>
+        <location filename="../src/settingsmanager.cpp" line="135"/>
         <source>Save All</source>
         <translation>모두 저장</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="137"/>
+        <location filename="../src/settingsmanager.cpp" line="136"/>
         <source>Open</source>
         <translation>열기</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="138"/>
+        <location filename="../src/settingsmanager.cpp" line="137"/>
         <source>&amp;Yes</source>
         <translation>예(&amp;Y)</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="139"/>
+        <location filename="../src/settingsmanager.cpp" line="138"/>
         <source>Yes to &amp;All</source>
         <translation>모두 예(&amp;A)</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="140"/>
+        <location filename="../src/settingsmanager.cpp" line="139"/>
         <source>&amp;No</source>
         <translation>아니요(&amp;N)</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="141"/>
+        <location filename="../src/settingsmanager.cpp" line="140"/>
         <source>N&amp;o to All</source>
         <translation>모두 아니요(&amp;O)</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="142"/>
+        <location filename="../src/settingsmanager.cpp" line="141"/>
         <source>Abort</source>
         <translation>중단</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="143"/>
+        <location filename="../src/settingsmanager.cpp" line="142"/>
         <source>Retry</source>
         <translation>다시 시도</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="144"/>
+        <location filename="../src/settingsmanager.cpp" line="143"/>
         <source>Ignore</source>
         <translation>무시</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="145"/>
+        <location filename="../src/settingsmanager.cpp" line="144"/>
         <source>Close</source>
         <translation>닫기</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="146"/>
+        <location filename="../src/settingsmanager.cpp" line="145"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="147"/>
+        <location filename="../src/settingsmanager.cpp" line="146"/>
         <source>Discard</source>
         <translation>저장하지 않음</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="148"/>
+        <location filename="../src/settingsmanager.cpp" line="147"/>
         <source>Help</source>
         <translation>도움말</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="149"/>
+        <location filename="../src/settingsmanager.cpp" line="148"/>
         <source>Apply</source>
         <translation>적용</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="150"/>
+        <location filename="../src/settingsmanager.cpp" line="149"/>
         <source>Reset</source>
         <translation>초기화</translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="151"/>
+        <location filename="../src/settingsmanager.cpp" line="150"/>
         <source>Restore Defaults</source>
         <translation>기본값 복원</translation>
     </message>

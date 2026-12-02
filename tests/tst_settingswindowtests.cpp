@@ -231,8 +231,9 @@ void SettingsWindowTests::sortStartsFromStored_data()
     // Chosen in the advanced dialog: shown by its advanced name
     QTest::newRow("type") << 4 << 4 << "Type" << 5;
     QTest::newRow("random") << 5 << 4 << "Random" << 5;
-    // Not a sort mode at all: nothing selected, as the advanced dialog shows it
-    QTest::newRow("unknown") << 9 << -1 << QString() << 4;
+    // Not a sort mode at all: shown as unknown, the same way
+    QTest::newRow("unknown") << 9 << 4 << "Unknown" << 5;
+    QTest::newRow("negative") << -1 << 4 << "Unknown" << 5;
 }
 
 void SettingsWindowTests::sortStartsFromStored()
@@ -364,11 +365,16 @@ void SettingsWindowTests::unknownSortKept()
     QCOMPARE(sortBox->count(), 4);
     QCOMPARE(sortBox->currentText(), QString("Size"));
 
-    // A value that is no sort mode is kept too
+    // A value that is no sort mode shows as unknown and is kept too, until one of four is picked
     setOption("sortmode", 9);
-    QCOMPARE(sortBox->currentIndex(), -1);
+    QCOMPARE(sortBox->currentIndex(), 4);
+    QCOMPARE(sortBox->currentText(), QString("Unknown"));
     child<QCheckBox>(settingsWindow, "loopCheckbox")->click();
+    pick(sortBox, 4);
     QCOMPARE(storedOption("sortmode").toInt(), 9);
+    pick(sortBox, 0);
+    QCOMPARE(storedOption("sortmode").toInt(), 0);
+    QCOMPARE(sortBox->count(), 4);
 }
 
 void SettingsWindowTests::updateRowFollowsBuild()
@@ -771,8 +777,10 @@ void SettingsWindowTests::renderShots()
             QVERIFY(translator.load(qEnvironmentVariable("BOM_RENDER_QM")));
             QCoreApplication::installTranslator(&translator);
         }
-        for (const int appearance : { 1, 2 }) {
-            setOption("appearance", appearance);
+        // Light and dark, and light with a stored sort mode that isn't one
+        for (const int shot : { 0, 1, 2 }) {
+            setOption("appearance", shot == 1 ? 2 : 1);
+            setOption("sortmode", shot == 2 ? QVariant(9) : QVariant());
             auto *settingsWindow = openSettings();
             QVERIFY(settingsWindow);
             const qreal scale = 2;
@@ -780,8 +788,9 @@ void SettingsWindowTests::renderShots()
             image.setDevicePixelRatio(scale);
             image.fill(Qt::transparent);
             settingsWindow->render(&image);
-            const QString path = QStringLiteral("%1/settings-%2-%3.png")
-                                         .arg(outDir, language, appearance == 1 ? "light" : "dark");
+            const char *names[] = { "light", "dark", "light-unknown-order" };
+            const QString path =
+                    QStringLiteral("%1/settings-%2-%3.png").arg(outDir, language, names[shot]);
             QVERIFY(image.save(path));
             qInfo() << "Rendered" << path << settingsWindow->size();
             closeAll();

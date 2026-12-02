@@ -1586,6 +1586,11 @@ Puoi riattivarle nella finestra di dialogo delle opzioni.</translation>
         <translation type="unfinished">Dimensione</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Sconosciuto</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Torna alla prima foto dopo l&apos;ultima</translation>

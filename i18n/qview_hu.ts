@@ -1586,6 +1586,11 @@ A beállításoknál újra engedélyezheted őket.</translation>
         <translation type="unfinished">Méret</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Ismeretlen</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Az utolsó fotó után vissza az elsőhöz</translation>

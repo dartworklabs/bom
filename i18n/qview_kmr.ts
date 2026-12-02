@@ -1493,6 +1493,11 @@ Tu dikarî wan di gotûbêja vebijêrkan da ji nû ve çalak bikî.</translation
         <translation type="unfinished">Mezinahî</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Nenas</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Piştî wêneyê dawî vegere wêneyê yekem</translation>

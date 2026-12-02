@@ -1586,6 +1586,11 @@ U kunt dit opnieuw inschakelen onder de instellingen.</translation>
         <translation type="unfinished">Grootte</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Onbekend</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Na de laatste foto teruggaan naar de eerste</translation>

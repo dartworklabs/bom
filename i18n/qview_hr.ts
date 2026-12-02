@@ -1602,6 +1602,11 @@ Mogu se ponovo aktivirati u dijaloškom okviru opcija.</translation>
         <translation type="unfinished">Veličina</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Nepoznato</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Nakon zadnje fotografije vrati se na prvu</translation>

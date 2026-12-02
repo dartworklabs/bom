@@ -1584,6 +1584,11 @@ Seçenekler iletişim kutusunda bunları yeniden etkinleştirebilirsiniz.</trans
         <translation type="unfinished">Boyut</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Bilinmiyor</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Son fotoğraftan sonra ilk fotoğrafa dön</translation>

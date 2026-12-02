@@ -199,21 +199,19 @@ void BomSettingsWindow::syncFromSettings()
     const int appearance = settingsManager.getInt(SettingsManager::Setting::Appearance);
     appearanceBox->setCurrentIndex(appearance == 1 || appearance == 2 ? appearance : 0);
 
-    // A sort mode chosen in the advanced dialog shows under its name there, but isn't offered
-    // here; anything else shows as no choice, as in the advanced dialog
+    // Any other stored sort mode shows as a fifth entry that can't be picked: by its name in the
+    // advanced dialog, or as unknown when no sort mode has that value
     const int sortMode = settingsManager.getInt(SettingsManager::Setting::SortMode);
     while (sortBox->count() > offeredSortModes)
         sortBox->removeItem(sortBox->count() - 1);
-    const QString advancedName = advancedSortModeName(sortMode);
     if (sortMode >= 0 && sortMode < offeredSortModes) {
         sortBox->setCurrentIndex(sortMode);
-    } else if (!advancedName.isEmpty()) {
-        sortBox->addItem(advancedName, sortMode);
+    } else {
+        const QString advancedName = advancedSortModeName(sortMode);
+        sortBox->addItem(advancedName.isEmpty() ? tr("Unknown") : advancedName, sortMode);
         if (auto *model = qobject_cast<QStandardItemModel *>(sortBox->model()))
             model->item(offeredSortModes)->setEnabled(false);
         sortBox->setCurrentIndex(offeredSortModes);
-    } else {
-        sortBox->setCurrentIndex(-1);
     }
 
     loopCheckbox->setChecked(settingsManager.getBool(SettingsManager::Setting::LoopFoldersEnabled));

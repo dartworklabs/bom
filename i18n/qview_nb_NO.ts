@@ -1602,6 +1602,11 @@ Du kan skru dette på igjen i innstillingene.</translation>
         <translation type="unfinished">Størrelse</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Ukjent</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Gå tilbake til første bilde etter det siste</translation>

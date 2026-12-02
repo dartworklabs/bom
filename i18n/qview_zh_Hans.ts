@@ -1608,6 +1608,11 @@ You can reenable them in the options dialog.</source>
         <translation type="unfinished">大小</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">未知</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">最后一张照片之后回到第一张</translation>

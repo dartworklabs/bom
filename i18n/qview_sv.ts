@@ -1586,6 +1586,11 @@ Du kan återaktivera dem i alternativdialogen.</translation>
         <translation type="unfinished">Storlek</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Okänd</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Gå tillbaka till första fotot efter det sista</translation>

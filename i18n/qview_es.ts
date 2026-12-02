@@ -1596,6 +1596,11 @@ Es posible reactivarlas en el dialogo de opciones.</translation>
         <translation type="unfinished">Tamaño</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Desconocido</translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Volver a la primera foto después de la última</translation>

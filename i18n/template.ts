@@ -1590,6 +1590,11 @@ You can reenable them in the options dialog.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished"></translation>
@@ -1623,32 +1628,32 @@ You can reenable them in the options dialog.</source>
 <context>
     <name>MAC_APPLICATION_MENU</name>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="152"/>
+        <location filename="../src/settingsmanager.cpp" line="151"/>
         <source>Services</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="153"/>
+        <location filename="../src/settingsmanager.cpp" line="152"/>
         <source>Hide %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="154"/>
+        <location filename="../src/settingsmanager.cpp" line="153"/>
         <source>Hide Others</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="155"/>
+        <location filename="../src/settingsmanager.cpp" line="154"/>
         <source>Show All</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="156"/>
+        <location filename="../src/settingsmanager.cpp" line="155"/>
         <source>Quit %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="157"/>
+        <location filename="../src/settingsmanager.cpp" line="156"/>
         <source>About %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1656,92 +1661,92 @@ You can reenable them in the options dialog.</source>
 <context>
     <name>QPlatformTheme</name>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="134"/>
+        <location filename="../src/settingsmanager.cpp" line="133"/>
         <source>OK</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="135"/>
+        <location filename="../src/settingsmanager.cpp" line="134"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="136"/>
+        <location filename="../src/settingsmanager.cpp" line="135"/>
         <source>Save All</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="137"/>
+        <location filename="../src/settingsmanager.cpp" line="136"/>
         <source>Open</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="138"/>
+        <location filename="../src/settingsmanager.cpp" line="137"/>
         <source>&amp;Yes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="139"/>
+        <location filename="../src/settingsmanager.cpp" line="138"/>
         <source>Yes to &amp;All</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="140"/>
+        <location filename="../src/settingsmanager.cpp" line="139"/>
         <source>&amp;No</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="141"/>
+        <location filename="../src/settingsmanager.cpp" line="140"/>
         <source>N&amp;o to All</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="142"/>
+        <location filename="../src/settingsmanager.cpp" line="141"/>
         <source>Abort</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="143"/>
+        <location filename="../src/settingsmanager.cpp" line="142"/>
         <source>Retry</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="144"/>
+        <location filename="../src/settingsmanager.cpp" line="143"/>
         <source>Ignore</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="145"/>
+        <location filename="../src/settingsmanager.cpp" line="144"/>
         <source>Close</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="146"/>
+        <location filename="../src/settingsmanager.cpp" line="145"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="147"/>
+        <location filename="../src/settingsmanager.cpp" line="146"/>
         <source>Discard</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="148"/>
+        <location filename="../src/settingsmanager.cpp" line="147"/>
         <source>Help</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="149"/>
+        <location filename="../src/settingsmanager.cpp" line="148"/>
         <source>Apply</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="150"/>
+        <location filename="../src/settingsmanager.cpp" line="149"/>
         <source>Reset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/settingsmanager.cpp" line="151"/>
+        <location filename="../src/settingsmanager.cpp" line="150"/>
         <source>Restore Defaults</source>
         <translation type="unfinished"></translation>
     </message>
