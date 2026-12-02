@@ -207,6 +207,11 @@ void ThemeTests::appearanceChangeRepaints()
 
 void ThemeTests::paletteChangeRepaints()
 {
+#ifdef COCOA_LOADED
+    // On the Cocoa platform "System" follows AppKit's effective appearance, not Qt's palette
+    if (QGuiApplication::platformName() == QLatin1String("cocoa"))
+        QSKIP("AppKit decides the system appearance on the Cocoa platform");
+#endif
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     if (QGuiApplication::styleHints()->colorScheme() != Qt::ColorScheme::Unknown)
         QSKIP("The platform reports a colour scheme, so the palette doesn't decide");
