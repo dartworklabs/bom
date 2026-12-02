@@ -192,6 +192,10 @@ private:
 
     QTimer *populateOpenWithTimer;
     QFutureWatcher<QList<OpenWith::OpenWithItem>> openWithFutureWatcher;
+
+#ifdef COCOA_LOADED
+    bool isObservingColorProfile = false;
+#endif
 };
 
 #endif // MAINWINDOW_H

@@ -50,6 +50,9 @@ public:
     void setSpeed(const int &desiredSpeed);
     void rotateImage(int rotation);
 
+    // Call when the window moved to another display or the display's color profile changed
+    void handleDisplayChange();
+
     const QVImageCore::FileDetails &getCurrentFileDetails() const
     {
         return imageCore.getCurrentFileDetails();
@@ -106,6 +109,8 @@ private slots:
     void postLoad();
 
     void updateLoadedPixmapItem();
+
+    void loadedPixmapRecolored();
 
 private:
     void updateFilteringMode();

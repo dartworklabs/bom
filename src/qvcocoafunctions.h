@@ -6,6 +6,8 @@
 #include <QWindow>
 #include <QMenu>
 
+#include <functional>
+
 class QWidget;
 
 class QVCocoaFunctions
@@ -51,6 +53,10 @@ public:
     static TrashResult moveToTrash(const QString &filePath);
 
     static QByteArray getIccProfileForWindow(const QWindow *window);
+
+    // Calls callback when the color profile of the display showing the window changes, until the
+    // window is destroyed
+    static void observeColorProfileChanges(QWindow *window, const std::function<void()> &callback);
 };
 
 #endif // QVCOCOAFUNCTIONS_H
