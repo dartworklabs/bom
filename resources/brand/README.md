@@ -13,7 +13,7 @@ License 1.1 (https://openfontlicense.org).
 
 The generators live in `tools/brand/` (macOS: needs `python3`, `swiftc` and `iconutil`).
 
-- App icons on every platform: `tools/brand/rebuild-icons.sh` renders the flower from
+- App icons on every platform: `tools/brand/make-icons.sh` renders the flower from
   `tools/brand/mkicons.py` (tile #F5DCD3 with a 6/1024 edge #E8C6BB; five petals #EC6E5A at
   distance 150, radius 112 around (512, 528); centre #2F4A3A, radius 74; the symbolic icon is the
   petals with the centre cut out, in one colour) and copies `dist/mac/Bom.icns`,
@@ -22,7 +22,8 @@ The generators live in `tools/brand/` (macOS: needs `python3`, `swiftc` and `ico
 - Wordmark: `tools/brand/wordmark.py` needs fontTools and the Comfortaa variable font
   (`Comfortaa[wght].ttf` from the Comfortaa project; not shipped here):
 
-      python3 -I tools/brand/wordmark.py Comfortaa-wght.ttf OUTDIR                  # ink
-      INK='#F2EEEC' python3 -I tools/brand/wordmark.py Comfortaa-wght.ttf OUTDIR    # light
+      python3 -I tools/brand/wordmark.py 'Comfortaa[wght].ttf' OUT-ink                 # #241F1E
+      INK='#F2EEEC' python3 -I tools/brand/wordmark.py 'Comfortaa[wght].ttf' OUT-light  # #F2EEEC
 
-  and take `bom-w700-t-3.svg` (weight 700, -3 % tracking) from each run.
+  and take `bom-w700-t-3.svg` (weight 700, -3 % tracking) from each folder: `OUT-ink/` gives
+  `bom-wordmark.svg`, `OUT-light/` gives `bom-wordmark-light.svg`.
