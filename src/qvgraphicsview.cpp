@@ -47,10 +47,8 @@ QVGraphicsView::QVGraphicsView(QWidget *parent) : QGraphicsView(parent)
     swipeAngleDelta = QPoint();
     swipeBeginPending = false;
     swipeBeginAngleDelta = QPoint();
-    swipeBeginPos = QPoint();
-    swipeBeginModifiers = Qt::NoModifier;
-    swipeBeginScrollPans = true;
     swipeBeginTimestamp = 0;
+    swipeSequenceActive = false;
     mousePressButton = Qt::MouseButton::NoButton;
     mousePressModifiers = Qt::KeyboardModifier::NoModifier;
     mousePressPosition = QPoint();
@@ -279,22 +277,15 @@ void QVGraphicsView::wheelEvent(QWheelEvent *event)
     }
 #endif
 
-    // What this event scrolls or zooms by; a trackpad swipe may add a scroll begin it held back
-    QPoint angleDelta = event->angleDelta();
-    if (touchDeviceDetected && handleTrackpadSwipe(event, dontZoom, angleDelta))
+    if (touchDeviceDetected && handleTrackpadSwipe(event, dontZoom))
         return;
 
     if (dontZoom) {
-        scrollByAngleDelta(angleDelta, event->modifiers());
+        scrollByAngleDelta(event->angleDelta(), event->modifiers());
         return;
     }
 
-    zoomByAngleDelta(angleDelta.y(), eventPos,
-                     qvGetSettingBool(FractionalZoom) || touchDeviceDetected);
-}
-
-void QVGraphicsView::zoomByAngleDelta(int yDelta, const QPoint &pos, bool fractional)
-{
+    const int yDelta = event->angleDelta().y();
     const qreal yScale = 120.0;
 
     if (yDelta == 0)
@@ -302,7 +293,7 @@ void QVGraphicsView::zoomByAngleDelta(int yDelta, const QPoint &pos, bool fracti
 
     const qreal zoomAmountPerWheelClick = qvGetSettingInt(ScaleFactor)/100.0;
     qreal zoomFactor = zoomAmountPerWheelClick;
-    if (fractional) {
+    if (qvGetSettingBool(FractionalZoom) || touchDeviceDetected) {
         const qreal fractionalWheelClicks = qFabs(yDelta) / yScale;
         zoomFactor *= fractionalWheelClicks;
     }
@@ -311,7 +302,7 @@ void QVGraphicsView::zoomByAngleDelta(int yDelta, const QPoint &pos, bool fracti
     if (yDelta < 0)
         zoomFactor = qPow(zoomFactor, -1);
 
-    zoom(zoomFactor, pos);
+    zoom(zoomFactor, eventPos);
 }
 
 void QVGraphicsView::scrollByAngleDelta(const QPoint &angleDelta, Qt::KeyboardModifiers modifiers)
@@ -331,60 +322,53 @@ void QVGraphicsView::scrollByAngleDelta(const QPoint &angleDelta, Qt::KeyboardMo
     lastScrollRoundingError = roundedScrollDelta - targetScrollDelta;
 }
 
-bool QVGraphicsView::handleTrackpadSwipe(const QWheelEvent *event, bool scrollPans,
-                                         QPoint &angleDelta)
+bool QVGraphicsView::handleTrackpadSwipe(const QWheelEvent *event, bool scrollPans)
 {
     // A swipe needs plain scrolling that pans. Qt updates the modifiers while the fingers move.
     const Qt::KeyboardModifiers otherModifiers =
             Qt::ShiftModifier | Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier;
-    const Qt::KeyboardModifiers modifiers = event->modifiers() & otherModifiers;
-    const bool plainPan = scrollPans && !modifiers;
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 14, 0))
-    const QPoint eventPos = event->position().toPoint();
-#else
-    const QPoint eventPos = event->pos();
-#endif
+    const bool plainPan = scrollPans && !(event->modifiers() & otherModifiers);
 
-    // Settles the held begin: momentum continues the current gesture, anything else starts a new
-    // one with the begin's keys. Its movement counts toward a swipe only in a swipe made with no
-    // keys; otherwise it pans or zooms on its own, as its keys asked.
+    // From a begin to its end, a scroll sequence is under way (see loadFile)
+    if (event->phase() == Qt::ScrollBegin)
+        swipeSequenceActive = true;
+    else if (event->phase() == Qt::ScrollEnd)
+        swipeSequenceActive = false;
+
+    // Settles the held begin, a plain pan: momentum continues the current gesture, anything else
+    // starts a new one. Its movement counts toward a swipe, or pans.
     const auto resolveHeldBegin = [this](bool continuesGesture) {
         swipeBeginPending = false;
-        const bool beganPlain = swipeBeginScrollPans && !swipeBeginModifiers;
         if (!continuesGesture) {
             // It can become a swipe only where a sideways pan has nothing to show: the image
             // fits the view horizontally. A zoomed-in image pans as before.
-            swipeState = beganPlain && imageFitsViewHorizontally() ? SwipeState::tracking
-                                                                   : SwipeState::panning;
+            swipeState = imageFitsViewHorizontally() ? SwipeState::tracking : SwipeState::panning;
             swipeAngleDelta = QPoint();
         }
-        if (swipeState == SwipeState::tracking && beganPlain)
+        if (swipeState == SwipeState::tracking)
             swipeAngleDelta += swipeBeginAngleDelta;
-        else if (swipeState == SwipeState::finished)
-            return;
-        else if (swipeBeginScrollPans)
-            scrollByAngleDelta(swipeBeginAngleDelta, swipeBeginModifiers);
-        else
-            zoomByAngleDelta(swipeBeginAngleDelta.y(), swipeBeginPos, true);
+        else if (swipeState == SwipeState::panning)
+            scrollByAngleDelta(swipeBeginAngleDelta, Qt::NoModifier);
     };
 
     if (event->phase() == Qt::ScrollBegin) {
-        // Fingers touching down, or momentum that Qt begins anew when it starts after the
-        // fingers' sequence has ended. Only the next event tells which, so hold the begin until
-        // then. Qt sends a diagonal begin as two events at the same time; any other begin still
-        // held is from a sequence that never finished, and becomes a gesture of its own.
-        if (swipeBeginPending && event->timestamp() == swipeBeginTimestamp
-            && modifiers == swipeBeginModifiers && scrollPans == swipeBeginScrollPans) {
-            swipeBeginAngleDelta += angleDelta;
+        // Qt sends a diagonal begin as two events at the same time; any other begin still held
+        // is from a sequence that never finished, and becomes a gesture of its own.
+        if (swipeBeginPending && plainPan && event->timestamp() == swipeBeginTimestamp) {
+            swipeBeginAngleDelta += event->angleDelta();
             return true;
         }
         if (swipeBeginPending)
             resolveHeldBegin(false);
+        if (!plainPan) {
+            // With a key held, or scrolling set to zoom, this can only be an ordinary scroll.
+            swipeState = SwipeState::panning;
+            return false;
+        }
+        // Fingers touching down, or momentum that Qt begins anew when it starts after the
+        // fingers' sequence has ended. Only the next event tells which, so hold the begin.
         swipeBeginPending = true;
-        swipeBeginAngleDelta = angleDelta;
-        swipeBeginPos = eventPos;
-        swipeBeginModifiers = modifiers;
-        swipeBeginScrollPans = scrollPans;
+        swipeBeginAngleDelta = event->angleDelta();
         swipeBeginTimestamp = event->timestamp();
         return true;
     }
@@ -396,7 +380,7 @@ bool QVGraphicsView::handleTrackpadSwipe(const QWheelEvent *event, bool scrollPa
     case SwipeState::panning:
         return false;
     case SwipeState::finished:
-        // One swipe moves one image: the rest of it, momentum included, does nothing.
+        // The rest of a gesture that is over, momentum included, does nothing.
         return true;
     case SwipeState::tracking:
         break;
@@ -410,12 +394,16 @@ bool QVGraphicsView::handleTrackpadSwipe(const QWheelEvent *event, bool scrollPa
         return false;
     }
 
-    swipeAngleDelta += angleDelta;
+    swipeAngleDelta += event->angleDelta();
     const QPointF distance = QPointF(swipeAngleDelta) / SCROLL_DIVISOR;
-    if (distance.manhattanLength() < SWIPE_DIRECTION_DISTANCE)
+    const bool mostlyVertical = qAbs(distance.x()) <= qAbs(distance.y());
+    // The direction shows after a few pixels. A scroll that ends sooner and is not sideways is a
+    // small pan; a sideways one does nothing, like any swipe too short to move.
+    const bool endsUndecided = event->phase() == Qt::ScrollEnd && !swipeAngleDelta.isNull();
+    if (distance.manhattanLength() < SWIPE_DIRECTION_DISTANCE && !(endsUndecided && mostlyVertical))
         return true;
 
-    if (qAbs(distance.x()) <= qAbs(distance.y())) {
+    if (mostlyVertical) {
         // Mostly vertical so far: an ordinary pan, including the movement held back so far.
         swipeState = SwipeState::panning;
         scrollByAngleDelta(swipeAngleDelta, event->modifiers());
@@ -515,9 +503,10 @@ void QVGraphicsView::loadMimeData(const QMimeData *mimeData)
 
 void QVGraphicsView::loadFile(const QString &fileName)
 {
-    // Opening a file ends a trackpad swipe in progress (a swipe's own move has already ended it),
-    // so its remaining movement and momentum do nothing with the new image.
-    if (swipeState == SwipeState::tracking)
+    // Opening a file ends the trackpad scroll under way (a swipe's own move has already ended
+    // it): the rest of it, momentum included, does nothing to the new image. The next touch
+    // starts afresh.
+    if (swipeSequenceActive || swipeBeginPending || swipeState == SwipeState::tracking)
         swipeState = SwipeState::finished;
     swipeBeginPending = false;
 

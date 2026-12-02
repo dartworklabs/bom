@@ -39,9 +39,12 @@ private slots:
     void shiftReleasedAfterBeginKeepsItsPan();
     void ctrlPressedAfterBeginKeepsItsPan();
     void beginZoomsAsItsOwnStep();
+    void smallVerticalPanIsKept();
     void cancelledTouchDoesNotFinishShortSwipe();
     void unfinishedBeginDoesNotJoinNextGesture();
     void openingAnotherFileEndsSwipe();
+    void openingAnotherFileBeforeFirstUpdateEndsGesture();
+    void openingAnotherFileEndsPan();
     void swipeFollowsRightToLeftLayout();
     void mouseWheelStillZooms();
     void scrollZoomSettingKeepsTrackpadZooming();
@@ -320,14 +323,14 @@ void GraphicsViewTests::beginWithMovementIsKept()
 
 void GraphicsViewTests::splitBeginCountsBothParts()
 {
-    // Qt splits a diagonal begin into a vertical and a horizontal event. After a swipe, both
-    // parts belong to the next one.
+    // Qt sends a diagonal begin as the full event plus an empty one at the same time. After a
+    // swipe, the begin belongs to the next one.
     QSignalSpy loads(view, &QVGraphicsView::fileChanged);
     swipe({ -12, 0 }, 8);
     expectLoads(loads, 1, "c.png");
     QTRY_VERIFY(isFitted());
-    scroll({ 0, -2 }, Qt::ScrollBegin);
-    scroll({ -30, 0 }, Qt::ScrollBegin, Qt::NoModifier, true);
+    scroll({ -30, -2 }, Qt::ScrollBegin);
+    scroll({ }, Qt::ScrollBegin, Qt::NoModifier, true); // Qt's empty second half
     scroll({ -12, 0 }, Qt::ScrollUpdate);
     scroll({ -12, 0 }, Qt::ScrollUpdate); // 54 px with the begin, 24 without
     scroll({ }, Qt::ScrollEnd);
@@ -469,16 +472,30 @@ void GraphicsViewTests::ctrlPressedAfterBeginKeepsItsPan()
 
 void GraphicsViewTests::beginZoomsAsItsOwnStep()
 {
-    // With "Scrolling behavior: Zoom" the trackpad zooms one step per event, the begin included.
+    // With "Scrolling behavior: Zoom" the trackpad zooms one step per event, the begin included,
+    // and when it arrives: here a fit (as from the keyboard) comes between the two.
     setOption("scrollzoom", 0);
     QTRY_VERIFY(isFitted());
     const qreal width = shownWidth();
     scroll({ 0, 12 }, Qt::ScrollBegin);
+    QTRY_VERIFY(qAbs(shownWidth() / width - 1.05) < 0.0012);
+    view->resetScale();
+    QTRY_VERIFY(isFitted());
     scroll({ 0, 12 }, Qt::ScrollUpdate);
     scroll({ }, Qt::ScrollEnd);
-    // Two steps of 5 % (1.1025), not one step of 10 % (1.10)
-    QTRY_VERIFY2(qAbs(shownWidth() / width - 1.05 * 1.05) < 0.0012,
+    QTRY_VERIFY2(qAbs(shownWidth() / width - 1.05) < 0.0012,
                  qPrintable(QString::number(shownWidth() / width, 'f', 5)));
+}
+
+void GraphicsViewTests::smallVerticalPanIsKept()
+{
+    // A pan that ends before its direction is decided still pans.
+    const int scrollY = view->verticalScrollBar()->value();
+    scroll({ }, Qt::ScrollBegin);
+    scroll({ 0, -4 }, Qt::ScrollUpdate);
+    scroll({ }, Qt::ScrollEnd);
+    swipe({ }, 0); // the next touch
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY + 4);
 }
 
 void GraphicsViewTests::cancelledTouchDoesNotFinishShortSwipe()
@@ -531,6 +548,49 @@ void GraphicsViewTests::openingAnotherFileEndsSwipe()
         scroll({ -12, 0 }, Qt::ScrollMomentum);
     scroll({ }, Qt::ScrollEnd);
     expectLoads(loads, 1, "c.png");
+}
+
+void GraphicsViewTests::openingAnotherFileBeforeFirstUpdateEndsGesture()
+{
+    // The key press lands between the fingers touching down and their first movement.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
+    scroll({ }, Qt::ScrollBegin);
+    view->goToFile(QVGraphicsView::GoToFileMode::next);
+    expectLoads(loads, 1, "c.png");
+    QTRY_VERIFY(isFitted());
+    const int scrollX = view->horizontalScrollBar()->value();
+    const int scrollY = view->verticalScrollBar()->value();
+    for (int i = 0; i < 8; ++i)
+        scroll({ -12, -2 }, Qt::ScrollUpdate);
+    scroll({ }, Qt::ScrollEnd);
+    expectLoads(loads, 1, "c.png");
+    QCOMPARE(view->horizontalScrollBar()->value(), scrollX);
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY);
+
+    // The next touch works again.
+    swipe({ -12, 0 }, 8);
+    expectLoads(loads, 2, "d.png");
+}
+
+void GraphicsViewTests::openingAnotherFileEndsPan()
+{
+    // A pan under way does not carry over to the newly opened image either.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
+    scroll({ }, Qt::ScrollBegin);
+    scroll({ 0, -12 }, Qt::ScrollUpdate);
+    scroll({ 0, -12 }, Qt::ScrollUpdate);
+    view->goToFile(QVGraphicsView::GoToFileMode::next);
+    expectLoads(loads, 1, "c.png");
+    QTRY_VERIFY(isFitted());
+    const int scrollY = view->verticalScrollBar()->value();
+    for (int i = 0; i < 4; ++i)
+        scroll({ 0, -12 }, Qt::ScrollUpdate);
+    scroll({ }, Qt::ScrollEnd);
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY);
+
+    // A new pan moves it as usual.
+    swipe({ 0, -12 }, 4);
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY + 48);
 }
 
 void GraphicsViewTests::swipeFollowsRightToLeftLayout()
