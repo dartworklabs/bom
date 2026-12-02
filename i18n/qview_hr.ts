@@ -1079,8 +1079,8 @@ Nedostaje dozvola za pisanje ili je datoteka samo-za-čitanje.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="17"/>
-        <source>Settings</source>
-        <translation type="unfinished">Postavke</translation>
+        <source>Advanced Settings</source>
+        <translation type="unfinished">Napredne postavke</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="524"/>
@@ -1551,6 +1551,85 @@ Nedostaje dozvola za pisanje ili je datoteka samo-za-čitanje.</translation>
 You can reenable them in the options dialog.</source>
         <translation>Obavijesti o novim verzijama pri pokretanju su deaktivirane.
 Mogu se ponovo aktivirati u dijaloškom okviru opcija.</translation>
+    </message>
+</context>
+<context>
+    <name>BomSettingsWindow</name>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="38"/>
+        <location filename="../src/bomsettingswindow.cpp" line="40"/>
+        <source>Settings</source>
+        <translation type="unfinished">Postavke</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="45"/>
+        <source>Changes apply right away. Everything else is in Advanced Settings.</source>
+        <translation type="unfinished">Promjene se primjenjuju odmah. Sve ostalo nalazi se u naprednim postavkama.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="52"/>
+        <source>Match System</source>
+        <translation type="unfinished">Prema sustavu</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="53"/>
+        <source>Light</source>
+        <translation type="unfinished">Svijetlo</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="54"/>
+        <source>Dark</source>
+        <translation type="unfinished">Tamno</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <source>Name</source>
+        <translation type="unfinished">Naziv</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="63"/>
+        <source>Date Modified</source>
+        <translation type="unfinished">Datum izmjene</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <source>Date Created</source>
+        <translation type="unfinished">Datum stvaranja</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="65"/>
+        <source>Size</source>
+        <translation type="unfinished">Veličina</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
+        <source>Go back to the first photo after the last</source>
+        <translation type="unfinished">Nakon zadnje fotografije vrati se na prvu</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="83"/>
+        <source>Ask before deleting</source>
+        <translation type="unfinished">Pitaj prije brisanja</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="86"/>
+        <source>Tell me when a new version is out</source>
+        <translation type="unfinished">Obavijesti me kad izađe nova verzija</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="93"/>
+        <source>Advanced Settings…</source>
+        <translation type="unfinished">Napredne postavke…</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="118"/>
+        <source>Appearance</source>
+        <translation type="unfinished">Izgled</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="119"/>
+        <source>Photo Order</source>
+        <translation type="unfinished">Redoslijed fotografija</translation>
     </message>
 </context>
 </TS>

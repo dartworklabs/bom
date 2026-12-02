@@ -1063,8 +1063,8 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="17"/>
-        <source>Settings</source>
-        <translation>Axustes</translation>
+        <source>Advanced Settings</source>
+        <translation type="unfinished">Axustes avanzados</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="524"/>
@@ -1535,6 +1535,85 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
 You can reenable them in the options dialog.</source>
         <translation>Desactiváronse as notificacións de actualización ao comezar.
 Podes voltar activalos no diálogo de opcións.</translation>
+    </message>
+</context>
+<context>
+    <name>BomSettingsWindow</name>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="38"/>
+        <location filename="../src/bomsettingswindow.cpp" line="40"/>
+        <source>Settings</source>
+        <translation type="unfinished">Axustes</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="45"/>
+        <source>Changes apply right away. Everything else is in Advanced Settings.</source>
+        <translation type="unfinished">Os cambios aplícanse ao momento. Todo o demais está en Axustes avanzados.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="52"/>
+        <source>Match System</source>
+        <translation type="unfinished">Igual que o sistema</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="53"/>
+        <source>Light</source>
+        <translation type="unfinished">Claro</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="54"/>
+        <source>Dark</source>
+        <translation type="unfinished">Escuro</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <source>Name</source>
+        <translation type="unfinished">Nome</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="63"/>
+        <source>Date Modified</source>
+        <translation type="unfinished">Data de modificación</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <source>Date Created</source>
+        <translation type="unfinished">Data de creación</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="65"/>
+        <source>Size</source>
+        <translation type="unfinished">Tamaño</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
+        <source>Go back to the first photo after the last</source>
+        <translation type="unfinished">Volver á primeira foto despois da última</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="83"/>
+        <source>Ask before deleting</source>
+        <translation type="unfinished">Preguntar antes de eliminar</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="86"/>
+        <source>Tell me when a new version is out</source>
+        <translation type="unfinished">Avisarme cando saia unha nova versión</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="93"/>
+        <source>Advanced Settings…</source>
+        <translation type="unfinished">Axustes avanzados…</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="118"/>
+        <source>Appearance</source>
+        <translation type="unfinished">Aparencia</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="119"/>
+        <source>Photo Order</source>
+        <translation type="unfinished">Orde das fotos</translation>
     </message>
 </context>
 </TS>

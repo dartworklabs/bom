@@ -718,6 +718,11 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
 <context>
     <name>QVOptionsDialog</name>
     <message>
+        <location filename="../src/qvoptionsdialog.ui" line="23"/>
+        <source>Advanced Settings</source>
+        <translation type="unfinished">Mîhengên Pêşketî</translation>
+    </message>
+    <message>
         <location filename="../src/qvoptionsdialog.ui" line="17"/>
         <source>Options</source>
         <translation>Vebijêrk</translation>
@@ -1437,6 +1442,85 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
 You can reenable them in the options dialog.</source>
         <translation>Agahdariyên rojanekirinê yên di destpêkê de hatin neçalakkirin.
 Tu dikarî wan di gotûbêja vebijêrkan da ji nû ve çalak bikî.</translation>
+    </message>
+</context>
+<context>
+    <name>BomSettingsWindow</name>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="38"/>
+        <location filename="../src/bomsettingswindow.cpp" line="40"/>
+        <source>Settings</source>
+        <translation type="unfinished">Mîheng</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="45"/>
+        <source>Changes apply right away. Everything else is in Advanced Settings.</source>
+        <translation type="unfinished">Guhertin yekser derbas dibin. Hemû yên din di Mîhengên Pêşketî de ne.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="52"/>
+        <source>Match System</source>
+        <translation type="unfinished">Wek pergalê</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="53"/>
+        <source>Light</source>
+        <translation type="unfinished">Ronî</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="54"/>
+        <source>Dark</source>
+        <translation type="unfinished">Tarî</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <source>Name</source>
+        <translation type="unfinished">Nav</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="63"/>
+        <source>Date Modified</source>
+        <translation type="unfinished">Dîroka guherandinê</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <source>Date Created</source>
+        <translation type="unfinished">Dîroka afirandinê</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="65"/>
+        <source>Size</source>
+        <translation type="unfinished">Mezinahî</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
+        <source>Go back to the first photo after the last</source>
+        <translation type="unfinished">Piştî wêneyê dawî vegere wêneyê yekem</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="83"/>
+        <source>Ask before deleting</source>
+        <translation type="unfinished">Berî jêbirinê bipirse</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="86"/>
+        <source>Tell me when a new version is out</source>
+        <translation type="unfinished">Dema guhertoyeke nû derkeve min agahdar bike</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="93"/>
+        <source>Advanced Settings…</source>
+        <translation type="unfinished">Mîhengên Pêşketî…</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="118"/>
+        <source>Appearance</source>
+        <translation type="unfinished">Xuyang</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="119"/>
+        <source>Photo Order</source>
+        <translation type="unfinished">Rêza wêneyan</translation>
     </message>
 </context>
 </TS>

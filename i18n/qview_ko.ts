@@ -83,7 +83,7 @@
     <message>
         <location filename="../src/actionmanager.cpp" line="676"/>
         <source>Re&amp;load File</source>
-        <translation type="unfinished"></translation>
+        <translation>파일 다시 불러오기(&amp;L)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="680"/>
@@ -111,7 +111,7 @@
         <location filename="../src/actionmanager.cpp" line="693"/>
         <source>Show in &amp;Finder</source>
         <extracomment>Open containing folder on macOS</extracomment>
-        <translation>검색에서 보기(&amp;F)</translation>
+        <translation>Finder에서 보기(&amp;F)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="698"/>
@@ -131,7 +131,7 @@
     <message>
         <location filename="../src/actionmanager.cpp" line="709"/>
         <source>Delete Permanently</source>
-        <translation type="unfinished"></translation>
+        <translation>영구 삭제</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="713"/>
@@ -171,7 +171,7 @@
     <message>
         <location filename="../src/actionmanager.cpp" line="739"/>
         <source>Reset &amp;Zoom</source>
-        <translation>원래대로 보기(&amp;Z)</translation>
+        <translation>화면에 맞추기(&amp;Z)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="743"/>
@@ -224,6 +224,11 @@
         <translation>마지막 파일(&amp;T)</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="781"/>
+        <source>Rando&amp;m File</source>
+        <translation>무작위 파일(&amp;M)</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="783"/>
         <source>Save Frame &amp;As...</source>
         <translation>프레임을 다른 이름으로 저장(&amp;A)...</translation>
@@ -262,7 +267,7 @@
         <location filename="../src/actionmanager.cpp" line="812"/>
         <source>&amp;Settings</source>
         <extracomment>This is for the options dialog on windows</extracomment>
-        <translation type="unfinished"></translation>
+        <translation>설정(&amp;S)</translation>
     </message>
     <message>
         <source>Option&amp;s</source>
@@ -283,7 +288,7 @@
     <message>
         <location filename="../src/actionmanager.cpp" line="818"/>
         <source>Setting&amp;s...</source>
-        <translation type="unfinished"></translation>
+        <translation>설정…</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="823"/>
@@ -581,7 +586,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="44"/>
         <source>version %1</source>
-        <translation>배포판 %1</translation>
+        <translation>버전 %1</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="47"/>
@@ -601,13 +606,13 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="93"/>
         <source>Checking for updates...</source>
-        <translation>판올림 확인 중...</translation>
+        <translation>업데이트 확인 중...</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="97"/>
         <source>%1 update available</source>
         <extracomment>%1 is a version number e.g. &quot;4.0 update available&quot;</extracomment>
-        <translation>%1 판올림 사용 가능</translation>
+        <translation>%1 업데이트 사용 가능</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="101"/>
@@ -617,7 +622,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="105"/>
         <source>Error checking for updates</source>
-        <translation>판올림 확인 중 오류 발생</translation>
+        <translation>업데이트 확인 중 오류 발생</translation>
     </message>
 </context>
 <context>
@@ -987,6 +992,32 @@ No write permission or file is read-only.</source>
         <translation>확대/축소량:</translation>
     </message>
     <message>
+        <location filename="../src/qvoptionsdialog.ui" line="470"/>
+        <source>When enabled, the scrolling action zooms the image</source>
+        <translation>켜면 스크롤로 이미지를 확대/축소합니다</translation>
+    </message>
+    <message>
+        <location filename="../src/qvoptionsdialog.ui" line="473"/>
+        <source>Scrolling behavior:</source>
+        <translation>스크롤 동작:</translation>
+    </message>
+    <message>
+        <location filename="../src/qvoptionsdialog.ui" line="480"/>
+        <location filename="../src/qvoptionsdialog.ui" line="492"/>
+        <source>Auto</source>
+        <translation>자동</translation>
+    </message>
+    <message>
+        <location filename="../src/qvoptionsdialog.ui" line="487"/>
+        <source>Zoom</source>
+        <translation>확대/축소</translation>
+    </message>
+    <message>
+        <location filename="../src/qvoptionsdialog.ui" line="497"/>
+        <source>Scroll</source>
+        <translation>스크롤</translation>
+    </message>
+    <message>
         <location filename="../src/qvoptionsdialog.ui" line="341"/>
         <source>Choose whether scrolling zooms or moves the image (alternative can be accessed at any time by holding ctrl/cmd)</source>
         <translation>스크롤링으로 이미지를 확대하거나 이동할지 여부를 선택 (Ctrl/cmd 키를 눌러 언제든지 액세스)</translation>
@@ -1043,24 +1074,34 @@ No write permission or file is read-only.</source>
         <translation>커서 쪽으로 줌</translation>
     </message>
     <message>
+        <location filename="../src/qvoptionsdialog.ui" line="518"/>
+        <source>Use hardware fractional scroll wheel steps when zooming, or always zoom with distinct steps</source>
+        <translation>확대/축소할 때 스크롤 휠의 세밀한 단계를 그대로 쓰거나, 늘 정해진 단계로 확대/축소합니다</translation>
+    </message>
+    <message>
+        <location filename="../src/qvoptionsdialog.ui" line="521"/>
+        <source>Fractional zooming</source>
+        <translation>세밀한 확대/축소</translation>
+    </message>
+    <message>
         <location filename="../src/qvoptionsdialog.ui" line="457"/>
         <source>Color space conversion:</source>
-        <translation type="unfinished"></translation>
+        <translation>색 공간 변환:</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="476"/>
         <source>Auto-detect</source>
-        <translation type="unfinished"></translation>
+        <translation>자동 감지</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="481"/>
         <source>sRGB</source>
-        <translation type="unfinished"></translation>
+        <translation>sRGB</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="486"/>
         <source>Display P3</source>
-        <translation type="unfinished"></translation>
+        <translation>Display P3</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="495"/>
@@ -1125,8 +1166,8 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="17"/>
-        <source>Settings</source>
-        <translation type="unfinished">환경설정</translation>
+        <source>Advanced Settings</source>
+        <translation>고급 설정</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="524"/>
@@ -1202,7 +1243,7 @@ No write permission or file is read-only.</source>
         <location filename="../src/qvoptionsdialog.ui" line="720"/>
         <source>&amp;Update notifications on startup</source>
         <extracomment>The notifications are for new Bom releases</extracomment>
-        <translation>시작할 때 판올림 알림</translation>
+        <translation>시작할 때 업데이트 알림</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="501"/>
@@ -1362,7 +1403,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="47"/>
         <source>Reload File</source>
-        <translation type="unfinished"></translation>
+        <translation>파일 다시 불러오기</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="48"/>
@@ -1377,7 +1418,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="53"/>
         <source>Show in Finder</source>
-        <translation>검색에서 보기</translation>
+        <translation>Finder에서 보기</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
@@ -1422,7 +1463,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="75"/>
         <source>Delete Permanently</source>
-        <translation type="unfinished"></translation>
+        <translation>영구 삭제</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="80"/>
@@ -1443,6 +1484,11 @@ No write permission or file is read-only.</source>
         <location filename="../src/shortcutmanager.cpp" line="83"/>
         <source>Last File</source>
         <translation>마지막 파일</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="112"/>
+        <source>Random File</source>
+        <translation>무작위 파일</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="84"/>
@@ -1527,7 +1573,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="115"/>
         <source>Settings</source>
-        <translation type="unfinished">환경설정</translation>
+        <translation>설정</translation>
     </message>
     <message>
         <source>Options</source>
@@ -1574,7 +1620,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/updatechecker.cpp" line="97"/>
         <source>Bom Update Available</source>
-        <translation>Bom 판올림 사용 가능</translation>
+        <translation>Bom 업데이트 사용 가능</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="98"/>
@@ -1584,7 +1630,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/updatechecker.cpp" line="102"/>
         <source>&amp;Disable Update Checking</source>
-        <translation>판올림 확인 비활성화(&amp;D)</translation>
+        <translation>업데이트 확인 비활성화(&amp;D)</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>
@@ -1596,7 +1642,212 @@ No write permission or file is read-only.</source>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
         <translation>업데이트 알림이 비활성화됐습니다.
-환경설정에서 활성화할 수 있습니다.</translation>
+설정에서 다시 켤 수 있습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>BomSettingsWindow</name>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="38"/>
+        <location filename="../src/bomsettingswindow.cpp" line="40"/>
+        <source>Settings</source>
+        <translation>설정</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="45"/>
+        <source>Changes apply right away. Everything else is in Advanced Settings.</source>
+        <translation>바꾸면 바로 적용됩니다. 나머지는 ‘고급 설정’에 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="52"/>
+        <source>Match System</source>
+        <translation>시스템 설정 따르기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="53"/>
+        <source>Light</source>
+        <translation>밝게</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="54"/>
+        <source>Dark</source>
+        <translation>어둡게</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <source>Name</source>
+        <translation>이름</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="63"/>
+        <source>Date Modified</source>
+        <translation>수정한 날짜</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <source>Date Created</source>
+        <translation>만든 날짜</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="65"/>
+        <source>Size</source>
+        <translation>크기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
+        <source>Go back to the first photo after the last</source>
+        <translation>마지막 사진 다음에 처음으로 돌아가기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="83"/>
+        <source>Ask before deleting</source>
+        <translation>지우기 전에 한 번 묻기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="86"/>
+        <source>Tell me when a new version is out</source>
+        <translation>새 버전이 나오면 알려 주기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="93"/>
+        <source>Advanced Settings…</source>
+        <translation>고급 설정…</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="118"/>
+        <source>Appearance</source>
+        <translation>모양</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="119"/>
+        <source>Photo Order</source>
+        <translation>사진 순서</translation>
+    </message>
+</context>
+<context>
+    <name>MAC_APPLICATION_MENU</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="152"/>
+        <source>Services</source>
+        <translation>서비스</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="153"/>
+        <source>Hide %1</source>
+        <translation>%1 가리기</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="154"/>
+        <source>Hide Others</source>
+        <translation>기타 가리기</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="155"/>
+        <source>Show All</source>
+        <translation>모두 보기</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="156"/>
+        <source>Quit %1</source>
+        <translation>%1 종료</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="157"/>
+        <source>About %1</source>
+        <translation>%1에 관하여</translation>
+    </message>
+</context>
+<context>
+    <name>QPlatformTheme</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="134"/>
+        <source>OK</source>
+        <translation>확인</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="135"/>
+        <source>Save</source>
+        <translation>저장</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="136"/>
+        <source>Save All</source>
+        <translation>모두 저장</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="137"/>
+        <source>Open</source>
+        <translation>열기</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="138"/>
+        <source>&amp;Yes</source>
+        <translation>예(&amp;Y)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="139"/>
+        <source>Yes to &amp;All</source>
+        <translation>모두 예(&amp;A)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="140"/>
+        <source>&amp;No</source>
+        <translation>아니요(&amp;N)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="141"/>
+        <source>N&amp;o to All</source>
+        <translation>모두 아니요(&amp;O)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="142"/>
+        <source>Abort</source>
+        <translation>중단</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="143"/>
+        <source>Retry</source>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="144"/>
+        <source>Ignore</source>
+        <translation>무시</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="145"/>
+        <source>Close</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="146"/>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="147"/>
+        <source>Discard</source>
+        <translation>저장하지 않음</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="148"/>
+        <source>Help</source>
+        <translation>도움말</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="149"/>
+        <source>Apply</source>
+        <translation>적용</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="150"/>
+        <source>Reset</source>
+        <translation>초기화</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="151"/>
+        <source>Restore Defaults</source>
+        <translation>기본값 복원</translation>
     </message>
 </context>
 </TS>
