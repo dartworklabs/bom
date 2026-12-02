@@ -5,9 +5,17 @@
 #include <QImageReader>
 #include <QJsonArray>
 #include <QJsonObject>
-#include <QLibraryInfo>
 #include <QPluginLoader>
+#include <QTemporaryDir>
 #include <QVersionNumber>
+
+#include <algorithm>
+
+using ImageFormats::LoaderRules;
+using ImageFormats::PluginFile;
+
+Q_DECLARE_METATYPE(ImageFormats::LoaderRules)
+Q_DECLARE_METATYPE(ImageFormats::PluginFile)
 
 // The formats Bom lists for its file dialog and folders come from the formats built into QtGui and
 // each image format plugin's metadata, so listing them at startup loads no plugin; the lists must
@@ -26,6 +34,7 @@ private slots:
     void listsMatchEagerLists();
     void pluginFormats_data();
     void pluginFormats();
+    void aliasDoesNotBypassHeifScreen();
 
 private:
     static QStringList imageFormatPlugins();
@@ -94,8 +103,11 @@ void ImageFormatsTests::listingLoadsNoPlugin()
     QCOMPARE(loadedPlugins(), QStringList());
 
     // The check sees a plugin that is loaded: QImageReader's own list loads them all
-    if (imageFormatPlugins().isEmpty())
+    if (imageFormatPlugins().isEmpty()) {
+        if (!pluginDir.isEmpty())
+            QFAIL("BOM_PLUGIN_DIR has no image format plugins");
         QSKIP("No image format plugins to load");
+    }
     QImageReader::supportedImageFormats();
     QVERIFY(!loadedPlugins().isEmpty());
 }
@@ -116,6 +128,21 @@ void ImageFormatsTests::listsMatchEagerLists()
         QSKIP("Set BOM_PLUGIN_DIR to a deployed plugin folder to check it");
     if (!isDeployedFolder && !pluginDir.isEmpty())
         QSKIP("Checking BOM_PLUGIN_DIR instead");
+
+    if (isDeployedFolder) {
+        // An empty or broken deployment would match too, with QtGui's formats alone
+        const QStringList builtIn = ImageFormats::builtInFormats().suffixes;
+        QStringList fromPlugins =
+                ImageFormats::formatsInPluginFolders({ pluginDir }, LoaderRules::forThisQt())
+                        .suffixes;
+        fromPlugins.erase(std::remove_if(fromPlugins.begin(), fromPlugins.end(),
+                                         [&builtIn](const QString &suffix) {
+                                             return builtIn.contains(suffix);
+                                         }),
+                          fromPlugins.end());
+        QVERIFY2(!fromPlugins.isEmpty(),
+                 "BOM_PLUGIN_DIR has no plugin adding a format QtGui doesn't have");
+    }
 
     QStringList sorted = lazySuffixes;
     sorted.sort();
@@ -148,7 +175,8 @@ void ImageFormatsTests::listsMatchEagerLists()
 // Metadata as QPluginLoader::metaData() reads it from a plugin file
 static QJsonObject
 pluginMetaData(int qtVersion, const QJsonArray &keys, const QJsonArray &mimeTypes,
-               const QString &iid = QStringLiteral(QImageIOHandlerFactoryInterface_iid))
+               const QString &iid = QStringLiteral(QImageIOHandlerFactoryInterface_iid),
+               bool isDebug = false)
 {
     QJsonObject metaData;
     metaData.insert(QStringLiteral("Keys"), keys);
@@ -156,88 +184,228 @@ pluginMetaData(int qtVersion, const QJsonArray &keys, const QJsonArray &mimeType
     QJsonObject plugin;
     plugin.insert(QStringLiteral("IID"), iid);
     plugin.insert(QStringLiteral("version"), qtVersion);
+    plugin.insert(QStringLiteral("debug"), isDebug);
     plugin.insert(QStringLiteral("MetaData"), metaData);
     return plugin;
 }
 
-static int qtVersion(int major, int minor)
+// A plugin file in a folder; the name it leads to, when it is a symlink
+static PluginFile pluginFile(const QString &fileName, const QJsonObject &metaData,
+                             const QString &targetName = QString())
 {
-    return (major << 16) | (minor << 8);
+    const QString target = targetName.isEmpty() ? fileName : targetName;
+    return { fileName, QStringLiteral("/plugins/") + target, metaData };
+}
+
+static int qtVersion(int major, int minor, int patch = 0)
+{
+    return (major << 16) | (minor << 8) | patch;
+}
+
+static LoaderRules rulesFor(int major, int minor, int patch)
+{
+    LoaderRules rules;
+    rules.qtVersion = QVersionNumber(major, minor, patch);
+    return rules;
 }
 
 void ImageFormatsTests::pluginFormats_data()
 {
-    QTest::addColumn<QJsonObject>("plugin");
-    QTest::addColumn<QString>("fileName");
+    QTest::addColumn<QList<PluginFile>>("plugins");
+    QTest::addColumn<LoaderRules>("rules");
     QTest::addColumn<QStringList>("suffixes");
     QTest::addColumn<QStringList>("mimeTypes");
 
-    const QVersionNumber qt = QLibraryInfo::version();
-    const int major = qt.majorVersion();
-    const int minor = qt.minorVersion();
+    const LoaderRules qt5 = rulesFor(5, 15, 2);
+    const LoaderRules qt68 = rulesFor(6, 8, 3);
+    const LoaderRules qt612 = rulesFor(6, 12, 0);
     const QJsonArray jpegKeys = { "jpg", "JPEG" };
     const QJsonArray jpegMimeTypes = { "image/jpeg", "image/jpeg" };
-    const QStringList jpegSuffixes = { "jpg", "jpeg" };
-    const QStringList jpegMimeTypeList = { "image/jpeg", "image/jpeg" };
+    const QStringList jpeg = { "jpeg", "jpg" };
+    const QStringList jpegMime = { "image/jpeg" };
+    const QStringList none;
 
-    QTest::newRow("this Qt") << pluginMetaData(qtVersion(major, minor), jpegKeys, jpegMimeTypes)
-                             << "libqjpeg.dylib" << jpegSuffixes << jpegMimeTypeList;
-    QTest::newRow("older minor version")
-            << pluginMetaData(qtVersion(major, qMax(minor - 1, 0)), jpegKeys, jpegMimeTypes)
-            << "libqjpeg.dylib" << jpegSuffixes << jpegMimeTypeList;
-    QTest::newRow("newer minor version")
-            << pluginMetaData(qtVersion(major, minor + 1), jpegKeys, jpegMimeTypes)
-            << "libqjpeg.dylib" << QStringList() << QStringList();
-    QTest::newRow("older major version")
-            << pluginMetaData(qtVersion(major - 1, minor), jpegKeys, jpegMimeTypes)
-            << "libqjpeg.dylib" << QStringList() << QStringList();
-    QTest::newRow("newer major version")
-            << pluginMetaData(qtVersion(major + 1, 0), jpegKeys, jpegMimeTypes) << "libqjpeg.dylib"
-            << QStringList() << QStringList();
-    QTest::newRow("no version") << pluginMetaData(0, jpegKeys, jpegMimeTypes) << "libqjpeg.dylib"
-                                << QStringList() << QStringList();
-    QTest::newRow("another kind of plugin")
-            << pluginMetaData(qtVersion(major, minor), jpegKeys, jpegMimeTypes,
-                              QStringLiteral("org.qt-project.Qt.QStyleFactoryInterface"))
-            << "libqjpeg.dylib" << QStringList() << QStringList();
+    // Built for which Qt
+    const auto jpegFor = [&](int version) {
+        return QList<PluginFile>{ pluginFile("libqjpeg.dylib",
+                                             pluginMetaData(version, jpegKeys, jpegMimeTypes)) };
+    };
+    QTest::newRow("this Qt") << jpegFor(qtVersion(6, 8)) << qt68 << jpeg << jpegMime;
+    QTest::newRow("older minor version") << jpegFor(qtVersion(6, 7)) << qt68 << jpeg << jpegMime;
+    QTest::newRow("newer minor version") << jpegFor(qtVersion(6, 9)) << qt68 << none << none;
+    QTest::newRow("older major version") << jpegFor(qtVersion(5, 15)) << qt68 << none << none;
+    QTest::newRow("newer major version") << jpegFor(qtVersion(7, 0)) << qt68 << none << none;
+    QTest::newRow("no version") << jpegFor(0) << qt68 << none << none;
+    QTest::newRow("another kind of plugin") << QList<PluginFile>{
+        pluginFile("libqjpeg.dylib",
+                   pluginMetaData(qtVersion(6, 8), jpegKeys, jpegMimeTypes,
+                                  QStringLiteral("org.qt-project.Qt.QStyleFactoryInterface")))
+    } << qt68 << none << none;
 
     // Each MIME type stays with the key at its position
     const QJsonArray oddKeys = { "", ".png", 5, "a b", "tif", "*", "x/y", "im24" };
     const QJsonArray oddMimeTypes = { "image/x-empty", "image/x-dot",       "image/x-number",
                                       "image/x-space", "image/tiff",        "image/x-star",
                                       "image/x-slash", "image/x-sun-raster" };
-    QTest::newRow("malformed keys")
-            << pluginMetaData(qtVersion(major, minor), oddKeys, oddMimeTypes) << "libqtest.dylib"
-            << QStringList{ "tif", "im24" } << QStringList{ "image/tiff", "image/x-sun-raster" };
-    QTest::newRow("key without a MIME type")
-            << pluginMetaData(qtVersion(major, minor), { "apng" }, {}) << "libqapng.dylib"
-            << QStringList{ "apng" } << QStringList();
+    QTest::newRow("malformed keys") << QList<PluginFile>{ pluginFile(
+            "libqtest.dylib", pluginMetaData(qtVersion(6, 8), oddKeys, oddMimeTypes)) }
+                                    << qt68 << QStringList{ "im24", "tif" }
+                                    << QStringList{ "image/tiff", "image/x-sun-raster" };
+    QTest::newRow("key without a MIME type") << QList<PluginFile>{
+        pluginFile("libqapng.dylib", pluginMetaData(qtVersion(6, 8), { "apng" }, {}))
+    } << qt68 << QStringList{ "apng" } << none;
 
     // The bundled build declares formats it has no decoder for
-    const QJsonArray heifKeys = { "heif", "heic", "hej2", "avci" };
-    const QJsonArray heifMimeTypes = { "image/heif", "image/heif", "image/hej2k", "image/avci" };
-    QTest::newRow("kimageformats HEIF")
-            << pluginMetaData(qtVersion(major, minor), heifKeys, heifMimeTypes) << "kimg_heif.dylib"
-            << QStringList{ "heif", "heic" } << QStringList{ "image/heif", "image/heif" };
+    const QJsonObject heif =
+            pluginMetaData(qtVersion(6, 8), { "heif", "heic", "hej2", "avci" },
+                           { "image/heif", "image/heif", "image/hej2k", "image/avci" });
+    const QStringList heifScreened = { "heic", "heif" };
+    const QStringList heifMimeScreened = { "image/heif" };
+    QTest::newRow("kimageformats HEIF") << QList<PluginFile>{ pluginFile("kimg_heif.dylib", heif) }
+                                        << qt68 << heifScreened << heifMimeScreened;
     QTest::newRow("kimageformats HEIF on Linux")
-            << pluginMetaData(qtVersion(major, minor), heifKeys, heifMimeTypes) << "kimg_heif.so"
-            << QStringList{ "heif", "heic" } << QStringList{ "image/heif", "image/heif" };
+            << QList<PluginFile>{ pluginFile("kimg_heif.so", heif) } << qt68 << heifScreened
+            << heifMimeScreened;
+    QTest::newRow("kimageformats HEIF behind an alias met first")
+            << QList<PluginFile>{ pluginFile("0-heif-alias.dylib", heif, "kimg_heif.dylib"),
+                                  pluginFile("kimg_heif.dylib", heif) }
+            << qt68 << heifScreened << heifMimeScreened;
     QTest::newRow("another HEIF plugin")
-            << pluginMetaData(qtVersion(major, minor), heifKeys, heifMimeTypes)
-            << "libqmacheif.dylib" << QStringList{ "heif", "heic", "hej2", "avci" }
-            << QStringList{ "image/heif", "image/heif", "image/hej2k", "image/avci" };
+            << QList<PluginFile>{ pluginFile("libqmacheif.dylib", heif) } << qt68
+            << QStringList{ "avci", "heic", "heif", "hej2" }
+            << QStringList{ "image/avci", "image/heif", "image/hej2k" };
+
+    // Two plugins for the same format: Qt uses the later one only if it takes a key
+    const auto tga = [](int version, const QString &mimeType) {
+        return pluginMetaData(version, { "tga" }, { mimeType });
+    };
+    const auto pair = [](const QJsonObject &first, const QJsonObject &second) {
+        return QList<PluginFile>{ pluginFile("a.dylib", first), pluginFile("b.dylib", second) };
+    };
+    const QStringList tgaSuffix = { "tga" };
+    const QStringList firstMime = { "image/x-tga" };
+    const QStringList bothMime = { "image/x-targa", "image/x-tga" };
+    QTest::newRow("Qt 5.15: the first plugin keeps its key") << pair(
+            tga(qtVersion(5, 15, 2), "image/x-tga"), tga(qtVersion(5, 15, 2), "image/x-targa"))
+                                                             << qt5 << tgaSuffix << firstMime;
+    QTest::newRow("Qt 5.15: one new key keeps the whole later plugin")
+            << pair(tga(qtVersion(5, 15, 2), "image/x-tga"),
+                    pluginMetaData(qtVersion(5, 15, 2), { "tga", "icb" },
+                                   { "image/x-targa", "image/x-icb" }))
+            << qt5 << QStringList{ "icb", "tga" }
+            << QStringList{ "image/x-icb", "image/x-targa", "image/x-tga" };
+    QTest::newRow("Qt 5.15: one built for a newer patch gives its key up")
+            << pair(tga(qtVersion(5, 15, 3), "image/x-tga"),
+                    tga(qtVersion(5, 15, 2), "image/x-targa"))
+            << qt5 << tgaSuffix << bothMime;
+    QTest::newRow("Qt 6.8: the first plugin keeps its key")
+            << pair(tga(qtVersion(6, 8), "image/x-tga"), tga(qtVersion(6, 8), "image/x-targa"))
+            << qt68 << tgaSuffix << firstMime;
+    QTest::newRow("Qt 6.8: even one built for an older Qt")
+            << pair(tga(qtVersion(6, 6), "image/x-tga"), tga(qtVersion(6, 8), "image/x-targa"))
+            << qt68 << tgaSuffix << firstMime;
+    QTest::newRow("Qt 6.12: the first plugin built for this Qt keeps its key")
+            << pair(tga(qtVersion(6, 12), "image/x-tga"), tga(qtVersion(6, 12), "image/x-targa"))
+            << qt612 << tgaSuffix << firstMime;
+    QTest::newRow("Qt 6.12: one built for this Qt takes it from an older one")
+            << pair(tga(qtVersion(6, 8), "image/x-tga"), tga(qtVersion(6, 12), "image/x-targa"))
+            << qt612 << tgaSuffix << bothMime;
+    QTest::newRow("Qt 6.12: an older one doesn't take it from one for this Qt")
+            << pair(tga(qtVersion(6, 12), "image/x-tga"), tga(qtVersion(6, 8), "image/x-targa"))
+            << qt612 << tgaSuffix << firstMime;
+    QTest::newRow("Qt 6.12: the newer of two older ones takes it")
+            << pair(tga(qtVersion(6, 6), "image/x-tga"), tga(qtVersion(6, 8), "image/x-targa"))
+            << qt612 << tgaSuffix << bothMime;
+    QTest::newRow("Qt 6.12: the older of two older ones doesn't")
+            << pair(tga(qtVersion(6, 8), "image/x-tga"), tga(qtVersion(6, 6), "image/x-targa"))
+            << qt612 << tgaSuffix << firstMime;
+    QTest::newRow("Qt 6.12: a debug one doesn't take it from a release one in a release Qt")
+            << pair(tga(qtVersion(6, 8), "image/x-tga"),
+                    pluginMetaData(qtVersion(6, 12), { "tga" }, { "image/x-targa" },
+                                   QStringLiteral(QImageIOHandlerFactoryInterface_iid), true))
+            << qt612 << tgaSuffix << firstMime;
+
+    // Skipped by the file's name or build
+    LoaderRules x86 = qt68;
+    x86.skipsAvxCopies = true;
+    const QList<PluginFile> avxCopy = { pluginFile(
+            "libqjpeg.so.avx2", pluginMetaData(qtVersion(6, 8), jpegKeys, jpegMimeTypes)) };
+    QTest::newRow("x86: an AVX2 copy") << avxCopy << x86 << none << none;
+    QTest::newRow("elsewhere: a file named like an AVX2 copy")
+            << avxCopy << qt68 << jpeg << jpegMime;
+
+    LoaderRules qt5Mac = qt5;
+    qt5Mac.skipsOtherBuildDylibs = true;
+    const QJsonObject qt5Jpeg = pluginMetaData(qtVersion(5, 15, 2), jpegKeys, jpegMimeTypes);
+    QTest::newRow("Qt 5 macOS: a debug dylib in a release Qt")
+            << QList<PluginFile>{ pluginFile("libqjpeg_debug.dylib", qt5Jpeg) } << qt5Mac << none
+            << none;
+    QTest::newRow("Qt 5 macOS: a release dylib in a release Qt")
+            << QList<PluginFile>{ pluginFile("libqjpeg.dylib", qt5Jpeg) } << qt5Mac << jpeg
+            << jpegMime;
+    LoaderRules qt5MacDebug = qt5Mac;
+    qt5MacDebug.isDebugQt = true;
+    QTest::newRow("Qt 5 macOS: a release dylib in a debug Qt")
+            << QList<PluginFile>{ pluginFile("libqjpeg.dylib", qt5Jpeg) } << qt5MacDebug << none
+            << none;
+
+    LoaderRules msvc = qt68;
+    msvc.needsSameDebugMode = true;
+    const QList<PluginFile> debugJpeg = { pluginFile(
+            "qjpegd.dll",
+            pluginMetaData(qtVersion(6, 8), jpegKeys, jpegMimeTypes,
+                           QStringLiteral(QImageIOHandlerFactoryInterface_iid), true)) };
+    QTest::newRow("MSVC: a debug plugin in a release Qt") << debugJpeg << msvc << none << none;
+    QTest::newRow("elsewhere: a debug plugin in a release Qt")
+            << debugJpeg << qt68 << jpeg << jpegMime;
 }
 
 void ImageFormatsTests::pluginFormats()
 {
-    QFETCH(QJsonObject, plugin);
-    QFETCH(QString, fileName);
+    QFETCH(QList<PluginFile>, plugins);
+    QFETCH(LoaderRules, rules);
     QFETCH(QStringList, suffixes);
     QFETCH(QStringList, mimeTypes);
 
-    const ImageFormats::PluginFormats formats = ImageFormats::pluginFormats(plugin, fileName);
+    const ImageFormats::Formats formats = ImageFormats::pluginFormats(plugins, rules);
     QCOMPARE(formats.suffixes, suffixes);
     QCOMPARE(formats.mimeTypes, mimeTypes);
+}
+
+void ImageFormatsTests::aliasDoesNotBypassHeifScreen()
+{
+#ifdef Q_OS_WIN
+    QSKIP("Needs symbolic links");
+#else
+    // A stand-in plugin with kimg_heif's keys, named kimg_heif, and a symlink to it under another
+    // name in a plugin folder Qt looks in first
+    const QString fakePlugin = QStringLiteral(FAKE_HEIF_PLUGIN);
+    const QString suffix = QFileInfo(fakePlugin).suffix();
+    QTemporaryDir aliasRoot;
+    QTemporaryDir pluginRoot;
+    QVERIFY(aliasRoot.isValid() && pluginRoot.isValid());
+    QVERIFY(QDir(aliasRoot.path()).mkdir(QStringLiteral("imageformats")));
+    QVERIFY(QDir(pluginRoot.path()).mkdir(QStringLiteral("imageformats")));
+    const QString plugin = pluginRoot.path() + QStringLiteral("/imageformats/kimg_heif.") + suffix;
+    QVERIFY(QFile::copy(fakePlugin, plugin));
+    QVERIFY(QFile::link(plugin,
+                        aliasRoot.path() + QStringLiteral("/imageformats/0-heif-alias.") + suffix));
+
+    const ImageFormats::Formats formats = ImageFormats::formatsInPluginFolders(
+            { aliasRoot.path(), pluginRoot.path() }, LoaderRules::forThisQt());
+    QCOMPARE(formats.suffixes, QStringList({ "heic", "heif" }));
+    QCOMPARE(formats.mimeTypes, QStringList({ "image/heif" }));
+
+    // The same plugin as a file of another name keeps them: the screen goes by the file's name
+    QTemporaryDir copyRoot;
+    QVERIFY(copyRoot.isValid());
+    QVERIFY(QDir(copyRoot.path()).mkdir(QStringLiteral("imageformats")));
+    QVERIFY(QFile::copy(fakePlugin,
+                        copyRoot.path() + QStringLiteral("/imageformats/0-heif-copy.") + suffix));
+    const ImageFormats::Formats copied =
+            ImageFormats::formatsInPluginFolders({ copyRoot.path() }, LoaderRules::forThisQt());
+    QCOMPARE(copied.suffixes, QStringList({ "avci", "heic", "heif", "hej2" }));
+#endif
 }
 
 QTEST_GUILESS_MAIN(ImageFormatsTests)

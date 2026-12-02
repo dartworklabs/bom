@@ -96,6 +96,12 @@ qview_add_test(actionmanagertests ActionManagerTests tst_actionmanagertests.cpp)
 
 # The image formats listed at startup, from plugin metadata without loading the plugins
 qview_add_test(imageformatstests ImageFormatsTests tst_imageformatstests.cpp)
+# A plugin with kimageformats HEIF's keys, whose metadata the test reads from the file
+add_library(fakeheifplugin MODULE fakeheifplugin.cpp)
+target_link_libraries(fakeheifplugin PRIVATE Qt${QT_VERSION_MAJOR}::Gui)
+add_dependencies(imageformatstests fakeheifplugin)
+target_compile_definitions(imageformatstests PRIVATE
+    "FAKE_HEIF_PLUGIN=\"$<TARGET_FILE:fakeheifplugin>\"")
 
 # How decoded images are prepared for the cache and the window's pixmap; needs no screen
 qview_add_test(imagecoretests ImageCoreTests tst_imagecoretests.cpp)

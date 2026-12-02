@@ -1,9 +1,10 @@
 #ifndef IMAGEFORMATS_H
 #define IMAGEFORMATS_H
 
+#include <QJsonObject>
+#include <QList>
 #include <QStringList>
-
-class QJsonObject;
+#include <QVersionNumber>
 
 // The image formats QImageReader can read, found without loading any image format plugin.
 // QImageReader::supportedImageFormats() and supportedMimeTypes() load every plugin, and with them
@@ -23,17 +24,54 @@ QStringList readableSuffixes();
 // MIME types, sorted and unique
 QStringList readableMimeTypes();
 
-struct PluginFormats
+// How the lists are made, open for tests
+
+// Sorted and unique
+struct Formats
 {
     QStringList suffixes;
     QStringList mimeTypes;
 };
 
-// What one plugin file adds to the lists, given the metadata QPluginLoader::metaData() reads
-// from it and the file's name. Nothing unless it is an image format plugin Qt would load: one
-// built for this Qt's major version and for its minor version or an older one. Only well-formed
-// suffixes count (letters and digits, no dot), each with the MIME type at the same position.
-PluginFormats pluginFormats(const QJsonObject &plugin, const QString &fileName);
+// The formats compiled into QtGui
+Formats builtInFormats();
+
+// What decides which plugin files Qt's plugin loader uses, besides their metadata: the running
+// Qt's in forThisQt(), other ones in tests
+struct LoaderRules
+{
+    QVersionNumber qtVersion;
+    bool isDebugQt = false;
+    // Qt 5 on macOS skips files named *_debug.dylib in a release Qt, and the others in a debug one
+    bool skipsOtherBuildDylibs = false;
+    // On x86 Qt skips .avx2 and .avx512 files, optimized copies it loads in place of the plugin
+    bool skipsAvxCopies = false;
+    // On Windows (MSVC builds) Qt rejects a plugin built in the other of debug and release mode
+    bool needsSameDebugMode = false;
+
+    static LoaderRules forThisQt();
+};
+
+struct PluginFile
+{
+    // The name in the plugin folder, and the file it leads to: itself unless it is a symlink
+    QString fileName;
+    QString canonicalFilePath;
+    // As QPluginLoader::metaData() reads it from the file
+    QJsonObject metaData;
+};
+
+// What plugin files add to the lists, given in the order Qt's plugin loader meets them. A file
+// counts when, as in Qt's loader, it passes the rules above, is an image format plugin built for
+// this Qt's major version and its minor version or an older one, isn't a file met before under
+// another name, and keeps at least one of its keys from the plugins before it (by the rules of
+// the Qt version given). A plugin can still declare a format it can't read (see the .cpp for the
+// one left out). Only well-formed suffixes count (letters and digits, no dot), each with the MIME
+// type at the same position.
+Formats pluginFormats(const QList<PluginFile> &plugins, const LoaderRules &rules);
+
+// The plugin files in the imageformats folders of the library paths given, read without loading
+Formats formatsInPluginFolders(const QStringList &libraryPaths, const LoaderRules &rules);
 } // namespace ImageFormats
 
 #endif // IMAGEFORMATS_H
