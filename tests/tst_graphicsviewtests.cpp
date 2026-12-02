@@ -36,6 +36,12 @@ private slots:
     void shiftScrollPans();
     void modifierPressedMidSwipeDoesNotNavigate();
     void optionPressedMidSwipePansHeldMovement();
+    void shiftReleasedAfterBeginKeepsItsPan();
+    void ctrlPressedAfterBeginKeepsItsPan();
+    void beginZoomsAsItsOwnStep();
+    void cancelledTouchDoesNotFinishShortSwipe();
+    void unfinishedBeginDoesNotJoinNextGesture();
+    void openingAnotherFileEndsSwipe();
     void swipeFollowsRightToLeftLayout();
     void mouseWheelStillZooms();
     void scrollZoomSettingKeepsTrackpadZooming();
@@ -51,7 +57,7 @@ private slots:
 private:
     void setOption(const QString &key, const QVariant &value);
     void scroll(QPoint pixelDelta, Qt::ScrollPhase phase,
-                Qt::KeyboardModifiers modifiers = Qt::NoModifier);
+                Qt::KeyboardModifiers modifiers = Qt::NoModifier, bool sameTime = false);
     void swipe(QPoint stepDelta, int steps, int momentumSteps = 0);
     void smartZoomAt(QPointF pos, QPointF windowOffset = QPointF());
     void expectLoads(const QSignalSpy &loads, int count, const QString &file);
@@ -64,6 +70,7 @@ private:
 
     QTemporaryDir dir;
     QPointingDevice *trackpad = nullptr;
+    quint64 clock = 1000; // event timestamps, ms
     MainWindow *window = nullptr;
     QVGraphicsView *view = nullptr;
 };
@@ -134,13 +141,17 @@ void GraphicsViewTests::setOption(const QString &key, const QVariant &value)
 }
 
 void GraphicsViewTests::scroll(QPoint pixelDelta, Qt::ScrollPhase phase,
-                               Qt::KeyboardModifiers modifiers)
+                               Qt::KeyboardModifiers modifiers, bool sameTime)
 {
     // Qt's macOS backend gives trackpad scrolls as points and as twice that in angle units.
+    // Qt sends the two halves of a split diagonal event with the same timestamp.
     const QPointF pos = view->viewport()->rect().center();
     QWheelEvent event(pos, view->viewport()->mapToGlobal(pos), pixelDelta, pixelDelta * 2,
                       Qt::NoButton, modifiers, phase, false, Qt::MouseEventSynthesizedBySystem,
                       trackpad);
+    if (!sameTime)
+        clock += 8;
+    event.setTimestamp(clock);
     QApplication::sendEvent(view->viewport(), &event);
 }
 
@@ -316,7 +327,7 @@ void GraphicsViewTests::splitBeginCountsBothParts()
     expectLoads(loads, 1, "c.png");
     QTRY_VERIFY(isFitted());
     scroll({ 0, -2 }, Qt::ScrollBegin);
-    scroll({ -30, 0 }, Qt::ScrollBegin);
+    scroll({ -30, 0 }, Qt::ScrollBegin, Qt::NoModifier, true);
     scroll({ -12, 0 }, Qt::ScrollUpdate);
     scroll({ -12, 0 }, Qt::ScrollUpdate); // 54 px with the begin, 24 without
     scroll({ }, Qt::ScrollEnd);
@@ -425,6 +436,101 @@ void GraphicsViewTests::optionPressedMidSwipePansHeldMovement()
     QCOMPARE(shownFile(), QString("b.png"));
     QCOMPARE(view->horizontalScrollBar()->value(), scrollX + 24);
     QCOMPARE(view->verticalScrollBar()->value(), scrollY + 8);
+}
+
+void GraphicsViewTests::shiftReleasedAfterBeginKeepsItsPan()
+{
+    // Movement in a begin made with Shift held is a Shift pan, even if Shift is released before
+    // the fingers' next event; it does not count toward a swipe.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
+    const int scrollY = view->verticalScrollBar()->value();
+    scroll({ -30, 0 }, Qt::ScrollBegin, Qt::ShiftModifier);
+    scroll({ -12, 0 }, Qt::ScrollUpdate);
+    scroll({ -12, 0 }, Qt::ScrollUpdate); // 54 px if the begin counted, 24 without
+    scroll({ }, Qt::ScrollEnd);
+    QTest::qWait(300);
+    QCOMPARE(loads.count(), 0);
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY + 30); // Shift turns it vertical
+}
+
+void GraphicsViewTests::ctrlPressedAfterBeginKeepsItsPan()
+{
+    // Movement in a plain begin pans; only the events made with Ctrl held zoom.
+    const qreal width = shownWidth();
+    scroll({ 0, -12 }, Qt::ScrollBegin);
+    for (int i = 0; i < 3; ++i)
+        scroll({ 0, 12 }, Qt::ScrollUpdate, Qt::ControlModifier);
+    scroll({ }, Qt::ScrollEnd, Qt::ControlModifier);
+    // Three zoom steps of 5 % (12 px = 24 angle units = 0.2 of a 25 % wheel step); folding the
+    // begin into the first one would cancel that step.
+    QTRY_VERIFY2(qAbs(shownWidth() / width - qPow(1.05, 3)) < 0.005,
+                 qPrintable(QString::number(shownWidth() / width)));
+}
+
+void GraphicsViewTests::beginZoomsAsItsOwnStep()
+{
+    // With "Scrolling behavior: Zoom" the trackpad zooms one step per event, the begin included.
+    setOption("scrollzoom", 0);
+    QTRY_VERIFY(isFitted());
+    const qreal width = shownWidth();
+    scroll({ 0, 12 }, Qt::ScrollBegin);
+    scroll({ 0, 12 }, Qt::ScrollUpdate);
+    scroll({ }, Qt::ScrollEnd);
+    // Two steps of 5 % (1.1025), not one step of 10 % (1.10)
+    QTRY_VERIFY2(qAbs(shownWidth() / width - 1.05 * 1.05) < 0.0012,
+                 qPrintable(QString::number(shownWidth() / width, 'f', 5)));
+}
+
+void GraphicsViewTests::cancelledTouchDoesNotFinishShortSwipe()
+{
+    // Qt ends a touch that lifts without moving with ScrollEnd, as it ends momentum. Such a touch
+    // after a short swipe is a gesture of its own, not the rest of that swipe.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
+    const int scrollX = view->horizontalScrollBar()->value();
+    const int scrollY = view->verticalScrollBar()->value();
+    swipe({ -10, 0 }, 4); // 40 px: not a move yet
+    scroll({ -12, 0 }, Qt::ScrollBegin);
+    scroll({ }, Qt::ScrollEnd);
+    scroll({ }, Qt::ScrollBegin, Qt::ShiftModifier);
+    scroll({ }, Qt::ScrollEnd, Qt::ShiftModifier);
+    QTest::qWait(300);
+    QCOMPARE(loads.count(), 0);
+    // Nor does the swipe's held-back movement turn into a pan.
+    QCOMPARE(view->horizontalScrollBar()->value(), scrollX);
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY);
+}
+
+void GraphicsViewTests::unfinishedBeginDoesNotJoinNextGesture()
+{
+    // A begin whose sequence never finished (its end went to a dialog, say) is not part of the
+    // next gesture.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
+    scroll({ -30, 0 }, Qt::ScrollBegin);
+    scroll({ }, Qt::ScrollBegin);
+    scroll({ -12, 0 }, Qt::ScrollUpdate);
+    scroll({ -12, 0 }, Qt::ScrollUpdate); // 54 px if it joined, 24 without
+    scroll({ }, Qt::ScrollEnd);
+    QTest::qWait(300);
+    QCOMPARE(loads.count(), 0);
+}
+
+void GraphicsViewTests::openingAnotherFileEndsSwipe()
+{
+    // A key press opens the next file part-way through a swipe; the rest of the swipe and its
+    // late momentum must not move again from there.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
+    scroll({ }, Qt::ScrollBegin);
+    for (int i = 0; i < 3; ++i)
+        scroll({ -12, 0 }, Qt::ScrollUpdate);
+    view->goToFile(QVGraphicsView::GoToFileMode::next);
+    expectLoads(loads, 1, "c.png");
+    scroll({ -12, 0 }, Qt::ScrollUpdate);
+    scroll({ }, Qt::ScrollEnd);
+    scroll({ -12, 0 }, Qt::ScrollBegin);
+    for (int i = 0; i < 8; ++i)
+        scroll({ -12, 0 }, Qt::ScrollMomentum);
+    scroll({ }, Qt::ScrollEnd);
+    expectLoads(loads, 1, "c.png");
 }
 
 void GraphicsViewTests::swipeFollowsRightToLeftLayout()

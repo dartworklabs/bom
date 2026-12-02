@@ -111,6 +111,7 @@ private:
     void updateFilteringMode();
 
     void scrollByAngleDelta(const QPoint &angleDelta, Qt::KeyboardModifiers modifiers);
+    void zoomByAngleDelta(int yDelta, const QPoint &pos, bool fractional);
     bool handleTrackpadSwipe(const QWheelEvent *event, bool scrollPans, QPoint &angleDelta);
     bool imageFitsViewHorizontally() const;
     void smartZoom(const QPoint &pos);
@@ -138,13 +139,20 @@ private:
     QPointF lastScrollRoundingError;
 
     // The current trackpad scroll gesture, from fingers down to the end of momentum: an ordinary
-    // pan, a possible swipe whose movement is held back, or a swipe that moved to another image
-    enum class SwipeState { panning, tracking, navigated };
+    // pan, a possible swipe whose movement is held back, or a swipe that is over (it moved to
+    // another image, or another file was opened meanwhile)
+    enum class SwipeState { panning, tracking, finished };
     SwipeState swipeState;
     QPoint swipeAngleDelta;
-    // A scroll begin held until the next event shows whether new fingers or momentum started it
+    // A scroll begin held until the next event shows whether new fingers or momentum started it,
+    // with where and when it happened, the keys held then, and whether scrolling panned (or
+    // zoomed) with them
     bool swipeBeginPending;
     QPoint swipeBeginAngleDelta;
+    QPoint swipeBeginPos;
+    Qt::KeyboardModifiers swipeBeginModifiers;
+    bool swipeBeginScrollPans;
+    quint64 swipeBeginTimestamp;
 
     QTransform absoluteTransform;
     QTransform zoomBasis;
