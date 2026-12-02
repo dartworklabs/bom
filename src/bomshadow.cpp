@@ -56,7 +56,9 @@ QImage softShadowImage(const QSizeF &size, qreal radius, int alpha, qreal blur,
                        qreal devicePixelRatio)
 {
     const qreal dpr = devicePixelRatio > 0 ? devicePixelRatio : 1;
-    const QString key = QString::asprintf("%.3f:%.3f:%.3f:%d:%.3f:%.3f", size.width(),
+    // Every value exactly (17 significant digits round-trip a double), so nearby inputs don't share
+    // an image drawn for another
+    const QString key = QString::asprintf("%.17g:%.17g:%.17g:%d:%.17g:%.17g", size.width(),
                                           size.height(), radius, alpha, blur, dpr);
     if (const QImage *cached = shadowCache().object(key))
         return *cached;

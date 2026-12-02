@@ -1,8 +1,10 @@
 #ifndef BOMEMPTYVIEW_H
 #define BOMEMPTYVIEW_H
 
+#include <QColor>
 #include <QKeySequence>
 #include <QPixmap>
+#include <QPointer>
 #include <QWidget>
 
 class BomPillButton;
@@ -11,22 +13,31 @@ class QMenu;
 class QMimeData;
 
 // What a window with no photo shows (spec §6.4): the flower, "Drag a photo here. / Or pick one to
-// open.", an Open Photo pill and a Recent pill with the last photos, and the common formats.
+// open.", an Open Photo pill and a Recent pill with the last photos, and the supported formats.
 //
-// It is only as big as that block (with room for the shadows) and keeps itself centred in its
-// parent, so clicks and drops on the canvas around it still reach whatever is underneath. The
-// canvas behind it is the parent's to paint. Drops on the block itself, pills included, come out
-// as mimeDataDropped().
+// This widget paints the block and lets every click and drop through to what is underneath, so the
+// guide's blank parts act exactly like the canvas. The two pills are widgets of their own in the
+// same parent, kept above it; drops on them come out as mimeDataDropped(). The guide keeps itself
+// centred in its parent and, when the parent is too small for all of it, leaves out the formats
+// line, then the icon, then the sentence's second and first lines, so the pills always fit. The
+// canvas behind it is the parent's to paint.
 class BomEmptyView : public QWidget
 {
     Q_OBJECT
 
 public:
+    // The parent is the area the guide centres in, and holds the pills too
     explicit BomEmptyView(QWidget *parent);
+    ~BomEmptyView() override;
 
     // Height at the top of the parent that something else covers (on macOS the titlebar, over
-    // full-size content). The block centres in the rest.
+    // full-size content). The guide stays in the rest.
     void setTopInset(int inset);
+
+    // The colour the parent paints behind the guide when the user picked one, or an invalid colour
+    // for the theme's canvas. On the user's colour the words and pills take the light or the dark
+    // palette, whichever reads on it.
+    void setBackgroundColor(const QColor &color);
 
     // Shown in the Open Photo pill's tooltip
     void setOpenShortcut(const QKeySequence &shortcut);
@@ -39,16 +50,16 @@ public:
     QMenu *recentMenu() const { return menu; }
     void fillRecentMenu();
 
-    // Where the parts are, in this widget's coordinates
+    // Where the parts are, in this widget's coordinates; empty for a part left out to make room
     QRect iconRect() const { return iconArea; }
     QRect sentenceRect() const { return sentenceArea; }
     QRect formatsRect() const { return formatsArea; }
 
-    // The formats line for the app's readable file extensions (".jpg", ".png", ...): the common
-    // ones it can read, then "and more". Empty if it reads none of them.
-    static QString formatsText(const QStringList &extensions);
+    // The supported-formats line under the pills
+    static QString formatsText();
 
-    // The recent photos the menu lists at most, the icon size, and the spacing (spec §6.1)
+    // The recent photos the menu lists at most, the sizes and spacing (spec §6.1), and the room the
+    // guide keeps from the edges of its parent
     enum : int {
         MaxRecents = 8,
         IconSize = 104,
@@ -56,11 +67,15 @@ public:
         LineSpacing = 34,
         SentenceToPills = 36,
         PillSpacing = 12,
-        PillsToFormats = 18
+        PillsToFormats = 18,
+        EdgeMargin = 16
     };
 
+    // The pills show and hide with the guide
+    void setVisible(bool visible) override;
+
 public slots:
-    // Sizes the block from its text and centres it in the parent
+    // Sizes the block from its text, leaves out what doesn't fit and centres it in the parent
     void relayout();
 
 signals:
@@ -73,25 +88,27 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void showEvent(QShowEvent *event) override;
     void changeEvent(QEvent *event) override;
-    void dragEnterEvent(QDragEnterEvent *event) override;
-    void dragMoveEvent(QDragMoveEvent *event) override;
-    void dropEvent(QDropEvent *event) override;
 
 private:
+    // Dark words on a light background, or light words on a dark one
+    bool usesDarkPalette() const;
     void retranslate();
     void updateOpenToolTip();
     void showRecentMenu();
     const QPixmap &iconPixmap(qreal devicePixelRatio);
 
-    BomPillButton *openPill;
-    BomPillButton *recentPill;
+    // Children of the parent, deleted with the guide
+    QPointer<BomPillButton> openPill;
+    QPointer<BomPillButton> recentPill;
     QMenu *menu;
 
     QString firstLine;
     QString secondLine;
-    QString formatsLine;
     QKeySequence openShortcut;
+    QColor backgroundColor;
     int topInset = 0;
+    // How many of the sentence's lines fit
+    int lineCount = 2;
 
     QRect iconArea;
     QRect sentenceArea;

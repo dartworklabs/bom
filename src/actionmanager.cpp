@@ -369,22 +369,20 @@ void ActionManager::auditRecentsList()
         recentsList.clear();
     }
 
-    for (int i = 0; i < recentsList.length(); i++) {
-        // Ensure each file exists
-        auto recent = recentsList.value(i);
+    // Keep the first entry of each file that still exists. Only move on after keeping one, so an
+    // entry that slides into the place of a removed one is checked too.
+    int i = 0;
+    while (i < recentsList.length()) {
+        const SRecent recent = recentsList.at(i);
         if (!QFileInfo::exists(recent.filePath)) {
             recentsList.removeAt(i);
+            continue;
         }
-
-        // Check for duplicates
-        for (int i2 = 0; i2 < recentsList.length(); i2++) {
-            if (i == i2)
-                continue;
-
-            if (recent == recentsList.value(i2)) {
-                recentsList.removeAt(i2);
-            }
+        for (int later = recentsList.length() - 1; later > i; --later) {
+            if (recentsList.at(later) == recent)
+                recentsList.removeAt(later);
         }
+        ++i;
     }
 
     while (recentsList.size() > recentsListMaxLength) {

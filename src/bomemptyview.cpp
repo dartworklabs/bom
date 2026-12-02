@@ -22,10 +22,8 @@ namespace {
 
 // Room around the block for the shadows, which fade out about 1.5 x their blur past the shape
 constexpr int ShadowRoom = 28;
-// The block sits this much above the middle of the free area, where it looks centred, and never
-// closer than MinimumTop to the top of that area
+// The block sits this much above the middle of the free area, where it looks centred
 constexpr int OpticalLift = 24;
-constexpr int MinimumTop = 16;
 
 // The flower's tile fills 824 of the icon's 1024 units, with corners of about 22.5% of its size
 // (the macOS icon grid). The shadow follows the tile, not the transparent margin.
@@ -44,28 +42,36 @@ constexpr qreal PillShadowOffset = 6;
 // Type (spec §6.1): the sentence 26pt/600/-0.024em, small text 12.5pt/400
 QFont sentenceFont(const QPaintDevice *device)
 {
-    return BomTheme::font(26, 600, -0.024, false, device);
+    return BomTheme::font(device, 26, 600, -0.024);
 }
 
 QFont formatsFont(const QPaintDevice *device)
 {
-    return BomTheme::font(12.5, 400, 0, false, device);
+    return BomTheme::font(device, 12.5, 400);
 }
 
 } // namespace
 
 BomEmptyView::BomEmptyView(QWidget *parent) : QWidget(parent)
 {
-    // The pills don't take drops, so Qt hands drops on them to this widget
-    setAcceptDrops(true);
+    // Clicks, drags and drops on the guide go to what is underneath, as on the canvas. Only the
+    // pills, which are not children of this widget, take them.
+    setAttribute(Qt::WA_TransparentForMouseEvents);
 
-    openPill = new BomPillButton(BomPillButton::Style::Ink, this);
+    QWidget *pillParent = parent ? parent : this;
+    openPill = new BomPillButton(BomPillButton::Style::Ink, pillParent);
     openPill->setLeadingGlyph(BomGlyph::Photo);
     connect(openPill, &QAbstractButton::clicked, this, &BomEmptyView::openRequested);
 
-    recentPill = new BomPillButton(BomPillButton::Style::Soft, this);
+    recentPill = new BomPillButton(BomPillButton::Style::Soft, pillParent);
     recentPill->setTrailingGlyph(BomGlyph::ChevronDown);
     connect(recentPill, &QAbstractButton::clicked, this, &BomEmptyView::showRecentMenu);
+
+    // A drop on a pill counts as a drop on the window
+    for (BomPillButton *pill : { openPill.data(), recentPill.data() }) {
+        pill->setAcceptDrops(true);
+        pill->installEventFilter(this);
+    }
 
     menu = new QMenu(this);
     connect(menu, &QMenu::triggered, this, [this](QAction *action) {
@@ -82,12 +88,33 @@ BomEmptyView::BomEmptyView(QWidget *parent) : QWidget(parent)
     retranslate();
 }
 
+BomEmptyView::~BomEmptyView()
+{
+    // The pills belong to the parent, so they would outlive the guide
+    delete openPill.data();
+    delete recentPill.data();
+}
+
 void BomEmptyView::setTopInset(int inset)
 {
     if (inset == topInset)
         return;
     topInset = inset;
     relayout();
+}
+
+void BomEmptyView::setBackgroundColor(const QColor &color)
+{
+    if (color == backgroundColor)
+        return;
+    backgroundColor = color;
+
+    const BomPillButton::Tone tone = !backgroundColor.isValid() ? BomPillButton::Tone::Theme
+            : usesDarkPalette()                                 ? BomPillButton::Tone::Dark
+                                                                : BomPillButton::Tone::Light;
+    openPill->setTone(tone);
+    recentPill->setTone(tone);
+    update();
 }
 
 void BomEmptyView::setOpenShortcut(const QKeySequence &shortcut)
@@ -112,9 +139,11 @@ void BomEmptyView::fillRecentMenu()
 
     QList<ActionManager::SRecent> recents;
     if (qvApp) {
-        // Read it again: other windows add to it, and files may have gone since
+        // Read it again, as other windows add to it, and drop files that have gone since. Reading
+        // is skipped while a save is pending, so check the files either way.
         auto &actionManager = qvApp->getActionManager();
         actionManager.loadRecentsList();
+        actionManager.auditRecentsList();
         recents = actionManager.getRecentsList();
     }
 
@@ -130,105 +159,190 @@ void BomEmptyView::fillRecentMenu()
         menu->addAction(tr("No recent photos"))->setEnabled(false);
 }
 
-QString BomEmptyView::formatsText(const QStringList &extensions)
+QString BomEmptyView::formatsText()
 {
-    // The formats people know, in the order they meet them
-    struct Format
-    {
-        const char *name;
-        const char *extensions[2];
-    };
-    static const Format formats[] = {
-        { "JPEG", { ".jpg", ".jpeg" } },  { "PNG", { ".png", nullptr } },
-        { "HEIC", { ".heic", ".heif" } }, { "GIF", { ".gif", nullptr } },
-        { "WebP", { ".webp", nullptr } }, { "AVIF", { ".avif", nullptr } },
-    };
-
-    QStringList names;
-    for (const Format &format : formats) {
-        for (const char *extension : format.extensions) {
-            if (extension && extensions.contains(QLatin1String(extension), Qt::CaseInsensitive)) {
-                names << QLatin1String(format.name);
-                break;
-            }
-        }
-    }
-    if (names.isEmpty())
-        return {};
-
-    //: Below the buttons of an empty window. %1 lists common image formats, e.g. "JPEG, PNG, HEIC".
-    return tr("%1 and more").arg(names.join(QStringLiteral(", ")));
+    // The copy the owner approved in the PoC (2026-12-02), word for word. Format names read the
+    // same in every language, so it isn't translated.
+    return QStringLiteral("JPEG · HEIC · PNG · GIF · WebP · AVIF · RAW");
 }
 
 void BomEmptyView::relayout()
 {
-    openPill->resize(openPill->sizeHint());
-    recentPill->resize(recentPill->sizeHint());
+    const QWidget *host = parentWidget();
+    const QSize area = host ? host->size() : size();
+    const int freeWidth = area.width() - 2 * EdgeMargin;
+    const int freeHeight = area.height() - topInset;
+
+    // The pills at their size, never wider than the window (the label then ends in "..."), side
+    // by side or, when the window is too narrow for both, one above the other
+    const int pillLimit = qMax(static_cast<int>(BomPillButton::Height), freeWidth);
+    const QSize openSize(qMin(openPill->sizeHint().width(), pillLimit), BomPillButton::Height);
+    const QSize recentSize(qMin(recentPill->sizeHint().width(), pillLimit), BomPillButton::Height);
+    openPill->resize(openSize);
+    recentPill->resize(recentSize);
+    const bool stacked = openSize.width() + PillSpacing + recentSize.width() > freeWidth;
+    const int pillsWidth = stacked ? qMax(openSize.width(), recentSize.width())
+                                   : openSize.width() + PillSpacing + recentSize.width();
+    const int pillsHeight =
+            stacked ? 2 * BomPillButton::Height + PillSpacing : BomPillButton::Height;
 
     const QFontMetricsF sentenceMetrics(sentenceFont(this));
-    const int sentenceWidth = qCeil(qMax(sentenceMetrics.horizontalAdvance(firstLine),
-                                         sentenceMetrics.horizontalAdvance(secondLine)));
-    const int sentenceHeight = 2 * LineSpacing;
+    const int firstWidth = qCeil(sentenceMetrics.horizontalAdvance(firstLine));
+    const int secondWidth = qCeil(sentenceMetrics.horizontalAdvance(secondLine));
     const QFontMetricsF formatsMetrics(formatsFont(this));
-    const bool hasFormats = !formatsLine.isEmpty();
-    const int formatsWidth = hasFormats ? qCeil(formatsMetrics.horizontalAdvance(formatsLine)) : 0;
-    const int formatsHeight = hasFormats ? qCeil(formatsMetrics.height()) : 0;
-    const int pillsWidth = openPill->width() + PillSpacing + recentPill->width();
+    const int formatsWidth = qCeil(formatsMetrics.horizontalAdvance(formatsText()));
+    const int formatsHeight = qCeil(formatsMetrics.height());
 
-    const int contentWidth =
-            qMax(qMax(static_cast<int>(IconSize), sentenceWidth), qMax(pillsWidth, formatsWidth));
-    const int contentHeight = IconSize + IconToSentence + sentenceHeight + SentenceToPills
-            + BomPillButton::Height + (hasFormats ? PillsToFormats + formatsHeight : 0);
+    // Leave parts out, in this order, until the block fits inside the margins: the formats line,
+    // the icon, the sentence's second line, then its first. The pills always stay.
+    bool showsFormats = true;
+    bool showsIcon = true;
+    lineCount = 2;
+    const auto blockWidth = [&]() {
+        int width = pillsWidth;
+        if (showsIcon)
+            width = qMax(width, static_cast<int>(IconSize));
+        if (lineCount > 0)
+            width = qMax(width, firstWidth);
+        if (lineCount > 1)
+            width = qMax(width, secondWidth);
+        if (showsFormats)
+            width = qMax(width, formatsWidth);
+        return width;
+    };
+    const auto blockHeight = [&]() {
+        int height = pillsHeight;
+        if (showsIcon)
+            height += IconSize + IconToSentence;
+        if (lineCount > 0)
+            height += lineCount * LineSpacing + SentenceToPills;
+        if (showsFormats)
+            height += PillsToFormats + formatsHeight;
+        return height;
+    };
+    const auto fits = [&]() {
+        return blockWidth() <= freeWidth && blockHeight() <= freeHeight - 2 * EdgeMargin;
+    };
+    if (!fits())
+        showsFormats = false;
+    if (!fits())
+        showsIcon = false;
+    if (!fits())
+        lineCount = 1;
+    if (!fits())
+        lineCount = 0;
 
+    const int contentWidth = blockWidth();
+    const int contentHeight = blockHeight();
     // An even width puts the middle on a whole pixel
-    const int blockWidth = contentWidth + contentWidth % 2 + 2 * ShadowRoom;
-    resize(blockWidth, contentHeight + 2 * ShadowRoom);
+    const int widgetWidth = contentWidth + contentWidth % 2 + 2 * ShadowRoom;
+    resize(widgetWidth, contentHeight + 2 * ShadowRoom);
 
-    const int middle = blockWidth / 2;
+    const int middle = widgetWidth / 2;
     int y = ShadowRoom;
-    iconArea = QRect(middle - IconSize / 2, y, IconSize, IconSize);
-    y += IconSize + IconToSentence;
-    sentenceArea = QRect(middle - sentenceWidth / 2, y, sentenceWidth, sentenceHeight);
-    y += sentenceHeight + SentenceToPills;
-    const int pillsLeft = middle - pillsWidth / 2;
-    openPill->move(pillsLeft, y);
-    recentPill->move(pillsLeft + openPill->width() + PillSpacing, y);
-    y += BomPillButton::Height + PillsToFormats;
-    formatsArea =
-            hasFormats ? QRect(middle - formatsWidth / 2, y, formatsWidth, formatsHeight) : QRect();
-
-    if (const QWidget *host = parentWidget()) {
-        const int freeHeight = host->height() - topInset;
-        const int top = topInset + qMax(MinimumTop, (freeHeight - contentHeight) / 2 - OpticalLift);
-        move((host->width() - blockWidth) / 2, top - ShadowRoom);
+    iconArea = QRect();
+    if (showsIcon) {
+        iconArea = QRect(middle - IconSize / 2, y, IconSize, IconSize);
+        y += IconSize + IconToSentence;
     }
+    sentenceArea = QRect();
+    if (lineCount > 0) {
+        const int sentenceWidth = lineCount > 1 ? qMax(firstWidth, secondWidth) : firstWidth;
+        sentenceArea = QRect(middle - sentenceWidth / 2, y, sentenceWidth, lineCount * LineSpacing);
+        y += lineCount * LineSpacing + SentenceToPills;
+    }
+    const int pillsTop = y;
+    y += pillsHeight + PillsToFormats;
+    formatsArea = showsFormats ? QRect(middle - formatsWidth / 2, y, formatsWidth, formatsHeight)
+                               : QRect();
+
+    // A little above the middle of the free area, but inside the margins
+    if (host) {
+        int top = (freeHeight - contentHeight) / 2 - OpticalLift;
+        top = qMin(top, freeHeight - EdgeMargin - contentHeight);
+        top = qMax(top, static_cast<int>(EdgeMargin));
+        move((area.width() - widgetWidth) / 2, topInset + top - ShadowRoom);
+    }
+
+    // The pills sit in the parent, over the guide
+    const QPoint origin = openPill->parentWidget() == this ? QPoint() : pos();
+    if (stacked) {
+        openPill->move(origin + QPoint(middle - openSize.width() / 2, pillsTop));
+        recentPill->move(origin
+                         + QPoint(middle - recentSize.width() / 2,
+                                  pillsTop + BomPillButton::Height + PillSpacing));
+    } else {
+        const int left = middle - pillsWidth / 2;
+        openPill->move(origin + QPoint(left, pillsTop));
+        recentPill->move(origin + QPoint(left + openSize.width() + PillSpacing, pillsTop));
+    }
+    openPill->raise();
+    recentPill->raise();
     update();
+}
+
+void BomEmptyView::setVisible(bool visible)
+{
+    QWidget::setVisible(visible);
+    if (openPill)
+        openPill->setVisible(visible);
+    if (recentPill)
+        recentPill->setVisible(visible);
 }
 
 bool BomEmptyView::eventFilter(QObject *watched, QEvent *event)
 {
-    if (watched == parentWidget() && event->type() == QEvent::Resize)
+    if (watched == parentWidget() && event->type() == QEvent::Resize) {
         relayout();
+    } else if (watched == openPill || watched == recentPill) {
+        switch (event->type()) {
+        case QEvent::DragEnter:
+        case QEvent::DragMove: {
+            auto *dragEvent = static_cast<QDragMoveEvent *>(event);
+            if (dragEvent->mimeData()->hasUrls())
+                dragEvent->acceptProposedAction();
+            return true;
+        }
+        case QEvent::Drop: {
+            auto *dropEvent = static_cast<QDropEvent *>(event);
+            dropEvent->acceptProposedAction();
+            emit mimeDataDropped(dropEvent->mimeData());
+            return true;
+        }
+        default:
+            break;
+        }
+    }
     return QWidget::eventFilter(watched, event);
+}
+
+bool BomEmptyView::usesDarkPalette() const
+{
+    if (backgroundColor.isValid())
+        return QVApplication::getPerceivedBrightness(backgroundColor) < 0.5;
+    return BomTheme::isDark();
 }
 
 void BomEmptyView::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event)
 
-    const BomTheme::Palette colors = BomTheme::palette();
-    const int shadowAlpha = BomTheme::isDark() ? DarkShadowAlpha : LightShadowAlpha;
+    const bool dark = usesDarkPalette();
+    const BomTheme::Palette colors = BomTheme::paletteFor(dark);
+    const int shadowAlpha = dark ? DarkShadowAlpha : LightShadowAlpha;
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setRenderHint(QPainter::TextAntialiasing);
 
     // The flower floats on its shadow
-    const qreal tileInset = IconSize * IconTileInset;
-    const QRectF tile = QRectF(iconArea).adjusted(tileInset, tileInset, -tileInset, -tileInset);
-    drawSoftShadow(painter, tile, tile.width() * IconTileRadius, shadowAlpha, IconShadowBlur,
-                   IconShadowOffset);
-    painter.drawPixmap(iconArea.topLeft(), iconPixmap(painter.device()->devicePixelRatioF()));
+    if (!iconArea.isNull()) {
+        const qreal tileInset = IconSize * IconTileInset;
+        const QRectF tile = QRectF(iconArea).adjusted(tileInset, tileInset, -tileInset, -tileInset);
+        drawSoftShadow(painter, tile, tile.width() * IconTileRadius, shadowAlpha, IconShadowBlur,
+                       IconShadowOffset);
+        painter.drawPixmap(iconArea.topLeft(), iconPixmap(painter.device()->devicePixelRatioF()));
+    }
 
     // Two beats, each line centred in its 34: what to do in ink, the other way in faint
     const QFont font = sentenceFont(this);
@@ -237,7 +351,7 @@ void BomEmptyView::paintEvent(QPaintEvent *event)
     const qreal middle = width() / 2.0;
     const QString lines[] = { firstLine, secondLine };
     const QColor lineColors[] = { colors.ink, colors.faint };
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < lineCount; ++i) {
         const qreal top = sentenceArea.top() + i * LineSpacing;
         const qreal baseline =
                 top + (LineSpacing - metrics.ascent() - metrics.descent()) / 2 + metrics.ascent();
@@ -247,13 +361,14 @@ void BomEmptyView::paintEvent(QPaintEvent *event)
     }
 
     // The ink pill floats too, under its own painting; the grey pill is flat
-    drawSoftShadow(painter, QRectF(openPill->geometry()), openPill->height() / 2.0, shadowAlpha,
-                   PillShadowBlur, PillShadowOffset);
+    const QPoint origin = openPill->parentWidget() == this ? QPoint() : pos();
+    drawSoftShadow(painter, QRectF(openPill->geometry().translated(-origin)),
+                   openPill->height() / 2.0, shadowAlpha, PillShadowBlur, PillShadowOffset);
 
-    if (!formatsLine.isEmpty()) {
+    if (!formatsArea.isNull()) {
         painter.setFont(formatsFont(this));
         painter.setPen(colors.muted);
-        painter.drawText(formatsArea, Qt::AlignCenter, formatsLine);
+        painter.drawText(formatsArea, Qt::AlignCenter, formatsText());
     }
 }
 
@@ -270,32 +385,13 @@ void BomEmptyView::changeEvent(QEvent *event)
     QWidget::changeEvent(event);
 }
 
-void BomEmptyView::dragEnterEvent(QDragEnterEvent *event)
-{
-    if (event->mimeData()->hasUrls())
-        event->acceptProposedAction();
-}
-
-void BomEmptyView::dragMoveEvent(QDragMoveEvent *event)
-{
-    if (event->mimeData()->hasUrls())
-        event->acceptProposedAction();
-}
-
-void BomEmptyView::dropEvent(QDropEvent *event)
-{
-    event->acceptProposedAction();
-    emit mimeDataDropped(event->mimeData());
-}
-
 void BomEmptyView::retranslate()
 {
     firstLine = tr("Drag a photo here.");
     secondLine = tr("Or pick one to open.");
-    formatsLine = formatsText(qvApp ? qvApp->getFileExtensionList() : QStringList());
     // The sentence and formats are painted, so tell screen readers here
     setAccessibleName(firstLine + QLatin1Char(' ') + secondLine);
-    setAccessibleDescription(formatsLine);
+    setAccessibleDescription(formatsText());
 
     openPill->setText(tr("Open Photo"));
     openPill->setAccessibleName(openPill->text());

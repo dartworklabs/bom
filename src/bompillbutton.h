@@ -6,13 +6,17 @@
 #include <QAbstractButton>
 
 // A fully round button in Bom's colours (spec §6.1): the ink pill (ink fill, canvas text) or the
-// grey pill (soft fill, softHover under the mouse). It can carry a glyph before or after its text.
-// Space and Return press it. Anything around it, like the ink pill's shadow, is its parent's to
-// paint.
+// grey pill (soft fill, softHover under the mouse). It can carry a glyph before or after its text,
+// which it shortens with an ellipsis when it is made narrower than it wants to be. Space and Return
+// press it. Anything around it, like the ink pill's shadow, is its parent's to paint.
 class BomPillButton : public QAbstractButton
 {
 public:
     enum class Style { Ink, Soft };
+
+    // Which palette it draws with: the theme's, or always the light or dark one (on a background
+    // colour the user picked)
+    enum class Tone { Theme, Light, Dark };
 
     explicit BomPillButton(Style style, QWidget *parent = nullptr);
 
@@ -21,6 +25,8 @@ public:
 
     // Point size of the label; 14 by default (the empty window's pills)
     void setLabelPointSize(qreal pointSize);
+
+    void setTone(Tone tone);
 
     // Whether the focus ring shows: the button has focus and got it from the keyboard
     bool showsFocusRing() const;
@@ -42,6 +48,7 @@ private:
     QFont labelFont() const;
 
     Style style;
+    Tone tone = Tone::Theme;
     bool hasLeadingGlyph = false;
     bool hasTrailingGlyph = false;
     BomGlyph leadingGlyph = BomGlyph::Photo;

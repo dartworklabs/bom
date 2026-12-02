@@ -103,6 +103,36 @@ void drawGlyph(QPainter &painter, BomGlyph glyph, const QRectF &box, const QColo
     toBox.translate(box.left(), box.top());
     toBox.scale(box.width() / DesignSize, box.height() / DesignSize);
 
+    // Half the pen (and a little for antialiasing) must stay inside the box. At the usual sizes the
+    // design's own margin covers it; otherwise shrink the glyph about the box's centre and move it
+    // inside.
+    const qreal reach = strokeWidth / 2 + 0.25;
+    const QRectF allowed = box.adjusted(reach, reach, -reach, -reach);
+    if (allowed.isEmpty())
+        return;
+    const QRectF designBounds = stroke.boundingRect().united(fill.boundingRect());
+    const QRectF placed = toBox.mapRect(designBounds);
+    if (!allowed.contains(placed)) {
+        const qreal scale = qMin(qreal(1),
+                                 qMin(allowed.width() / qMax(placed.width(), qreal(0.001)),
+                                      allowed.height() / qMax(placed.height(), qreal(0.001))));
+        const QPointF centre = box.center();
+        QTransform shrink;
+        shrink.translate(centre.x(), centre.y());
+        shrink.scale(scale, scale);
+        shrink.translate(-centre.x(), -centre.y());
+        toBox *= shrink;
+
+        const QRectF shrunk = toBox.mapRect(designBounds);
+        const qreal dx = shrunk.left() < allowed.left() ? allowed.left() - shrunk.left()
+                : shrunk.right() > allowed.right()      ? allowed.right() - shrunk.right()
+                                                        : 0;
+        const qreal dy = shrunk.top() < allowed.top() ? allowed.top() - shrunk.top()
+                : shrunk.bottom() > allowed.bottom()  ? allowed.bottom() - shrunk.bottom()
+                                                      : 0;
+        toBox *= QTransform::fromTranslate(dx, dy);
+    }
+
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(QPen(color, strokeWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));

@@ -87,9 +87,14 @@ bool BomTheme::isDark()
 
 BomTheme::Palette BomTheme::palette()
 {
+    return paletteFor(isDark());
+}
+
+BomTheme::Palette BomTheme::paletteFor(bool dark)
+{
     // Spec §6.1. Percentages there are alpha: 5% = 13, 8% = 20, 10% = 26, 96% = 245, 97% = 247.
     Palette p;
-    if (isDark()) {
+    if (dark) {
         p.canvas = QColor(0x16, 0x16, 0x16);
         p.ink = QColor(0xF2, 0xF2, 0xF0);
         p.muted = QColor(0x9A, 0x9A, 0x96);
@@ -115,8 +120,7 @@ BomTheme::Palette BomTheme::palette()
     return p;
 }
 
-QFont BomTheme::font(qreal pointSize, int weight, qreal trackingEm, bool tabularDigits,
-                     const QPaintDevice *device)
+QFont BomTheme::font(qreal pointSize, int weight, qreal trackingEm, bool tabularDigits)
 {
     QFont font = QGuiApplication::font();
     font.setPointSizeF(pointSize);
@@ -134,15 +138,10 @@ QFont BomTheme::font(qreal pointSize, int weight, qreal trackingEm, bool tabular
     else
         font.setWeight(QFont::Normal);
 #endif
-    // Absolute spacing is in pixels, and a point is 1/72 inch at the logical DPI of the device the
-    // text is drawn on (72 for screens on macOS, so there 1pt = 1px)
-    qreal dpi = 72.0;
-    if (device) {
-        dpi = device->logicalDpiY();
-    } else if (const QScreen *screen = QGuiApplication::primaryScreen()) {
-        dpi = screen->logicalDotsPerInchY();
-    }
-    const qreal pixelSize = pointSize * dpi / 72.0;
+    // Absolute spacing is in pixels, and a point is 1/72 inch at the screen's logical DPI (72 on
+    // macOS, so there 1pt = 1px)
+    const QScreen *screen = QGuiApplication::primaryScreen();
+    const qreal pixelSize = pointSize * (screen ? screen->logicalDotsPerInchY() : 72.0) / 72.0;
     font.setLetterSpacing(QFont::AbsoluteSpacing, trackingEm * pixelSize);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
     if (tabularDigits)
@@ -151,6 +150,17 @@ QFont BomTheme::font(qreal pointSize, int weight, qreal trackingEm, bool tabular
     Q_UNUSED(tabularDigits)
 #endif
     return font;
+}
+
+QFont BomTheme::font(const QPaintDevice *device, qreal pointSize, int weight, qreal trackingEm,
+                     bool tabularDigits)
+{
+    QFont deviceFont = font(pointSize, weight, trackingEm, tabularDigits);
+    if (device) {
+        deviceFont.setLetterSpacing(QFont::AbsoluteSpacing,
+                                    trackingEm * pointSize * device->logicalDpiY() / 72.0);
+    }
+    return deviceFont;
 }
 
 BomThemeNotifier *BomTheme::notifier()

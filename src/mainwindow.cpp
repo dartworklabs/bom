@@ -76,7 +76,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     graphicsView = new QVGraphicsView(this);
     centralWidget()->layout()->addWidget(graphicsView);
 
-    // What the window shows while it has no photo: drop one, open one or pick a recent one
+    // What the window shows while it has no photo: drop one, open one or pick a recent one. Clicks
+    // and drops on it, outside its two buttons, reach the graphics view as on the canvas.
     emptyView = new BomEmptyView(graphicsView);
     connect(emptyView, &BomEmptyView::openRequested, this,
             [this]() { QVApplication::pickFile(this); });
@@ -85,7 +86,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
         graphicsView->loadMimeData(mimeData);
         updateEmptyView();
     });
-    // Drops around it go to the graphics view, which says nothing until the image is there
+    // The graphics view says nothing about a drop until the image is there
     graphicsView->viewport()->installEventFilter(this);
 
     // Hide fullscreen label by default
@@ -330,9 +331,7 @@ void MainWindow::paintEvent(QPaintEvent *event)
 
     QPainter painter(this);
 
-    // The empty window is always the theme's canvas, so its text stays readable
-    const QColor backgroundColor =
-            emptyView->isHidden() ? getBackgroundColor() : BomTheme::palette().canvas;
+    const QColor backgroundColor = getBackgroundColor();
 
     // Find the top of the viewport to account for the menu bar if it's inside the window
     // and/or the label that displays titlebar text in full screen mode.
@@ -407,6 +406,8 @@ void MainWindow::settingsUpdated()
                     && bgColor.isValid() && bgColor != defaultBgColor
             ? bgColor
             : QColor();
+    // The empty window's words take the palette that reads on the user's colour
+    emptyView->setBackgroundColor(customBackgroundColor);
 
     // menubarenabled
     bool menuBarEnabled = settingsManager.getBool(SettingsManager::Setting::MenuBarEnabled);
