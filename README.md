@@ -30,7 +30,8 @@ cmake --build build
 ```
 
 For builds you run by hand while developing, add `-DQV_TEST_IDENTITY=ON`: they keep their own
-settings (`com.dartworklabs-test.Bom`) and don't import qView's, so an installed Bom is left alone.
+settings and bundle identifier (`com.dartworklabs-test.Bom`) and don't import qView's, so an
+installed Bom is left alone.
 
 On macOS, `dist/scripts/macdeploy.sh` bundles Qt into the app and makes a disk image.
 HEIC, AVIF, JPEG XL and RAW support comes from the KDE Image Formats plugins
