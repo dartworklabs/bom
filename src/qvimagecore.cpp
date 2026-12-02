@@ -19,6 +19,9 @@
 #include <QLoggingCategory>
 #include <QBuffer>
 
+#ifdef Q_OS_WIN
+#  include <qt_windows.h>
+#endif
 #ifdef Q_OS_UNIX
 #  include <sys/stat.h>
 #  include <fcntl.h>
@@ -38,6 +41,7 @@ static QVImageCore::FileVersion versionFromStat(const struct stat &st)
         return version;
     version.size = st.st_size;
     version.inode = st.st_ino;
+    version.device = static_cast<quint64>(st.st_dev);
 #  ifdef Q_OS_DARWIN
     version.modified = qint64(st.st_mtimespec.tv_sec) * 1000000000 + st.st_mtimespec.tv_nsec;
 #  else
@@ -933,7 +937,7 @@ QString QVImageCore::getPixmapCacheKey(const QString &absoluteFilePath,
     // pixels
     return absoluteFilePath + "\n" + QString::number(fileVersion.size) + "\n"
             + QString::number(fileVersion.modified) + "\n" + QString::number(fileVersion.inode)
-            + "\n" + targetColorSpaceHash;
+            + "\n" + QString::number(fileVersion.device) + "\n" + targetColorSpaceHash;
 }
 
 QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
@@ -943,6 +947,24 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
     struct stat st;
     if (::stat(QFile::encodeName(filePath).constData(), &st) == 0)
         version = versionFromStat(st);
+#elif defined(Q_OS_WIN)
+    // Open for no access, only to read the file's identity, size and last write time
+    const std::wstring nativePath = QDir::toNativeSeparators(filePath).toStdWString();
+    const HANDLE handle = ::CreateFileW(
+            nativePath.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+            OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    if (handle != INVALID_HANDLE_VALUE) {
+        BY_HANDLE_FILE_INFORMATION info;
+        if (::GetFileInformationByHandle(handle, &info)
+            && !(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+            version.size = (static_cast<qint64>(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
+            version.modified = (static_cast<qint64>(info.ftLastWriteTime.dwHighDateTime) << 32)
+                    | info.ftLastWriteTime.dwLowDateTime;
+            version.inode = (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
+            version.device = info.dwVolumeSerialNumber;
+        }
+        ::CloseHandle(handle);
+    }
 #else
     const QFileInfo fileInfo(filePath);
     if (fileInfo.isFile()) {

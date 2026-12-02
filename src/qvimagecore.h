@@ -77,17 +77,20 @@ public:
     struct FileVersion
     {
         qint64 size = -1; // negative when unknown: missing, not a regular file, or see below
-        qint64 modified = 0; // ns since the epoch where available
+        qint64 modified = 0; // ns since the epoch (100 ns units on Windows)
         // Not the status change time: opening a file through Finder or `open` adds an extended
         // attribute (com.apple.lastuseddate#PS) about a second later, which moves it
+        // Which file: inode and device, or file index and volume serial number on Windows
         quint64 inode = 0;
+        quint64 device = 0;
 
         // An unknown version matches nothing, itself included
         bool operator==(const FileVersion &other) const
         {
             if (size < 0 || other.size < 0)
                 return false;
-            return size == other.size && modified == other.modified && inode == other.inode;
+            return size == other.size && modified == other.modified && inode == other.inode
+                    && device == other.device;
         }
         bool operator!=(const FileVersion &other) const { return !(*this == other); }
 
