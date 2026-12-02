@@ -12,7 +12,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
 #endif
     QCoreApplication::setOrganizationName("dartworklabs");
-    QCoreApplication::setApplicationName("qView");
+    QCoreApplication::setApplicationName("Bom");
     QCoreApplication::setApplicationVersion(QString::number(VERSION, 'f', 1));
     // Bring over the settings of qView, which this app was forked from, before anything reads them
     LegacySettings::importFromQView();

@@ -292,9 +292,9 @@
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="826"/>
-        <source>&amp;About qView</source>
+        <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
-        <translation>Um qView</translation>
+        <translation>Um Bom</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="830"/>
@@ -534,8 +534,8 @@ Engin skrifheimild eða skrá er skrifvarinn.</translation>
     <name>QVAboutDialog</name>
     <message>
         <location filename="../src/qvaboutdialog.ui" line="20"/>
-        <source>About qView</source>
-        <translation>Um qView</translation>
+        <source>About Bom</source>
+        <translation>Um Bom</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="44"/>
@@ -1104,8 +1104,8 @@ Engin skrifheimild eða skrá er skrifvarinn.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="617"/>
-        <source>Controls whether or not qView should go back to the first item after reaching the end of a folder</source>
-        <translation>Hvort qView eigi að fara aftur á fyrstu mynd þegar komið er í lok möppu</translation>
+        <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
+        <translation>Hvort Bom eigi að fara aftur á fyrstu mynd þegar komið er í lok möppu</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="620"/>
@@ -1155,7 +1155,7 @@ Engin skrifheimild eða skrá er skrifvarinn.</translation>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="720"/>
         <source>&amp;Update notifications on startup</source>
-        <extracomment>The notifications are for new qView releases</extracomment>
+        <extracomment>The notifications are for new Bom releases</extracomment>
         <translation>Uppfærslutilkynningar við ræsingu</translation>
     </message>
     <message>
@@ -1222,8 +1222,8 @@ Engin skrifheimild eða skrá er skrifvarinn.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.cpp" line="483"/>
-        <source>You must restart qView to change the language.</source>
-        <translation>Þú verður að endurræsa qView til að breyta tungumálinu.</translation>
+        <source>You must restart Bom to change the language.</source>
+        <translation>Þú verður að endurræsa Bom til að breyta tungumálinu.</translation>
     </message>
 </context>
 <context>
@@ -1292,8 +1292,8 @@ Engin skrifheimild eða skrá er skrifvarinn.</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="42"/>
-        <source>Thank you for downloading qView.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Takk fyrir að niðurhlaða qView. &lt;br&gt;Hérna eru nokkrar ábendingar til að koma þér af stað:</translation>
+        <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
+        <translation>Takk fyrir að niðurhlaða Bom. &lt;br&gt;Hérna eru nokkrar ábendingar til að koma þér af stað:</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="49"/>
@@ -1527,13 +1527,13 @@ Engin skrifheimild eða skrá er skrifvarinn.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="97"/>
-        <source>qView Update Available</source>
-        <translation>qView Uppfærsla í Boði</translation>
+        <source>Bom Update Available</source>
+        <translation>Bom Uppfærsla í Boði</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="98"/>
-        <source>qView %1 is available to download.</source>
-        <translation>qView %1 er í boði fyrir niðurhal.</translation>
+        <source>Bom %1 is available to download.</source>
+        <translation>Bom %1 er í boði fyrir niðurhal.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="102"/>
@@ -1542,8 +1542,8 @@ Engin skrifheimild eða skrá er skrifvarinn.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>
-        <source>qView Update Checking Disabled</source>
-        <translation>qView Uppfærsluathugun er Óvirk</translation>
+        <source>Bom Update Checking Disabled</source>
+        <translation>Bom Uppfærsluathugun er Óvirk</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>

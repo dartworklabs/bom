@@ -59,13 +59,13 @@ try {
 New-Item -ItemType Directory -Force -Path bin
 if ($IsWindows) {
     # MSVC generator might put executables in a config-specific subdirectory
-    $exePath = "build/Release/qView.exe"
+    $exePath = "build/Release/Bom.exe"
     if (-not (Test-Path $exePath)) {
-        $exePath = "build/qView.exe"
+        $exePath = "build/Bom.exe"
     }
-    Copy-Item -Path $exePath -Destination "bin/qView.exe" -Force
+    Copy-Item -Path $exePath -Destination "bin/Bom.exe" -Force
 } elseif ($IsMacOS) {
-    Copy-Item -Path "build/qView.app" -Destination "bin/qView.app" -Recurse -Force
+    Copy-Item -Path "build/Bom.app" -Destination "bin/Bom.app" -Recurse -Force
 } else {
-    Copy-Item -Path "build/qview" -Destination "bin/qview" -Force
+    Copy-Item -Path "build/bom" -Destination "bin/bom" -Force
 }

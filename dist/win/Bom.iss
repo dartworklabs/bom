@@ -1,7 +1,7 @@
-#define MyAppName "qView"
-#define MyAppPublisher "jurplel and qView contributors"
-#define MyAppURL "https://interversehq.com/qview/"
-#define MyAppExeName "qView.exe"
+#define MyAppName "Bom"
+#define MyAppPublisher "dartworklabs"
+#define MyAppURL "https://github.com/dartworklabs/bom"
+#define MyAppExeName "Bom.exe"
 
 ; Update these when building
 #define MyAppVersion "7.1"
@@ -25,7 +25,7 @@ OutputBaseFilename={#MyAppName}-{#MyAppVersion}-winarm64
 #else
 OutputBaseFilename={#MyAppName}-{#MyAppVersion}-win64
 #endif
-SetupIconFile=qView.ico
+SetupIconFile=Bom.ico
 WizardSmallImageFile=wiz-small.bmp
 WizardImageFile=wiz.bmp
 UninstallDisplayName={#MyAppName}
@@ -58,13 +58,13 @@ Name: "fileassociation"; Description: "Create file associations"; GroupDescripti
 
 [Files]
 #if "MyArch" == "x86"
-Source: "qView-Win32/*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+Source: "Bom-Win32/*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 #elif "MyArch" == "arm64"
-Source: "qView-WinArm64/*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+Source: "Bom-WinArm64/*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 #else
-Source: "qView-Win64/*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+Source: "Bom-Win64/*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 #endif
-Source: "qView.VisualElementsManifest.xml"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Bom.VisualElementsManifest.xml"; DestDir: "{app}"; Flags: ignoreversion
 Source: "win-tile-m.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "win-tile-s.png"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -176,7 +176,7 @@ Root: HKA; Subkey: "Software\{#MyAppName}\Capabilities\FileAssociations"; ValueT
 Root: HKA; Subkey: "Software\{#MyAppName}\Capabilities\FileAssociations"; ValueType: string; ValueName: ".tga"; ValueData: "{#MyAppName}.1"; Tasks: fileassociation
 Root: HKA; Subkey: "Software\{#MyAppName}\Capabilities\FileAssociations"; ValueType: string; ValueName: ".xcf"; ValueData: "{#MyAppName}.1"; Tasks: fileassociation
 
-Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "qView"; ValueData: "Software\qView\Capabilities"; Flags: uninsdeletevalue; Tasks: fileassociation
+Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Bom"; ValueData: "Software\Bom\Capabilities"; Flags: uninsdeletevalue; Tasks: fileassociation
 
 [Code]
 // Prompt if you want to remove user data when uninstalling
@@ -189,9 +189,9 @@ begin
       mbConfirmation, MB_YESNO, IDYES) = IDYES
     then
     begin
-      RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\qView');
-      RegDeleteKeyIncludingSubkeys(HKEY_LOCAL_MACHINE, 'Software\qView');
-      RegDeleteKeyIncludingSubkeys(HKEY_LOCAL_MACHINE, 'Software\WOW6432node\qView');
+      RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\dartworklabs\Bom');
+      RegDeleteKeyIncludingSubkeys(HKEY_LOCAL_MACHINE, 'Software\dartworklabs\Bom');
+      RegDeleteKeyIncludingSubkeys(HKEY_LOCAL_MACHINE, 'Software\WOW6432node\dartworklabs\Bom');
     end;
   end;
 end;

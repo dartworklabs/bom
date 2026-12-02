@@ -11,7 +11,7 @@
 	<key>CFBundleIconFile</key>
 	<string>@MACOSX_ICON_FILENAME@</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.interversehq.qView</string>
+	<string>@QV_BUNDLE_IDENTIFIER@</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>LSMinimumSystemVersion</key>
@@ -20,6 +20,10 @@
 	<string>NSApplication</string>
 	<key>CFBundleShortVersionString</key>
 	<string>@PROJECT_VERSION@</string>
+	<key>CFBundleVersion</key>
+	<string>@PROJECT_VERSION@</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Fork of qView © 2018-2025 jurplel and qView contributors, maintained by dartworklabs. GPLv3.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

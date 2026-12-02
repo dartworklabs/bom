@@ -292,7 +292,7 @@
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="826"/>
-        <source>&amp;About qView</source>
+        <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
         <translation>Informazioni</translation>
     </message>
@@ -522,8 +522,8 @@ Nessun permesso di scrittura o il file è di sola lettura.</translation>
     <name>QVAboutDialog</name>
     <message>
         <location filename="../src/qvaboutdialog.ui" line="20"/>
-        <source>About qView</source>
-        <translation>Informazioni su qView</translation>
+        <source>About Bom</source>
+        <translation>Informazioni su Bom</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="44"/>
@@ -1088,8 +1088,8 @@ Nessun permesso di scrittura o il file è di sola lettura.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="617"/>
-        <source>Controls whether or not qView should go back to the first item after reaching the end of a folder</source>
-        <translation>Controlla se qView deve tornare al primo elemento dopo aver raggiunto la fine di una cartella</translation>
+        <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
+        <translation>Controlla se Bom deve tornare al primo elemento dopo aver raggiunto la fine di una cartella</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="620"/>
@@ -1139,7 +1139,7 @@ Nessun permesso di scrittura o il file è di sola lettura.</translation>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="720"/>
         <source>&amp;Update notifications on startup</source>
-        <extracomment>The notifications are for new qView releases</extracomment>
+        <extracomment>The notifications are for new Bom releases</extracomment>
         <translation>&amp;Aggiorna le notifiche all&apos;avvio</translation>
     </message>
     <message>
@@ -1206,8 +1206,8 @@ Nessun permesso di scrittura o il file è di sola lettura.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.cpp" line="483"/>
-        <source>You must restart qView to change the language.</source>
-        <translation>È necessario riavviare qView per cambiare la lingua.</translation>
+        <source>You must restart Bom to change the language.</source>
+        <translation>È necessario riavviare Bom per cambiare la lingua.</translation>
     </message>
 </context>
 <context>
@@ -1276,8 +1276,8 @@ Nessun permesso di scrittura o il file è di sola lettura.</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="42"/>
-        <source>Thank you for downloading qView.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Grazie per aver scaricato qView.&lt;br&gt;Ecco alcuni suggerimenti per iniziare:</translation>
+        <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
+        <translation>Grazie per aver scaricato Bom.&lt;br&gt;Ecco alcuni suggerimenti per iniziare:</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="49"/>
@@ -1511,13 +1511,13 @@ Nessun permesso di scrittura o il file è di sola lettura.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="97"/>
-        <source>qView Update Available</source>
-        <translation>qView aggiornamento disponibile</translation>
+        <source>Bom Update Available</source>
+        <translation>Bom aggiornamento disponibile</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="98"/>
-        <source>qView %1 is available to download.</source>
-        <translation>qView %1 è disponibile per il download.</translation>
+        <source>Bom %1 is available to download.</source>
+        <translation>Bom %1 è disponibile per il download.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="102"/>
@@ -1526,8 +1526,8 @@ Nessun permesso di scrittura o il file è di sola lettura.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>
-        <source>qView Update Checking Disabled</source>
-        <translation>qView Controllo aggiornamenti disabilitato</translation>
+        <source>Bom Update Checking Disabled</source>
+        <translation>Bom Controllo aggiornamenti disabilitato</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>

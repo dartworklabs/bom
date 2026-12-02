@@ -292,9 +292,9 @@
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="826"/>
-        <source>&amp;About qView</source>
+        <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
-        <translation>Tentang qView</translation>
+        <translation>Tentang Bom</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="830"/>
@@ -522,8 +522,8 @@ Tidak ada izin tulis atau berkas hanya dapat dibaca (read-only).</translation>
     <name>QVAboutDialog</name>
     <message>
         <location filename="../src/qvaboutdialog.ui" line="20"/>
-        <source>About qView</source>
-        <translation>Tentang qView</translation>
+        <source>About Bom</source>
+        <translation>Tentang Bom</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="44"/>
@@ -1088,8 +1088,8 @@ Tidak ada izin tulis atau berkas hanya dapat dibaca (read-only).</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="617"/>
-        <source>Controls whether or not qView should go back to the first item after reaching the end of a folder</source>
-        <translation>Mengontrol apakah qView harus kembali ke item pertama atau tidak setelah mencapai akhir folder</translation>
+        <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
+        <translation>Mengontrol apakah Bom harus kembali ke item pertama atau tidak setelah mencapai akhir folder</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="620"/>
@@ -1139,7 +1139,7 @@ Tidak ada izin tulis atau berkas hanya dapat dibaca (read-only).</translation>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="720"/>
         <source>&amp;Update notifications on startup</source>
-        <extracomment>The notifications are for new qView releases</extracomment>
+        <extracomment>The notifications are for new Bom releases</extracomment>
         <translation>&amp;Memperbarui notifikasi saat memulai</translation>
     </message>
     <message>
@@ -1206,8 +1206,8 @@ Tidak ada izin tulis atau berkas hanya dapat dibaca (read-only).</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.cpp" line="483"/>
-        <source>You must restart qView to change the language.</source>
-        <translation>Anda harus memulai ulang qView untuk mengganti bahasa.</translation>
+        <source>You must restart Bom to change the language.</source>
+        <translation>Anda harus memulai ulang Bom untuk mengganti bahasa.</translation>
     </message>
 </context>
 <context>
@@ -1276,8 +1276,8 @@ Tidak ada izin tulis atau berkas hanya dapat dibaca.</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="42"/>
-        <source>Thank you for downloading qView.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Terima kasih telah mengunduh qView.&lt;br&gt;Berikut adalah beberapa tips untuk membantu Anda memulai:</translation>
+        <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
+        <translation>Terima kasih telah mengunduh Bom.&lt;br&gt;Berikut adalah beberapa tips untuk membantu Anda memulai:</translation>
     </message>
     <message>
         <location filename="../src/qvwelcomedialog.cpp" line="49"/>
@@ -1511,13 +1511,13 @@ Tidak ada izin tulis atau berkas hanya dapat dibaca.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="97"/>
-        <source>qView Update Available</source>
-        <translation>Pembaharuan qView Tersedia</translation>
+        <source>Bom Update Available</source>
+        <translation>Pembaharuan Bom Tersedia</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="98"/>
-        <source>qView %1 is available to download.</source>
-        <translation>qView %1 tersedia untuk diunduh.</translation>
+        <source>Bom %1 is available to download.</source>
+        <translation>Bom %1 tersedia untuk diunduh.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="102"/>
@@ -1526,8 +1526,8 @@ Tidak ada izin tulis atau berkas hanya dapat dibaca.</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>
-        <source>qView Update Checking Disabled</source>
-        <translation>Pemeriksaan pembaruan qView dinonaktifkan</translation>
+        <source>Bom Update Checking Disabled</source>
+        <translation>Pemeriksaan pembaruan Bom dinonaktifkan</translation>
     </message>
     <message>
         <location filename="../src/updatechecker.cpp" line="112"/>
