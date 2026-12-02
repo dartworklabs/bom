@@ -771,6 +771,14 @@ No write permission or file is read-only.</source>
     </message>
 </context>
 <context>
+    <name>QVLoadingIndicator</name>
+    <message>
+        <location filename="../src/qvloadingindicator.cpp" line="9"/>
+        <source>Loading…</source>
+        <translation>불러오는 중…</translation>
+    </message>
+</context>
+<context>
     <name>QVOpenWithDialog</name>
     <message>
         <location filename="../src/qvopenwithdialog.ui" line="14"/>

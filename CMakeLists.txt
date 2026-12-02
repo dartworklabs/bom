@@ -57,6 +57,7 @@ set(PROJECT_SOURCES
     src/qvaboutdialog.cpp
     src/qvrenamedialog.cpp
     src/qvinfodialog.cpp
+    src/qvloadingindicator.cpp
     src/qvimagecore.cpp
     src/qvshortcutdialog.cpp
     src/actionmanager.cpp
@@ -80,6 +81,7 @@ set(PROJECT_HEADERS
     src/qvaboutdialog.h
     src/qvrenamedialog.h
     src/qvinfodialog.h
+    src/qvloadingindicator.h
     src/qvimagecore.h
     src/qvshortcutdialog.h
     src/actionmanager.h
@@ -233,6 +235,7 @@ endif()
 # Compile definitions
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     "VERSION=${PROJECT_VERSION}"
+    "QV_VERSION_STRING=\"${PROJECT_VERSION}\""
     "QV_GITHUB_REPO=\"${QV_GITHUB_REPO}\""
     QT_DEPRECATED_WARNINGS
     QT_NO_FOREACH

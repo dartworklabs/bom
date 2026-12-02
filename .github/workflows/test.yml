@@ -22,7 +22,9 @@ jobs:
         run: cmake -B build -DBUILD_TESTS=ON
 
       - name: Build
-        run: cmake --build build --parallel
+        # A bare --parallel lets make start every compile at once; with each test target compiling
+        # its own copies of the sources, the runner runs out of memory and kills the compiler
+        run: cmake --build build --parallel 4
 
       - name: Run tests
         run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24" ctest --test-dir build
@@ -60,7 +62,18 @@ jobs:
           modules: 'qtimageformats'
 
       - name: Install clang-format
-        run: sudo apt-get update && sudo apt-get install -y clang-format
+        # Pinned: the Ubuntu package's version moves with the runner image, and other versions
+        # format some lines differently. The runner image may already have its own clang-format,
+        # so put pipx's ahead of it on PATH for the next steps.
+        run: |
+          pipx install clang-format==18.1.8
+          pipx environment --value PIPX_BIN_DIR >> "$GITHUB_PATH"
 
       - name: Run clang-format
-        run: ./build.sh --format-check
+        run: |
+          clang-format --version
+          if ! clang-format --version | grep -q 'clang-format version 18\.1\.8'; then
+            echo "::error::Expected clang-format 18.1.8 first on PATH"
+            exit 1
+          fi
+          ./build.sh --format-check
