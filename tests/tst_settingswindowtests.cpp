@@ -4,6 +4,7 @@
 #include "bomtheme.h"
 #include "qvapplication.h"
 #include "qvoptionsdialog.h"
+#include "qvshortcutdialog.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -14,6 +15,7 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QStandardItemModel>
+#include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTranslator>
 
@@ -43,6 +45,7 @@ private slots:
     void actionOpensOneInstance();
     void keyboardAndAccessibility();
     void closeShortcutClosesFromAnyControl();
+    void settingsShortcutFollowsPlatform();
     void appMenuSaysSettings();
     void renderShots();
 
@@ -638,6 +641,101 @@ void SettingsWindowTests::closeShortcutClosesFromAnyControl()
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         QVERIFY2(!guard, name);
     }
+}
+
+void SettingsWindowTests::settingsShortcutFollowsPlatform()
+{
+    auto &shortcutManager = qvApp->getShortcutManager();
+    const auto indexOf = [&shortcutManager](const QString &name) {
+        const auto &shortcuts = shortcutManager.getShortcutsList();
+        for (int i = 0; i < shortcuts.count(); ++i) {
+            if (shortcuts.at(i).name == name)
+                return i;
+        }
+        return -1;
+    };
+    const int settingsRow = indexOf("options");
+    const int openRow = indexOf("open");
+    QVERIFY(settingsRow >= 0);
+    QVERIFY(openRow >= 0);
+#ifdef Q_OS_MACOS
+    // What Qt's native menu gives the item (QKeySequence::Preferences with the Cocoa platform;
+    // the offscreen platform has no Mac key bindings)
+    const QStringList preferencesKeys(QKeySequence(Qt::CTRL | Qt::Key_Comma).toString());
+#else
+    const QStringList preferencesKeys =
+            ShortcutManager::keyBindingsToStringList(QKeySequence::Preferences);
+#endif
+    const QString customKeys = QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_P).toString();
+    const QStringList openKeys = shortcutManager.getShortcutsList().at(openRow).defaultShortcuts;
+
+    // Saved by an older version, or by hand: a custom shortcut for Settings, and the Settings key
+    // added to Open's
+    {
+        QSettings settings;
+        settings.beginGroup("shortcuts");
+        settings.setValue("options", QStringList(customKeys));
+        settings.setValue("open", QStringList(openKeys) + preferencesKeys);
+    }
+    shortcutManager.updateShortcuts();
+    const ShortcutManager::SShortcut settingsShortcut =
+            shortcutManager.getShortcutsList().at(settingsRow);
+    QAction *settingsAction = qvApp->getActionManager().getAction("options");
+
+#ifdef Q_OS_MACOS
+    // The application menu's Settings item keeps ⌘,: not editable, and no other shortcut gets it
+    QVERIFY(!preferencesKeys.isEmpty());
+    QVERIFY(!settingsShortcut.editable);
+    QCOMPARE(settingsShortcut.shortcuts, preferencesKeys);
+    QCOMPARE(settingsAction->shortcuts(),
+             ShortcutManager::stringListToKeySequenceList(preferencesKeys));
+    QCOMPARE(shortcutManager.getShortcutsList().at(openRow).shortcuts, openKeys);
+
+    // In the advanced dialog it is listed, greyed, with no editor; another shortcut's editor
+    // refuses ⌘, as Settings'
+    auto *advanced = openAdvanced(openSettings());
+    QVERIFY(advanced);
+    auto *table = advanced->findChild<QTableWidget *>("shortcutsTable");
+    QVERIFY(table);
+    QCOMPARE(table->item(settingsRow, 0)->text(), settingsShortcut.readableName);
+    QVERIFY(!(table->item(settingsRow, 0)->flags() & Qt::ItemIsEnabled));
+    QVERIFY(!(table->item(settingsRow, 1)->flags() & Qt::ItemIsEnabled));
+    QVERIFY(table->item(openRow, 1)->flags() & Qt::ItemIsEnabled);
+    emit table->cellDoubleClicked(settingsRow, 1);
+    QVERIFY(!advanced->findChild<QVShortcutDialog *>());
+    emit table->cellDoubleClicked(openRow, 1);
+    auto *editor = advanced->findChild<QVShortcutDialog *>();
+    QVERIFY(editor);
+    QCOMPARE(editor->shortcutAlreadyBound(QKeySequence(Qt::CTRL | Qt::Key_Comma), "open"),
+             settingsShortcut.readableName);
+    editor->reject();
+
+    // Saving the dialog doesn't store a Settings shortcut
+    {
+        QSettings settings;
+        settings.remove("shortcuts");
+    }
+    advanced->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+    {
+        QSettings settings;
+        QVERIFY(!settings.contains("shortcuts/options"));
+        QVERIFY(settings.contains("shortcuts/open"));
+    }
+#else
+    // Elsewhere it stays the user's to change
+    QVERIFY(settingsShortcut.editable);
+    QCOMPARE(settingsShortcut.shortcuts, QStringList(customKeys));
+    QCOMPARE(settingsAction->shortcuts(),
+             ShortcutManager::stringListToKeySequenceList(QStringList(customKeys)));
+    QCOMPARE(shortcutManager.getShortcutsList().at(openRow).shortcuts,
+             QStringList(openKeys) + preferencesKeys);
+#endif
+
+    {
+        QSettings settings;
+        settings.remove("shortcuts");
+    }
+    shortcutManager.updateShortcuts();
 }
 
 void SettingsWindowTests::appMenuSaysSettings()

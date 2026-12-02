@@ -144,7 +144,8 @@ void QVOptionsDialog::saveSettings()
 
     const auto &shortcutsList = qvApp->getShortcutManager().getShortcutsList();
     for (int i = 0; i < transientShortcuts.length(); i++) {
-        settings.setValue(shortcutsList.value(i).name, transientShortcuts.value(i));
+        if (shortcutsList.value(i).editable)
+            settings.setValue(shortcutsList.value(i).name, transientShortcuts.value(i));
     }
 
     qvApp->getShortcutManager().updateShortcuts();
@@ -393,6 +394,12 @@ void QVOptionsDialog::syncShortcuts(bool defaults)
         shortcutsItem->setText(
                 ShortcutManager::stringListToReadableString(transientShortcuts.value(i)));
         ui->shortcutsTable->setItem(i, 1, shortcutsItem);
+
+        // Shown, greyed, but not for changing (⌘, for Settings on macOS)
+        if (!shortcut.editable) {
+            nameItem->setFlags(nameItem->flags() & ~Qt::ItemIsEnabled);
+            shortcutsItem->setFlags(shortcutsItem->flags() & ~Qt::ItemIsEnabled);
+        }
     }
     updateShortcutsTable();
 }
@@ -410,6 +417,9 @@ void QVOptionsDialog::updateShortcutsTable()
 void QVOptionsDialog::shortcutCellDoubleClicked(int row, int column)
 {
     Q_UNUSED(column)
+    if (!qvApp->getShortcutManager().getShortcutsList().value(row).editable)
+        return;
+
     auto getTransientShortcutCallback = [this](int index) {
         return transientShortcuts.value(index);
     };
