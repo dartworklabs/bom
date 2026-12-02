@@ -288,8 +288,6 @@ private:
     bool waitingOnLoad;
     // The file being read while waitingOnLoad
     QString loadingFilePath;
-    // Its version when the load started
-    FileVersion loadingFileVersion;
     // The latest file requested while another was loading; it is loaded next
     QString queuedFilePath;
     bool queuedIsReloading = false;

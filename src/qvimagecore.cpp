@@ -347,15 +347,10 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     if (waitingOnLoad) {
         // Reading can take seconds when a cloud drive has to download the file first. Rather than
         // dropping requests made meanwhile, keep the latest one and load it once this one is done.
-        // (a closed file's result will be dropped, so a request to open it again must wait, and
-        // so must one for a file replaced since its read started)
-        if (!isReloading && !loadingIsClosed && isSameFilePath(sanitaryFileName, loadingFilePath)
-            && getFileVersion(sanitaryFileName) == loadingFileVersion) {
-            queuedFilePath.clear();
-        } else {
-            queuedFilePath = sanitaryFileName;
-            queuedIsReloading = isReloading;
-        }
+        // A request for the file being read waits too: finishLoad tells whether this read serves
+        // it.
+        queuedFilePath = sanitaryFileName;
+        queuedIsReloading = isReloading;
         emit loadingChanged();
         return;
     }
@@ -378,11 +373,11 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     currentFileDetails.isLoadRequested = true;
     waitingOnLoad = true;
     loadingFilePath = sanitaryFileName;
-    loadingFileVersion = getFileVersion(sanitaryFileName);
     loadingIsClosed = false;
 
     QColorSpace targetColorSpace = getTargetColorSpace();
-    QString cacheKey = getPixmapCacheKey(sanitaryFileName, loadingFileVersion, targetColorSpace);
+    QString cacheKey =
+            getPixmapCacheKey(sanitaryFileName, getFileVersion(sanitaryFileName), targetColorSpace);
 
     // A reload reads the file again, so what is cached or being read for any display, in any
     // window, may show the file as it was. Reads that started before this aren't cached.
@@ -422,6 +417,15 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
 
 void QVImageCore::finishLoad(const ReadData &readData)
 {
+    // The file being read was requested again meanwhile (e.g. next, then previous, then next).
+    // This read serves that request if it is the version on disk now and no Reload File, here or
+    // in another window, came after it started; otherwise the file is read again below.
+    if (!queuedFilePath.isEmpty() && !queuedIsReloading && !loadingIsClosed
+        && isSameFilePath(queuedFilePath, loadingFilePath)
+        && readData.fileVersion == getFileVersion(loadingFilePath)
+        && readData.reloadCount == fileReloadCounts.value(readData.absoluteFilePath))
+        queuedFilePath.clear();
+
     if (queuedFilePath.isEmpty() && !loadingIsClosed) {
         loadPixmap(readData);
         return;
