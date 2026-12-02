@@ -223,8 +223,13 @@ void MainWindow::showEvent(QShowEvent *event)
     // functionality even if we enable this after. Presumably restoreGeometry saves data for
     // further processing after the window is shown, hence the timer here to queue this on the
     // event loop and run after that processing happens.
-    QTimer::singleShot(
-            0, this, [this]() { QVCocoaFunctions::setFullSizeContentView(windowHandle(), true); });
+    QTimer::singleShot(0, this, [this]() {
+        QVCocoaFunctions::setFullSizeContentView(windowHandle(), true);
+        // The constructor may have run before the native window existed, so apply this again
+        QVCocoaFunctions::setTitlebarHidden(
+                qvApp->getSettingsManager().getBool(SettingsManager::Setting::HideTitlebar),
+                windowHandle());
+    });
 #endif
 
 #ifdef COCOA_LOADED

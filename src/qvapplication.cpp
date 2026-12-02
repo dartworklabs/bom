@@ -1,4 +1,5 @@
 #include "qvapplication.h"
+#include "bomtheme.h"
 #include "qvoptionsdialog.h"
 #include "qvcocoafunctions.h"
 #include "updatechecker.h"
@@ -95,6 +96,11 @@ bool QVApplication::event(QEvent *event)
         if (stateEvent->applicationState() == Qt::ApplicationActive)
             settingsManager.loadSettings();
     }
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    // Without a colour scheme from the platform, the theme follows the palette
+    if (event->type() == QEvent::ApplicationPaletteChange)
+        BomTheme::notifier()->recheck();
+#endif
     return QApplication::event(event);
 }
 

@@ -1,5 +1,6 @@
 #include "bomtheme.h"
 #include "qvapplication.h"
+#include "qvcocoafunctions.h"
 
 #include <QGuiApplication>
 #include <QPalette>
@@ -20,6 +21,13 @@ int appearance()
 
 bool systemIsDark()
 {
+#ifdef COCOA_LOADED
+    // Ask AppKit directly: right after the appearance setting goes back to 0 it already has the
+    // system's look, while Qt may still report the forced one for a moment
+    static const bool isCocoa = QGuiApplication::platformName() == QLatin1String("cocoa");
+    if (isCocoa)
+        return QVCocoaFunctions::isEffectiveAppearanceDark();
+#endif
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     const Qt::ColorScheme scheme = QGuiApplication::styleHints()->colorScheme();
     if (scheme != Qt::ColorScheme::Unknown)
@@ -34,13 +42,17 @@ BomThemeNotifier::BomThemeNotifier(QObject *parent)
     : QObject(parent), lastAppearance(appearance()), lastDark(BomTheme::isDark())
 {
     if (qvApp) {
+        // Queued, so on macOS QVApplication has handed the new appearance to AppKit by then
         connect(&qvApp->getSettingsManager(), &SettingsManager::settingsUpdated, this,
-                &BomThemeNotifier::recheck);
+                &BomThemeNotifier::recheck, Qt::QueuedConnection);
     }
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
             &BomThemeNotifier::recheck);
-#else
+#endif
+    // Palette changes matter when the platform reports no colour scheme. Qt 6 has no signal for
+    // them, so QVApplication passes on QEvent::ApplicationPaletteChange there.
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     if (qGuiApp)
         connect(qGuiApp, &QGuiApplication::paletteChanged, this, &BomThemeNotifier::recheck);
 #endif
@@ -48,8 +60,8 @@ BomThemeNotifier::BomThemeNotifier(QObject *parent)
 
 void BomThemeNotifier::recheck()
 {
-    // Settings reload for many reasons, and on macOS a new appearance setting also changes the
-    // system scheme Qt reports, so only a real difference counts
+    // Settings reload for many reasons, and one switch on macOS also changes the scheme and the
+    // palette Qt reports, so only a real difference counts
     const int currentAppearance = appearance();
     const bool dark = BomTheme::isDark();
     if (currentAppearance == lastAppearance && dark == lastDark)

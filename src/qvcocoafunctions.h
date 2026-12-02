@@ -25,6 +25,9 @@ public:
     // 0 follows the system's appearance, 1 is always light (Aqua), 2 always dark (Dark Aqua)
     static void setAppAppearance(int mode);
 
+    // Whether the app looks dark right now, with setAppAppearance's choice applied
+    static bool isEffectiveAppearanceDark();
+
     static int getObscuredHeight(QWindow *window);
 
     static int getTitlebarHeight(QWindow *window);

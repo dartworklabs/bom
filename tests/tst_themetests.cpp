@@ -6,6 +6,7 @@
 #include <QScreen>
 #include <QSettings>
 #include <QSignalSpy>
+#include <QStyleHints>
 #include <QTemporaryDir>
 
 // Bom's palette and type (spec §6.1) and the appearance setting that replaces forcedarkmode (§8)
@@ -24,10 +25,12 @@ private slots:
     void darkPalette();
     void customBackgroundKept();
     void appearanceChangeRepaints();
+    void paletteChangeRepaints();
     void fontFollowsTypeScale();
 
 private:
-    // Writes (or with an invalid value, removes) one option and reloads the settings
+    // Writes (or with an invalid value, removes) one option, reloads the settings and lets the
+    // theme notifier's queued check run
     static void setOption(const QString &key, const QVariant &value);
 
     // One window for all tests: it is never shown, so it can't be closed the usual way
@@ -45,6 +48,7 @@ void ThemeTests::setOption(const QString &key, const QVariant &value)
             settings.remove(key);
     }
     qvApp->getSettingsManager().loadSettings();
+    QCoreApplication::processEvents();
 }
 
 void ThemeTests::initTestCase()
@@ -78,6 +82,7 @@ void ThemeTests::init()
         settings.remove("options");
     }
     qvApp->getSettingsManager().loadSettings();
+    QCoreApplication::processEvents();
 }
 
 void ThemeTests::appearanceDefaultsToSystem()
@@ -198,6 +203,41 @@ void ThemeTests::appearanceChangeRepaints()
     QCOMPARE(BomTheme::isDark(), systemDark);
     QCOMPARE(BomTheme::palette().canvas, systemCanvas);
     QCOMPARE(window->getBackgroundColor(), systemCanvas);
+}
+
+void ThemeTests::paletteChangeRepaints()
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    if (QGuiApplication::styleHints()->colorScheme() != Qt::ColorScheme::Unknown)
+        QSKIP("The platform reports a colour scheme, so the palette doesn't decide");
+#endif
+    QSignalSpy spy(BomTheme::notifier(), &BomThemeNotifier::changed);
+    QVERIFY(spy.isValid());
+
+    // With no colour scheme, a palette that turns dark (or light) is a system switch
+    const QPalette original = QApplication::palette();
+    const bool wasDark = BomTheme::isDark();
+    const QColor otherCanvas = wasDark ? QColor("#FFFFFF") : QColor("#161616");
+    QPalette other = original;
+    other.setColor(QPalette::Window, wasDark ? Qt::white : Qt::black);
+    QApplication::setPalette(other);
+    QCoreApplication::processEvents();
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(BomTheme::isDark(), !wasDark);
+    QCOMPARE(window->getBackgroundColor(), otherCanvas);
+
+    // A forced appearance ignores it
+    setOption("appearance", wasDark ? 2 : 1);
+    QCOMPARE(spy.count(), 2);
+    QApplication::setPalette(original);
+    QCoreApplication::processEvents();
+    QCOMPARE(spy.count(), 2);
+
+    // Back to the system, which shows the original palette again: one change
+    setOption("appearance", 0);
+    QCOMPARE(spy.count(), 3);
+    QCOMPARE(BomTheme::isDark(), wasDark);
+    QCOMPARE(window->getBackgroundColor(), wasDark ? QColor("#161616") : QColor("#FFFFFF"));
 }
 
 void ThemeTests::fontFollowsTypeScale()

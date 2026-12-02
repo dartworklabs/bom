@@ -14,12 +14,14 @@ class BomThemeNotifier : public QObject
 public:
     explicit BomThemeNotifier(QObject *parent = nullptr);
 
+    // Looks again and emits changed() if the theme looks different now. On Qt 6, QVApplication
+    // calls it when the application palette changes.
+    void recheck();
+
 signals:
     void changed();
 
 private:
-    void recheck();
-
     int lastAppearance;
     bool lastDark;
 };

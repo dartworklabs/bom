@@ -168,6 +168,17 @@ void QVCocoaFunctions::setAppAppearance(int mode)
     [NSApp setAppearance:appearance];
 }
 
+bool QVCocoaFunctions::isEffectiveAppearanceDark()
+{
+    if (@available(macOS 10.14, *)) {
+        NSAppearanceName name = [NSApp.effectiveAppearance bestMatchFromAppearancesWithNames:@[
+            NSAppearanceNameAqua, NSAppearanceNameDarkAqua
+        ]];
+        return [name isEqualToString:NSAppearanceNameDarkAqua];
+    }
+    return false;
+}
+
 bool QVCocoaFunctions::startSystemMove(QWidget *widget)
 {
     if (!widget)
