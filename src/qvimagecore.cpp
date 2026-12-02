@@ -16,15 +16,35 @@
 #include <QScreen>
 #include <QWindow>
 #include <QLoggingCategory>
+#include <QBuffer>
 
 #ifdef Q_OS_UNIX
 #  include <sys/stat.h>
+#  include <fcntl.h>
+#  include <unistd.h>
 #endif
 
 // QT_LOGGING_RULES="qview.colorspace.debug=true" logs display color space checks
 Q_LOGGING_CATEGORY(lcColorSpace, "qview.colorspace", QtWarningMsg)
 
 QCache<QString, QVImageCore::ReadData> QVImageCore::imageCache;
+
+#ifdef Q_OS_UNIX
+static QVImageCore::FileVersion versionFromStat(const struct stat &st)
+{
+    QVImageCore::FileVersion version;
+    if (!S_ISREG(st.st_mode))
+        return version;
+    version.size = st.st_size;
+    version.inode = st.st_ino;
+#  ifdef Q_OS_DARWIN
+    version.modified = qint64(st.st_mtimespec.tv_sec) * 1000000000 + st.st_mtimespec.tv_nsec;
+#  else
+    version.modified = qint64(st.st_mtim.tv_sec) * 1000000000 + st.st_mtim.tv_nsec;
+#  endif
+    return version;
+}
+#endif
 QHash<QString, unsigned> QVImageCore::fileReloadCounts;
 
 namespace {
@@ -209,6 +229,31 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
     QImageReader imageReader;
     imageReader.setAutoTransform(true);
 
+#ifdef Q_OS_UNIX
+    // Opening a named pipe for reading waits for a writer forever; look at what the path is
+    // without blocking first. A missing path still goes to Qt, which may try other extensions.
+    const int fd =
+            ::open(QFile::encodeName(fileName).constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd >= 0) {
+        struct stat st;
+        const bool isRegularFile = ::fstat(fd, &st) == 0 && S_ISREG(st.st_mode);
+        ::close(fd);
+        if (!isRegularFile) {
+            ReadData readData = {
+                QImage(),
+                fileInfo.absoluteFilePath(),
+                fileVersion.size,
+                QSize(),
+                targetColorSpace,
+                { true, QImageReader::DeviceError, QStringLiteral("Not a regular file") }
+            };
+            readData.reloadCount = reloadCount;
+            readData.fileVersion = FileVersion::changedWhileReading();
+            return readData;
+        }
+    }
+#endif
+
     imageReader.setFileName(fileName);
 
     QImage readImage;
@@ -224,6 +269,28 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
         readImage = imageReader.read();
     }
 
+    const QColorSpace sourceColorSpace = prepareReadImage(readImage, targetColorSpace);
+
+    ReadData readData = { readImage,        fileInfo.absoluteFilePath(),
+                          fileVersion.size, imageReader.size(),
+                          targetColorSpace, { } };
+    readData.reloadCount = reloadCount;
+    // The version taken before reading only holds if the file is still that version now
+    readData.fileVersion = getFileVersion(fileName) == fileVersion
+            ? fileVersion
+            : FileVersion::changedWhileReading();
+    readData.sourceColorSpace = sourceColorSpace;
+
+    if (readImage.isNull()) {
+        readData.errorData = { true, imageReader.error(), imageReader.errorString() };
+    }
+
+    return readData;
+}
+
+// Converts a decoded image to the target color space; returns the file's own color space
+QColorSpace QVImageCore::prepareReadImage(QImage &readImage, const QColorSpace &targetColorSpace)
+{
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     readImage.convertTo(QImage::Format::Format_ARGB32_Premultiplied);
 #else
@@ -250,24 +317,76 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
     // Convert image color space if we have a target that's different
     if (targetColorSpace.isValid() && readImage.colorSpace() != targetColorSpace)
         readImage.convertToColorSpace(targetColorSpace);
+    return sourceColorSpace;
 #else
-    const QColorSpace sourceColorSpace;
+    Q_UNUSED(targetColorSpace)
+    return QColorSpace();
 #endif
+}
 
-    ReadData readData = { readImage,        fileInfo.absoluteFilePath(),
-                          fileVersion.size, imageReader.size(),
-                          targetColorSpace, { } };
+// Reads the file again for a display change, but only while it is still the version on screen and
+// a regular file. It is opened without blocking and decoded from memory, so a file swapped for a
+// named pipe can't hang the read, and the bytes can't come from another version.
+QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
+                                                    const FileVersion &shownVersion,
+                                                    const QColorSpace &targetColorSpace,
+                                                    unsigned reloadCount)
+{
+    ReadData readData = {
+        QImage(),
+        QFileInfo(fileName).absoluteFilePath(),
+        shownVersion.size,
+        QSize(),
+        targetColorSpace,
+        { true, QImageReader::FileNotFoundError, QStringLiteral("Not read again") }
+    };
     readData.reloadCount = reloadCount;
-    // The version taken before reading only holds if the file is still that version now
-    readData.fileVersion = getFileVersion(fileName) == fileVersion
-            ? fileVersion
-            : FileVersion::changedWhileReading();
-    readData.sourceColorSpace = sourceColorSpace;
+    readData.fileVersion = FileVersion::changedWhileReading();
 
+#ifdef Q_OS_UNIX
+    // SVGs are rendered through QIcon, which opens the path itself; convert what is shown instead
+    const QString suffix = QFileInfo(fileName).suffix().toLower();
+    if (suffix == QLatin1String("svg") || suffix == QLatin1String("svgz"))
+        return readData;
+
+    const int fd =
+            ::open(QFile::encodeName(fileName).constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0)
+        return readData;
+    QFile file;
+    if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
+        ::close(fd);
+        return readData;
+    }
+    struct stat st;
+    if (::fstat(fd, &st) != 0 || versionFromStat(st) != shownVersion)
+        return readData;
+    const QByteArray data = file.readAll();
+    // Written in place while it was read
+    if (::fstat(fd, &st) != 0 || versionFromStat(st) != shownVersion)
+        return readData;
+    file.close();
+
+    QBuffer buffer;
+    buffer.setData(data);
+    buffer.open(QIODevice::ReadOnly);
+    QImageReader imageReader(&buffer, suffix.toLatin1());
+    imageReader.setAutoTransform(true);
+    QImage readImage = imageReader.read();
     if (readImage.isNull()) {
         readData.errorData = { true, imageReader.error(), imageReader.errorString() };
+        return readData;
     }
 
+    readData.sourceColorSpace = prepareReadImage(readImage, targetColorSpace);
+    readData.image = readImage;
+    readData.imageSize = imageReader.size();
+    readData.fileVersion = shownVersion;
+    readData.errorData = { };
+#else
+    Q_UNUSED(shownVersion)
+    Q_UNUSED(targetColorSpace)
+#endif
     return readData;
 }
 
@@ -350,13 +469,18 @@ void QVImageCore::loadPixmap(const ReadData &readData)
 
     emit fileChanged();
 
-    requestCaching();
+    // One sample of the display's color space serves the preloads and the check below; a window
+    // that is closing isn't asked
+    const bool isShowing = isWindowShowing();
+    const QColorSpace currentTargetColorSpace =
+            isShowing ? getTargetColorSpace() : readData.targetColorSpace;
+
+    requestCaching(currentTargetColorSpace);
 
     // The color setting changed while this file was being read, the window moved to another
     // display meanwhile, or the data came from a preload for the previous display. This only
     // converts the version on screen, so it is safe where display changes aren't followed.
-    if (colorSettingChanged
-        || (isWindowShowing() && readData.targetColorSpace != getTargetColorSpace()))
+    if (colorSettingChanged || (isShowing && readData.targetColorSpace != currentTargetColorSpace))
         displayChangeTimer.start();
 }
 
@@ -558,13 +682,20 @@ void QVImageCore::updateFolderInfo(QString dirPath)
 
 void QVImageCore::requestCaching()
 {
+    if (qvGetSettingInt(PreloadingMode) == 0) {
+        QVImageCore::imageCache.clear();
+        return;
+    }
+    requestCaching(getTargetColorSpace());
+}
+
+void QVImageCore::requestCaching(const QColorSpace &targetColorSpace)
+{
     int preloadingMode = qvGetSettingInt(PreloadingMode);
     if (preloadingMode == 0) {
         QVImageCore::imageCache.clear();
         return;
     }
-
-    QColorSpace targetColorSpace = getTargetColorSpace();
 
     // Files preloaded for another display's color space have to be read again
     if (targetColorSpace != lastPreloadColorSpace) {
@@ -599,6 +730,10 @@ void QVImageCore::requestCaching()
             || currentFileDetails.folderFileInfoList.isEmpty())
             continue;
 
+        // In a small folder, looping can come back around to the current image
+        if (index == currentFileDetails.loadedIndexInFolder)
+            continue;
+
         QString filePath = currentFileDetails.folderFileInfoList[index].absoluteFilePath;
         filesToPreload.append(filePath);
 
@@ -614,6 +749,10 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
 
     // check if image is already loaded or requested
     if (QVImageCore::imageCache.contains(cacheKey) || lastFilesPreloaded.contains(filePath))
+        return;
+
+    // Missing, or not a regular file (a named pipe would block the read)
+    if (fileVersion.size < 0)
         return;
 
     if (fileVersion.size / 1024 > QVImageCore::imageCache.maxCost() / 2)
@@ -702,15 +841,8 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
     FileVersion version;
 #ifdef Q_OS_UNIX
     struct stat st;
-    if (::stat(QFile::encodeName(filePath).constData(), &st) == 0 && S_ISREG(st.st_mode)) {
-        version.size = st.st_size;
-        version.inode = st.st_ino;
-#  ifdef Q_OS_DARWIN
-        version.modified = qint64(st.st_mtimespec.tv_sec) * 1000000000 + st.st_mtimespec.tv_nsec;
-#  else
-        version.modified = qint64(st.st_mtim.tv_sec) * 1000000000 + st.st_mtim.tv_nsec;
-#  endif
-    }
+    if (::stat(QFile::encodeName(filePath).constData(), &st) == 0)
+        version = versionFromStat(st);
 #else
     const QFileInfo fileInfo(filePath);
     if (fileInfo.isFile()) {
@@ -817,19 +949,16 @@ void QVImageCore::refreshDisplayColorSpace()
         }
     }
 
-    // Only the version on screen is read again. A file that changed, went away or isn't a regular
-    // file any more is not opened at all; the pixels on screen are converted instead.
-    if (getFileVersion(filePath) != loadedFileVersion) {
-        qCDebug(lcColorSpace) << filePath
-                              << "is no longer the version on screen, converting what is shown";
-        recolorShownPixels(targetColorSpace);
-        return;
-    }
-
     recolorGeneration = loadGeneration;
+#  ifdef Q_OS_UNIX
+    recolorFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readShownVersion, filePath,
+                                                     loadedFileVersion, targetColorSpace,
+                                                     fileReloadCounts.value(filePath)));
+#  else
     recolorFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, filePath,
                                                      targetColorSpace, largestDimension,
                                                      fileReloadCounts.value(filePath)));
+#  endif
 #endif
 }
 
@@ -920,7 +1049,7 @@ void QVImageCore::applyRecoloredData(const ReadData &readData)
     emit loadedPixmapRecolored();
 
     // Preload the neighbors for this display too
-    requestCaching();
+    requestCaching(loadedColorSpace);
 }
 
 void QVImageCore::recolorShownPixels(const QColorSpace &targetColorSpace)

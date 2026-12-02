@@ -122,11 +122,15 @@ public:
     void loadFile(const QString &fileName, bool isReloading = false);
     static ReadData readFile(const QString &fileName, const QColorSpace &targetColorSpace,
                              int svgSize, unsigned reloadCount);
+    static ReadData readShownVersion(const QString &fileName, const FileVersion &shownVersion,
+                                     const QColorSpace &targetColorSpace, unsigned reloadCount);
+    static QColorSpace prepareReadImage(QImage &readImage, const QColorSpace &targetColorSpace);
     void loadPixmap(const ReadData &readData);
     void closeImage();
     QList<CompatibleFile> getCompatibleFiles(const QString &dirPath) const;
     void updateFolderInfo(QString dirPath = QString());
     void requestCaching();
+    void requestCaching(const QColorSpace &targetColorSpace);
     void requestCachingFile(const QString &filePath, const QColorSpace &targetColorSpace);
     void addToCache(const ReadData &&readImageAndFileInfo);
     static QString getPixmapCacheKey(const QString &absoluteFilePath,
