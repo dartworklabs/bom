@@ -313,6 +313,15 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
                           fileVersion.size, imageReader.size(),
                           targetColorSpace, { } };
     readData.reloadCount = reloadCount;
+#ifndef Q_OS_UNIX
+    // Qt may have found the file by adding an extension to a path that doesn't exist; its version
+    // can only be taken now
+    const QString foundFileName = imageReader.fileName();
+    if (!foundFileName.isEmpty() && foundFileName != fileName) {
+        sourceFileName = foundFileName;
+        fileVersion = getFileVersion(foundFileName);
+    }
+#endif
     readData.sourceFilePath = QFileInfo(sourceFileName).absoluteFilePath();
 
     // The version taken before reading only holds if the opened file wasn't written meanwhile and
