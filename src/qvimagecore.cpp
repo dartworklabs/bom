@@ -833,12 +833,23 @@ void QVImageCore::applyRecoloredData(const ReadData &readData)
     }
 
     const QImage image = matchCurrentRotation(readData.image);
-    if (image.size() != currentFileDetails.loadedPixmapSize) {
+    if (image.size() == currentFileDetails.loadedPixmapSize) {
+        loadedPixmap = QPixmap::fromImage(image);
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+    } else if (loadedColorSpace.isValid() && readData.targetColorSpace.isValid()) {
+        // The same version rendered at another size: an SVG rasterized by a window on another
+        // screen. Convert the pixels on screen instead of loading again, which would reset the
+        // view.
+        QImage shownImage = loadedPixmap.toImage();
+        shownImage.setColorSpace(loadedColorSpace);
+        shownImage.convertToColorSpace(readData.targetColorSpace);
+        loadedPixmap = QPixmap::fromImage(shownImage);
+#endif
+    } else {
         loadFile(readData.absoluteFilePath);
         return;
     }
 
-    loadedPixmap = QPixmap::fromImage(image);
     loadedColorSpace = readData.targetColorSpace;
     if (currentFileDetails.isMovieLoaded)
         updateCurrentFramePixmap();
