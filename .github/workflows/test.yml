@@ -61,10 +61,17 @@ jobs:
 
       - name: Install clang-format
         # Pinned: the Ubuntu package's version moves with the runner image, and other versions
-        # format some lines differently
+        # format some lines differently. The runner image may already have its own clang-format,
+        # so put pipx's ahead of it on PATH for the next steps.
         run: |
           pipx install clang-format==18.1.8
-          clang-format --version
+          pipx environment --value PIPX_BIN_DIR >> "$GITHUB_PATH"
 
       - name: Run clang-format
-        run: ./build.sh --format-check
+        run: |
+          clang-format --version
+          if ! clang-format --version | grep -q 'clang-format version 18\.1\.8'; then
+            echo "::error::Expected clang-format 18.1.8 first on PATH"
+            exit 1
+          fi
+          ./build.sh --format-check
