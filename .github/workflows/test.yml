@@ -22,7 +22,9 @@ jobs:
         run: cmake -B build -DBUILD_TESTS=ON
 
       - name: Build
-        run: cmake --build build --parallel
+        # A bare --parallel lets make start every compile at once; with each test target compiling
+        # its own copies of the sources, the runner runs out of memory and kills the compiler
+        run: cmake --build build --parallel 4
 
       - name: Run tests
         run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24" ctest --test-dir build
