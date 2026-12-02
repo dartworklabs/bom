@@ -48,6 +48,8 @@ private slots:
     void lateMomentumWithShiftAfterSwipeDoesNothing();
     void openingAnotherFileBeforeLateMomentum();
     void zoomingInDuringSwipeMakesItAPan();
+    void lateMomentumBeginThenEndAfterFileOpen();
+    void gestureStartedDuringLoadEndsWhenImageAppears();
     void swipeFollowsRightToLeftLayout();
     void mouseWheelStillZooms();
     void scrollZoomSettingKeepsTrackpadZooming();
@@ -655,6 +657,56 @@ void GraphicsViewTests::zoomingInDuringSwipeMakesItAPan()
     QTest::qWait(300);
     QCOMPARE(loads.count(), 0);
     QCOMPARE(view->horizontalScrollBar()->value(), scrollX + 55);
+}
+
+void GraphicsViewTests::lateMomentumBeginThenEndAfterFileOpen()
+{
+    // A pan's momentum starts late, after a key press opened the next file, and stops at once:
+    // Qt sends just a begin and an end. Neither a plain one nor one with Ctrl (zoom) touches the
+    // new image.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
+    swipe({ 0, -12 }, 3);
+    view->goToFile(QVGraphicsView::GoToFileMode::next);
+    expectLoads(loads, 1, "c.png");
+    QTRY_VERIFY(isFitted());
+    const int scrollY = view->verticalScrollBar()->value();
+    const qreal width = shownWidth();
+    scroll({ 0, -12 }, Qt::ScrollBegin);
+    scroll({ }, Qt::ScrollEnd);
+    scroll({ 0, 12 }, Qt::ScrollBegin, Qt::ControlModifier);
+    scroll({ }, Qt::ScrollEnd, Qt::ControlModifier);
+    QTest::qWait(100);
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY);
+    QCOMPARE(shownWidth(), width);
+}
+
+void GraphicsViewTests::gestureStartedDuringLoadEndsWhenImageAppears()
+{
+    // An image not read before loads in the background. A swipe that starts meanwhile tracks
+    // the image still shown; once the new one appears, that swipe is over.
+    // Two images, so a swipe that went on could move from the new one to the other.
+    QDir(dir.path()).mkpath("async");
+    QImage image(2400, 1600, QImage::Format_RGB32);
+    image.fill(QColor(160, 90, 40));
+    const QString path = dir.filePath("async/x.png");
+    QVERIFY(image.save(path));
+    QVERIFY(image.save(dir.filePath("async/y.png")));
+
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
+    view->loadFile(path);
+    QCOMPARE(loads.count(), 0); // still loading
+    scroll({ }, Qt::ScrollBegin);
+    for (int i = 0; i < 3; ++i)
+        scroll({ -12, 0 }, Qt::ScrollUpdate); // 36 px, against the image still shown
+    expectLoads(loads, 1, "x.png");
+    QTRY_VERIFY(isFitted());
+    const int scrollX = view->horizontalScrollBar()->value();
+    scroll({ -12, 0 }, Qt::ScrollUpdate);
+    scroll({ -12, 0 }, Qt::ScrollUpdate); // 60 px in all
+    scroll({ }, Qt::ScrollEnd);
+    QTest::qWait(500); // y.png too would load in the background
+    expectLoads(loads, 1, "x.png");
+    QCOMPARE(view->horizontalScrollBar()->value(), scrollX);
 }
 
 void GraphicsViewTests::swipeFollowsRightToLeftLayout()

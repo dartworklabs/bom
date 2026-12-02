@@ -114,6 +114,7 @@ private:
     void zoomByAngleDelta(int yDelta, const QPoint &pos, bool fractional);
     bool handleTrackpadSwipe(const QWheelEvent *event, bool scrollPans);
     bool imageFitsViewHorizontally() const;
+    void endTrackpadGesture();
     void smartZoom(const QPoint &pos);
 
     QGraphicsPixmapItem *loadedPixmapItem;

@@ -395,6 +395,13 @@ bool QVGraphicsView::handleTrackpadSwipe(const QWheelEvent *event, bool scrollPa
         return true;
     }
 
+    if (swipeBeginPending && swipeState == SwipeState::finished
+        && event->phase() == Qt::ScrollEnd) {
+        // Right after a gesture is over, a begin and an end may be its momentum starting late and
+        // stopping at once: drop it. (A touch that lifts after one packet barely moved.)
+        swipeBeginPending = false;
+        return true;
+    }
     if (swipeBeginPending)
         resolveHeldBegin(event->phase() == Qt::ScrollMomentum);
 
@@ -526,13 +533,18 @@ void QVGraphicsView::loadMimeData(const QMimeData *mimeData)
 
 void QVGraphicsView::loadFile(const QString &fileName)
 {
-    // Opening a file ends the trackpad gesture under way, or whose momentum may still come (a
+    endTrackpadGesture();
+    imageCore.loadFile(fileName);
+}
+
+void QVGraphicsView::endTrackpadGesture()
+{
+    // Opening a file, and the new image appearing (an image not read before loads in the
+    // background), end the trackpad gesture under way or whose momentum may still come (a
     // swipe's own move has already ended it): the rest of it does nothing to the new image.
     // The next touch starts afresh.
     swipeState = SwipeState::finished;
     swipeBeginPending = false;
-
-    imageCore.loadFile(fileName);
 }
 
 void QVGraphicsView::reloadFile()
@@ -545,6 +557,7 @@ void QVGraphicsView::reloadFile()
 
 void QVGraphicsView::postLoad()
 {
+    endTrackpadGesture();
     updateLoadedPixmapItem();
     qvApp->getActionManager().addFileToRecentsList(getCurrentFileDetails().fileInfo);
 
