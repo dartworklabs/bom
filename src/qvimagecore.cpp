@@ -1265,20 +1265,26 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
                     return;
                 }
                 waitingOnPreloadKey = QString();
+                // Set aside at once if another file was requested or this one was closed, without
+                // looking at the file again (that can wait on a network share)
+                if (!isLoadStillWanted()) {
+                    finishLoad(readData);
+                    cacheFutureWatcher->deleteLater();
+                    return;
+                }
                 // The file was reloaded or rewritten after this read started, or it was read for
                 // another display or setting. Read it again for the load waiting on it (that
-                // result is shown as it is), unless the load won't be shown anyway because
-                // another file was requested or this one was closed.
+                // result is shown as it is), or take the version on disk from the cache if it is
+                // there for this display. Taken before this read goes into the cache, which could
+                // push it out.
                 const QColorSpace targetColorSpace = getTargetColorSpace();
                 const FileVersion fileVersion = getFileVersion(path);
-                if (isLoadStillWanted()
-                    && (readData.reloadCount != fileReloadCounts.value(path)
-                        || readData.targetColorSpace != targetColorSpace
-                        || readData.fileVersion != fileVersion)) {
-                    addToCache(std::move(readData));
-                    // The version on disk may already be cached for this display
+                if (readData.reloadCount != fileReloadCounts.value(path)
+                    || readData.targetColorSpace != targetColorSpace
+                    || readData.fileVersion != fileVersion) {
                     auto *cachedData = QVImageCore::imageCache.take(
                             getPixmapCacheKey(path, fileVersion, targetColorSpace));
+                    addToCache(std::move(readData));
                     if (cachedData) {
                         const ReadData currentData = *cachedData;
                         delete cachedData;
