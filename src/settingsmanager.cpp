@@ -121,8 +121,7 @@ bool SettingsManager::loadTranslation() const
 #else
     const QString qtTranslationsPath = QLibraryInfo::location(QLibraryInfo::TranslationsPath);
 #endif
-    if (qtTranslator->load(QLocale(lang), QStringLiteral("qt"), QStringLiteral("_"),
-                           qtTranslationsPath))
+    if (loadQtTranslation(*qtTranslator, QLocale(lang), qtTranslationsPath))
         QCoreApplication::installTranslator(qtTranslator);
     else
         delete qtTranslator;
@@ -159,6 +158,19 @@ bool SettingsManager::loadTranslation() const
     Q_UNUSED(qtStrings)
 
     return success;
+}
+
+bool SettingsManager::loadQtTranslation(QTranslator &translator, const QLocale &locale,
+                                        const QString &directory)
+{
+    // Qt Base's catalog holds the words Bom shows. The aggregate qt_<language> loads only when
+    // every catalog it names is there too (Qt Multimedia's, say), which a partial install lacks;
+    // some installs have only a qt_<language> of their own.
+    for (const QString &catalog : { QStringLiteral("qtbase"), QStringLiteral("qt") }) {
+        if (translator.load(locale, catalog, QStringLiteral("_"), directory))
+            return true;
+    }
+    return false;
 }
 
 void SettingsManager::loadSettings()

@@ -110,6 +110,29 @@ target_include_directories(legacysettingstests PRIVATE ../src)
 target_link_libraries(legacysettingstests PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test)
 add_test(NAME LegacySettingsTests COMMAND legacysettingstests)
 
+# Which of Qt's own catalogs the app loads, against small stand-ins of them built with lrelease
+add_executable(translationtests tst_translationtests.cpp ../src/settingsmanager.cpp)
+target_include_directories(translationtests PRIVATE ../src)
+target_link_libraries(translationtests PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test)
+add_test(NAME TranslationTests COMMAND translationtests)
+if(TARGET Qt${QT_VERSION_MAJOR}::lrelease)
+    set(QT_CATALOGS_DIR "${CMAKE_CURRENT_BINARY_DIR}/qtcatalogs")
+    set(QT_CATALOGS "")
+    foreach(QT_CATALOG qtbase/qtbase_ko aggregate/qt_ko single/qt_ko)
+        set(QT_CATALOG_TS "${CMAKE_CURRENT_SOURCE_DIR}/data/qtcatalogs/${QT_CATALOG}.ts")
+        set(QT_CATALOG_QM "${QT_CATALOGS_DIR}/${QT_CATALOG}.qm")
+        get_filename_component(QT_CATALOG_QM_DIR "${QT_CATALOG_QM}" DIRECTORY)
+        add_custom_command(OUTPUT "${QT_CATALOG_QM}"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${QT_CATALOG_QM_DIR}"
+            COMMAND Qt${QT_VERSION_MAJOR}::lrelease -silent "${QT_CATALOG_TS}" -qm "${QT_CATALOG_QM}"
+            DEPENDS "${QT_CATALOG_TS}"
+            VERBATIM)
+        list(APPEND QT_CATALOGS "${QT_CATALOG_QM}")
+    endforeach()
+    target_sources(translationtests PRIVATE ${QT_CATALOGS})
+    target_compile_definitions(translationtests PRIVATE "QT_CATALOGS_DIR=\"${QT_CATALOGS_DIR}\"")
+endif()
+
 # How release tags read as versions for the update check
 if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
     add_executable(updatecheckertests tst_updatecheckertests.cpp)

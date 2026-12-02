@@ -4,6 +4,9 @@
 #include <QVariant>
 #include <QVector>
 
+class QLocale;
+class QTranslator;
+
 struct SettingData
 {
     QVariant defaultValue;
@@ -67,6 +70,11 @@ public:
     QString getSystemLanguage() const;
 
     bool loadTranslation() const;
+
+    // Loads Qt's own translation for a locale from a directory of Qt's catalogs: Qt Base's, or
+    // else the qt_<language> one
+    static bool loadQtTranslation(QTranslator &translator, const QLocale &locale,
+                                  const QString &directory);
 
     void loadSettings();
 
