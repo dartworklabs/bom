@@ -143,6 +143,12 @@ bool BomPillButton::event(QEvent *event)
     case QEvent::HoverLeave:
         setHovered(false);
         break;
+    case QEvent::Hide:
+        // Hidden mid-press (a relayout): come back up, so the release after it reappears
+        // doesn't click
+        setDown(false);
+        setHovered(false);
+        break;
     case QEvent::ToolTip:
         // Only over the pill itself
         if (!shapeContains(static_cast<QHelpEvent *>(event)->pos())) {

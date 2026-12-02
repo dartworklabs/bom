@@ -1460,6 +1460,17 @@ void EmptyViewTests::hidingDuringPressLeavesPillUp()
     // Tidy up the test's own button state
     QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, centre);
     QCOMPARE(opened.count(), 1);
+
+    // Only the pill hidden mid-press (a relayout), then shown again before the release: no click
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QVERIFY(open->isDown());
+    open->hide();
+    QVERIFY(!open->isDown());
+    QVERIFY(!open->isHovered());
+    open->show();
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QCOMPARE(opened.count(), 1);
+    QVERIFY(!open->isDown());
 }
 
 void EmptyViewTests::otherButtonsReachTheCanvas()
