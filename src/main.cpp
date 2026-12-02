@@ -13,7 +13,7 @@ int main(int argc, char *argv[])
 #endif
     QCoreApplication::setOrganizationName("dartworklabs");
     QCoreApplication::setApplicationName("Bom");
-    QCoreApplication::setApplicationVersion(QString::number(VERSION, 'f', 1));
+    QCoreApplication::setApplicationVersion(QStringLiteral(QV_VERSION_STRING));
     // Bring over the settings of qView, which this app was forked from, before anything reads them
     LegacySettings::importFromQView();
     QVApplication app(argc, argv);

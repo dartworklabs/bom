@@ -192,8 +192,8 @@ void QVApplication::checkedUpdates()
 {
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
     if (aboutDialog) {
-        aboutDialog->setLatestVersionNum(updateChecker.getLatestVersionNum());
-    } else if (updateChecker.getLatestVersionNum() > VERSION
+        aboutDialog->setLatestVersion(updateChecker.getLatestVersion());
+    } else if (updateChecker.getLatestVersion() > UpdateChecker::currentVersion()
                && getSettingsManager().getBool("updatenotifications")) {
         updateChecker.openDialog();
     }
@@ -281,9 +281,9 @@ void QVApplication::openAboutDialog(QWidget *parent)
     }
 
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    aboutDialog = new QVAboutDialog(updateChecker.getLatestVersionNum(), parent);
+    aboutDialog = new QVAboutDialog(updateChecker.getLatestVersion(), parent);
 #else
-    aboutDialog = new QVAboutDialog(-1, parent);
+    aboutDialog = new QVAboutDialog(QVersionNumber(-1), parent);
 #endif // QV_DISABLE_ONLINE_VERSION_CHECK
     aboutDialog->show();
 }

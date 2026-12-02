@@ -9,7 +9,7 @@
 
 UpdateChecker::UpdateChecker(QObject *parent) : QObject(parent)
 {
-    latestVersionNum = -1.0;
+    latestVersion = errorVersion();
 
     connect(&netAccessManager, &QNetworkAccessManager::finished, this, &UpdateChecker::readReply);
 }
@@ -29,7 +29,7 @@ void UpdateChecker::check(bool isStartupCheck)
 
 void UpdateChecker::sendRequest(const QUrl &url)
 {
-    latestVersionNum = 0.0;
+    latestVersion = QVersionNumber();
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
 
@@ -40,7 +40,7 @@ void UpdateChecker::readReply(QNetworkReply *reply)
 {
     if (reply->error() != QNetworkReply::NoError) {
         qWarning() << "Error checking for updates: " + reply->errorString();
-        latestVersionNum = -1.0;
+        latestVersion = errorVersion();
         emit checkedUpdates();
         return;
     }
@@ -50,14 +50,14 @@ void UpdateChecker::readReply(QNetworkReply *reply)
 
     if (json.isNull()) {
         qWarning() << "Error checking for updates: Received null JSON";
-        latestVersionNum = -1.0;
+        latestVersion = errorVersion();
         emit checkedUpdates();
         return;
     }
 
     QJsonObject object = json.object();
 
-    latestVersionNum = versionFromTag(object.value("tag_name").toString("0.0"));
+    latestVersion = versionFromTag(object.value("tag_name").toString());
 
     static const QRegularExpression newLineRegEx("\r?\n");
     QStringList changelogList = object.value("body").toString().split(newLineRegEx);
@@ -96,9 +96,8 @@ void UpdateChecker::openDialog()
 
     auto *msgBox = new QMessageBox();
     msgBox->setWindowTitle(tr("Bom Update Available"));
-    msgBox->setText(
-            tr("Bom %1 is available to download.").arg(QString::number(latestVersionNum, 'f', 1))
-            + "\n\n" + releaseDate.toString(locale.dateFormat()) + "\n\n" + changelog);
+    msgBox->setText(tr("Bom %1 is available to download.").arg(latestVersion.toString()) + "\n\n"
+                    + releaseDate.toString(locale.dateFormat()) + "\n\n" + changelog);
     msgBox->setWindowModality(Qt::ApplicationModal);
     msgBox->setStandardButtons(QMessageBox::Close | QMessageBox::Reset);
     msgBox->button(QMessageBox::Reset)->setText(tr("&Disable Update Checking"));

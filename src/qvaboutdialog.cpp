@@ -2,15 +2,16 @@
 #include "ui_qvaboutdialog.h"
 
 #include "qvapplication.h"
+#include "updatechecker.h"
 
 #include <QJsonDocument>
 
-QVAboutDialog::QVAboutDialog(double givenLatestVersionNum, QWidget *parent)
+QVAboutDialog::QVAboutDialog(const QVersionNumber &givenLatestVersion, QWidget *parent)
     : QDialog(parent), ui(new Ui::QVAboutDialog)
 {
     ui->setupUi(this);
 
-    latestVersionNum = givenLatestVersionNum;
+    latestVersion = givenLatestVersion;
 
     setAttribute(Qt::WA_DeleteOnClose);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint | Qt::CustomizeWindowHint));
@@ -39,7 +40,7 @@ QVAboutDialog::QVAboutDialog(double givenLatestVersionNum, QWidget *parent)
     // set subtitle font & text
     QFont font2 = QFont("Lato", 18 + modifier);
     font2.setStyleName("Regular");
-    QString subtitleText = tr("version %1").arg(QString::number(VERSION, 'f', 1));
+    QString subtitleText = tr("version %1").arg(QStringLiteral(QV_VERSION_STRING));
     // If this is a nightly build, display the build number
 #ifdef NIGHTLY
     subtitleText = tr("Nightly %1").arg(QT_STRINGIFY(NIGHTLY));
@@ -74,9 +75,9 @@ QVAboutDialog::QVAboutDialog(double givenLatestVersionNum, QWidget *parent)
     ui->infoLabel2->setOpenExternalLinks(true);
 
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    if (latestVersionNum < 0.0) {
+    if (latestVersion == UpdateChecker::errorVersion()) {
         qvApp->checkUpdates(false);
-        latestVersionNum = 0.0;
+        latestVersion = QVersionNumber();
     }
 #endif // QV_DISABLE_ONLINE_VERSION_CHECK
 
@@ -92,12 +93,12 @@ void QVAboutDialog::updateText()
 {
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
     QString updateText = tr("Checking for updates...");
-    if (latestVersionNum > VERSION) {
+    if (latestVersion > UpdateChecker::currentVersion()) {
         //: %1 is a version number e.g. "4.0 update available"
-        updateText = tr("%1 update available").arg(QString::number(latestVersionNum, 'f', 1));
-    } else if (latestVersionNum > 0.0) {
+        updateText = tr("%1 update available").arg(latestVersion.toString());
+    } else if (!latestVersion.isNull() && latestVersion != UpdateChecker::errorVersion()) {
         updateText = tr("No updates available");
-    } else if (latestVersionNum < 0.0) {
+    } else if (latestVersion == UpdateChecker::errorVersion()) {
         updateText = tr("Error checking for updates");
     }
     updateText += +"<br>";
@@ -110,13 +111,13 @@ void QVAboutDialog::updateText()
               R"(">github.com/)" QV_GITHUB_REPO "</a>");
 }
 
-double QVAboutDialog::getLatestVersionNum() const
+QVersionNumber QVAboutDialog::getLatestVersion() const
 {
-    return latestVersionNum;
+    return latestVersion;
 }
 
-void QVAboutDialog::setLatestVersionNum(double value)
+void QVAboutDialog::setLatestVersion(const QVersionNumber &value)
 {
-    latestVersionNum = value;
+    latestVersion = value;
     updateText();
 }
