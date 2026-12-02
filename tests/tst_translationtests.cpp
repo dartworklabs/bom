@@ -17,6 +17,7 @@ private slots:
     void qtBaseCatalogAlone();
     void aggregateMissingDependency();
     void ownQtCatalogWithoutQtBase();
+    void qtBaseCatalogFirst();
     void nothingUsable();
 
 private:
@@ -86,6 +87,20 @@ void TranslationTests::ownQtCatalogWithoutQtBase()
     QTranslator translator;
     QVERIFY(SettingsManager::loadQtTranslation(translator, QLocale("ko"), dir.path()));
     QCOMPARE(cancel(translator), QString("취소 (qt_ko)"));
+}
+
+void TranslationTests::qtBaseCatalogFirst()
+{
+    // Both load, and they translate Cancel differently: Qt Base's answers
+    QTemporaryDir dir;
+    QVERIFY(makeCatalogDir(dir, { "single/qt_ko.qm", "qtbase/qtbase_ko.qm" }));
+    QTranslator qt;
+    QVERIFY(qt.load(QLocale("ko"), "qt", "_", dir.path()));
+    QCOMPARE(cancel(qt), QString("취소 (qt_ko)"));
+
+    QTranslator translator;
+    QVERIFY(SettingsManager::loadQtTranslation(translator, QLocale("ko"), dir.path()));
+    QCOMPARE(cancel(translator), QString("취소"));
 }
 
 void TranslationTests::nothingUsable()
