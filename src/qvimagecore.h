@@ -82,9 +82,20 @@ public:
 
         bool operator==(const FileVersion &other) const
         {
+            if (size == -2 || other.size == -2)
+                return false;
             return size == other.size && modified == other.modified && inode == other.inode;
         }
         bool operator!=(const FileVersion &other) const { return !(*this == other); }
+
+        // Not a real version: the file changed while it was being read, so the pixels may be of
+        // either version, or a mix. Equal to no version, itself included.
+        static FileVersion changedWhileReading()
+        {
+            FileVersion version;
+            version.size = -2;
+            return version;
+        }
     };
 
     struct ReadData
@@ -194,6 +205,8 @@ private:
     unsigned recolorGeneration = 0;
     // A load already read the file again because it was reloaded meanwhile
     bool isRetryingLoad = false;
+    // The color setting changed while a file was being read
+    bool colorSpaceConversionChangedDuringLoad = false;
 
     FileDetails currentFileDetails;
     int currentRotation;

@@ -258,7 +258,10 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
                           fileVersion.size, imageReader.size(),
                           targetColorSpace, { } };
     readData.reloadCount = reloadCount;
-    readData.fileVersion = fileVersion;
+    // The version taken before reading only holds if the file is still that version now
+    readData.fileVersion = getFileVersion(fileName) == fileVersion
+            ? fileVersion
+            : FileVersion::changedWhileReading();
     readData.sourceColorSpace = sourceColorSpace;
 
     if (readImage.isNull()) {
@@ -345,10 +348,18 @@ void QVImageCore::loadPixmap(const ReadData &readData)
 
     requestCaching();
 
-    // The window may have moved to another display while this file was being read, the data
-    // came from a preload for the previous display, or the color setting changed meanwhile
-    if (colorSpaceConversion == 1 || readData.targetColorSpace != getTargetColorSpace())
+    // The color setting changed while this file was being read
+    if (colorSpaceConversionChangedDuringLoad) {
+        colorSpaceConversionChangedDuringLoad = false;
         displayChangeTimer.start();
+    }
+#ifdef COCOA_LOADED
+    // The window may have moved to another display while this file was being read, or the data
+    // came from a preload for the previous display
+    else if (colorSpaceConversion == 1) {
+        displayChangeTimer.start();
+    }
+#endif
 }
 
 void QVImageCore::closeImage()
@@ -654,8 +665,9 @@ void QVImageCore::addToCache(const ReadData &&readData)
     if (readData.image.isNull())
         return;
 
-    // Read before the file was reloaded, so it may show the file as it was
-    if (readData.reloadCount != fileReloadCounts.value(readData.absoluteFilePath))
+    // Read before the file was reloaded, or while it changed, so it may not show the file as it is
+    if (readData.reloadCount != fileReloadCounts.value(readData.absoluteFilePath)
+        || readData.fileVersion.size < 0)
         return;
 
     QString cacheKey = getPixmapCacheKey(readData.absoluteFilePath, readData.fileVersion,
@@ -791,8 +803,7 @@ void QVImageCore::refreshDisplayColorSpace()
                           << "->" << describeColorSpace(targetColorSpace) << "for" << filePath;
 
     // The file may already be converted for this display, e.g. when the window moves back
-    const QString cacheKey =
-            getPixmapCacheKey(filePath, getFileVersion(filePath), targetColorSpace);
+    const QString cacheKey = getPixmapCacheKey(filePath, loadedFileVersion, targetColorSpace);
     if (const ReadData *cachedData = QVImageCore::imageCache.object(cacheKey)) {
         // An SVG rendered by another window for a larger screen doesn't fit this view
         QSize cachedSize = cachedData->image.size();
@@ -849,25 +860,13 @@ void QVImageCore::finishDisplayColorSpaceRefresh(const ReadData &readData)
 
 void QVImageCore::applyRecoloredData(const ReadData &readData)
 {
-    const FileVersion diskVersion = getFileVersion(readData.absoluteFilePath);
-    if (readData.fileVersion != diskVersion) {
-        // The file changed or went away after this read started. Read what is there now, or
-        // when nothing is, keep the view and convert what is on screen.
-        if (diskVersion.size >= 0) {
-            displayChangeTimer.start();
-            return;
-        }
-        if (readData.fileVersion != loadedFileVersion) {
-            recolorShownPixels(readData.targetColorSpace);
-            return;
-        }
-        // This read is of the version on screen, so it still applies
-    } else if (readData.fileVersion != loadedFileVersion) {
-        // A newer version than the one on screen, read without error. Show it like a newly
-        // opened file so the animation and details match it; the view starts over.
-        qCDebug(lcColorSpace) << "file changed on disk, showing the new version of"
-                              << readData.absoluteFilePath;
-        loadPixmap(readData);
+    // A display change only converts the version on screen and never shows another one: a file
+    // that changed, went away or changed while being read keeps its pixels, converted, until
+    // Reload File, as before. That also keeps the still image and animation from one version.
+    if (readData.fileVersion != loadedFileVersion) {
+        qCDebug(lcColorSpace) << readData.absoluteFilePath
+                              << "is no longer the version on screen, converting what is shown";
+        recolorShownPixels(readData.targetColorSpace);
         return;
     }
 
@@ -888,7 +887,7 @@ void QVImageCore::applyRecoloredData(const ReadData &readData)
                     || qAbs(image.width() * heightScale - shownSize.width()) <= heightScale / 2 + 1;
         };
         if (!sameShape()) {
-            loadPixmap(readData);
+            recolorShownPixels(readData.targetColorSpace);
             return;
         }
         image = image.scaled(shownSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
@@ -1153,7 +1152,10 @@ void QVImageCore::settingsUpdated()
         changedImagePreprocessing = true;
     }
 
-    if (changedImagePreprocessing && currentFileDetails.isPixmapLoaded)
+    // A load in progress keeps the old setting; check again when it finishes
+    if (changedImagePreprocessing && waitingOnLoad)
+        colorSpaceConversionChangedDuringLoad = true;
+    else if (changedImagePreprocessing && currentFileDetails.isPixmapLoaded)
         loadFile(currentFileDetails.fileInfo.absoluteFilePath());
 }
 
