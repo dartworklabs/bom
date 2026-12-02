@@ -56,6 +56,7 @@ public:
         ErrorData errorData;
 
         void updateLoadedIndexInFolder();
+        int indexInFolder(const QFileInfo &file) const;
     };
 
     struct DirInfo
@@ -140,6 +141,11 @@ public:
     void loadFile(const QString &fileName, bool isReloading = false);
     static ReadData readFile(const QString &fileName, const QColorSpace &targetColorSpace,
                              int svgSize, unsigned reloadCount);
+    // Like readFile, but with an expected version it decodes nothing from a file opened at
+    // another version (returning an error)
+    static ReadData readFileOfVersion(const QString &fileName, const QColorSpace &targetColorSpace,
+                                      int svgSize, unsigned reloadCount,
+                                      const FileVersion *expectedVersion);
     static ReadData readShownVersion(const QString &fileName, const QString &sourceFilePath,
                                      const FileVersion &shownVersion,
                                      const QColorSpace &targetColorSpace, unsigned reloadCount,
@@ -169,7 +175,7 @@ public:
     void settingsUpdated();
 
     void jumpToNextFrame();
-    void setPaused(bool desiredState);
+    void setPaused(bool desiredState, bool byUser = false);
     void setSpeed(int desiredSpeed);
 
     void rotateImage(int rotation);
@@ -189,6 +195,19 @@ public:
     const FileDetails &getCurrentFileDetails() const { return currentFileDetails; }
     int getCurrentRotation() const { return currentRotation; }
 
+    // True while a requested file is still being read, e.g. while a cloud drive downloads it.
+    bool isLoading() const { return waitingOnLoad; }
+    // Where navigation continues from: the latest requested file while one is loading, otherwise
+    // the file shown.
+    QString getNavigationTargetPath() const;
+    int getNavigationTargetIndex() const;
+
+    // The shown animation is paused only because another file is loading
+    bool isPausedForLoad() const { return pausedForLoad; }
+
+    // Whether two absolute paths name the same file, allowing for case and Unicode normalization
+    static bool isSameFilePath(const QString &path1, const QString &path2);
+
 signals:
     void animatedFrameChanged(QRect rect);
 
@@ -199,11 +218,18 @@ signals:
 
     void fileChanged();
 
+    // isLoading() or the navigation target changed
+    void loadingChanged();
+
 protected:
     void loadEmptyPixmap();
     FileDetails getEmptyFileDetails();
 
 private:
+    void finishLoad(const ReadData &readData);
+    // The file being read is still to be shown: it wasn't closed, and nothing else (or only it
+    // again) was requested meanwhile
+    bool isLoadStillWanted() const;
     bool isWindowShowing() const;
     void movieFrameUpdated(const QRect &rect);
     void updateCurrentFramePixmap();
@@ -219,6 +245,8 @@ private:
     // The color space the loaded pixmap was converted to, and the version of the file it shows
     QColorSpace loadedColorSpace;
     FileVersion loadedFileVersion;
+    // How often the file had been reloaded when the pixels shown were read
+    unsigned loadedReloadCount = 0;
     QString loadedSourceFilePath;
     bool loadedIsSvg = false;
     // What the loaded pixels really are in (the target, or the file's own color space when there
@@ -254,15 +282,26 @@ private:
 
     QStringList lastFilesPreloaded;
     QColorSpace lastPreloadColorSpace;
+    // Preloads under way, by getPreloadKey (file version, display and reload count)
     QStringList preloadFilesInProgress;
     // How often each file was reloaded in any window, so reads that started before a reload
     // don't go into the shared cache
     static QHash<QString, unsigned> fileReloadCounts;
-    QString waitingOnPreloadFile;
+    // The preload the current load waits on, by its key
+    QString waitingOnPreloadKey;
 
     int largestDimension;
 
     bool waitingOnLoad;
+    // The file being read while waitingOnLoad
+    QString loadingFilePath;
+    // The latest file requested while another was loading; it is loaded next
+    QString queuedFilePath;
+    bool queuedIsReloading = false;
+    // The file being read was closed (e.g. deleted while being reloaded): drop the result
+    bool loadingIsClosed = false;
+    // The shown animation was paused only because another file started loading
+    bool pausedForLoad = false;
 };
 
 #endif // QVIMAGECORE_H

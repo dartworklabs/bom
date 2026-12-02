@@ -21,7 +21,7 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 
 **하지 않을 것**
 - 전문가 편집(색 보정·필터·레이어·자르기 도구 등), 색 관리 손잡이, 전문가용 설정 추가. **일반인 수준의 기본 편집은 넣는다**(사용자 2026-12-02: *“편집은 가장 기본적인 건 넣을 거임. 예를들어 사진 크기 변화, 규칙기반 리네임, 삭제, 회전 등 일반인 수준에서 필요한 것들”*) — §6.13·§6.15.
-- 메뉴 막대 재편(번역 오류만 고친다). 단축키 체계 변경.
+- 메뉴 막대 재편 — 번역 오류만 고친다. 예외: 새 편집 항목을 ‘편집’ 메뉴에 더하는 것(§6.12)과 사진을 바꾸는 기본 단축키 정리(§6.10). 사용자가 직접 지정한 단축키는 바꾸지 않는다.
 - 썸네일 띠(클라우드 폴더에서 폴더 전체를 내려받게 된다).
 - Linux·Windows 전용 다듬기(컴파일과 기본 동작만 지킨다).
 
@@ -32,7 +32,7 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 
 ## 3. 제약
 
-- **Qt 5.15와 6.8 모두 컴파일**: CI가 Linux·macOS legacy(X64)·Win32를 5.15.2로, macOS 범용·Win64·Win arm64를 6.8.3으로 빌드한다. 릴리스 DMG는 6.8.3. 이 Mac의 개발 빌드는 Homebrew Qt 6.12. Qt 6.5+ 전용 API(`QStyleHints::colorScheme`, `QFont::setFeature` 6.7, `QColor::fromString` 6.4)는 `QT_VERSION`으로 감싸고 5.15 대체를 둔다(예: 어두움 판정은 `QPalette::Window` 밝기).
+- **Qt 5.15와 6.8 모두 컴파일**: CI가 Linux·macOS legacy(X64)·Win32를 5.15.2로, macOS 범용·Win64·Win arm64를 6.8.3으로 빌드한다. 릴리스 DMG는 6.8.3. 이 Mac의 개발 빌드는 Homebrew Qt 6.12. Qt 6.4–6.7에서 들어온 API(`QStyleHints::colorScheme` 6.5, `QFont::setFeature` 6.7, `QColor::fromString` 6.4)는 `QT_VERSION`으로 감싸고 5.15 대체를 둔다(예: 어두움 판정은 `QPalette::Window` 밝기).
 - macOS 전용 코드(공유 시트, EXIF는 ImageIO)는 `COCOA_LOADED` 안에. 다른 플랫폼은 대체(공유 → “다음으로 열기” 메뉴, EXIF 없음)를 둔다.
 - #20(클라우드 폴더 로딩 표시·앞뒤 2장 미리 읽기)이 `qvimagecore`·`qvgraphicsview`·`mainwindow`를 고친다. 재디자인 PR은 #20 머지 뒤 main을 기준으로 하되, #20의 “불러오는 중…” 알약을 이 설계의 막대와 맞춘다(§6.2).
 - PR #24(이름 변경)가 먼저 머지된다. 재디자인 PR은 #24 위에 쌓거나 머지 뒤 main에서 시작한다.
@@ -97,7 +97,7 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 
 - 자리: 사진 영역(정보 패널이 열리면 그만큼 좁아진 영역)의 가로 가운데, 아래에서 20.
 - 내용(왼쪽→오른쪽): ‹ 이전 · “3 / 9” · 다음 › │ 돌리기 · 공유 · 지우기 │ 정보. 이전·다음은 아이콘만, 나머지는 아이콘+글자. 창 폭이 660pt보다 좁으면 모두 아이콘만.
-- 동작: 이전·다음 = 지금의 이전/다음 파일(#20 이후 연타는 마지막 위치로 합쳐짐). 돌리기 = 오른쪽 90°. **돌린 각도는 그 사진을 보는 동안만 유지하고, 다른 사진으로 가면 0°로 돌아간다**(사용자 결정 2026-12-02. 지금은 창에 붙어 다음 사진에도 적용됨 — `QVImageCore::matchCurrentRotation`. #20의 미리 읽기와 맞물리므로 #20 머지 뒤 고친다). 파일은 바꾸지 않는다. 공유 = macOS 공유 시트(다른 플랫폼은 “다음으로 열기” 메뉴). 지우기 = 지금의 휴지통 이동(묻기 설정·클라우드 즉시 삭제 확인 그대로). 정보 = 패널 열고 닫기(켜진 동안 hover 면).
+- 동작: 이전·다음 = 지금의 이전/다음 파일(#20 이후 연타는 마지막 위치로 합쳐짐). 돌리기 = 오른쪽 90°. PR 14 전까지는 화면에서만 돌리고, PR 14부터 macOS의 지원 형식은 §6.13대로 파일에 저장한다(실패하면 화면에서만). **돌린 각도는 그 사진을 보는 동안만 유지하고, 다른 사진으로 가면 0°로 돌아간다**(사용자 결정 2026-12-02. 지금은 창에 붙어 다음 사진에도 적용됨 — `QVImageCore::matchCurrentRotation`. #20의 미리 읽기와 맞물리므로 #20 머지 뒤 PR 14에서 고친다). 0°로 돌아가는 것은 화면의 회전뿐이고, 파일에 저장된 방향은 §6.13을 따른다. 공유 = macOS 공유 시트(다른 플랫폼은 “다음으로 열기” 메뉴). 지우기 = 지금의 휴지통 이동(묻기 설정·클라우드 즉시 삭제 확인 그대로). 정보 = 패널 열고 닫기(켜진 동안 hover 면).
 - 마우스를 움직이면 나타난다. 키보드로만 넘길 때는 나타나지 않는다(감상 방해 금지).
 - 막대가 떠 있지 않은 곳의 클릭·끌기·확대·트랙패드는 지금과 같다. 막대 위 두 번 누르기는 전체 화면으로 가지 않는다.
 - 전체 화면에서도 같은 막대.
@@ -133,7 +133,7 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 
 ### 6.7 번역 고치기 (같은 PR 묶음에서)
 
-새 화면 문구의 영어 원문은 부록 A가 정본이다. **한국어·영어 밖의 25개 언어는 새 문구를 기계 번역으로 채우고 `type="unfinished"` 표시를 남긴다**(사용자 결정 2026-12-02). 기존 번역은 그대로 둔다.
+새 화면 문구의 영어 원문은 부록 A가 정본이다. **한국어 밖의 다른 번역 카탈로그 전부(`i18n/`의 28개, 영어는 원문)는 새 문구를 기계 번역으로 채우고 `type="unfinished"` 표시를 남긴다**(사용자 결정 2026-12-02). 기존 번역은 그대로 둔다.
 
 “검색에서 보기” → “Finder에서 보기”, “환영문구”(삭제), “배포판” → “버전”, “판올림” → “업데이트”, “원래대로 보기” → “화면에 맞추기”, 영어로 남은 Reload File·Delete Permanently·Random File·Preferences…·Fractional zooming·Scrolling behavior·Color space conversion, 표준 단추(qtbase 번역을 불러오거나 직접 번역).
 
@@ -144,13 +144,13 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 
 ### 6.9 기본 앱 지정 (U2)
 
-- `Info.plist`에 `LSItemContentTypes`(public.jpeg, public.png, public.heic, public.heif, public.tiff, com.compuserve.gif, org.webmproject.webp, public.avif, public.jpeg-xl, com.microsoft.bmp, public.camera-raw-image, public.svg-image, com.adobe.photoshop-image, public.image 등)와 `LSHandlerRank`(Alternate)를 선언한다.
-- 설정과 빈 창에 “사진을 Bom으로 열기” — 누르면 위 형식들의 기본 앱(Viewer 역할)을 Bom으로 바꾼다(macOS 12+ `NSWorkspace setDefaultApplicationAtURL:toOpenContentType:`, 그 아래는 `LSSetDefaultRoleHandlerForContentType`). 이미 기본 앱이면 숨긴다. 빈 창에서는 “나중에”로 닫을 수 있고 닫으면 다시 안 묻는다.
+- `Info.plist`의 Viewer 문서 형식(`CFBundleDocumentTypes`)에 `LSItemContentTypes`(public.jpeg, public.png, public.heic, public.heif, public.tiff, com.compuserve.gif, org.webmproject.webp, public.avif, public.jpeg-xl, com.microsoft.bmp, public.camera-raw-image, public.svg-image, com.adobe.photoshop-image 등)와 `LSHandlerRank`(Alternate)를 더한다. `LSItemContentTypes`가 있으면 같은 사전의 확장자 선언을 대신하므로, 지금 확장자로 선언된 형식이 빠지지 않게 UTI로 옮기거나 확장자만 담은 별도 사전을 남긴다. `public.image`는 넓은 선언용으로만 쓴다.
+- 설정과 빈 창에 “사진을 Bom으로 열기” — 누르면 지원하는 **구체적인** 사진 형식(위 목록, `public.image` 제외)마다 기본 앱(Viewer)을 Bom으로 바꾼다. macOS 12+는 `NSWorkspace setDefaultApplicationAtURL:toOpenContentType:completionHandler:`(비동기, 형식마다 동의·오류 처리), 그 아래는 `LSSetDefaultRoleHandlerForContentType`(kLSRolesViewer). 이미 기본 앱이면 숨긴다. 빈 창에서는 “나중에”로 닫을 수 있고 닫으면 다시 안 묻는다.
 
 ### 6.10 단축키 (U3)
 
-- 단일 키로 사진을 바꾸는 기본 단축키를 없앤다: ↑/↓(회전), F(좌우 반전), ⌘F(상하 반전), R(무작위 사진).
-- 회전: ⌘L 왼쪽, ⌘R 오른쪽(미리보기와 같음). 지금 ⌘R은 이름 바꾸기의 두 번째 단축키 → 이름 바꾸기는 ⌘↩와 F2만 남긴다.
+- 사진을 바꾸는 **기본값** 단축키를 없앤다: ↑/↓(회전), F(좌우 반전), ⌘F(상하 반전), R(무작위 사진).
+- 회전: ⌘L 왼쪽, ⌘R 오른쪽(미리보기와 같음). 지금 ⌘R은 새로 고침과 겹치지 않을 때만 이름 바꾸기에 붙는 조건부 기본값(`shortcutmanager.cpp:71–79`, ⌘↩·F2 다음) → 이름 바꾸기는 ⌘↩와 F2만 남긴다.
 - F: 전체 화면(⌃⌘F도 유지). 반전·무작위는 메뉴에만(단축키 없음, 고급 설정에서 지정 가능).
 - 사용자가 직접 바꾼 단축키는 그대로 둔다(기본값만 바뀜).
 
@@ -167,16 +167,16 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 
 ### 6.13 돌리기를 파일에 저장 (U8, macOS)
 
-- 돌리기 = 파일의 방향 정보(EXIF/TIFF Orientation)만 **무손실로** 고쳐 저장(ImageIO `CGImageDestinationCopyImageSource`, 픽셀 다시 압축 없음; JPEG·HEIC·PNG·TIFF). 저장한 뒤 “돌렸어요 · 실행 취소” 알림(§6.8과 같은 알약). 실행 취소는 원래 방향으로 다시 저장.
+- 돌리기 = 파일의 방향 정보(EXIF/TIFF Orientation)만 **무손실로** 고쳐 저장(ImageIO `CGImageDestinationCopyImageSource` + `kCGImageDestinationOrientation`, 원본과 같은 형식, 픽셀 다시 압축 없음, 이 API 뒤에는 `CGImageDestinationFinalize`를 부르지 않음. 대상 형식 JPEG·HEIC·PNG·TIFF는 지원 macOS 버전마다 **확인할 대상**이지 API 보장이 아니다 — 결과값을 확인하고 실패하면 아래 대체 동작. 이미 돌아갔거나 뒤집힌 사진의 방향 합성도 확인). 저장한 뒤 “돌렸어요 · 실행 취소” 알림(§6.8과 같은 알약). 실행 취소는 원래 방향으로 다시 저장.
 - 파일의 수정한 날짜는 바꾸지 않는다(정렬 순서가 흔들리지 않게) — 저장 뒤 원래 mtime을 되돌려 놓는다(설계자 판단).
 - 쓰지 못하면(읽기 전용, 지원하지 않는 형식, 클라우드 쓰기 실패) 화면에서만 돌리고 “이 파일은 돌린 채로 저장할 수 없어 보기에서만 돌렸어요”를 알린다.
 - 화면 회전은 §6.2대로 사진마다 처음으로(저장된 사진은 다시 열면 돌아간 채로 보임).
 - Windows·Linux: 화면에서만 돌린다(라이브러리를 더하지 않음).
-- 시험은 반드시 복사본으로. 사용자의 실제 사진으로 시험하지 않는다.
+- 시험은 반드시 복사본으로. 사용자의 실제 사진으로 시험하지 않는다. 복사본에서 수정한 날짜가 그대로인지와 실행 취소가 원래 방향으로 되돌리는지도 확인한다.
 
 ### 6.14 업데이트 알림 (U7)
 
-- `updatenotifications` 기본값을 true로. 시작 때 GitHub 릴리스를 한 번 확인하고, 새 판이 있으면 빈 창·정보 창에 작게 알린다(창을 띄우지 않음).
+- `updatenotifications` 기본값을 true로(키가 없는 사람에게만 — 저장된 값은 그대로). 지금의 확인 간격(시작 확인은 4시간에 한 번, `updatechecker.cpp:17–27`)을 지키고, 새 판이 있으면 빈 창·정보 창에 작게 알린다. **지금 About이 닫혀 있을 때 띄우는 모달 업데이트 창(`QVApplication::checkedUpdates` → `openDialog()`)은 없앤다.** PR 5·6(빈 창·정보 창) 뒤에 한다.
 
 ### 6.15 기본 편집: 크기 조절 · 규칙 이름 바꾸기
 
@@ -193,7 +193,7 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 
 ## 8. 기본값과 기존 사용자 설정
 
-- `forcedarkmode`(기본 true, 제목줄만 어둡게) → **새 `appearance` 키(기본 0=시스템)**로 대체하고 `forcedarkmode`는 더 읽지 않는다. 설계자 판단(2026-12-02): 지금 설정 창은 OK·적용 때 모든 키를 저장하고 qView 설정 가져오기도 키를 그대로 복사하므로, true를 “일부러” 고른 사람과 OK를 한 번 누른 사람을 구별할 수 없다. 1.0은 새 디자인을 모두에게 같은 출발점(시스템 모양)으로 보이고, 어둡게를 원하면 설정 ‘모양: 어둡게’로 고른다. 이 Mac의 사용자 설정에는 이 키가 없다.
+- `forcedarkmode`(기본 true, macOS 앱 전체 모양을 Vibrant Dark로 — 제목줄 포함) → **새 `appearance` 키(기본 0=시스템)**로 대체하고 `forcedarkmode`는 더 읽지 않는다. 설계자 판단(2026-12-02): 지금 설정 창은 OK·적용 때 모든 키를 저장하고 qView 설정 가져오기도 키를 그대로 복사하므로, true를 “일부러” 고른 사람과 OK를 한 번 누른 사람을 구별할 수 없다. 1.0은 새 디자인을 모두에게 같은 출발점(시스템 모양)으로 보이고, 어둡게를 원하면 설정 ‘모양: 어둡게’로 고른다. 이 Mac의 사용자 설정에는 이 키가 없다.
 - `bgcolorenabled`/`bgcolor`: 기본(#212121, 켜짐)인 사람은 테마 canvas를 쓴다. 사용자가 색을 바꿨으면 그 색을 계속 쓴다(고급 설정에 남김).
 - `firstlaunch`/환영 창: 키는 무시. 다시 뜨지 않는다.
 - `titlebarmode`·`hidetitlebar` 등 나머지는 그대로(고급 설정).
@@ -233,7 +233,7 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 16. **크기 조절(§6.15)**: 시안 승인 → 구현 → 세 묶음.
 17. **규칙 이름 바꾸기(§6.15)**: 시안 승인 → 구현 → 세 묶음.
 
-순서 메모: 3(막대)이 알림 알약 자리를 정하므로 11·14·16·17은 3 뒤. 정보 패널(4)에 장소(U6)를 같이 넣는다. 9·10·12·13은 서로 독립이라 나란히 진행할 수 있다.
+순서 메모: 3(막대)이 알림 알약 자리를 정하므로 11·14·16·17은 3 뒤. 3이 #20의 로딩 알약 자리를 맞추므로 3은 #20 머지 뒤. 11은 5·6 뒤(업데이트 알림을 그 화면에 보이므로). 정보 패널(4)에 장소(U6)를 같이 넣는다. 17은 찍은 날짜를 4의 `readPhotoMetadata`로 읽으므로 4 뒤. 10은 지금 있는 동작으로 우클릭을 꾸리고, 크기 조절·이름 바꾸기 항목은 16·17이 들어올 때 더한다. Material Icons 글꼴은 마지막 사용처(고급 설정 창)를 없애는 PR이 함께 뺀다. 9·10·12·13은 각자 선행 PR이 끝나면 나란히 진행할 수 있다.
 
 각 PR: 빌드(Cocoa·NO_COCOA), 기존 QtTest, 실제 앱 확인(이 Mac), 독립 Codex 리뷰, Qt 5.15 컴파일은 CI로.
 
@@ -254,7 +254,7 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 | 막대 | Rotate · Share · Delete · Info | 돌리기 · 공유 · 지우기 · 정보 |
 | 막대 위치 | %1 / %2 | %1 / %2 |
 | 패널 | Date Taken · Date Modified · Dimensions · File · Camera · Folder | 찍은 날짜 · 수정한 날짜 · 크기 · 파일 · 카메라 · 폴더 |
-| 패널 | %1 MP (megapixels, one decimal) | %1만 화소 |
+| 패널 | %1 MP — 가로×세로 ÷ 1,000,000, 소수 한 자리 | %1만 화소 — 가로×세로 ÷ 10,000, 정수로 반올림 (예: 2976×1600 → 4.8 MP / 476만 화소) |
 | 패널 | Show in Finder · Share… | Finder에서 보기 · 공유… |
 | 빈 창 | Drag a photo here. / Or pick one to open. | 사진을 여기로 끌어 오세요. / 아니면 하나 골라 여세요. |
 | 빈 창 | Open Photo · Recent ▾ · No recent photos | 사진 열기 · 최근 항목 ▾ · 최근에 본 사진이 없습니다 |

@@ -15,6 +15,7 @@ set(TEST_SOURCES
     ../src/qvrenamedialog.cpp
     ../src/qvwelcomedialog.cpp
     ../src/qvinfodialog.cpp
+    ../src/qvloadingindicator.cpp
     ../src/qvimagecore.cpp
     ../src/imageformats.cpp
     ../src/qvshortcutdialog.cpp
