@@ -142,11 +142,15 @@ void QVOptionsDialog::saveSettings()
     settings.endGroup();
     settings.beginGroup("shortcuts");
 
+    // Only shortcuts edited here: the list shows the ones in use, which on macOS leave out a saved
+    // ⌘, (Settings has it), and that saved choice stays until the user edits the shortcut
     const auto &shortcutsList = qvApp->getShortcutManager().getShortcutsList();
     for (int i = 0; i < transientShortcuts.length(); i++) {
-        if (shortcutsList.value(i).editable)
-            settings.setValue(shortcutsList.value(i).name, transientShortcuts.value(i));
+        const auto &shortcut = shortcutsList.value(i);
+        if (shortcut.editable && editedShortcuts.contains(shortcut.name))
+            settings.setValue(shortcut.name, transientShortcuts.value(i));
     }
+    editedShortcuts.clear();
 
     qvApp->getShortcutManager().updateShortcuts();
     qvApp->getSettingsManager().loadSettings();
@@ -373,17 +377,20 @@ void QVOptionsDialog::syncShortcuts(bool defaults)
     qvApp->getShortcutManager().updateShortcuts();
 
     transientShortcuts.clear();
+    editedShortcuts.clear();
     const auto &shortcutsList = qvApp->getShortcutManager().getShortcutsList();
     ui->shortcutsTable->setRowCount(shortcutsList.length());
 
     for (int i = 0; i < shortcutsList.length(); i++) {
         const ShortcutManager::SShortcut &shortcut = shortcutsList.value(i);
 
-        // Add shortcut to transient shortcut list
-        if (defaults)
+        // Add shortcut to transient shortcut list; restoring the defaults edits every shortcut
+        if (defaults) {
             transientShortcuts.append(shortcut.defaultShortcuts);
-        else
+            editedShortcuts.insert(shortcut.name);
+        } else {
             transientShortcuts.append(shortcut.shortcuts);
+        }
 
         // Add shortcut to table widget
         auto *nameItem = new QTableWidgetItem();
@@ -427,6 +434,8 @@ void QVOptionsDialog::shortcutCellDoubleClicked(int row, int column)
     connect(shortcutDialog, &QVShortcutDialog::shortcutsListChanged, this,
             [this](int index, const QStringList &stringListShortcuts) {
                 transientShortcuts.replace(index, stringListShortcuts);
+                editedShortcuts.insert(
+                        qvApp->getShortcutManager().getShortcutsList().value(index).name);
                 updateShortcutsTable();
             });
     shortcutDialog->open();

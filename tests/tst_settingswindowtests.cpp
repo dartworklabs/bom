@@ -716,17 +716,54 @@ void SettingsWindowTests::settingsShortcutFollowsPlatform()
              settingsShortcut.readableName);
     editor->reject();
 
-    // Saving the dialog doesn't store a Settings shortcut
-    {
+    const auto savedShortcut = [](const QString &name) {
         QSettings settings;
-        settings.remove("shortcuts");
-    }
-    advanced->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
-    {
-        QSettings settings;
-        QVERIFY(!settings.contains("shortcuts/options"));
-        QVERIFY(settings.contains("shortcuts/open"));
-    }
+        return settings.value("shortcuts/" + name).toStringList();
+    };
+    const auto pressOk = [](QVOptionsDialog *dialog) {
+        dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    };
+    QAction *openAction = qvApp->getActionManager().getAction("open");
+
+    // OK after changing something else rewrites no shortcut: Open's saved ⌘, stays saved, only not
+    // in use, and the saved Settings shortcut is left alone
+    child<QCheckBox>(advanced, "loopFoldersCheckbox")->click();
+    pressOk(advanced);
+    QCOMPARE(storedOption("loopfoldersenabled").toBool(), false);
+    QCOMPARE(savedShortcut("open"), QStringList(openKeys) + preferencesKeys);
+    QCOMPARE(savedShortcut("options"), QStringList(customKeys));
+    QCOMPARE(openAction->shortcuts(), ShortcutManager::stringListToKeySequenceList(openKeys));
+    QCOMPARE(settingsAction->shortcuts(),
+             ShortcutManager::stringListToKeySequenceList(preferencesKeys));
+
+    // Editing Open's shortcut saves what the editor shows, without ⌘,
+    const QStringList editedOpenKeys(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_O).toString());
+    advanced = openAdvanced(openSettings());
+    QVERIFY(advanced);
+    table = advanced->findChild<QTableWidget *>("shortcutsTable");
+    emit table->cellDoubleClicked(openRow, 1);
+    editor = advanced->findChild<QVShortcutDialog *>();
+    QVERIFY(editor);
+    emit editor->shortcutsListChanged(openRow, editedOpenKeys);
+    editor->reject();
+    pressOk(advanced);
+    QCOMPARE(savedShortcut("open"), editedOpenKeys);
+    QCOMPARE(savedShortcut("options"), QStringList(customKeys));
+    QCOMPARE(openAction->shortcuts(), ShortcutManager::stringListToKeySequenceList(editedOpenKeys));
+
+    // Restore Defaults edits every shortcut but the fixed one
+    advanced = openAdvanced(openSettings());
+    QVERIFY(advanced);
+    QPushButton *restoreButton =
+            advanced->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::RestoreDefaults);
+    QVERIFY(restoreButton->isEnabled());
+    restoreButton->click();
+    pressOk(advanced);
+    QCOMPARE(savedShortcut("open"), openKeys);
+    QCOMPARE(savedShortcut("options"), QStringList(customKeys));
+    QCOMPARE(settingsAction->shortcuts(),
+             ShortcutManager::stringListToKeySequenceList(preferencesKeys));
 #else
     // Elsewhere it stays the user's to change
     QVERIFY(settingsShortcut.editable);
@@ -735,6 +772,19 @@ void SettingsWindowTests::settingsShortcutFollowsPlatform()
              ShortcutManager::stringListToKeySequenceList(QStringList(customKeys)));
     QCOMPARE(shortcutManager.getShortcutsList().at(openRow).shortcuts,
              QStringList(openKeys) + preferencesKeys);
+
+    // and OK after changing something else rewrites no shortcut
+    auto *advanced = openAdvanced(openSettings());
+    QVERIFY(advanced);
+    child<QCheckBox>(advanced, "loopFoldersCheckbox")->click();
+    advanced->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    {
+        QSettings settings;
+        QCOMPARE(settings.value("shortcuts/open").toStringList(),
+                 QStringList(openKeys) + preferencesKeys);
+        QCOMPARE(settings.value("shortcuts/options").toStringList(), QStringList(customKeys));
+    }
 #endif
 
     {

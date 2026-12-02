@@ -27,7 +27,8 @@ void ShortcutManager::updateShortcuts()
             fixedShortcuts << shortcut.shortcuts;
         }
     }
-    // A key the platform fixes for one item isn't another's, even if saved before it was fixed
+    // A key the platform fixes for one item isn't another's while the app runs, even if saved for
+    // it before it was fixed; the saved choice itself is left as it is
     const QStringList &takenShortcuts = fixedShortcuts;
     for (auto &shortcut : shortcutsList) {
         if (shortcut.editable) {

@@ -8,6 +8,7 @@
 #include <QCheckBox>
 #include <QRadioButton>
 #include <QComboBox>
+#include <QSet>
 #include <QSpinBox>
 
 namespace Ui {
@@ -81,6 +82,9 @@ private:
     bool isCatchingUp = false;
 
     QList<QStringList> transientShortcuts;
+
+    // Shortcuts (by name) edited here since they were last saved; only these are saved
+    QSet<QString> editedShortcuts;
 
     bool languageRestartMessageShown;
 };
