@@ -230,7 +230,8 @@ private:
 
     QFutureWatcher<ReadData> loadFutureWatcher;
 
-    int colorSpaceConversion;
+    // Set from the settings in the constructor; -1 until then
+    int colorSpaceConversion = -1;
 
     static QCache<QString, ReadData> imageCache;
 

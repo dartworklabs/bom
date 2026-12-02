@@ -454,8 +454,11 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
     // Qt uses as the format hint and for "@2x" names, exactly as when the file was loaded.
     NamedDescriptorFile file;
     file.setReportedFileName(sourceFilePath);
-    const int fd = ::open(QFile::encodeName(sourceFilePath).constData(),
-                          O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    int fd;
+    do {
+        fd = ::open(QFile::encodeName(sourceFilePath).constData(),
+                    O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    } while (fd < 0 && errno == EINTR);
     if (fd < 0)
         return readData;
     struct stat st;
