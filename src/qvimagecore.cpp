@@ -135,9 +135,43 @@ static bool isSelfContainedSvg(const QByteArray &svgData)
 #endif
 
 QHash<QString, unsigned> QVImageCore::fileReloadCounts;
-QHash<QString, qint64> QVImageCore::slowestSvgRenders;
 
 namespace {
+// An SVG that took longer than this to render, loaded or rendered again (a complex drawing, or one
+// made slow on purpose), would hold up later display changes as long, so they convert what is
+// shown instead
+constexpr qint64 maxSvgRenderMilliseconds = 1000;
+
+// The slowest render of each SVG version that was too slow, in any window. A load from the cache
+// doesn't render, so it can't tell by itself.
+struct SlowSvgRender
+{
+    QVImageCore::FileVersion fileVersion;
+    qint64 milliseconds = 0;
+};
+QHash<QString, SlowSvgRender> slowSvgRenders;
+
+void noteSvgRender(const QString &absoluteFilePath, const QVImageCore::FileVersion &fileVersion,
+                   qint64 milliseconds)
+{
+    // A version that can't be told apart from others (unknown, or changed while read) isn't kept
+    if (milliseconds <= maxSvgRenderMilliseconds || fileVersion.size < 0)
+        return;
+    SlowSvgRender &slowRender = slowSvgRenders[absoluteFilePath];
+    if (slowRender.fileVersion != fileVersion)
+        slowRender = { fileVersion, 0 };
+    slowRender.milliseconds = qMax(slowRender.milliseconds, milliseconds);
+}
+
+qint64 slowSvgRenderMilliseconds(const QString &absoluteFilePath,
+                                 const QVImageCore::FileVersion &fileVersion)
+{
+    const auto slowRender = slowSvgRenders.constFind(absoluteFilePath);
+    if (slowRender == slowSvgRenders.constEnd() || slowRender->fileVersion != fileVersion)
+        return 0;
+    return slowRender->milliseconds;
+}
+
 // Display profiles often share a description such as "Display", so add a hash of the profile
 QString describeColorSpace(const QColorSpace &colorSpace)
 {
@@ -289,6 +323,8 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
                 QVImageCore::imageCache.remove(key);
         }
         fileReloadCounts[sanitaryFileName]++;
+        // Measured again by this load
+        slowSvgRenders.remove(sanitaryFileName);
     }
 
     // check if cached already before loading the long way
@@ -634,10 +670,9 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     loadedFileVersion = readData.fileVersion;
     loadedSourceFilePath = readData.sourceFilePath;
     loadedIsSvg = readData.isSvg;
-    if (readData.isSvg) {
-        qint64 &slowestRender = slowestSvgRenders[readData.absoluteFilePath];
-        slowestRender = qMax(slowestRender, readData.svgRenderMilliseconds);
-    }
+    if (readData.isSvg)
+        noteSvgRender(readData.absoluteFilePath, readData.fileVersion,
+                      readData.svgRenderMilliseconds);
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     loadedPixelColorSpace = readData.image.colorSpace();
 #endif
@@ -1217,12 +1252,10 @@ void QVImageCore::refreshDisplayColorSpace()
         return;
     }
 
-    // An SVG that was slow to render when loaded or rendered again (a complex drawing, or one made
-    // slow on purpose) would hold up later display changes as long, so convert what is shown
-    constexpr qint64 maxSvgRenderMilliseconds = 1000;
-    const qint64 slowestRender = slowestSvgRenders.value(filePath);
-    if (loadedIsSvg && slowestRender > maxSvgRenderMilliseconds) {
-        qCDebug(lcColorSpace) << "the SVG took" << slowestRender
+    // An SVG too slow to render would hold up later display changes as long
+    const qint64 slowRender = slowSvgRenderMilliseconds(filePath, loadedFileVersion);
+    if (loadedIsSvg && slowRender > maxSvgRenderMilliseconds) {
+        qCDebug(lcColorSpace) << "the SVG took" << slowRender
                               << "ms to render, converting what is shown";
         recolorShownPixels(targetColorSpace);
         return;
@@ -1256,6 +1289,12 @@ void QVImageCore::refreshDisplayColorSpace()
 
 void QVImageCore::finishDisplayColorSpaceRefresh(const ReadData &readData)
 {
+    // Rendering this SVG again may have been slower than loading it; noted even if the result is
+    // no longer wanted, as the version may be shown again
+    if (readData.isSvg)
+        noteSvgRender(readData.absoluteFilePath, readData.fileVersion,
+                      readData.svgRenderMilliseconds);
+
     if (!isWindowShowing())
         return;
 
@@ -1267,12 +1306,6 @@ void QVImageCore::finishDisplayColorSpaceRefresh(const ReadData &readData)
         qCDebug(lcColorSpace) << "dropped outdated recolored data for" << readData.absoluteFilePath;
         displayChangeTimer.start();
         return;
-    }
-
-    // Checking and rendering this SVG again may have been slower than loading it
-    if (readData.isSvg) {
-        qint64 &slowestRender = slowestSvgRenders[readData.absoluteFilePath];
-        slowestRender = qMax(slowestRender, readData.svgRenderMilliseconds);
     }
 
     // The window moved again while the file was being read; a failed read isn't cached
