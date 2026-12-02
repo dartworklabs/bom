@@ -435,7 +435,7 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
                                                     const QString &sourceFilePath,
                                                     const FileVersion &shownVersion,
                                                     const QColorSpace &targetColorSpace,
-                                                    unsigned reloadCount)
+                                                    unsigned reloadCount, const QSize &svgPixelSize)
 {
     ReadData readData = {
         QImage(),
@@ -471,9 +471,14 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
 
     QImageReader imageReader(&file);
     imageReader.setAutoTransform(true);
-    // SVGs are rendered through QIcon, which opens the path itself; convert what is shown instead
-    if (imageReader.format() == "svg" || imageReader.format() == "svgz")
-        return readData;
+    // SVGs are loaded through QIcon, which opens the path itself. Render this verified file with
+    // Qt's SVG reader instead, at the size of the raster on screen, so its colors are converted
+    // once from the file rather than again from the pixels shown.
+    if (imageReader.format() == "svg" || imageReader.format() == "svgz") {
+        if (!svgPixelSize.isValid())
+            return readData;
+        imageReader.setScaledSize(svgPixelSize);
+    }
     QImage readImage = imageReader.read();
     if (readImage.isNull()) {
         readData.errorData = { true, imageReader.error(), imageReader.errorString() };
@@ -1110,10 +1115,17 @@ void QVImageCore::refreshDisplayColorSpace()
 
     recolorGeneration = loadGeneration;
 #  ifdef Q_OS_UNIX
-    recolorFutureWatcher.setFuture(QtConcurrent::run(
-            &QVImageCore::readShownVersion, filePath,
-            loadedSourceFilePath.isEmpty() ? filePath : loadedSourceFilePath, loadedFileVersion,
-            targetColorSpace, fileReloadCounts.value(filePath)));
+    // An SVG is rendered again at the size of the raster on screen, before rotation
+    QSize svgPixelSize = currentFileDetails.loadedPixmapSize;
+    if (currentRotation % 180 != 0)
+        svgPixelSize.transpose();
+    const QString sourceFilePath = loadedSourceFilePath.isEmpty() ? filePath : loadedSourceFilePath;
+    const FileVersion shownVersion = loadedFileVersion;
+    const unsigned reloadCount = fileReloadCounts.value(filePath);
+    recolorFutureWatcher.setFuture(QtConcurrent::run([=]() {
+        return readShownVersion(filePath, sourceFilePath, shownVersion, targetColorSpace,
+                                reloadCount, svgPixelSize);
+    }));
 #  else
     recolorFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, filePath,
                                                      targetColorSpace, largestDimension,

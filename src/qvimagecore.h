@@ -134,7 +134,8 @@ public:
                              int svgSize, unsigned reloadCount);
     static ReadData readShownVersion(const QString &fileName, const QString &sourceFilePath,
                                      const FileVersion &shownVersion,
-                                     const QColorSpace &targetColorSpace, unsigned reloadCount);
+                                     const QColorSpace &targetColorSpace, unsigned reloadCount,
+                                     const QSize &svgPixelSize);
     static QColorSpace prepareReadImage(QImage &readImage, const QColorSpace &targetColorSpace);
     void loadPixmap(const ReadData &readData);
     void closeImage();
