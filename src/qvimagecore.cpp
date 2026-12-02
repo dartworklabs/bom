@@ -4,6 +4,7 @@
 #include "qvcocoafunctions.h"
 #include "qvlinuxx11functions.h"
 #include <cstring>
+#include <cerrno>
 #include <random>
 #include <QMessageBox>
 #include <QDir>
@@ -244,67 +245,106 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
     // Declared before the reader, which may use it until it is destroyed
 #ifdef Q_OS_UNIX
     NamedDescriptorFile file;
+#else
+    QFile file;
 #endif
     QImageReader imageReader;
     imageReader.setAutoTransform(true);
 
 #ifdef Q_OS_UNIX
-    // Opening a named pipe for reading waits for a writer forever. Open the file without blocking,
-    // check that it is a regular file, and decode from that descriptor, so the path is never
-    // opened a second time. The QFile keeps the name, which Qt uses as the format hint and for
-    // "@2x" names. When the path can't be opened, try it with each supported extension added, in
-    // the order QImageReader itself would, so its version is known before decoding too.
-    const auto openWithoutBlocking = [](const QString &path) {
-        return ::open(QFile::encodeName(path).constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
-    };
-    int fd = openWithoutBlocking(fileName);
-    if (fd < 0) {
-        const auto extensions = QImageReader::supportedImageFormats();
-        for (const QByteArray &extension : extensions) {
-            const QString candidate = fileName + QLatin1Char('.') + QString::fromLatin1(extension);
-            fd = openWithoutBlocking(candidate);
-            if (fd >= 0) {
-                sourceFileName = candidate;
-                break;
-            }
-        }
-    }
+    // Qt resource paths (":/…") only exist for Qt; they can't be a named pipe
+    if (fileName.startsWith(QLatin1Char(':'))) {
+        imageReader.setFileName(fileName);
+    } else {
+        // Opening a named pipe for reading waits for a writer forever. Open the file without
+        // blocking, check that it is a regular file, and decode from that descriptor, so the path
+        // is never opened a second time. The QFile keeps the name, which Qt uses as the format
+        // hint and for "@2x" names. When the path can't be opened, try each supported extension
+        // in the order QImageReader would, so the version is known before decoding there too.
+        const auto openWithoutBlocking = [](const QString &path) {
+            int fd;
+            do {
+                fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+            } while (fd < 0 && errno == EINTR);
+            return fd;
+        };
+        const auto isRegularFile = [](int fd, struct stat &st) {
+            return ::fstat(fd, &st) == 0 && S_ISREG(st.st_mode);
+        };
+        const auto errorResult = [&](const ErrorData &errorData) {
+            ReadData readData = { QImage(),         fileInfo.absoluteFilePath(),
+                                  fileVersion.size, QSize(),
+                                  targetColorSpace, errorData };
+            readData.reloadCount = reloadCount;
+            readData.fileVersion = FileVersion::changedWhileReading();
+            return readData;
+        };
 
-    struct stat st;
-    const bool isRegularFile = fd >= 0 && ::fstat(fd, &st) == 0 && S_ISREG(st.st_mode);
-    file.setReportedFileName(sourceFileName);
-    if (!isRegularFile || !file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
-        if (fd >= 0)
+        struct stat st;
+        int fd = openWithoutBlocking(fileName);
+        const int openError = fd < 0 ? errno : 0;
+        if (fd >= 0 && !isRegularFile(fd, st)) {
             ::close(fd);
-        ReadData readData = { QImage(),         fileInfo.absoluteFilePath(),
-                              fileVersion.size, QSize(),
-                              targetColorSpace, { } };
-        readData.errorData = fd < 0 ? ErrorData{ true, QImageReader::FileNotFoundError,
-                                                 QStringLiteral("File not found") }
-                                    : ErrorData{ true, QImageReader::DeviceError,
-                                                 QStringLiteral("Not a regular file") };
-        readData.reloadCount = reloadCount;
-        readData.fileVersion = FileVersion::changedWhileReading();
-        return readData;
+            return errorResult(
+                    { true, QImageReader::DeviceError, QStringLiteral("Not a regular file") });
+        }
+        // Out of descriptors: report that, as Qt would, instead of looking for other files
+        if (openError == EMFILE || openError == ENFILE)
+            return errorResult({ true, QImageReader::DeviceError,
+                                 QString::fromLocal8Bit(::strerror(openError)) });
+        if (fd < 0) {
+            const auto extensions = QImageReader::supportedImageFormats();
+            for (const QByteArray &extension : extensions) {
+                const QString candidate =
+                        fileName + QLatin1Char('.') + QString::fromLatin1(extension);
+                const int candidateFd = openWithoutBlocking(candidate);
+                if (candidateFd < 0)
+                    continue;
+                // Like Qt, which can't open a directory as a file, go on to the next extension
+                if (!isRegularFile(candidateFd, st)) {
+                    ::close(candidateFd);
+                    continue;
+                }
+                fd = candidateFd;
+                sourceFileName = candidate;
+                break;
+            }
+        }
+
+        file.setReportedFileName(sourceFileName);
+        if (fd < 0)
+            return errorResult(
+                    { true, QImageReader::FileNotFoundError, QStringLiteral("File not found") });
+        if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
+            ::close(fd);
+            return errorResult({ true, QImageReader::DeviceError, file.errorString() });
+        }
+        ::fcntl(fd, F_SETFL, ::fcntl(fd, F_GETFL) & ~O_NONBLOCK);
+        fileVersion = versionFromStat(st);
+        imageReader.setDevice(&file);
     }
-    ::fcntl(fd, F_SETFL, ::fcntl(fd, F_GETFL) & ~O_NONBLOCK);
-    fileVersion = versionFromStat(st);
-    imageReader.setDevice(&file);
 #else
-    // When the path can't be opened, find the file the way QImageReader would, by adding each
-    // supported extension in turn, so its version is taken before decoding
-    if (!QFile(fileName).open(QIODevice::ReadOnly)) {
+    // Open the file here and decode from that handle, taking each version before opening, so the
+    // file decoded is the one versioned (the check after decoding catches a change of the path).
+    // When the path can't be opened, add each supported extension in turn, as QImageReader would.
+    file.setFileName(fileName);
+    if (!file.open(QIODevice::ReadOnly)) {
         const auto extensions = QImageReader::supportedImageFormats();
         for (const QByteArray &extension : extensions) {
             const QString candidate = fileName + QLatin1Char('.') + QString::fromLatin1(extension);
-            if (QFile(candidate).open(QIODevice::ReadOnly)) {
+            const FileVersion candidateVersion = getFileVersion(candidate);
+            file.setFileName(candidate);
+            if (file.open(QIODevice::ReadOnly)) {
                 sourceFileName = candidate;
-                fileVersion = getFileVersion(candidate);
+                fileVersion = candidateVersion;
                 break;
             }
         }
     }
-    imageReader.setFileName(sourceFileName);
+    if (file.isOpen())
+        imageReader.setDevice(&file);
+    else
+        imageReader.setFileName(fileName);
 #endif
 
     QImage readImage;

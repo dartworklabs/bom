@@ -503,7 +503,8 @@ void QVGraphicsView::animatedFrameChanged(QRect rect)
 {
     Q_UNUSED(rect)
 
-    if (qvGetSettingBool(ScalingEnabled)) {
+    // In Original Size a frame is shown as it is, like the still image
+    if (qvGetSettingBool(ScalingEnabled) && !isOriginalSize) {
         scaleExpensively();
     } else {
         loadedPixmapItem->setPixmap(
@@ -513,12 +514,12 @@ void QVGraphicsView::animatedFrameChanged(QRect rect)
 
 void QVGraphicsView::loadedPixmapRecolored()
 {
-    // Swap in the converted pixels without touching zoom, scroll position or rotation
-    if (qvGetSettingBool(ScalingEnabled) && !isOriginalSize)
+    // Swap in the converted pixels without touching zoom, scroll position or rotation; an
+    // animation takes the same path as its next frame will
+    if (getCurrentFileDetails().isMovieLoaded)
+        animatedFrameChanged({ });
+    else if (qvGetSettingBool(ScalingEnabled) && !isOriginalSize)
         scaleExpensively();
-    else if (getCurrentFileDetails().isMovieLoaded)
-        loadedPixmapItem->setPixmap(
-                imageCore.matchCurrentRotation(imageCore.getCurrentFramePixmap()));
     else
         loadedPixmapItem->setPixmap(getLoadedPixmap());
 }
@@ -552,6 +553,9 @@ void QVGraphicsView::resetScale()
 
 void QVGraphicsView::originalSize()
 {
+    // A pending rescale from before would undo Original Size
+    expensiveScaleTimerNew->stop();
+
     if (isOriginalSize) {
         // If we are at the actual original size
         if (transform() == QTransform()) {
