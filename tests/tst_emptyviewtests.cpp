@@ -88,6 +88,138 @@ protected:
     }
 };
 
+// What the guide shows: the formats line, the icon, how many of the sentence's lines, and how the
+// pills sit: 'r' side by side with words, 's' one above the other, 'i' round, icons only
+struct GuideState
+{
+    bool formats;
+    bool icon;
+    int lines;
+    char pills;
+
+    bool operator==(const GuideState &other) const
+    {
+        return formats == other.formats && icon == other.icon && lines == other.lines
+                && pills == other.pills;
+    }
+};
+
+char *toString(const GuideState &state)
+{
+    return QTest::toString(QStringLiteral("formats %1, icon %2, lines %3, pills %4")
+                                   .arg(state.formats)
+                                   .arg(state.icon)
+                                   .arg(state.lines)
+                                   .arg(QLatin1Char(state.pills)));
+}
+
+GuideState stateOf(const BomEmptyView *view)
+{
+    const auto *open = static_cast<const BomPillButton *>(view->openButton());
+    const auto *recent = static_cast<const BomPillButton *>(view->recentButton());
+    const char pills = open->isIconOnly()                       ? 'i'
+            : recent->geometry().top() > open->geometry().top() ? 's'
+                                                                : 'r';
+    return { !view->formatsRect().isNull(), !view->iconRect().isNull(),
+             view->sentenceRect().height() / 34, pills };
+}
+
+// The widths and heights the guide's parts need, measured with the guide's own fonts
+struct PartSizes
+{
+    int line1, line2, formats, formatsHeight, open, recent;
+};
+
+// The agreed rule, stated on its own: the first of pills side by side, stacked or round that fits
+// with 8 px to spare all round; then, with 16 px to spare, leave out the formats line, the icon,
+// the second line and the first line, in that order, until the rest fits
+GuideState expectedState(int width, int freeHeight, const PartSizes &sizes)
+{
+    const auto fits = [&](int w, int h, int margin) {
+        return w <= width - 2 * margin && h <= freeHeight - 2 * margin;
+    };
+    GuideState state{ true, true, 2, 'r' };
+    int pillsWidth = sizes.open + 12 + sizes.recent;
+    int pillsHeight = 46;
+    if (!fits(pillsWidth, pillsHeight, 8)) {
+        if (fits(qMax(sizes.open, sizes.recent), 104, 8)) {
+            state.pills = 's';
+            pillsWidth = qMax(sizes.open, sizes.recent);
+            pillsHeight = 104;
+        } else {
+            state.pills = 'i';
+            pillsWidth = 104;
+        }
+    }
+    const auto blockFits = [&]() {
+        if (!state.formats && !state.icon && state.lines == 0)
+            return true;
+        int w = pillsWidth;
+        int h = pillsHeight;
+        if (state.icon) {
+            w = qMax(w, 104);
+            h += 104 + 30;
+        }
+        if (state.lines > 0) {
+            w = qMax(w, sizes.line1);
+            h += state.lines * 34 + 36;
+        }
+        if (state.lines > 1)
+            w = qMax(w, sizes.line2);
+        if (state.formats) {
+            w = qMax(w, sizes.formats);
+            h += 18 + sizes.formatsHeight;
+        }
+        return fits(w, h, 16);
+    };
+    if (!blockFits())
+        state.formats = false;
+    if (!blockFits())
+        state.icon = false;
+    if (!blockFits())
+        state.lines = 1;
+    if (!blockFits())
+        state.lines = 0;
+    return state;
+}
+
+// WCAG 2 contrast ratio of two opaque colours
+qreal contrast(const QColor &first, const QColor &second)
+{
+    const auto luminance = [](const QColor &color) {
+        const auto linear = [](qreal c) {
+            return c <= 0.04045 ? c / 12.92 : qPow((c + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF())
+                + 0.0722 * linear(color.blueF());
+    };
+    const qreal a = luminance(first);
+    const qreal b = luminance(second);
+    return (qMax(a, b) + 0.05) / (qMin(a, b) + 0.05);
+}
+
+// The colour of the text's stems in a rectangle of the image (device pixels): the pixel least like
+// the background
+QColor stemColor(const QImage &image, const QRect &deviceRect, const QColor &background)
+{
+    QColor stem = background;
+    int best = -1;
+    const QRect area = deviceRect.intersected(image.rect());
+    for (int y = area.top(); y <= area.bottom(); ++y) {
+        for (int x = area.left(); x <= area.right(); ++x) {
+            const QColor color = image.pixelColor(x, y);
+            const int distance = qAbs(color.red() - background.red())
+                    + qAbs(color.green() - background.green())
+                    + qAbs(color.blue() - background.blue());
+            if (distance > best) {
+                best = distance;
+                stem = color;
+            }
+        }
+    }
+    return stem;
+}
+
 } // namespace
 
 // The empty window (spec §6.4): the guide a window without a photo shows instead of the first-run
@@ -106,6 +238,9 @@ private slots:
     void layoutMatchesSpec();
     void smallWindowsKeepThePills_data();
     void smallWindowsKeepThePills();
+    void layoutThresholds_data();
+    void layoutThresholds();
+    void smallestWindowWithPills();
     void smallestFullBlock();
     void customBackgroundStaysReadable();
     void recentMenuWithoutRecents();
@@ -138,6 +273,10 @@ private:
     static QList<QRect> partsInParent(const BomEmptyView *view);
     // The smallest parent, with this titlebar inset, that shows the whole block
     static QSize smallestFullSize(int topInset);
+    // What the guide's parts need, measured with its fonts (in English)
+    static PartSizes measure(BomEmptyView *view);
+    // The window drawn at twice its size
+    static QImage renderTwice(MainWindow *window);
 
     // A small PNG in a folder of its own, so no other photo is next to it
     QString makePhoto(const QString &name, const QColor &color);
@@ -229,6 +368,36 @@ QSize EmptyViewTests::smallestFullSize(int topInset)
     while (height < 2000 && !showsAll(QSize(2000, height)))
         ++height;
     return QSize(width, height);
+}
+
+PartSizes EmptyViewTests::measure(BomEmptyView *view)
+{
+    const QFontMetricsF sentence(BomTheme::font(view, 26, 600, -0.024));
+    const QFontMetricsF formats(BomTheme::font(view, 12.5, 400));
+    auto *open = static_cast<BomPillButton *>(view->openButton());
+    auto *recent = static_cast<BomPillButton *>(view->recentButton());
+    const bool openWasIconOnly = open->isIconOnly();
+    open->setIconOnly(false);
+    recent->setIconOnly(false);
+    const PartSizes sizes{ qCeil(sentence.horizontalAdvance(QStringLiteral("Drag a photo here."))),
+                           qCeil(sentence.horizontalAdvance(
+                                   QStringLiteral("Or pick one to open."))),
+                           qCeil(formats.horizontalAdvance(BomEmptyView::formatsText())),
+                           qCeil(formats.height()),
+                           open->sizeHint().width(),
+                           recent->sizeHint().width() };
+    open->setIconOnly(openWasIconOnly);
+    recent->setIconOnly(openWasIconOnly);
+    return sizes;
+}
+
+QImage EmptyViewTests::renderTwice(MainWindow *window)
+{
+    QImage image(window->size() * 2, QImage::Format_ARGB32_Premultiplied);
+    image.setDevicePixelRatio(2);
+    image.fill(Qt::transparent);
+    window->render(&image);
+    return image;
 }
 
 QString EmptyViewTests::makePhoto(const QString &name, const QColor &color)
@@ -412,8 +581,10 @@ void EmptyViewTests::smallWindowsKeepThePills_data()
     QTest::addColumn<int>("topInset");
     QTest::addColumn<bool>("longWords");
 
-    for (const QSize &size : { QSize(150, 200), QSize(200, 220), QSize(320, 240), QSize(480, 360),
-                               QSize(400, 560), QSize(760, 540), QSize(1440, 900) }) {
+    for (const QSize &size :
+         { QSize(88, 88), QSize(119, 61), QSize(120, 62), QSize(150, 200), QSize(200, 88),
+           QSize(200, 108), QSize(200, 220), QSize(320, 240), QSize(480, 360), QSize(400, 560),
+           QSize(760, 540), QSize(1440, 900) }) {
         for (int topInset : { 0, 28 }) {
             for (bool longWords : { false, true }) {
                 QTest::addRow("%dx%d inset %d%s", size.width(), size.height(), topInset,
@@ -444,47 +615,195 @@ void EmptyViewTests::smallWindowsKeepThePills()
     if (longWords)
         QVERIFY(view->openButton()->text().size() > QStringLiteral("Open Photo").size());
 
-    // Both pills whole, inside the window and below the titlebar, 46 high
     const QRect free(0, topInset, size.width(), size.height() - topInset);
     const QRect open = view->openButton()->geometry();
     const QRect recent = view->recentButton()->geometry();
-    QVERIFY2(free.contains(open),
-             qPrintable(QStringLiteral("open %1,%2 %3x%4")
-                                .arg(open.x())
-                                .arg(open.y())
-                                .arg(open.width())
-                                .arg(open.height())));
-    QVERIFY2(free.contains(recent),
-             qPrintable(QStringLiteral("recent %1,%2 %3x%4")
-                                .arg(recent.x())
-                                .arg(recent.y())
-                                .arg(recent.width())
-                                .arg(recent.height())));
     QCOMPARE(open.height(), 46);
     QCOMPARE(recent.height(), 46);
     QVERIFY(!view->openButton()->isHidden());
     QVERIFY(!view->recentButton()->isHidden());
+    QVERIFY(!open.intersects(recent));
+
+    // From 120 x 62 below the titlebar, both whole and inside, 8 px from the edges
+    const bool roomForPills = free.width() >= 120 && free.height() >= 62;
+    if (roomForPills) {
+        const QRect inside = free.adjusted(8, 8, -8, -8);
+        QVERIFY2(inside.contains(open),
+                 qPrintable(QStringLiteral("open %1,%2 %3x%4")
+                                    .arg(open.x())
+                                    .arg(open.y())
+                                    .arg(open.width())
+                                    .arg(open.height())));
+        QVERIFY2(inside.contains(recent),
+                 qPrintable(QStringLiteral("recent %1,%2 %3x%4")
+                                    .arg(recent.x())
+                                    .arg(recent.y())
+                                    .arg(recent.width())
+                                    .arg(recent.height())));
+    } else {
+        // Smaller: round, side by side and centred, cut off evenly
+        QVERIFY(static_cast<BomPillButton *>(view->openButton())->isIconOnly());
+        QVERIFY(qAbs(open.left() - (size.width() - recent.right() - 1)) <= 1);
+        QVERIFY(qAbs((open.top() - topInset) - (size.height() - open.bottom() - 1)) <= 1);
+    }
 
     // Whatever else shows is inside too, and nothing overlaps
     const QList<QRect> parts = partsInParent(view);
     for (int i = 0; i < parts.size(); ++i) {
-        QVERIFY(free.contains(parts.at(i)));
+        if (roomForPills)
+            QVERIFY(free.contains(parts.at(i)));
         for (int j = i + 1; j < parts.size(); ++j)
             QVERIFY2(!parts.at(i).intersects(parts.at(j)), qPrintable(QString::number(i * 10 + j)));
     }
 
-    // Parts go in the agreed order: the formats line, the icon, the second line, the first
-    const bool formats = !view->formatsRect().isNull();
-    const bool icon = !view->iconRect().isNull();
-    const int lines = view->sentenceRect().height() / 34;
-    if (formats)
-        QVERIFY(icon);
-    if (icon)
-        QCOMPARE(lines, 2);
-    QVERIFY(lines >= 0 && lines <= 2);
+    // And it is what the agreed rule says for this size
+    if (!longWords)
+        QCOMPARE(stateOf(view),
+                 expectedState(size.width(), size.height() - topInset, measure(view)));
+
+    // Round pills keep their words for the tooltip and screen readers
+    if (static_cast<BomPillButton *>(view->openButton())->isIconOnly()) {
+        QCOMPARE(open.size(), QSize(46, 46));
+        QCOMPARE(recent.size(), QSize(46, 46));
+        QVERIFY(view->openButton()->accessibleName().startsWith(QStringLiteral("Open Photo")));
+        QVERIFY(view->openButton()->toolTip().startsWith(QStringLiteral("Open Photo")));
+        QVERIFY(view->recentButton()->accessibleName().startsWith(QStringLiteral("Recent")));
+    }
 
     if (longWords)
         QCoreApplication::removeTranslator(&translator);
+}
+
+void EmptyViewTests::layoutThresholds_data()
+{
+    QTest::addColumn<int>("topInset");
+    QTest::newRow("no titlebar") << 0;
+    QTest::newRow("titlebar over the top") << 28;
+}
+
+void EmptyViewTests::layoutThresholds()
+{
+    QFETCH(int, topInset);
+
+    QWidget host;
+    auto *view = new BomEmptyView(&host);
+    view->setTopInset(topInset);
+    const auto at = [&](int width, int height) {
+        host.resize(width, height);
+        view->relayout();
+        return stateOf(view);
+    };
+    const PartSizes sizes = measure(view);
+    const int row = sizes.open + 12 + sizes.recent;
+    const int column = qMax(sizes.open, sizes.recent);
+    const int roomy = 3000;
+
+    // Height, in a wide window: each part goes one pixel below the height it needs (spec §6.1:
+    // icon 104, 30, two lines of 34, 36, pills 46, 18, the formats line; 16 px above and below)
+    const int full = 104 + 30 + 68 + 36 + 46 + 18 + sizes.formatsHeight + 32 + topInset;
+    QCOMPARE(at(roomy, full), (GuideState{ true, true, 2, 'r' }));
+    QCOMPARE(at(roomy, full - 1), (GuideState{ false, true, 2, 'r' }));
+    const int withIcon = 104 + 30 + 68 + 36 + 46 + 32 + topInset;
+    QCOMPARE(at(roomy, withIcon), (GuideState{ false, true, 2, 'r' }));
+    QCOMPARE(at(roomy, withIcon - 1), (GuideState{ false, false, 2, 'r' }));
+    const int twoLines = 68 + 36 + 46 + 32 + topInset;
+    QCOMPARE(at(roomy, twoLines), (GuideState{ false, false, 2, 'r' }));
+    QCOMPARE(at(roomy, twoLines - 1), (GuideState{ false, false, 1, 'r' }));
+    const int oneLine = 34 + 36 + 46 + 32 + topInset;
+    QCOMPARE(at(roomy, oneLine), (GuideState{ false, false, 1, 'r' }));
+    QCOMPARE(at(roomy, oneLine - 1), (GuideState{ false, false, 0, 'r' }));
+    // The pills alone need 46 and 8 above and below; below that they stay round and centred
+    QCOMPARE(at(roomy, 62 + topInset), (GuideState{ false, false, 0, 'r' }));
+    QCOMPARE(at(roomy, 61 + topInset), (GuideState{ false, false, 0, 'i' }));
+
+    // Width, in a tall window: the formats line goes one pixel below the widest part's width
+    const int widest = qMax(qMax(sizes.formats, qMax(sizes.line1, sizes.line2)), qMax(104, row));
+    QCOMPARE(at(widest + 32, roomy), (GuideState{ true, true, 2, 'r' }));
+    QVERIFY(!at(widest + 31, roomy).formats);
+    // Then the icon (in order, even though it is narrow), then the second line, then the first
+    const int withoutFormats = qMax(qMax(sizes.line1, sizes.line2), qMax(104, row));
+    if (withoutFormats < widest)
+        QCOMPARE(at(withoutFormats + 32, roomy), (GuideState{ false, true, 2, 'r' }));
+    const GuideState narrower = at(withoutFormats + 31, roomy);
+    QVERIFY(!narrower.formats && !narrower.icon);
+    if (sizes.line2 > qMax(sizes.line1, row)) {
+        // The second line is the widest: it goes, the first stays
+        QCOMPARE(narrower.lines, 1);
+        QCOMPARE(at(qMax(sizes.line1, row) + 32, roomy).lines, 1);
+        QCOMPARE(at(qMax(sizes.line1, row) + 31, roomy).lines, sizes.line1 > row ? 0 : 1);
+    }
+
+    // The pills: side by side down to their width and 8 px each side, then stacked, then round
+    // from 120 down; under 120 they are round and centred
+    const GuideState sideBySide = at(row + 16, roomy);
+    QCOMPARE(sideBySide.pills, 'r');
+    QCOMPARE(at(row + 15, roomy).pills, column + 16 <= row + 15 ? 's' : 'i');
+    if (column + 16 < row + 16) {
+        QCOMPARE(at(column + 16, roomy).pills, 's');
+        QCOMPARE(at(column + 15, roomy).pills, 'i');
+        // Stacked needs 2 x 46 + 12 and 8 above and below; one pixel less and they go round
+        QCOMPARE(at(column + 16, 120 + topInset).pills, 's');
+        QCOMPARE(at(column + 16, 119 + topInset).pills, 'i');
+    }
+    QCOMPARE(at(120, roomy).pills, 'i');
+    QCOMPARE(at(119, roomy).pills, 'i');
+    QCOMPARE(at(120, 62 + topInset).pills, 'i');
+
+    // Every width and height in between follows the rule
+    for (int width = 100; width <= widest + 40; width += 7) {
+        for (int height = 50 + topInset; height <= full + 10; height += 9) {
+            QCOMPARE(at(width, height), expectedState(width, height - topInset, sizes));
+        }
+    }
+}
+
+void EmptyViewTests::smallestWindowWithPills()
+{
+    // The window at its smallest, laid out as it would be, with and without the titlebar over it
+    auto *window = new MainWindow;
+    window->resize(1, 1);
+    window->layout()->activate();
+    window->centralWidget()->layout()->activate();
+    auto *emptyView = window->findChild<BomEmptyView *>();
+    QWidget *graphicsView = emptyView->parentWidget();
+    const QSize area = graphicsView->size();
+    qInfo("Smallest window %dx%d, photo area %dx%d", window->width(), window->height(),
+          area.width(), area.height());
+
+    for (int topInset : { 0, 28 }) {
+        emptyView->setTopInset(topInset);
+        emptyView->relayout();
+        const QRect open = emptyView->openButton()->geometry();
+        const QRect recent = emptyView->recentButton()->geometry();
+        const QRect free(0, topInset, area.width(), area.height() - topInset);
+        QVERIFY(!open.intersects(recent));
+        if (free.width() >= 120 && free.height() >= 62) {
+            QVERIFY(free.adjusted(8, 8, -8, -8).contains(open));
+            QVERIFY(free.adjusted(8, 8, -8, -8).contains(recent));
+        } else {
+            // Too small for the guarantee: round and centred
+            QVERIFY(static_cast<BomPillButton *>(emptyView->openButton())->isIconOnly());
+            QVERIFY(qAbs(open.left() - (area.width() - recent.right() - 1)) <= 1);
+        }
+    }
+
+    // A window 200 wide at its smallest height
+    window->resize(200, 1);
+    window->layout()->invalidate();
+    window->layout()->activate();
+    window->centralWidget()->layout()->invalidate();
+    window->centralWidget()->layout()->activate();
+    emptyView->setTopInset(0);
+    emptyView->relayout();
+    const QSize narrow = graphicsView->size();
+    qInfo("200 wide at its smallest: photo area %dx%d", narrow.width(), narrow.height());
+    if (narrow.height() >= 62) {
+        const QRect inside = QRect(QPoint(), narrow).adjusted(8, 8, -8, -8);
+        QVERIFY(inside.contains(emptyView->openButton()->geometry()));
+        QVERIFY(inside.contains(emptyView->recentButton()->geometry()));
+    }
+
+    closeWindow(window);
 }
 
 void EmptyViewTests::smallestFullBlock()
@@ -498,14 +817,22 @@ void EmptyViewTests::smallestFullBlock()
     QCOMPARE(underTitlebar.width(), plain.width());
     QCOMPARE(underTitlebar.height(), plain.height() + 28);
     QVERIFY(plain.width() <= 760 && underTitlebar.height() <= 540);
+
+    // That pair shows all of it; a pixel less either way doesn't
+    QWidget host;
+    auto *view = new BomEmptyView(&host);
+    const auto at = [&](const QSize &size) {
+        host.resize(size);
+        view->relayout();
+        return stateOf(view);
+    };
+    QCOMPARE(at(plain), (GuideState{ true, true, 2, 'r' }));
+    QVERIFY(!at(plain - QSize(1, 0)).formats);
+    QVERIFY(!at(plain - QSize(0, 1)).formats);
 }
 
 void EmptyViewTests::customBackgroundStaysReadable()
 {
-    // A dark colour of the user's own, in the light appearance
-    setOption("appearance", 1);
-    setOption("bgcolor", "#304050");
-
     auto *window = new MainWindow;
     layOut(window, QSize(1000, 700));
     auto *emptyView = window->findChild<BomEmptyView *>();
@@ -515,51 +842,66 @@ void EmptyViewTests::customBackgroundStaysReadable()
     const QPoint canvasPoint = graphicsView->mapTo(window, QPoint(6, graphicsView->height() - 6));
     const QPoint openPoint = open->mapTo(window, QPoint(10, open->height() / 2));
     const QPoint recentPoint = recent->mapTo(window, QPoint(10, recent->height() / 2));
-    const QRect firstLine =
-            QRect(emptyView->sentenceRect().topLeft(), QSize(emptyView->sentenceRect().width(), 34))
-                    .translated(emptyView->mapTo(window, QPoint()));
+    // In device pixels of a 2x drawing: the first line's row, the middle of the second line's row
+    // (clear of the first line's descenders) and the formats line
+    const QPoint guideOrigin = emptyView->mapTo(window, QPoint());
+    const QRect sentence = emptyView->sentenceRect().translated(guideOrigin);
+    const QRect firstRow(sentence.left() * 2, sentence.top() * 2, sentence.width() * 2, 68);
+    const QRect secondRow(sentence.left() * 2, (sentence.top() + 34 + 11) * 2, sentence.width() * 2,
+                          24);
+    const QRect formatsLine(emptyView->formatsRect().translated(guideOrigin).topLeft() * 2,
+                            emptyView->formatsRect().size() * 2);
 
-    // The colour of the line's stems: the pixel least like the background
-    const auto inkOf = [&](const QImage &image, const QColor &background) {
-        QColor ink = background;
-        int best = -1;
-        for (int y = firstLine.top(); y <= firstLine.bottom(); ++y) {
-            for (int x = firstLine.left(); x <= firstLine.right(); ++x) {
-                const QColor color = colorAt(image, QPoint(x, y));
-                const int distance = qAbs(color.red() - background.red())
-                        + qAbs(color.green() - background.green())
-                        + qAbs(color.blue() - background.blue());
-                if (distance > best) {
-                    best = distance;
-                    ink = color;
-                }
-            }
-        }
-        return ink;
+    struct Case
+    {
+        const char *background;
+        int appearance;
+        const char *ink, *secondLine, *formats, *openFill, *recentFill;
     };
+    // The palette follows the colour's brightness, whatever the appearance. The second line takes
+    // faint, else muted, else ink, and the formats line muted, else ink: the first that stands out
+    // from the colour at least 3:1.
+    const Case cases[] = {
+        // Dark: faint is 1.99:1, muted 3.77:1
+        { "#304050", 1, "#F2F2F0", "#9A9A96", "#9A9A96", "#F2F2F0", "#232323" },
+        // Near black: faint already reads
+        { "#101010", 1, "#F2F2F0", "#6B6B68", "#9A9A96", "#F2F2F0", "#232323" },
+        // Light: faint 1.86:1, muted 2.82:1, so both take ink
+        { "#E8E0D0", 2, "#151515", "#151515", "#151515", "#151515", "#F4F4F3" },
+        // Near white: muted reads
+        { "#FAF8F0", 2, "#151515", "#858582", "#858582", "#151515", "#F4F4F3" },
+    };
+    for (const Case &c : cases) {
+        setOption("appearance", c.appearance);
+        setOption("bgcolor", c.background);
+        const QColor background(c.background);
+        const QImage image = renderTwice(window);
+        // The painted canvas keeps the user's colour
+        QCOMPARE(colorAt(image, canvasPoint), background);
+        QCOMPARE(colorAt(image, openPoint), QColor(c.openFill));
+        QCOMPARE(colorAt(image, recentPoint), QColor(c.recentFill));
+        QCOMPARE(stemColor(image, firstRow, background), QColor(c.ink));
+        const QColor second = stemColor(image, secondRow, background);
+        QCOMPARE(second, QColor(c.secondLine));
+        QVERIFY2(contrast(second, background) >= 3.0, c.background);
+        const QColor formats = stemColor(image, formatsLine, background);
+        QCOMPARE(formats, QColor(c.formats));
+        QVERIFY2(contrast(formats, background) >= 3.0, c.background);
+    }
 
-    // The painted canvas keeps the user's colour; words and pills take the dark palette
-    QImage image = window->grab().toImage();
-    QCOMPARE(colorAt(image, canvasPoint), QColor("#304050"));
-    QCOMPARE(colorAt(image, openPoint), QColor("#F2F2F0"));
-    QCOMPARE(colorAt(image, recentPoint), QColor("#232323"));
-    QCOMPARE(inkOf(image, QColor("#304050")), QColor("#F2F2F0"));
-
-    // A light colour of the user's own takes the light palette, even in the dark appearance
-    setOption("appearance", 2);
-    setOption("bgcolor", "#E8E0D0");
-    image = window->grab().toImage();
-    QCOMPARE(colorAt(image, canvasPoint), QColor("#E8E0D0"));
-    QCOMPARE(colorAt(image, openPoint), QColor("#151515"));
-    QCOMPARE(colorAt(image, recentPoint), QColor("#F4F4F3"));
-    QCOMPARE(inkOf(image, QColor("#E8E0D0")), QColor("#151515"));
-
-    // Without it, the theme's canvas and palette again
+    // Without it, the theme's canvas and colours, as designed
     setOption("bgcolorenabled", false);
-    image = window->grab().toImage();
-    QCOMPARE(colorAt(image, canvasPoint), QColor("#161616"));
+    setOption("appearance", 2);
+    QImage image = renderTwice(window);
+    const QColor canvas("#161616");
+    QCOMPARE(colorAt(image, canvasPoint), canvas);
     QCOMPARE(colorAt(image, openPoint), QColor("#F2F2F0"));
     QCOMPARE(colorAt(image, recentPoint), QColor("#232323"));
+    QCOMPARE(stemColor(image, secondRow, canvas), QColor("#6B6B68"));
+    QCOMPARE(stemColor(image, formatsLine, canvas), QColor("#9A9A96"));
+    setOption("appearance", 1);
+    image = renderTwice(window);
+    QCOMPARE(stemColor(image, secondRow, QColor("#FFFFFF")), QColor("#A6A6A3"));
 
     closeWindow(window);
 }
@@ -947,8 +1289,8 @@ void EmptyViewTests::formatsLine()
 {
     // The owner-approved copy, the same in every language
     QCOMPARE(BomEmptyView::formatsText(),
-             QStringLiteral("JPEG · HEIC · PNG · GIF · WebP · AVIF "
-                            "· RAW"));
+             QStringLiteral("JPEG \u00B7 HEIC \u00B7 PNG \u00B7 GIF \u00B7 WebP \u00B7 AVIF "
+                            "\u00B7 RAW"));
     QWidget host;
     auto *view = new BomEmptyView(&host);
     QCOMPARE(view->accessibleDescription(), BomEmptyView::formatsText());
@@ -1108,12 +1450,34 @@ void EmptyViewTests::renderPreviews()
         for (int appearance : { 1, 2 }) {
             setOption("appearance", appearance);
             for (const QSize &size : { QSize(1440, 900), QSize(760, 540), QSize(480, 360),
-                                       QSize(320, 240), QSize(200, 220) }) {
+                                       QSize(320, 240), QSize(200, 220), QSize(200, 108) }) {
                 QVERIFY(render(QStringLiteral("empty-%1-%2-%3x%4.png")
                                        .arg(language.first, appearance == 1 ? "light" : "dark")
                                        .arg(size.width())
                                        .arg(size.height()),
                                size));
+            }
+
+            // The guide alone in photo areas smaller than a window can be here (offscreen windows
+            // carry a menu bar): the smallest with the guarantee, and below it
+            for (const QSize &size : { QSize(120, 62), QSize(200, 88), QSize(88, 88) }) {
+                QWidget host;
+                QPalette canvas = host.palette();
+                canvas.setColor(QPalette::Window, BomTheme::palette().canvas);
+                host.setPalette(canvas);
+                host.setAutoFillBackground(true);
+                host.resize(size);
+                auto *view = new BomEmptyView(&host);
+                view->relayout();
+                QImage image(size * 2, QImage::Format_ARGB32_Premultiplied);
+                image.setDevicePixelRatio(2);
+                image.fill(Qt::transparent);
+                host.render(&image);
+                QVERIFY(image.save(QDir(outputDir).filePath(
+                        QStringLiteral("guide-%1-%2-%3x%4.png")
+                                .arg(language.first, appearance == 1 ? "light" : "dark")
+                                .arg(size.width())
+                                .arg(size.height()))));
             }
         }
 

@@ -7,7 +7,7 @@
 
 // A fully round button in Bom's colours (spec §6.1): the ink pill (ink fill, canvas text) or the
 // grey pill (soft fill, softHover under the mouse). It can carry a glyph before or after its text,
-// which it shortens with an ellipsis when it is made narrower than it wants to be. Space and Return
+// or show only its glyph in a round button where there is no room for words. Space and Return
 // press it. Anything around it, like the ink pill's shadow, is its parent's to paint.
 class BomPillButton : public QAbstractButton
 {
@@ -27,6 +27,11 @@ public:
     void setLabelPointSize(qreal pointSize);
 
     void setTone(Tone tone);
+
+    // Only the glyph, in a Height x Height circle; the text stays for the tooltip and screen
+    // readers
+    void setIconOnly(bool iconOnly);
+    bool isIconOnly() const { return iconOnly; }
 
     // Whether the focus ring shows: the button has focus and got it from the keyboard
     bool showsFocusRing() const;
@@ -55,6 +60,7 @@ private:
     BomGlyph trailingGlyph = BomGlyph::ChevronDown;
     qreal labelPointSize = 14;
     bool focusFromKeyboard = false;
+    bool iconOnly = false;
 };
 
 #endif // BOMPILLBUTTON_H

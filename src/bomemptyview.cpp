@@ -39,6 +39,39 @@ constexpr qreal IconShadowOffset = 7;
 constexpr qreal PillShadowBlur = 12;
 constexpr qreal PillShadowOffset = 6;
 
+// On a background of the user's own, the second line and the formats line take the first colour
+// that stands out from it this much (WCAG's minimum for large text)
+constexpr qreal MinimumContrast = 3.0;
+
+// WCAG 2 relative luminance of an opaque colour
+qreal relativeLuminance(const QColor &color)
+{
+    const auto linear = [](qreal channel) {
+        return channel <= 0.04045 ? channel / 12.92 : qPow((channel + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF())
+            + 0.0722 * linear(color.blueF());
+}
+
+qreal contrastRatio(const QColor &first, const QColor &second)
+{
+    const qreal a = relativeLuminance(first);
+    const qreal b = relativeLuminance(second);
+    return (qMax(a, b) + 0.05) / (qMin(a, b) + 0.05);
+}
+
+// The first of the colours that reads on the background, or the last one
+QColor firstReadable(std::initializer_list<QColor> colors, const QColor &background)
+{
+    QColor chosen;
+    for (const QColor &color : colors) {
+        chosen = color;
+        if (contrastRatio(color, background) >= MinimumContrast)
+            break;
+    }
+    return chosen;
+}
+
 // Type (spec §6.1): the sentence 26pt/600/-0.024em, small text 12.5pt/400
 QFont sentenceFont(const QPaintDevice *device)
 {
@@ -163,26 +196,44 @@ QString BomEmptyView::formatsText()
 {
     // The copy the owner approved in the PoC (2026-12-02), word for word. Format names read the
     // same in every language, so it isn't translated.
-    return QStringLiteral("JPEG · HEIC · PNG · GIF · WebP · AVIF · RAW");
+    return QStringLiteral(
+            "JPEG \u00B7 HEIC \u00B7 PNG \u00B7 GIF \u00B7 WebP \u00B7 AVIF \u00B7 RAW");
 }
 
 void BomEmptyView::relayout()
 {
     const QWidget *host = parentWidget();
     const QSize area = host ? host->size() : size();
-    const int freeWidth = area.width() - 2 * EdgeMargin;
+    // The area below the titlebar
     const int freeHeight = area.height() - topInset;
+    const auto fitsInside = [&](int width, int height, int margin) {
+        return width <= area.width() - 2 * margin && height <= freeHeight - 2 * margin;
+    };
 
-    // The pills at their size, never wider than the window (the label then ends in "..."), side
-    // by side or, when the window is too narrow for both, one above the other
-    const int pillLimit = qMax(static_cast<int>(BomPillButton::Height), freeWidth);
-    const QSize openSize(qMin(openPill->sizeHint().width(), pillLimit), BomPillButton::Height);
-    const QSize recentSize(qMin(recentPill->sizeHint().width(), pillLimit), BomPillButton::Height);
+    // The first way of setting the pills that fits: side by side with their words, one above the
+    // other, or round icon-only buttons side by side (their words stay in the tooltips and for
+    // screen readers). If even those don't fit, they stay centred.
+    openPill->setIconOnly(false);
+    recentPill->setIconOnly(false);
+    const int openWidth = openPill->sizeHint().width();
+    const int recentWidth = recentPill->sizeHint().width();
+    const int roundWidth = 2 * BomPillButton::Height + PillSpacing;
+    bool stacked = false;
+    bool iconsOnly = false;
+    if (!fitsInside(openWidth + PillSpacing + recentWidth, BomPillButton::Height, PillMargin)) {
+        stacked = fitsInside(qMax(openWidth, recentWidth), 2 * BomPillButton::Height + PillSpacing,
+                             PillMargin);
+        iconsOnly = !stacked;
+    }
+    openPill->setIconOnly(iconsOnly);
+    recentPill->setIconOnly(iconsOnly);
+    const QSize openSize = openPill->sizeHint();
+    const QSize recentSize = recentPill->sizeHint();
     openPill->resize(openSize);
     recentPill->resize(recentSize);
-    const bool stacked = openSize.width() + PillSpacing + recentSize.width() > freeWidth;
-    const int pillsWidth = stacked ? qMax(openSize.width(), recentSize.width())
-                                   : openSize.width() + PillSpacing + recentSize.width();
+    const int pillsWidth = iconsOnly ? roundWidth
+            : stacked                ? qMax(openWidth, recentWidth)
+                                     : openWidth + PillSpacing + recentWidth;
     const int pillsHeight =
             stacked ? 2 * BomPillButton::Height + PillSpacing : BomPillButton::Height;
 
@@ -198,6 +249,7 @@ void BomEmptyView::relayout()
     bool showsFormats = true;
     bool showsIcon = true;
     lineCount = 2;
+    const auto showsMore = [&]() { return showsFormats || showsIcon || lineCount > 0; };
     const auto blockWidth = [&]() {
         int width = pillsWidth;
         if (showsIcon)
@@ -221,7 +273,7 @@ void BomEmptyView::relayout()
         return height;
     };
     const auto fits = [&]() {
-        return blockWidth() <= freeWidth && blockHeight() <= freeHeight - 2 * EdgeMargin;
+        return !showsMore() || fitsInside(blockWidth(), blockHeight(), EdgeMargin);
     };
     if (!fits())
         showsFormats = false;
@@ -256,11 +308,16 @@ void BomEmptyView::relayout()
     formatsArea = showsFormats ? QRect(middle - formatsWidth / 2, y, formatsWidth, formatsHeight)
                                : QRect();
 
-    // A little above the middle of the free area, but inside the margins
+    // A little above the middle of the free area, inside the margins; just centred when even the
+    // round pills don't fit
     if (host) {
-        int top = (freeHeight - contentHeight) / 2 - OpticalLift;
-        top = qMin(top, freeHeight - EdgeMargin - contentHeight);
-        top = qMax(top, static_cast<int>(EdgeMargin));
+        const int margin = showsMore() ? EdgeMargin : PillMargin;
+        int top = (freeHeight - contentHeight) / 2;
+        if (fitsInside(contentWidth, contentHeight, margin)) {
+            top -= OpticalLift;
+            top = qMin(top, freeHeight - margin - contentHeight);
+            top = qMax(top, margin);
+        }
         move((area.width() - widgetWidth) / 2, topInset + top - ShadowRoom);
     }
 
@@ -344,13 +401,21 @@ void BomEmptyView::paintEvent(QPaintEvent *event)
         painter.drawPixmap(iconArea.topLeft(), iconPixmap(painter.device()->devicePixelRatioF()));
     }
 
-    // Two beats, each line centred in its 34: what to do in ink, the other way in faint
+    // Two beats, each line centred in its 34: what to do in ink, the other way in faint. On a
+    // colour of the user's own, the quieter text steps up until it reads.
+    QColor secondLineColor = colors.faint;
+    QColor formatsColor = colors.muted;
+    if (backgroundColor.isValid()) {
+        secondLineColor =
+                firstReadable({ colors.faint, colors.muted, colors.ink }, backgroundColor);
+        formatsColor = firstReadable({ colors.muted, colors.ink }, backgroundColor);
+    }
     const QFont font = sentenceFont(this);
     const QFontMetricsF metrics(font);
     painter.setFont(font);
     const qreal middle = width() / 2.0;
     const QString lines[] = { firstLine, secondLine };
-    const QColor lineColors[] = { colors.ink, colors.faint };
+    const QColor lineColors[] = { colors.ink, secondLineColor };
     for (int i = 0; i < lineCount; ++i) {
         const qreal top = sentenceArea.top() + i * LineSpacing;
         const qreal baseline =
@@ -367,7 +432,7 @@ void BomEmptyView::paintEvent(QPaintEvent *event)
 
     if (!formatsArea.isNull()) {
         painter.setFont(formatsFont(this));
-        painter.setPen(colors.muted);
+        painter.setPen(formatsColor);
         painter.drawText(formatsArea, Qt::AlignCenter, formatsText());
     }
 }

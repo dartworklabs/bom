@@ -67,6 +67,15 @@ void BomPillButton::setTone(Tone newTone)
     update();
 }
 
+void BomPillButton::setIconOnly(bool newIconOnly)
+{
+    if (newIconOnly == iconOnly)
+        return;
+    iconOnly = newIconOnly;
+    updateGeometry();
+    update();
+}
+
 bool BomPillButton::showsFocusRing() const
 {
     return hasFocus() && focusFromKeyboard;
@@ -80,6 +89,9 @@ QFont BomPillButton::labelFont() const
 
 QSize BomPillButton::sizeHint() const
 {
+    if (iconOnly)
+        return QSize(Height, Height);
+
     const QFontMetricsF metrics(labelFont());
     qreal width = metrics.horizontalAdvance(text());
     width += hasLeadingGlyph ? LeadingGlyphPadding + GlyphSize + GlyphGap : TextPadding;
@@ -134,17 +146,18 @@ void BomPillButton::paintEvent(QPaintEvent *event)
         painter.drawRoundedRect(pill.adjusted(1, 1, -1, -1), radius - 1, radius - 1);
     }
 
-    // The content as sizeHint() measures it, centred if the pill is wider; the text shortened if
-    // the pill is narrower
+    const qreal centerY = pill.center().y();
+    if (iconOnly) {
+        const QRectF box(pill.center().x() - GlyphSize / 2.0, centerY - GlyphSize / 2.0, GlyphSize,
+                         GlyphSize);
+        drawGlyph(painter, hasLeadingGlyph ? leadingGlyph : trailingGlyph, box, foreground);
+        return;
+    }
+
+    // The content as sizeHint() measures it, centred if the pill is wider
     const QFont font = labelFont();
     const QFontMetricsF metrics(font);
-    const qreal centerY = pill.center().y();
-    const int wantedWidth = sizeHint().width();
-    const QString label = width() >= wantedWidth
-            ? text()
-            : metrics.elidedText(text(), Qt::ElideRight,
-                                 metrics.horizontalAdvance(text()) - (wantedWidth - width()));
-    qreal x = qMax(0, width() - wantedWidth) / 2.0;
+    qreal x = qMax(0, width() - sizeHint().width()) / 2.0;
     if (hasLeadingGlyph) {
         x += LeadingGlyphPadding;
         drawGlyph(painter, leadingGlyph, QRectF(x, centerY - GlyphSize / 2.0, GlyphSize, GlyphSize),
@@ -155,9 +168,9 @@ void BomPillButton::paintEvent(QPaintEvent *event)
     }
     painter.setFont(font);
     painter.setPen(foreground);
-    painter.drawText(QPointF(x, centerY + (metrics.ascent() - metrics.descent()) / 2), label);
+    painter.drawText(QPointF(x, centerY + (metrics.ascent() - metrics.descent()) / 2), text());
     if (hasTrailingGlyph) {
-        x += metrics.horizontalAdvance(label) + GlyphGap;
+        x += metrics.horizontalAdvance(text()) + GlyphGap;
         drawGlyph(painter, trailingGlyph,
                   QRectF(x, centerY - GlyphSize / 2.0, GlyphSize, GlyphSize), foreground);
     }

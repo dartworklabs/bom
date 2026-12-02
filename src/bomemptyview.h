@@ -18,9 +18,10 @@ class QMimeData;
 // This widget paints the block and lets every click and drop through to what is underneath, so the
 // guide's blank parts act exactly like the canvas. The two pills are widgets of their own in the
 // same parent, kept above it; drops on them come out as mimeDataDropped(). The guide keeps itself
-// centred in its parent and, when the parent is too small for all of it, leaves out the formats
-// line, then the icon, then the sentence's second and first lines, so the pills always fit. The
-// canvas behind it is the parent's to paint.
+// centred in its parent. When the parent is too small, the pills go side by side, else one above
+// the other, else as round icon-only buttons side by side, and the guide leaves out the formats
+// line, then the icon, then the sentence's second and first lines. The canvas behind it is the
+// parent's to paint.
 class BomEmptyView : public QWidget
 {
     Q_OBJECT
@@ -59,7 +60,8 @@ public:
     static QString formatsText();
 
     // The recent photos the menu lists at most, the sizes and spacing (spec §6.1), and the room the
-    // guide keeps from the edges of its parent
+    // guide keeps from the edges of its parent: EdgeMargin around the block with any of its text or
+    // icon, PillMargin around the pills alone
     enum : int {
         MaxRecents = 8,
         IconSize = 104,
@@ -68,7 +70,8 @@ public:
         SentenceToPills = 36,
         PillSpacing = 12,
         PillsToFormats = 18,
-        EdgeMargin = 16
+        EdgeMargin = 16,
+        PillMargin = 8
     };
 
     // The pills show and hide with the guide
