@@ -49,6 +49,8 @@ QVGraphicsView::QVGraphicsView(QWidget *parent) : QGraphicsView(parent)
     connect(&imageCore, &QVImageCore::fileChanged, this, &QVGraphicsView::postLoad);
     connect(&imageCore, &QVImageCore::updateLoadedPixmapItem, this,
             &QVGraphicsView::updateLoadedPixmapItem);
+    connect(&imageCore, &QVImageCore::loadedPixmapRecolored, this,
+            &QVGraphicsView::loadedPixmapRecolored);
 
     // Should replace the other timer eventually
     expensiveScaleTimerNew = new QTimer(this);
@@ -469,7 +471,7 @@ void QVGraphicsView::makeUnscaled()
 
     // Return to original size
     if (getCurrentFileDetails().isMovieLoaded)
-        loadedPixmapItem->setPixmap(getLoadedMovie().currentPixmap());
+        loadedPixmapItem->setPixmap(imageCore.getCurrentFramePixmap());
     else
         loadedPixmapItem->setPixmap(getLoadedPixmap());
 
@@ -503,8 +505,24 @@ void QVGraphicsView::animatedFrameChanged(QRect rect)
     if (qvGetSettingBool(ScalingEnabled)) {
         scaleExpensively();
     } else {
-        loadedPixmapItem->setPixmap(getLoadedMovie().currentPixmap());
+        loadedPixmapItem->setPixmap(imageCore.getCurrentFramePixmap());
     }
+}
+
+void QVGraphicsView::loadedPixmapRecolored()
+{
+    // Swap in the converted pixels without touching zoom, scroll position or rotation
+    if (getCurrentFileDetails().isMovieLoaded)
+        animatedFrameChanged({ });
+    else if (qvGetSettingBool(ScalingEnabled) && !isOriginalSize)
+        scaleExpensively();
+    else
+        loadedPixmapItem->setPixmap(getLoadedPixmap());
+}
+
+void QVGraphicsView::handleDisplayChange()
+{
+    imageCore.handleDisplayChange();
 }
 
 void QVGraphicsView::updateLoadedPixmapItem()

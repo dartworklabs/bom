@@ -30,6 +30,7 @@
 #include <QtConcurrent/QtConcurrentRun>
 #include <QMenu>
 #include <QWindow>
+#include <QPointer>
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QTemporaryFile>
@@ -221,6 +222,24 @@ void MainWindow::showEvent(QShowEvent *event)
     QTimer::singleShot(
             0, this, [this]() { QVCocoaFunctions::setFullSizeContentView(windowHandle(), true); });
 #endif
+
+    // Convert the image again when the window moves to a display with another color profile
+    if (QWindow *window = windowHandle()) {
+        connect(window, &QWindow::screenChanged, graphicsView, &QVGraphicsView::handleDisplayChange,
+                Qt::UniqueConnection);
+#ifdef COCOA_LOADED
+        if (!isObservingColorProfile) {
+            QPointer<QVGraphicsView> view = graphicsView;
+            QVCocoaFunctions::observeColorProfileChanges(window, [view]() {
+                if (view)
+                    view->handleDisplayChange();
+            });
+            isObservingColorProfile = true;
+        }
+#endif
+    }
+    // The window can show up on another display than the one the image was converted for
+    graphicsView->handleDisplayChange();
 
     if (!menuBar()->sizeHint().isEmpty()) {
         ui->fullscreenLabel->setMargin(0);

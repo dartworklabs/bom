@@ -14,8 +14,57 @@
 #include <QIcon>
 #include <QGuiApplication>
 #include <QScreen>
+#include <QWindow>
+#include <QLoggingCategory>
+
+// QT_LOGGING_RULES="qview.colorspace.debug=true" logs display color space checks
+Q_LOGGING_CATEGORY(lcColorSpace, "qview.colorspace", QtWarningMsg)
 
 QCache<QString, QVImageCore::ReadData> QVImageCore::imageCache;
+
+namespace {
+// Display profiles often share a description such as "Display", so add a hash of the profile
+QString describeColorSpace(const QColorSpace &colorSpace)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+    if (!colorSpace.isValid())
+        return QStringLiteral("none");
+    QString hash = QString::fromLatin1(
+            QCryptographicHash::hash(colorSpace.iccProfile(), QCryptographicHash::Md5)
+                    .toHex()
+                    .left(8));
+#  if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
+    return QStringLiteral("%1 [%2]").arg(colorSpace.description(), hash);
+#  else
+    return hash;
+#  endif
+#else
+    Q_UNUSED(colorSpace)
+    return QString();
+#endif
+}
+
+// Converts an animation frame the same way readFile converts still images
+QImage convertFrameToColorSpace(QImage frame, const QColorSpace &targetColorSpace)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+    if (frame.isNull() || !targetColorSpace.isValid())
+        return frame;
+
+    // Indexed and grayscale frames can't take an RGB color space directly
+    if (frame.pixelFormat().colorModel() != QPixelFormat::RGB)
+        frame = frame.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+
+    if (!frame.colorSpace().isValid())
+        frame.setColorSpace(QColorSpace::SRgb);
+    if (frame.colorSpace() != targetColorSpace)
+        frame.convertToColorSpace(targetColorSpace);
+#else
+    Q_UNUSED(targetColorSpace)
+#endif
+    return frame;
+}
+} // namespace
 
 QVImageCore::QVImageCore(QObject *parent) : QObject(parent)
 {
@@ -26,10 +75,18 @@ QVImageCore::QVImageCore(QObject *parent) : QObject(parent)
 
     currentRotation = 0;
 
-    connect(&loadedMovie, &QMovie::updated, this, &QVImageCore::animatedFrameChanged);
+    connect(&loadedMovie, &QMovie::updated, this, &QVImageCore::movieFrameUpdated);
 
     connect(&loadFutureWatcher, &QFutureWatcher<ReadData>::finished, this,
             [this]() { loadPixmap(loadFutureWatcher.result()); });
+
+    // Moving the window across displays can report several changes in a row
+    displayChangeTimer.setSingleShot(true);
+    displayChangeTimer.setInterval(100);
+    connect(&displayChangeTimer, &QTimer::timeout, this, &QVImageCore::refreshDisplayColorSpace);
+
+    connect(&recolorFutureWatcher, &QFutureWatcher<ReadData>::finished, this,
+            [this]() { finishDisplayColorSpaceRefresh(recolorFutureWatcher.result()); });
 
     largestDimension = 0;
     const auto screenList = QGuiApplication::screens();
@@ -193,6 +250,7 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     }
 
     loadedPixmap = QPixmap::fromImage(matchCurrentRotation(readData.image));
+    loadedColorSpace = readData.targetColorSpace;
 
     // Set file details
     currentFileDetails.isPixmapLoaded = true;
@@ -208,6 +266,7 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     addToCache(std::move(readData));
 
     // Animation detection
+    currentFramePixmap = QPixmap();
     loadedMovie.setFormat("");
     loadedMovie.stop();
     loadedMovie.setFileName(currentFileDetails.fileInfo.absoluteFilePath());
@@ -223,6 +282,9 @@ void QVImageCore::loadPixmap(const ReadData &readData)
 
     currentFileDetails.isMovieLoaded = loadedMovie.state() == QMovie::Running;
 
+    if (currentFileDetails.isMovieLoaded && currentFramePixmap.isNull())
+        updateCurrentFramePixmap();
+
     if (!currentFileDetails.isMovieLoaded)
         if (auto device = loadedMovie.device())
             device->close();
@@ -232,6 +294,10 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     emit fileChanged();
 
     requestCaching();
+
+    // The window may have moved to another display while this file was being read, or the data
+    // came from a preload for the previous display
+    handleDisplayChange();
 }
 
 void QVImageCore::closeImage()
@@ -243,6 +309,8 @@ void QVImageCore::closeImage()
 void QVImageCore::loadEmptyPixmap()
 {
     loadedPixmap = QPixmap();
+    currentFramePixmap = QPixmap();
+    loadedColorSpace = QColorSpace();
     loadedMovie.stop();
     loadedMovie.setFileName("");
 
@@ -432,6 +500,12 @@ void QVImageCore::requestCaching()
 
     QColorSpace targetColorSpace = getTargetColorSpace();
 
+    // Files preloaded for another display's color space have to be read again
+    if (targetColorSpace != lastPreloadColorSpace) {
+        lastFilesPreloaded.clear();
+        lastPreloadColorSpace = targetColorSpace;
+    }
+
     int preloadingDistance = 1;
 
     if (preloadingMode > 1)
@@ -480,6 +554,8 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
         return;
 
     preloadFilesInProgress.append(filePath);
+    qCDebug(lcColorSpace) << "preloading" << filePath << "for"
+                          << describeColorSpace(targetColorSpace);
 
     auto *cacheFutureWatcher = new QFutureWatcher<ReadData>();
     connect(cacheFutureWatcher, &QFutureWatcher<ReadData>::finished, this,
@@ -572,6 +648,129 @@ QColorSpace QVImageCore::detectDisplayColorSpace() const
     return {};
 }
 
+void QVImageCore::handleDisplayChange()
+{
+    // Only "Auto-detect" follows the display; the other modes convert to a fixed color space
+    if (colorSpaceConversion != 1)
+        return;
+
+    displayChangeTimer.start();
+}
+
+bool QVImageCore::isWindowShowing() const
+{
+    // Asking a closing window for its color space would create its native window again
+    const QWidget *widget = static_cast<QWidget *>(parent())->window();
+    const QWindow *window = widget->windowHandle();
+    return widget->isVisible() && window && window->handle();
+}
+
+void QVImageCore::refreshDisplayColorSpace()
+{
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+    if (colorSpaceConversion != 1 || !currentFileDetails.isPixmapLoaded || !isWindowShowing())
+        return;
+
+    // A load in progress checks again when it finishes, and so does a recolor in progress
+    if (waitingOnLoad || recolorFutureWatcher.isRunning())
+        return;
+
+    const QColorSpace targetColorSpace = getTargetColorSpace();
+    if (targetColorSpace == loadedColorSpace) {
+        qCDebug(lcColorSpace) << "display color space unchanged:"
+                              << describeColorSpace(targetColorSpace);
+        return;
+    }
+
+    const QString filePath = currentFileDetails.fileInfo.absoluteFilePath();
+    qCDebug(lcColorSpace) << "display color space changed:" << describeColorSpace(loadedColorSpace)
+                          << "->" << describeColorSpace(targetColorSpace) << "for" << filePath;
+
+    // The file may already be converted for this display, e.g. when the window moves back
+    const QString cacheKey =
+            getPixmapCacheKey(filePath, QFileInfo(filePath).size(), targetColorSpace);
+    if (auto *cachedData = QVImageCore::imageCache.take(cacheKey)) {
+        ReadData readData = *cachedData;
+        delete cachedData;
+        qCDebug(lcColorSpace) << "using cached data";
+        applyRecoloredData(readData);
+        return;
+    }
+
+#  if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    recolorFutureWatcher.setFuture(
+            QtConcurrent::run(this, &QVImageCore::readFile, filePath, targetColorSpace));
+#  else
+    recolorFutureWatcher.setFuture(
+            QtConcurrent::run(&QVImageCore::readFile, this, filePath, targetColorSpace));
+#  endif
+#endif
+}
+
+void QVImageCore::finishDisplayColorSpaceRefresh(const ReadData &readData)
+{
+    // Another file was opened, the file was closed or unreadable, or the window is closing
+    if (waitingOnLoad || !currentFileDetails.isPixmapLoaded || readData.errorData.hasError
+        || readData.absoluteFilePath != currentFileDetails.fileInfo.absoluteFilePath()
+        || !isWindowShowing()) {
+        qCDebug(lcColorSpace) << "dropped recolored data for" << readData.absoluteFilePath;
+        return;
+    }
+
+    // The window moved again while the file was being read
+    if (readData.targetColorSpace != getTargetColorSpace()) {
+        addToCache(std::move(readData));
+        handleDisplayChange();
+        return;
+    }
+
+    applyRecoloredData(readData);
+}
+
+void QVImageCore::applyRecoloredData(const ReadData &readData)
+{
+    const QImage image = matchCurrentRotation(readData.image);
+
+    // The file changed on disk since it was loaded, so the view has to start over
+    if (image.size() != currentFileDetails.loadedPixmapSize) {
+        loadFile(readData.absoluteFilePath);
+        return;
+    }
+
+    loadedPixmap = QPixmap::fromImage(image);
+    loadedColorSpace = readData.targetColorSpace;
+    if (currentFileDetails.isMovieLoaded)
+        updateCurrentFramePixmap();
+
+    qCDebug(lcColorSpace) << "recolored" << readData.absoluteFilePath << "for"
+                          << describeColorSpace(loadedColorSpace);
+
+    addToCache(std::move(readData));
+
+    emit loadedPixmapRecolored();
+
+    // Preload the neighbors for this display too
+    requestCaching();
+}
+
+void QVImageCore::movieFrameUpdated(const QRect &rect)
+{
+    updateCurrentFramePixmap();
+    emit animatedFrameChanged(rect);
+}
+
+void QVImageCore::updateCurrentFramePixmap()
+{
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+    if (loadedColorSpace.isValid()) {
+        currentFramePixmap = QPixmap::fromImage(
+                convertFrameToColorSpace(loadedMovie.currentImage(), loadedColorSpace));
+        return;
+    }
+#endif
+    currentFramePixmap = loadedMovie.currentPixmap();
+}
+
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0) && QT_VERSION < QT_VERSION_CHECK(6, 7, 2)
 // Workaround for QTBUG-125241
 bool QVImageCore::removeTinyDataTagsFromIccProfile(QByteArray &profile)
@@ -650,7 +849,7 @@ void QVImageCore::rotateImage(int rotation)
     QImage transformedImage;
     if (currentFileDetails.isMovieLoaded) {
         transform.rotate(currentRotation);
-        transformedImage = loadedMovie.currentImage().transformed(transform);
+        transformedImage = currentFramePixmap.toImage().transformed(transform);
     } else {
         transform.rotate(rotation);
         transformedImage = loadedPixmap.toImage().transformed(transform);
@@ -699,7 +898,7 @@ QPixmap QVImageCore::scaleExpensively(const QSizeF desiredSize)
     if (!currentFileDetails.isMovieLoaded) {
         relevantPixmap = loadedPixmap;
     } else {
-        relevantPixmap = loadedMovie.currentPixmap();
+        relevantPixmap = currentFramePixmap;
         relevantPixmap = matchCurrentRotation(relevantPixmap);
     }
 

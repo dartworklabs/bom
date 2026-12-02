@@ -96,6 +96,9 @@ public:
                                      const QColorSpace &targetColorSpace);
     QColorSpace getTargetColorSpace() const;
     QColorSpace detectDisplayColorSpace() const;
+
+    // Call when the window may now show on a display with another color profile
+    void handleDisplayChange();
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0) && QT_VERSION < QT_VERSION_CHECK(6, 7, 2)
     static bool removeTinyDataTagsFromIccProfile(QByteArray &profile);
 #endif
@@ -116,6 +119,8 @@ public:
     // returned const reference is read-only
     const QPixmap &getLoadedPixmap() const { return loadedPixmap; }
     const QMovie &getLoadedMovie() const { return loadedMovie; }
+    // The current animation frame, converted like the loaded pixmap
+    const QPixmap &getCurrentFramePixmap() const { return currentFramePixmap; }
     const FileDetails &getCurrentFileDetails() const { return currentFileDetails; }
     int getCurrentRotation() const { return currentRotation; }
 
@@ -124,6 +129,9 @@ signals:
 
     void updateLoadedPixmapItem();
 
+    // The loaded pixmap and frame were converted again for another display; view state stays
+    void loadedPixmapRecolored();
+
     void fileChanged();
 
 protected:
@@ -131,8 +139,21 @@ protected:
     FileDetails getEmptyFileDetails();
 
 private:
+    bool isWindowShowing() const;
+    void movieFrameUpdated(const QRect &rect);
+    void updateCurrentFramePixmap();
+    void refreshDisplayColorSpace();
+    void finishDisplayColorSpaceRefresh(const ReadData &readData);
+    void applyRecoloredData(const ReadData &readData);
+
     QPixmap loadedPixmap;
+    QPixmap currentFramePixmap;
     QMovie loadedMovie;
+
+    // The color space the loaded pixmap was converted to
+    QColorSpace loadedColorSpace;
+    QTimer displayChangeTimer;
+    QFutureWatcher<ReadData> recolorFutureWatcher;
 
     FileDetails currentFileDetails;
     int currentRotation;
@@ -147,6 +168,7 @@ private:
     unsigned randomSortSeed = 0;
 
     QStringList lastFilesPreloaded;
+    QColorSpace lastPreloadColorSpace;
     QStringList preloadFilesInProgress;
     QString waitingOnPreloadFile;
 
