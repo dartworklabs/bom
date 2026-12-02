@@ -270,11 +270,13 @@ private:
 
     QStringList lastFilesPreloaded;
     QColorSpace lastPreloadColorSpace;
+    // Preloads under way, by getPreloadKey (file version, display and reload count)
     QStringList preloadFilesInProgress;
     // How often each file was reloaded in any window, so reads that started before a reload
     // don't go into the shared cache
     static QHash<QString, unsigned> fileReloadCounts;
-    QString waitingOnPreloadFile;
+    // The preload the current load waits on, by its key
+    QString waitingOnPreloadKey;
 
     int largestDimension;
 
