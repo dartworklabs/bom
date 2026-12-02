@@ -19,9 +19,10 @@ void ShortcutManager::updateShortcuts()
     // Set all shortcuts to the user-set shortcut or the default
     QStringList fixedShortcuts;
     for (auto &shortcut : shortcutsList) {
+        shortcut.savedShortcuts =
+                settings.value(shortcut.name, shortcut.defaultShortcuts).toStringList();
         if (shortcut.editable) {
-            shortcut.shortcuts =
-                    settings.value(shortcut.name, shortcut.defaultShortcuts).toStringList();
+            shortcut.shortcuts = shortcut.savedShortcuts;
         } else {
             shortcut.shortcuts = shortcut.defaultShortcuts;
             fixedShortcuts << shortcut.shortcuts;

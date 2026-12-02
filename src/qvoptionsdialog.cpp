@@ -147,13 +147,24 @@ void QVOptionsDialog::saveSettings()
     const auto &shortcutsList = qvApp->getShortcutManager().getShortcutsList();
     for (int i = 0; i < transientShortcuts.length(); i++) {
         const auto &shortcut = shortcutsList.value(i);
-        if (shortcut.editable && editedShortcuts.contains(shortcut.name))
+        if (shortcut.editable && isShortcutEdited(i))
             settings.setValue(shortcut.name, transientShortcuts.value(i));
     }
-    editedShortcuts.clear();
+    settings.endGroup();
 
+    // What is saved now is what further edits are compared with
     qvApp->getShortcutManager().updateShortcuts();
+    for (int i = 0; i < syncedShortcuts.length(); i++)
+        syncedShortcuts.replace(i, shortcutsList.value(i).shortcuts);
+    shortcutsRestored = false;
+
     qvApp->getSettingsManager().loadSettings();
+    updateButtonBox();
+}
+
+bool QVOptionsDialog::isShortcutEdited(int index) const
+{
+    return shortcutsRestored || transientShortcuts.value(index) != syncedShortcuts.value(index);
 }
 
 void QVOptionsDialog::syncSettings(bool defaults, bool makeConnections)
@@ -377,20 +388,21 @@ void QVOptionsDialog::syncShortcuts(bool defaults)
     qvApp->getShortcutManager().updateShortcuts();
 
     transientShortcuts.clear();
-    editedShortcuts.clear();
+    syncedShortcuts.clear();
+    // Restoring the defaults edits every shortcut, even one whose default is what is listed
+    shortcutsRestored = defaults;
     const auto &shortcutsList = qvApp->getShortcutManager().getShortcutsList();
     ui->shortcutsTable->setRowCount(shortcutsList.length());
 
     for (int i = 0; i < shortcutsList.length(); i++) {
         const ShortcutManager::SShortcut &shortcut = shortcutsList.value(i);
 
-        // Add shortcut to transient shortcut list; restoring the defaults edits every shortcut
-        if (defaults) {
+        // Add shortcut to transient shortcut list
+        syncedShortcuts.append(shortcut.shortcuts);
+        if (defaults)
             transientShortcuts.append(shortcut.defaultShortcuts);
-            editedShortcuts.insert(shortcut.name);
-        } else {
+        else
             transientShortcuts.append(shortcut.shortcuts);
-        }
 
         // Add shortcut to table widget
         auto *nameItem = new QTableWidgetItem();
@@ -432,10 +444,10 @@ void QVOptionsDialog::shortcutCellDoubleClicked(int row, int column)
     };
     auto *shortcutDialog = new QVShortcutDialog(row, getTransientShortcutCallback, this);
     connect(shortcutDialog, &QVShortcutDialog::shortcutsListChanged, this,
-            [this](int index, const QStringList &stringListShortcuts) {
+            [this](int index, QStringList stringListShortcuts) {
+                // The editor gives an empty shortcut as one empty string
+                stringListShortcuts.removeAll(QString());
                 transientShortcuts.replace(index, stringListShortcuts);
-                editedShortcuts.insert(
-                        qvApp->getShortcutManager().getShortcutsList().value(index).name);
                 updateShortcutsTable();
             });
     shortcutDialog->open();
@@ -474,17 +486,22 @@ void QVOptionsDialog::updateButtonBox()
             defaultsButton->setEnabled(true);
     }
 
-    // shortcuts
+    // shortcuts: saving writes those edited here and leaves the rest as saved, which can differ
+    // from what is listed (on macOS a saved ⌘, of another action isn't in use). A fixed shortcut
+    // is never saved.
     const QList<ShortcutManager::SShortcut> &shortcutsList =
             qvApp->getShortcutManager().getShortcutsList();
     for (int i = 0; i < transientShortcuts.length(); i++) {
-        const auto &transientValue = transientShortcuts.value(i);
-        QStringList savedValue = shortcutsList.value(i).shortcuts;
-        QStringList defaultValue = shortcutsList.value(i).defaultShortcuts;
+        const auto &shortcut = shortcutsList.value(i);
+        if (!shortcut.editable)
+            continue;
+        const bool edited = isShortcutEdited(i);
+        const QStringList &transientValue = transientShortcuts.value(i);
+        const QStringList &afterSaving = edited ? transientValue : shortcut.savedShortcuts;
 
-        if (transientValue != savedValue)
+        if (edited && transientValue != shortcut.savedShortcuts)
             applyButton->setEnabled(true);
-        if (transientValue != defaultValue)
+        if (afterSaving != shortcut.defaultShortcuts)
             defaultsButton->setEnabled(true);
     }
 }

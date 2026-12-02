@@ -8,7 +8,6 @@
 #include <QCheckBox>
 #include <QRadioButton>
 #include <QComboBox>
-#include <QSet>
 #include <QSpinBox>
 
 namespace Ui {
@@ -83,8 +82,12 @@ private:
 
     QList<QStringList> transientShortcuts;
 
-    // Shortcuts (by name) edited here since they were last saved; only these are saved
-    QSet<QString> editedShortcuts;
+    // The shortcuts in use as the list was last loaded or saved. One counts as edited when its
+    // value here differs from that (confirming or reverting it doesn't), or after Restore
+    // Defaults; only edited ones are saved.
+    QList<QStringList> syncedShortcuts;
+    bool shortcutsRestored = false;
+    bool isShortcutEdited(int index) const;
 
     bool languageRestartMessageShown;
 };

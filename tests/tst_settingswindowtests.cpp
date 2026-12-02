@@ -9,6 +9,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QKeySequenceEdit>
 #include <QLabel>
 #include <QLayout>
 #include <QOperatingSystemVersion>
@@ -46,6 +47,8 @@ private slots:
     void keyboardAndAccessibility();
     void closeShortcutClosesFromAnyControl();
     void settingsShortcutFollowsPlatform();
+    void shortcutEditorKeepsUnchangedShortcut();
+    void restoreDefaultsSeesSavedShortcut();
     void appMenuSaysSettings();
     void renderShots();
 
@@ -65,6 +68,17 @@ private:
 
     // What choosing an entry in a combo box's list does
     static void pick(QComboBox *comboBox, int index);
+
+    // Opens the shortcut editor for a row of the advanced dialog, types keys into it unless they
+    // are null, and presses its OK, as the user does. True if the editor closed.
+    static bool editShortcut(QVOptionsDialog *advanced, int row, const QString &keys = QString());
+
+    // Presses OK in the advanced dialog and lets it go
+    static void pressOk(QVOptionsDialog *advanced);
+
+    static QStringList savedShortcut(const QString &name);
+
+    static int shortcutRow(const QString &name);
 
     // Closes and deletes every Settings window and advanced dialog
     static void closeAll();
@@ -129,6 +143,45 @@ void SettingsWindowTests::pick(QComboBox *comboBox, int index)
     emit comboBox->activated(index);
 }
 
+bool SettingsWindowTests::editShortcut(QVOptionsDialog *advanced, int row, const QString &keys)
+{
+    auto *table = advanced->findChild<QTableWidget *>("shortcutsTable");
+    if (!table)
+        return false;
+    emit table->cellDoubleClicked(row, 1);
+    QPointer<QVShortcutDialog> editor = advanced->findChild<QVShortcutDialog *>();
+    if (!editor)
+        return false;
+    if (!keys.isNull())
+        editor->findChild<QKeySequenceEdit *>("keySequenceEdit")
+                ->setKeySequence(QKeySequence(keys));
+    editor->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    return !editor;
+}
+
+void SettingsWindowTests::pressOk(QVOptionsDialog *advanced)
+{
+    advanced->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+QStringList SettingsWindowTests::savedShortcut(const QString &name)
+{
+    QSettings settings;
+    return settings.value("shortcuts/" + name).toStringList();
+}
+
+int SettingsWindowTests::shortcutRow(const QString &name)
+{
+    const auto &shortcuts = qvApp->getShortcutManager().getShortcutsList();
+    for (int i = 0; i < shortcuts.count(); ++i) {
+        if (shortcuts.at(i).name == name)
+            return i;
+    }
+    return -1;
+}
+
 QList<BomSettingsWindow *> SettingsWindowTests::settingsWindows()
 {
     QList<BomSettingsWindow *> windows;
@@ -188,6 +241,11 @@ void SettingsWindowTests::init()
 void SettingsWindowTests::cleanup()
 {
     closeAll();
+    {
+        QSettings settings;
+        settings.remove("shortcuts");
+    }
+    qvApp->getShortcutManager().updateShortcuts();
 }
 
 void SettingsWindowTests::appearanceStartsFromStored_data()
@@ -716,14 +774,6 @@ void SettingsWindowTests::settingsShortcutFollowsPlatform()
              settingsShortcut.readableName);
     editor->reject();
 
-    const auto savedShortcut = [](const QString &name) {
-        QSettings settings;
-        return settings.value("shortcuts/" + name).toStringList();
-    };
-    const auto pressOk = [](QVOptionsDialog *dialog) {
-        dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
-        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    };
     QAction *openAction = qvApp->getActionManager().getAction("open");
 
     // OK after changing something else rewrites no shortcut: Open's saved ⌘, stays saved, only not
@@ -737,16 +787,12 @@ void SettingsWindowTests::settingsShortcutFollowsPlatform()
     QCOMPARE(settingsAction->shortcuts(),
              ShortcutManager::stringListToKeySequenceList(preferencesKeys));
 
-    // Editing Open's shortcut saves what the editor shows, without ⌘,
-    const QStringList editedOpenKeys(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_O).toString());
+    // Changing Open's shortcut in its editor saves what the editor shows, without ⌘,
+    const QStringList editedOpenKeys(
+            QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_O).toString());
     advanced = openAdvanced(openSettings());
     QVERIFY(advanced);
-    table = advanced->findChild<QTableWidget *>("shortcutsTable");
-    emit table->cellDoubleClicked(openRow, 1);
-    editor = advanced->findChild<QVShortcutDialog *>();
-    QVERIFY(editor);
-    emit editor->shortcutsListChanged(openRow, editedOpenKeys);
-    editor->reject();
+    QVERIFY(editShortcut(advanced, openRow, editedOpenKeys.join(", ")));
     pressOk(advanced);
     QCOMPARE(savedShortcut("open"), editedOpenKeys);
     QCOMPARE(savedShortcut("options"), QStringList(customKeys));
@@ -792,6 +838,100 @@ void SettingsWindowTests::settingsShortcutFollowsPlatform()
         settings.remove("shortcuts");
     }
     shortcutManager.updateShortcuts();
+}
+
+void SettingsWindowTests::shortcutEditorKeepsUnchangedShortcut()
+{
+    // Saved for Open: its own keys and ⌘, (on macOS Settings has ⌘,, so it isn't in use there)
+    auto &shortcutManager = qvApp->getShortcutManager();
+    const int openRow = shortcutRow("open");
+    QVERIFY(openRow >= 0);
+    const QStringList openKeys = shortcutManager.getShortcutsList().at(openRow).defaultShortcuts;
+    const QStringList savedOpenKeys = QStringList(openKeys)
+            << QKeySequence(Qt::CTRL | Qt::Key_Comma).toString();
+    {
+        QSettings settings;
+        settings.setValue("shortcuts/open", savedOpenKeys);
+    }
+    shortcutManager.updateShortcuts();
+    // What the editor shows
+    const QStringList shownOpenKeys = shortcutManager.getShortcutsList().at(openRow).shortcuts;
+#ifdef Q_OS_MACOS
+    QCOMPARE(shownOpenKeys, openKeys);
+#else
+    QCOMPARE(shownOpenKeys, savedOpenKeys);
+#endif
+    auto *settingsWindow = openSettings();
+    QVERIFY(settingsWindow);
+    const auto applyButtonOf = [](QVOptionsDialog *advanced) {
+        return advanced->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Apply);
+    };
+
+    // Confirming the editor without a change, then OK: nothing saved
+    auto *advanced = openAdvanced(settingsWindow);
+    QVERIFY(advanced);
+    QVERIFY(editShortcut(advanced, openRow));
+    QVERIFY(!applyButtonOf(advanced)->isEnabled());
+    pressOk(advanced);
+    QCOMPARE(savedShortcut("open"), savedOpenKeys);
+
+    // Changing it and changing it back, then OK: nothing saved either
+    const QString otherKey = QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_O).toString();
+    advanced = openAdvanced(settingsWindow);
+    QVERIFY(advanced);
+    QVERIFY(editShortcut(advanced, openRow, otherKey));
+    QVERIFY(applyButtonOf(advanced)->isEnabled());
+    QVERIFY(editShortcut(advanced, openRow, shownOpenKeys.join(", ")));
+    QVERIFY(!applyButtonOf(advanced)->isEnabled());
+    pressOk(advanced);
+    QCOMPARE(savedShortcut("open"), savedOpenKeys);
+
+    // A real change is saved as the editor shows it (on macOS without ⌘,)
+    advanced = openAdvanced(settingsWindow);
+    QVERIFY(advanced);
+    QVERIFY(editShortcut(advanced, openRow, otherKey));
+    pressOk(advanced);
+    QCOMPARE(savedShortcut("open"), QStringList(otherKey));
+}
+
+void SettingsWindowTests::restoreDefaultsSeesSavedShortcut()
+{
+    // Open's saved shortcut isn't its default, though on macOS what is in use is
+    auto &shortcutManager = qvApp->getShortcutManager();
+    const int openRow = shortcutRow("open");
+    QVERIFY(openRow >= 0);
+    const QStringList openKeys = shortcutManager.getShortcutsList().at(openRow).defaultShortcuts;
+    const QStringList savedOpenKeys = QStringList(openKeys)
+            << QKeySequence(Qt::CTRL | Qt::Key_Comma).toString();
+    {
+        QSettings settings;
+        settings.setValue("shortcuts/open", savedOpenKeys);
+    }
+    shortcutManager.updateShortcuts();
+#ifdef Q_OS_MACOS
+    QCOMPARE(shortcutManager.getShortcutsList().at(openRow).shortcuts, openKeys);
+#endif
+
+    // Restore Defaults is there to reset it
+    auto *settingsWindow = openSettings();
+    QVERIFY(settingsWindow);
+    auto *advanced = openAdvanced(settingsWindow);
+    QVERIFY(advanced);
+    auto *buttonBox = advanced->findChild<QDialogButtonBox *>();
+    QVERIFY(buttonBox->button(QDialogButtonBox::RestoreDefaults)->isEnabled());
+    QVERIFY(!buttonBox->button(QDialogButtonBox::Apply)->isEnabled());
+    buttonBox->button(QDialogButtonBox::RestoreDefaults)->click();
+    QVERIFY(!buttonBox->button(QDialogButtonBox::RestoreDefaults)->isEnabled());
+    QVERIFY(buttonBox->button(QDialogButtonBox::Apply)->isEnabled());
+    pressOk(advanced);
+    QCOMPARE(savedShortcut("open"), openKeys);
+
+    // and nothing is left to reset next time
+    advanced = openAdvanced(settingsWindow);
+    QVERIFY(advanced);
+    buttonBox = advanced->findChild<QDialogButtonBox *>();
+    QVERIFY(!buttonBox->button(QDialogButtonBox::RestoreDefaults)->isEnabled());
+    QVERIFY(!buttonBox->button(QDialogButtonBox::Apply)->isEnabled());
 }
 
 void SettingsWindowTests::appMenuSaysSettings()
