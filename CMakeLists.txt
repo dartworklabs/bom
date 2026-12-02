@@ -246,10 +246,24 @@ if(Qt${QT_VERSION_MAJOR}LinguistTools_FOUND)
     message(STATUS "LinguistTools found, building translations.")
     file(GLOB TRANSLATIONS "i18n/qview_*.ts")
     if(QT_VERSION_MAJOR EQUAL 5)
-        # For Qt5, use qt5_add_translation (not qt5_add_translations)
+        # Qt 5 has no qt_add_translations: compile the catalogs and embed them where Qt 6 puts
+        # them, :/i18n/qview_<language>.qm, which is where the app loads them and finds the
+        # languages it offers
         qt5_add_translation(QM_FILES ${TRANSLATIONS})
-        # Add the generated .qm files as resources or install them
-        target_sources(${PROJECT_NAME} PRIVATE ${QM_FILES})
+        set(TRANSLATIONS_QRC_CONTENT "<RCC>\n  <qresource prefix=\"/i18n\">\n")
+        foreach(QM_FILE ${QM_FILES})
+            get_filename_component(QM_NAME "${QM_FILE}" NAME)
+            string(APPEND TRANSLATIONS_QRC_CONTENT "    <file alias=\"${QM_NAME}\">${QM_FILE}</file>\n")
+        endforeach()
+        string(APPEND TRANSLATIONS_QRC_CONTENT "  </qresource>\n</RCC>\n")
+        # Rewritten only when the list changes, so a configure run doesn't rebuild the resource
+        set(TRANSLATIONS_QRC "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}_translations.qrc")
+        file(WRITE "${TRANSLATIONS_QRC}.in" "${TRANSLATIONS_QRC_CONTENT}")
+        configure_file("${TRANSLATIONS_QRC}.in" "${TRANSLATIONS_QRC}" COPYONLY)
+        # Not through AUTORCC: qt5_add_resources makes the resource depend on the .qm files it lists,
+        # so lrelease runs first
+        qt5_add_resources(TRANSLATIONS_RESOURCE "${TRANSLATIONS_QRC}")
+        target_sources(${PROJECT_NAME} PRIVATE ${QM_FILES} ${TRANSLATIONS_RESOURCE})
     else()
         # For Qt6, use qt_add_translations
         qt_add_translations(${PROJECT_NAME} TS_FILES ${TRANSLATIONS})
