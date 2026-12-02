@@ -64,6 +64,13 @@ QVApplication::QVApplication(int &argc, char **argv) : QApplication(argc, argv)
     // Set mac-specific application settings
 #ifdef COCOA_LOADED
     QVCocoaFunctions::setUserDefaults();
+    // Light, dark or the system's appearance for every window, titlebar and dialog
+    QVCocoaFunctions::setAppAppearance(
+            settingsManager.getInt(SettingsManager::Setting::Appearance));
+    connect(&settingsManager, &SettingsManager::settingsUpdated, this, [this]() {
+        QVCocoaFunctions::setAppAppearance(
+                settingsManager.getInt(SettingsManager::Setting::Appearance));
+    });
 #endif
 #ifdef Q_OS_MACOS
     setQuitOnLastWindowClosed(getSettingsManager().getBool("quitonlastwindow"));

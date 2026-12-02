@@ -64,6 +64,7 @@ set(PROJECT_SOURCES
     src/settingsmanager.cpp
     src/shortcutmanager.cpp
     src/legacysettings.cpp
+    src/bomtheme.cpp
 )
 
 # Header files
@@ -83,6 +84,7 @@ set(PROJECT_HEADERS
     src/settingsmanager.h
     src/shortcutmanager.h
     src/legacysettings.h
+    src/bomtheme.h
 )
 
 # UI form files

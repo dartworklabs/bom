@@ -70,7 +70,6 @@ QVOptionsDialog::QVOptionsDialog(QWidget *parent) : QDialog(parent), ui(new Ui::
 #ifdef Q_OS_MACOS
     ui->menubarCheckbox->hide();
 #else
-    ui->forceDarkModeCheckbox->hide();
     ui->hideTitlebarCheckbox->hide();
     ui->quitOnLastWindowCheckbox->hide();
 #endif
@@ -182,8 +181,6 @@ void QVOptionsDialog::syncSettings(bool defaults, bool makeConnections)
                 makeConnections);
     // hidetitlebar
     syncCheckbox(ui->hideTitlebarCheckbox, "hidetitlebar", defaults, makeConnections);
-    // forcedarkmode
-    syncCheckbox(ui->forceDarkModeCheckbox, "forcedarkmode", defaults, makeConnections);
     // quitonlastwindow
     syncCheckbox(ui->quitOnLastWindowCheckbox, "quitonlastwindow", defaults, makeConnections);
     // ctrldragwindow

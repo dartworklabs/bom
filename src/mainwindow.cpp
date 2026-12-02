@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include "bomtheme.h"
 #include "qvapplication.h"
 #include "qvcocoafunctions.h"
 #include "qvrenamedialog.h"
@@ -157,6 +158,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
             &MainWindow::shortcutsUpdated);
     connect(&qvApp->getSettingsManager(), &SettingsManager::settingsUpdated, this,
             &MainWindow::settingsUpdated);
+    // Repaint the canvas in the other palette. The titlebar follows the app's appearance by itself.
+    connect(BomTheme::notifier(), &BomThemeNotifier::changed, this,
+            QOverload<>::of(&MainWindow::update));
     settingsUpdated();
     shortcutsUpdated();
 
@@ -305,8 +309,7 @@ void MainWindow::paintEvent(QPaintEvent *event)
 
     QPainter painter(this);
 
-    const QColor &backgroundColor =
-            customBackgroundColor.isValid() ? customBackgroundColor : painter.background().color();
+    const QColor backgroundColor = getBackgroundColor();
 
     // Find the top of the viewport to account for the menu bar if it's inside the window
     // and/or the label that displays titlebar text in full screen mode.
@@ -371,9 +374,13 @@ void MainWindow::settingsUpdated()
 
     updateWindowTitle();
 
-    // Cache custom background color since we read it in paintEvent
+    // Cache custom background color since we read it in paintEvent. The old default #212121
+    // counts as no choice, so those users get the theme's canvas; a colour the user picked stays.
+    const QColor bgColor(settingsManager.getString(SettingsManager::Setting::BgColor));
+    const QColor defaultBgColor(settingsManager.getString(SettingsManager::Setting::BgColor, true));
     customBackgroundColor = settingsManager.getBool(SettingsManager::Setting::BgColorEnabled)
-            ? QColor(settingsManager.getString(SettingsManager::Setting::BgColor))
+                    && bgColor.isValid() && bgColor != defaultBgColor
+            ? bgColor
             : QColor();
 
     // menubarenabled
@@ -385,10 +392,9 @@ void MainWindow::settingsUpdated()
     menuBar()->setVisible(menuBarEnabled);
 
 #ifdef COCOA_LOADED
-    // titlebaralwaysdark/hidetitlebar
-    QVCocoaFunctions::setVibrancy(
-            settingsManager.getBool(SettingsManager::Setting::HideTitlebar),
-            settingsManager.getBool(SettingsManager::Setting::ForceDarkMode), windowHandle());
+    // hidetitlebar (the app's light or dark appearance is set in QVApplication)
+    QVCocoaFunctions::setTitlebarHidden(
+            settingsManager.getBool(SettingsManager::Setting::HideTitlebar), windowHandle());
     // quitonlastwindow
     qvApp->setQuitOnLastWindowClosed(
             settingsManager.getBool(SettingsManager::Setting::QuitOnLastWindow));
@@ -1359,4 +1365,9 @@ int MainWindow::getTitlebarOverlap() const
 #endif
 
     return 0;
+}
+
+QColor MainWindow::getBackgroundColor() const
+{
+    return customBackgroundColor.isValid() ? customBackgroundColor : BomTheme::palette().canvas;
 }
