@@ -11,28 +11,18 @@ License 1.1 (https://openfontlicense.org).
 
 ## Regenerating
 
-The generators are not part of the repository. The wordmark is made with fontTools:
+The generators live in `tools/brand/` (macOS: needs `python3`, `swiftc` and `iconutil`).
 
-    python -I wordmark.py Comfortaa-wght.ttf OUTDIR                 # ink, writes bom-w700-t-3.svg
-    INK='#F2EEEC' python -I wordmark.py Comfortaa-wght.ttf OUTDIR   # light
+- App icons on every platform: `tools/brand/rebuild-icons.sh` renders the flower from
+  `tools/brand/mkicons.py` (tile #F5DCD3 with a 6/1024 edge #E8C6BB; five petals #EC6E5A at
+  distance 150, radius 112 around (512, 528); centre #2F4A3A, radius 74; the symbolic icon is the
+  petals with the centre cut out, in one colour) and copies `dist/mac/Bom.icns`,
+  `dist/win/Bom.ico`, `win-tile-*.png`, `wiz*.bmp`, `dist/linux/hicolor/**` and
+  `resources/brand/bom-icon.svg` into place. The output is byte-for-byte what is committed.
+- Wordmark: `tools/brand/wordmark.py` needs fontTools and the Comfortaa variable font
+  (`Comfortaa[wght].ttf` from the Comfortaa project; not shipped here):
 
-The flower icon: tile #F5DCD3 with a 6/1024 edge #E8C6BB; five petals #EC6E5A (distance 150,
-radius 112) around (512, 528); centre #2F4A3A (radius 74). The symbolic icon is the petals
-with the centre cut out, in one colour. The platform files (`dist/mac/Bom.icns`,
-`dist/win/Bom.ico`, `win-tile-*.png`, `wiz*.bmp`, `dist/linux/hicolor/**`) are rendered from
-that artwork: the macOS tile as is, the Windows tile full-bleed at 1.15x, the installer
-image at 0.8x on a 638 x 1240 field.
+      python3 -I tools/brand/wordmark.py Comfortaa-wght.ttf OUTDIR                  # ink
+      INK='#F2EEEC' python3 -I tools/brand/wordmark.py Comfortaa-wght.ttf OUTDIR    # light
 
-To rebuild the platform icons, use the icon generator from the rename work (`mkassets.sh`,
-`mkicons.py`, `svg2png`, `png2bmp24`, `mkico.py`, `pngstrip.py`; kept outside the repository)
-with the F1 glyph above, then copy the outputs over the shipped files:
-
-    mkassets.sh F1 OUTDIR
-    cp OUTDIR/F1.icns dist/mac/Bom.icns
-    cp OUTDIR/F1.ico dist/win/Bom.ico
-    cp OUTDIR/win-tile-m.png OUTDIR/win-tile-s.png OUTDIR/wiz.bmp OUTDIR/wiz-small.bmp dist/win/
-    for s in 16 32 64 128 256; do
-        cp OUTDIR/hicolor-$s.png dist/linux/hicolor/${s}x${s}/apps/com.dartworklabs.Bom.png
-    done
-    cp OUTDIR/F1.svg dist/linux/hicolor/scalable/apps/com.dartworklabs.Bom.svg
-    cp OUTDIR/F1-symbolic.svg dist/linux/hicolor/symbolic/apps/com.dartworklabs.Bom-symbolic.svg
+  and take `bom-w700-t-3.svg` (weight 700, -3 % tracking) from each run.
