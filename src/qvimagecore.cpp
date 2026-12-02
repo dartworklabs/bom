@@ -280,12 +280,12 @@ QVImageCore::QVImageCore(QObject *parent) : QObject(parent)
         // more; if it keeps being reloaded, show what the second read got. Not when the result
         // won't be shown anyway because another file was requested or this one was closed.
         if (readData.reloadCount != fileReloadCounts.value(readData.absoluteFilePath)
-            && !isRetryingLoad && queuedFilePath.isEmpty() && !loadingIsClosed) {
+            && !isRetryingLoad && isLoadStillWanted()) {
             isRetryingLoad = true;
             // Not from inside this watcher's own signal
             QTimer::singleShot(0, this, [this, readData]() {
                 // Input handled in between may have requested another file or closed this one
-                if (!queuedFilePath.isEmpty() || loadingIsClosed) {
+                if (!isLoadStillWanted()) {
                     isRetryingLoad = false;
                     finishLoad(readData);
                     return;
@@ -413,6 +413,13 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
                                                       fileReloadCounts.value(sanitaryFileName)));
     }
     emit loadingChanged();
+}
+
+bool QVImageCore::isLoadStillWanted() const
+{
+    return !loadingIsClosed
+            && (queuedFilePath.isEmpty()
+                || (!queuedIsReloading && isSameFilePath(queuedFilePath, loadingFilePath)));
 }
 
 void QVImageCore::finishLoad(const ReadData &readData)
@@ -1263,7 +1270,7 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
                 // result is shown as it is), unless the load won't be shown anyway because
                 // another file was requested or this one was closed.
                 const QColorSpace targetColorSpace = getTargetColorSpace();
-                if (queuedFilePath.isEmpty() && !loadingIsClosed
+                if (isLoadStillWanted()
                     && (readData.reloadCount != fileReloadCounts.value(path)
                         || readData.targetColorSpace != targetColorSpace
                         || readData.fileVersion != getFileVersion(path))) {

@@ -225,6 +225,9 @@ protected:
 
 private:
     void finishLoad(const ReadData &readData);
+    // The file being read is still to be shown: it wasn't closed, and nothing else (or only it
+    // again) was requested meanwhile
+    bool isLoadStillWanted() const;
     bool isWindowShowing() const;
     void movieFrameUpdated(const QRect &rect);
     void updateCurrentFramePixmap();
