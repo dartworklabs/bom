@@ -29,15 +29,15 @@ void LegacySettingsTests::init()
 
 void LegacySettingsTests::copiesWhatIsMissingOnce()
 {
-    const QVariantList recents = { QVariantMap { { "path", "/photos/a.jpg" } },
-                                   QVariantMap { { "path", "/photos/b.jpg" } } };
+    const QVariantList recents = { QVariantMap{ { "path", "/photos/a.jpg" } },
+                                   QVariantMap{ { "path", "/photos/b.jpg" } } };
     {
         QSettings legacy(legacyPath(), QSettings::IniFormat);
         legacy.setValue("geometry", QByteArray("\x01\x02\x03", 3));
         legacy.setValue("options/askdelete", false);
         legacy.setValue("recents/recentFiles", recents);
         legacy.setValue("NSNavLastRootDirectory", "/Users/someone");
-        legacy.setValue("AppleLanguages", QStringList { "ko" });
+        legacy.setValue("AppleLanguages", QStringList{ "ko" });
     }
     {
         QSettings current(currentPath(), QSettings::IniFormat);
