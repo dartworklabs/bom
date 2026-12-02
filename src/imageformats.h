@@ -88,7 +88,9 @@ Formats formatsInPluginFolders(const QStringList &libraryPaths, const LoaderRule
 // (createReadHandlerHelper in qimagereader.cpp; 6.9 tries QtGui's own readers first). Qt makes its
 // image plugin loader for its first image read and then finds no plugin; once the paths are back,
 // it reads the plugins' metadata from the files, still without loading any. Later reads of such a
-// format load them all again. Under Qt 6.9 and later it does nothing.
+// format load them all again. The paths are the whole process's, so a plugin looked up elsewhere
+// meanwhile isn't found: use it only before anything else runs. Under Qt 6.9 and later it does
+// nothing.
 class QtReadsWithoutPlugins
 {
 public:

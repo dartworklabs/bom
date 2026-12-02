@@ -29,12 +29,6 @@ QVApplication::QVApplication(int &argc, char **argv) : QApplication(argc, argv)
 
     defineFilterLists();
 
-    // Check for updates
-    // TODO: move this to after first window show event
-    if (getSettingsManager().getBool("updatenotifications")) {
-        checkUpdates(true);
-    }
-
     // Block any erroneous icons from showing up on mac and windows
     // (this is overridden in some cases)
 #if defined Q_OS_MACOS || defined Q_OS_WIN
@@ -57,10 +51,17 @@ QVApplication::QVApplication(int &argc, char **argv) : QApplication(argc, argv)
     dockMenu->setAsDockMenu();
 #endif
 
-    // Build menu bar
+    // Build menu bar. The first one is made while Qt's plugin paths are empty on macOS (see
+    // ActionManager::buildMenuBar), so it comes before the update check starts using plugins.
     menuBar = actionManager.buildMenuBar();
     connect(menuBar, &QMenuBar::triggered, this,
             [](QAction *triggeredAction) { ActionManager::actionTriggered(triggeredAction); });
+
+    // Check for updates
+    // TODO: move this to after first window show event
+    if (getSettingsManager().getBool("updatenotifications")) {
+        checkUpdates(true);
+    }
 
     // Set mac-specific application settings
 #ifdef COCOA_LOADED

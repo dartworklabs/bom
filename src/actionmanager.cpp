@@ -8,6 +8,8 @@
 #include <QMimeDatabase>
 #include <QFileIconProvider>
 
+#include <utility>
+
 ActionManager::ActionManager(QObject *parent) : QObject(parent)
 {
     isSaveRecentsEnabled = true;
@@ -154,18 +156,31 @@ void ActionManager::hideAllInstancesOfAction(const QString &key)
     }
 }
 
+// Qt reads a PNG as it makes a menu bar, the style's icon for the button that shows the menus that
+// don't fit, and before Qt 6.9 that loads every image format plugin (see
+// ImageFormats::QtReadsWithoutPlugins). On macOS the first menu bar, the app's, which QVApplication
+// makes before any window and before anything else uses plugins, is made with the plugin paths
+// empty, so no plugin loads at startup. macOS's style keeps the icon in Qt's pixmap cache, so later
+// menu bars read nothing while it stays there; Qt trims unused entries from that cache when the
+// app is idle, and the menu bar made after that loads every plugin. Later menu bars leave the paths
+// alone, since a window can be made while other work looks up plugins. Other platforms' styles
+// read the icon again for each menu bar, so the first window loads the plugins anyway.
+static QMenuBar *newMenuBar(QWidget *parent)
+{
+#ifdef Q_OS_MACOS
+    static bool isFirst = true;
+    if (std::exchange(isFirst, false)) {
+        const ImageFormats::QtReadsWithoutPlugins withoutPlugins;
+        return new QMenuBar(parent);
+    }
+#endif
+    return new QMenuBar(parent);
+}
+
 QMenuBar *ActionManager::buildMenuBar(QWidget *parent)
 {
-    // Global menubar. Qt reads a PNG as it makes one, the icon of the button that shows the menus
-    // that don't fit, which before Qt 6.9 loads every image format plugin. The app's menu bar is
-    // made before anything else reads an image, so made without plugins it leaves them unloaded
-    // until an image needs one: macOS's style keeps that icon in Qt's pixmap cache for later menu
-    // bars. Other styles read it again for each one, so there a window's menu bar loads them.
-    QMenuBar *menuBar = nullptr;
-    {
-        const ImageFormats::QtReadsWithoutPlugins withoutPlugins;
-        menuBar = new QMenuBar(parent);
-    }
+    // Global menubar
+    auto *menuBar = newMenuBar(parent);
 
     // Beginning of file menu
     auto *fileMenu = new QMenu(tr("&File"), menuBar);

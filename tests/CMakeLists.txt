@@ -45,9 +45,16 @@ if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
     list(APPEND TEST_SOURCES ../src/updatechecker.cpp)
 endif()
 
-# One test executable: the test file plus the app's sources
+# One test executable: the test file plus the app's sources. HEADLESS leaves out the Cocoa
+# functions, for tests that make windows offscreen: they need a native window, and they write the
+# app's macOS defaults.
 function(qview_add_test target test_name test_source)
-    add_executable(${target} ${test_source} ${TEST_SOURCES})
+    cmake_parse_arguments(PARSE_ARGV 3 ARG "HEADLESS" "" "")
+    set(sources ${TEST_SOURCES})
+    if(ARG_HEADLESS)
+        list(REMOVE_ITEM sources ../src/qvcocoafunctions.mm)
+    endif()
+    add_executable(${target} ${test_source} ${sources})
 
     # Add include directory for source headers
     target_include_directories(${target} PRIVATE ../src)
@@ -69,7 +76,7 @@ function(qview_add_test target test_name test_source)
     # Platform-specific libraries
     if(WIN32 AND NOT NO_WIN32)
         target_compile_definitions(${target} PRIVATE WIN32_LOADED)
-    elseif(APPLE AND NOT NO_COCOA)
+    elseif(APPLE AND NOT NO_COCOA AND NOT ARG_HEADLESS)
         target_compile_definitions(${target} PRIVATE COCOA_LOADED)
     endif()
 
@@ -108,8 +115,9 @@ target_compile_definitions(imageformatstests PRIVATE
 qview_add_test(imagecoretests ImageCoreTests tst_imagecoretests.cpp)
 set_tests_properties(ImageCoreTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-# Starting the app loads no image format plugin; needs no screen
-qview_add_test(startuptests StartupTests tst_startuptests.cpp)
+# Starting the app and opening its first window load no image format plugin on macOS; needs no
+# screen
+qview_add_test(startuptests StartupTests tst_startuptests.cpp HEADLESS)
 set_tests_properties(StartupTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # First-run import of qView's settings
