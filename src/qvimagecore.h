@@ -125,6 +125,14 @@ public:
         QString sourceFilePath;
         // The color space of the file's pixels before any conversion
         QColorSpace sourceColorSpace;
+        // Drawn from an SVG, which may show other files that can change while it doesn't
+        bool isSvg = false;
+        // How long the SVG took to render when loaded, or to check and render again, and the
+        // version that took it, kept also when a check turns the SVG down
+        qint64 svgRenderMilliseconds = 0;
+        FileVersion svgRenderVersion;
+        // An SVG rendered at one window's raster size, which other windows' loads can't use
+        bool isRenderedForWindow = false;
     };
 
     explicit QVImageCore(QObject *parent = nullptr);
@@ -134,7 +142,8 @@ public:
                              int svgSize, unsigned reloadCount);
     static ReadData readShownVersion(const QString &fileName, const QString &sourceFilePath,
                                      const FileVersion &shownVersion,
-                                     const QColorSpace &targetColorSpace, unsigned reloadCount);
+                                     const QColorSpace &targetColorSpace, unsigned reloadCount,
+                                     const QSize &svgPixelSize);
     static QColorSpace prepareReadImage(QImage &readImage, const QColorSpace &targetColorSpace);
     void loadPixmap(const ReadData &readData);
     void closeImage();
@@ -209,6 +218,7 @@ private:
     QColorSpace loadedColorSpace;
     FileVersion loadedFileVersion;
     QString loadedSourceFilePath;
+    bool loadedIsSvg = false;
     // What the loaded pixels really are in (the target, or the file's own color space when there
     // was no target), and the file's own color space
     QColorSpace loadedPixelColorSpace;
