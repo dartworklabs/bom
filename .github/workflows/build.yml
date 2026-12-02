@@ -21,11 +21,12 @@ jobs:
         include:
           - runner: 'ubuntu-22.04'
             qtVersion: '5.15.2'
-          - runner: 'macos-14'
+          # macos-14 runners are retired; the plugin binaries are still the macos-14 builds
+          - runner: 'macos-15'
             qtVersion: '6.8.3'
             qtModules: 'qtimageformats'
             buildArch: 'Universal'
-          - runner: 'macos-14'
+          - runner: 'macos-15-intel'
             qtVersion: '5.15.2'
             osSuffix: '_legacy'
             buildArch: 'X64'
