@@ -328,38 +328,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="130"/>
+        <location filename="../src/bomemptyview.cpp" line="159"/>
         <source>No recent photos</source>
         <translation type="unfinished">Ingen nylige bilder</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="160"/>
-        <source>%1 and more</source>
-        <extracomment>Below the buttons of an empty window. %1 lists common image formats, e.g. &quot;JPEG, PNG, HEIC&quot;.</extracomment>
-        <translation type="unfinished">%1 og mer</translation>
-    </message>
-    <message>
-        <location filename="../src/bomemptyview.cpp" line="293"/>
+        <location filename="../src/bomemptyview.cpp" line="390"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Dra et bilde hit.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="294"/>
+        <location filename="../src/bomemptyview.cpp" line="391"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">Eller velg ett å åpne.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="300"/>
+        <location filename="../src/bomemptyview.cpp" line="396"/>
         <source>Open Photo</source>
         <translation type="unfinished">Åpne bilde</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="304"/>
+        <location filename="../src/bomemptyview.cpp" line="400"/>
         <source>Recent</source>
         <translation type="unfinished">Nylige</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="306"/>
+        <location filename="../src/bomemptyview.cpp" line="402"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Bilder du nylig har åpnet</translation>
     </message>

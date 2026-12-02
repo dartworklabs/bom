@@ -328,38 +328,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="130"/>
+        <location filename="../src/bomemptyview.cpp" line="159"/>
         <source>No recent photos</source>
         <translation type="unfinished">Brak ostatnich zdjęć</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="160"/>
-        <source>%1 and more</source>
-        <extracomment>Below the buttons of an empty window. %1 lists common image formats, e.g. &quot;JPEG, PNG, HEIC&quot;.</extracomment>
-        <translation type="unfinished">%1 i inne</translation>
-    </message>
-    <message>
-        <location filename="../src/bomemptyview.cpp" line="293"/>
+        <location filename="../src/bomemptyview.cpp" line="390"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Przeciągnij tutaj zdjęcie.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="294"/>
+        <location filename="../src/bomemptyview.cpp" line="391"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">Albo wybierz jedno do otwarcia.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="300"/>
+        <location filename="../src/bomemptyview.cpp" line="396"/>
         <source>Open Photo</source>
         <translation type="unfinished">Otwórz zdjęcie</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="304"/>
+        <location filename="../src/bomemptyview.cpp" line="400"/>
         <source>Recent</source>
         <translation type="unfinished">Ostatnie</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="306"/>
+        <location filename="../src/bomemptyview.cpp" line="402"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Ostatnio otwierane zdjęcia</translation>
     </message>
