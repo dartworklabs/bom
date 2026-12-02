@@ -96,6 +96,8 @@ protected:
         }
         case QEvent::ContextMenu:
         case QEvent::DragEnter:
+        case QEvent::DragMove:
+        case QEvent::DragLeave:
             types.append(event->type());
             return false;
         case QEvent::Drop:
@@ -277,6 +279,10 @@ private slots:
     void pillCornersBelongToTheCanvas();
     void pillEdgesStayWhole_data();
     void pillEdgesStayWhole();
+    void hidingDuringPressLeavesPillUp();
+    void otherButtonsReachTheCanvas();
+    void canvasTrackingIsLeftAlone();
+    void canvasDragsStayBalanced();
     void dropsReachTheirTargets();
     void dropOnPillLoadsInWindow();
     void themeSwitchRepaints();
@@ -499,17 +505,12 @@ void EmptyViewTests::emptyViewFollowsFile()
     QVERIFY(emptyView);
     QVERIFY(!emptyView->isHidden());
     QVERIFY(!emptyView->openButton()->isHidden());
-    // While it shows, the canvas follows the mouse so the pills can light up
-    QWidget *viewport = window->findChild<QVGraphicsView *>()->viewport();
-    QVERIFY(viewport->hasMouseTracking());
 
-    // Gone as soon as a photo is on its way, pills too, and while it shows; the canvas tracks
-    // the mouse as the graphics view had it again
+    // Gone as soon as a photo is on its way, pills too, and while it shows
     window->openFile(photo);
     QVERIFY(emptyView->isHidden());
     QVERIFY(emptyView->openButton()->isHidden());
     QVERIFY(emptyView->recentButton()->isHidden());
-    QVERIFY(!viewport->hasMouseTracking());
     QTRY_VERIFY(window->getIsPixmapLoaded());
     QVERIFY(emptyView->isHidden());
 
@@ -1332,7 +1333,6 @@ void EmptyViewTests::pillCornersBelongToTheCanvas()
     QCOMPARE(events.count(QEvent::MouseButtonRelease), 0);
 
     // The mouse is over the pill only on its shape, and its tooltip shows only there
-    QVERIFY(canvas.graphicsView->viewport()->hasMouseTracking());
     QTest::mouseMove(window, centre);
     QTRY_VERIFY(open->isHovered());
     QTest::mouseMove(window, corner);
@@ -1342,7 +1342,10 @@ void EmptyViewTests::pillCornersBelongToTheCanvas()
                          canvas.host.mapToGlobal(centre));
     QCoreApplication::sendEvent(canvas.graphicsView->viewport(), &tipOnPill);
     QCOMPARE(QToolTip::text(), open->toolTip());
-    QToolTip::hideText();
+    QVERIFY(QToolTip::isVisible());
+    // Off the shape, over the canvas, it goes
+    QTest::mouseMove(window, corner);
+    QTRY_VERIFY(!QToolTip::isVisible());
 
     // Drops: in a corner the canvas takes it, in the middle the pill, each checked as it lands
     int pillDrops = 0;
@@ -1417,6 +1420,235 @@ void EmptyViewTests::pillEdgesStayWhole()
         }
     }
     QVERIFY(edgePixels > 20);
+}
+
+void EmptyViewTests::hidingDuringPressLeavesPillUp()
+{
+    CanvasWindow canvas(QSize(800, 600));
+    QVERIFY(QTest::qWaitForWindowExposed(&canvas.host));
+    QWindow *window = canvas.window();
+    auto *open = static_cast<BomPillButton *>(canvas.view->openButton());
+    QSignalSpy opened(canvas.view, &BomEmptyView::openRequested);
+    const QPoint centre = open->mapTo(&canvas.host, open->rect().center());
+
+    // Pressed, then the guide goes (a photo arrived) before the button comes up
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QVERIFY(open->isDown());
+    canvas.view->setVisible(false);
+    QVERIFY(!open->isDown());
+    QVERIFY(!open->isHovered());
+    canvas.events.types.clear();
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QCOMPARE(opened.count(), 0);
+    QCOMPARE(canvas.events.count(QEvent::MouseButtonRelease), 1);
+
+    // Back again: up, and it clicks as usual
+    canvas.view->setVisible(true);
+    QVERIFY(!open->isDown());
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QCOMPARE(opened.count(), 1);
+
+    // A release that never arrives: the next move with no button down ends the press
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QVERIFY(open->isDown());
+    QMouseEvent move(QEvent::MouseMove, QPointF(centre), QPointF(centre),
+                     QPointF(canvas.host.mapToGlobal(centre)), Qt::NoButton, Qt::NoButton,
+                     Qt::NoModifier);
+    QCoreApplication::sendEvent(window, &move);
+    QVERIFY(!open->isDown());
+    QCOMPARE(opened.count(), 1);
+    // Tidy up the test's own button state
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QCOMPARE(opened.count(), 1);
+}
+
+void EmptyViewTests::otherButtonsReachTheCanvas()
+{
+    CanvasWindow canvas(QSize(800, 600));
+    QVERIFY(QTest::qWaitForWindowExposed(&canvas.host));
+    QWindow *window = canvas.window();
+    ViewportEvents &events = canvas.events;
+    auto *open = static_cast<BomPillButton *>(canvas.view->openButton());
+    QSignalSpy opened(canvas.view, &BomEmptyView::openRequested);
+    const QPoint centre = open->mapTo(&canvas.host, open->rect().center());
+    const QPoint blank(20, 580);
+
+    // A left click on the pill, then a right click on the canvas: the canvas gets the right one
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QCOMPARE(opened.count(), 1);
+    events.types.clear();
+    QTest::mouseClick(window, Qt::RightButton, Qt::NoModifier, blank);
+    QCOMPARE(events.count(QEvent::MouseButtonPress), 1);
+    QCOMPARE(events.count(QEvent::MouseButtonRelease), 1);
+
+    // A right press and release while the left button holds the pill: the canvas's, and the
+    // left release still clicks the pill
+    events.types.clear();
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QVERIFY(open->isDown());
+    QTest::mousePress(window, Qt::RightButton, Qt::NoModifier, centre);
+    QCOMPARE(events.count(QEvent::MouseButtonPress), 1);
+    QTest::mouseRelease(window, Qt::RightButton, Qt::NoModifier, centre);
+    QCOMPARE(events.count(QEvent::MouseButtonRelease), 1);
+    QVERIFY(open->isDown());
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QCOMPARE(opened.count(), 2);
+    QCOMPARE(events.count(QEvent::MouseButtonRelease), 1);
+
+    // Left released first, then the right: the right release is the canvas's
+    events.types.clear();
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QTest::mousePress(window, Qt::RightButton, Qt::NoModifier, centre);
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QCOMPARE(opened.count(), 3);
+    QVERIFY(!open->isDown());
+    QTest::mouseRelease(window, Qt::RightButton, Qt::NoModifier, centre);
+    QCOMPARE(events.count(QEvent::MouseButtonPress), 1);
+    QCOMPARE(events.count(QEvent::MouseButtonRelease), 1);
+    QCOMPARE(opened.count(), 3);
+}
+
+void EmptyViewTests::canvasTrackingIsLeftAlone()
+{
+    // The guide follows the mouse from the window, so it never changes whether the graphics
+    // view's viewport tracks the mouse: what the view (or anything else) sets stays
+    CanvasWindow canvas(QSize(800, 600));
+    QVERIFY(QTest::qWaitForWindowExposed(&canvas.host));
+    QWidget *viewport = canvas.graphicsView->viewport();
+    const bool atStart = viewport->hasMouseTracking();
+    canvas.view->setVisible(false);
+    QCOMPARE(viewport->hasMouseTracking(), atStart);
+    canvas.view->setVisible(true);
+    QCOMPARE(viewport->hasMouseTracking(), atStart);
+
+    // Turned on by someone else while the guide shows: still on when it hides
+    viewport->setMouseTracking(true);
+    canvas.view->setVisible(false);
+    QVERIFY(viewport->hasMouseTracking());
+    // Turned off while it is hidden: still off when it shows, and the pills still light up
+    viewport->setMouseTracking(false);
+    canvas.view->setVisible(true);
+    QVERIFY(!viewport->hasMouseTracking());
+    auto *open = static_cast<BomPillButton *>(canvas.view->openButton());
+    // (From somewhere else first: Qt drops a move to where the pointer already is)
+    QTest::mouseMove(canvas.window(), QPoint(20, 580));
+    QTest::mouseMove(canvas.window(), open->mapTo(&canvas.host, open->rect().center()));
+    QTRY_VERIFY(open->isHovered());
+    QTest::mouseMove(canvas.window(), QPoint(20, 580));
+    QTRY_VERIFY(!open->isHovered());
+    QVERIFY(!viewport->hasMouseTracking());
+}
+
+namespace {
+int dragWarnings = 0;
+QtMessageHandler previousHandler = nullptr;
+
+void countDragWarnings(QtMsgType type, const QMessageLogContext &context, const QString &message)
+{
+    if (message.contains(QStringLiteral("drag leave received before drag enter")))
+        ++dragWarnings;
+    if (previousHandler)
+        previousHandler(type, context, message);
+}
+} // namespace
+
+void EmptyViewTests::canvasDragsStayBalanced()
+{
+    CanvasWindow canvas(QSize(800, 600));
+    QVERIFY(QTest::qWaitForWindowExposed(&canvas.host));
+    ViewportEvents &events = canvas.events;
+    QWidget &host = canvas.host;
+    int pillDrops = 0;
+    connect(canvas.view, &BomEmptyView::mimeDataDropped, this,
+            [&](const QMimeData *) { ++pillDrops; });
+
+    QMimeData mimeData;
+    mimeData.setUrls({ QUrl::fromLocalFile(makePhoto("balanced.png", Qt::magenta)) });
+    const auto send = [&](QEvent::Type type, const QPoint &point) {
+        if (type == QEvent::DragLeave) {
+            QDragLeaveEvent leave;
+            QCoreApplication::sendEvent(canvas.window(), &leave);
+            return true;
+        }
+        if (type == QEvent::Drop) {
+            QDropEvent drop(QPointF(point), Qt::CopyAction, &mimeData, Qt::LeftButton,
+                            Qt::NoModifier);
+            QCoreApplication::sendEvent(canvas.window(), &drop);
+            return drop.isAccepted();
+        }
+        if (type == QEvent::DragEnter) {
+            QDragEnterEvent enter(DragPoint(point), Qt::CopyAction, &mimeData, Qt::LeftButton,
+                                  Qt::NoModifier);
+            QCoreApplication::sendEvent(canvas.window(), &enter);
+            return enter.isAccepted();
+        }
+        QDragMoveEvent move(DragPoint(point), Qt::CopyAction, &mimeData, Qt::LeftButton,
+                            Qt::NoModifier);
+        QCoreApplication::sendEvent(canvas.window(), &move);
+        return move.isAccepted();
+    };
+    // The canvas only ever sees a drag that comes in, moves, and goes or drops, in that order
+    const auto balanced = [&]() {
+        bool open = false;
+        const QList<QEvent::Type> recorded = events.types;
+        for (QEvent::Type type : recorded) {
+            if (type == QEvent::DragEnter) {
+                if (open)
+                    return false;
+                open = true;
+            } else if (type == QEvent::DragMove) {
+                if (!open)
+                    return false;
+            } else if (type == QEvent::DragLeave || type == QEvent::Drop) {
+                if (!open)
+                    return false;
+                open = false;
+            }
+        }
+        return !open;
+    };
+    const QPoint blank(20, 580);
+    const QPoint pill =
+            canvas.view->openButton()->mapTo(&host, canvas.view->openButton()->rect().center());
+
+    dragWarnings = 0;
+    previousHandler = qInstallMessageHandler(countDragWarnings);
+
+    // Only on a pill, then away out of the window: the canvas hears nothing
+    events.types.clear();
+    QVERIFY(send(QEvent::DragEnter, pill));
+    QVERIFY(send(QEvent::DragMove, pill));
+    QVERIFY(send(QEvent::DragLeave, pill));
+    QVERIFY(events.types.isEmpty());
+
+    // From a pill onto the canvas, dropped there: the canvas gets an enter before the move
+    QVERIFY(send(QEvent::DragEnter, pill));
+    QVERIFY(send(QEvent::DragMove, blank));
+    QVERIFY(send(QEvent::Drop, blank));
+    QVERIFY(balanced());
+    QCOMPARE(events.count(QEvent::Drop), 1);
+    QCOMPARE(pillDrops, 0);
+
+    // From the canvas onto a pill, dropped there: the pill takes it, the canvas gets a leave
+    events.types.clear();
+    QVERIFY(send(QEvent::DragEnter, blank));
+    QVERIFY(send(QEvent::DragMove, pill));
+    QVERIFY(send(QEvent::Drop, pill));
+    QCOMPARE(pillDrops, 1);
+    QCOMPARE(events.count(QEvent::Drop), 0);
+    QCOMPARE(events.count(QEvent::DragLeave), 1);
+    QVERIFY(balanced());
+
+    // Across and back, then out of the window
+    events.types.clear();
+    QVERIFY(send(QEvent::DragEnter, blank));
+    QVERIFY(send(QEvent::DragMove, pill));
+    QVERIFY(send(QEvent::DragMove, blank));
+    QVERIFY(send(QEvent::DragLeave, blank));
+    QVERIFY(balanced());
+
+    qInstallMessageHandler(previousHandler);
+    QCOMPARE(dragWarnings, 0);
 }
 
 void EmptyViewTests::dropsReachTheirTargets()

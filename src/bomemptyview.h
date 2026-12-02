@@ -2,6 +2,7 @@
 #define BOMEMPTYVIEW_H
 
 #include <QColor>
+#include <QEvent>
 #include <QKeySequence>
 #include <QPixmap>
 #include <QPointer>
@@ -9,8 +10,10 @@
 
 class BomPillButton;
 class QAbstractButton;
+class QDropEvent;
 class QMenu;
 class QMimeData;
+class QWindow;
 
 // What a window with no photo shows (spec §6.4): the flower, "Drag a photo here. / Or pick one to
 // open.", an Open Photo pill and a Recent pill with the last photos, and the supported formats.
@@ -97,6 +100,7 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
     void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
     void changeEvent(QEvent *event) override;
 
 private:
@@ -106,9 +110,15 @@ private:
     BomPillButton *pillAt(const QPointF &globalPos) const;
     // Takes the canvas's events that belong to a pill
     bool filterCanvasEvent(QEvent *event);
-    // While the guide shows, the canvas reports the mouse moving with no button down, so the
-    // pills can light up under it; afterwards it goes back to how it was
-    void followCanvasMouse(bool follow);
+    // Follows the mouse over the whole window (which sees every move, whatever the canvas tracks)
+    // to light up the pill under it and to retire its tooltip
+    void filterWindowEvent(QEvent *event);
+    void watchWindow(QWindow *window);
+    // Lets a pill the mouse went down on come back up without clicking, and forgets the press
+    void cancelPress();
+    void hideToolTip();
+    // Gives the canvas a drag event of its own, past this guide's filter
+    void sendDragToCanvas(QEvent::Type type, const QDropEvent *like);
     void retranslate();
     void updateOpenToolTip();
     void showRecentMenu();
@@ -119,10 +129,15 @@ private:
     QPointer<BomPillButton> recentPill;
     QMenu *menu;
     QPointer<QWidget> canvas;
-    // The pill a mouse button went down on, which gets the mouse until it is released
+    QPointer<QWindow> watchedWindow;
+    // The pill the left button went down on, which gets that button's moves and release
     QPointer<BomPillButton> pressedPill;
-    bool followingCanvasMouse = false;
-    bool canvasHadMouseTracking = false;
+    Qt::MouseButton pressedButton = Qt::NoButton;
+    // The pill whose tooltip the guide is showing
+    QPointer<BomPillButton> toolTipPill;
+    // The canvas has had a drag come in and not yet go or drop
+    bool canvasDragOpen = false;
+    bool sendingToCanvas = false;
 
     QString firstLine;
     QString secondLine;

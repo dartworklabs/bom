@@ -205,15 +205,13 @@ void BomEmptyView::setOpenShortcut(const QKeySequence &shortcut)
 
 void BomEmptyView::setCanvas(QWidget *newCanvas)
 {
-    if (canvas) {
-        followCanvasMouse(false);
+    cancelPress();
+    if (canvas)
         canvas->removeEventFilter(this);
-    }
     canvas = newCanvas;
-    if (canvas) {
+    canvasDragOpen = false;
+    if (canvas)
         canvas->installEventFilter(this);
-        followCanvasMouse(!isHidden());
-    }
     // Qt then hands the canvas everything over the pills, corners included, and the guide sorts it
     // by the pills' shapes; their painting and focus ring stay whole
     openPill->setAttribute(Qt::WA_TransparentForMouseEvents, canvas != nullptr);
@@ -401,23 +399,13 @@ void BomEmptyView::relayout()
     update();
 }
 
-void BomEmptyView::followCanvasMouse(bool follow)
-{
-    if (!canvas || follow == followingCanvasMouse)
-        return;
-    if (follow) {
-        canvasHadMouseTracking = canvas->hasMouseTracking();
-        canvas->setMouseTracking(true);
-    } else {
-        canvas->setMouseTracking(canvasHadMouseTracking);
-    }
-    followingCanvasMouse = follow;
-}
-
 void BomEmptyView::setVisible(bool visible)
 {
+    if (!visible) {
+        cancelPress();
+        hideToolTip();
+    }
     QWidget::setVisible(visible);
-    followCanvasMouse(visible);
     for (BomPillButton *pill : { openPill.data(), recentPill.data() }) {
         if (!pill)
             continue;
@@ -425,8 +413,94 @@ void BomEmptyView::setVisible(bool visible)
         if (!visible)
             pill->setHovered(false);
     }
-    if (!visible)
-        pressedPill = nullptr;
+}
+
+void BomEmptyView::cancelPress()
+{
+    const QPointer<BomPillButton> pill = pressedPill;
+    pressedPill = nullptr;
+    pressedButton = Qt::NoButton;
+    if (!pill)
+        return;
+
+    // A release well off its shape: QAbstractButton forgets the press and comes up, no click
+    const QPoint away(-pill->width(), -pill->height());
+    const QPoint global = pill->mapToGlobal(away);
+    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(away),
+                        QPointF(pill->mapTo(pill->window(), away)), QPointF(global), Qt::LeftButton,
+                        Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(pill, &release);
+    pill->setDown(false);
+}
+
+void BomEmptyView::hideToolTip()
+{
+    if (!toolTipPill)
+        return;
+    toolTipPill = nullptr;
+    QToolTip::hideText();
+}
+
+void BomEmptyView::watchWindow(QWindow *newWindow)
+{
+    if (newWindow == watchedWindow)
+        return;
+    if (watchedWindow)
+        watchedWindow->removeEventFilter(this);
+    watchedWindow = newWindow;
+    if (watchedWindow)
+        watchedWindow->installEventFilter(this);
+}
+
+void BomEmptyView::filterWindowEvent(QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::MouseMove: {
+        auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        // The button went up somewhere the guide never heard of
+        if (pressedPill && !(mouseEvent->buttons() & pressedButton))
+            cancelPress();
+        if (pressedPill)
+            return;
+        BomPillButton *pill = pillAt(globalPosition(mouseEvent));
+        openPill->setHovered(pill == openPill);
+        recentPill->setHovered(pill == recentPill);
+        if (toolTipPill && pill != toolTipPill)
+            hideToolTip();
+        return;
+    }
+    case QEvent::Leave:
+        openPill->setHovered(false);
+        recentPill->setHovered(false);
+        hideToolTip();
+        return;
+    default:
+        return;
+    }
+}
+
+void BomEmptyView::sendDragToCanvas(QEvent::Type type, const QDropEvent *like)
+{
+    sendingToCanvas = true;
+    if (type == QEvent::DragLeave) {
+        QDragLeaveEvent leave;
+        QCoreApplication::sendEvent(canvas, &leave);
+    } else {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+        const QPointF position = dropPosition(like);
+#else
+        const QPoint position = dropPosition(like).toPoint();
+#endif
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+        QDragEnterEvent enter(position, like->possibleActions(), like->mimeData(), like->buttons(),
+                              like->modifiers());
+#else
+        QDragEnterEvent enter(position, like->possibleActions(), like->mimeData(),
+                              like->mouseButtons(), like->keyboardModifiers());
+#endif
+        QCoreApplication::sendEvent(canvas, &enter);
+    }
+    sendingToCanvas = false;
 }
 
 BomPillButton *BomEmptyView::pillAt(const QPointF &globalPos) const
@@ -445,70 +519,107 @@ bool BomEmptyView::filterCanvasEvent(QEvent *event)
     switch (event->type()) {
     case QEvent::MouseButtonPress:
     case QEvent::MouseButtonDblClick: {
-        // A left click on a pill's shape is the pill's; anything else stays the canvas's
+        // A left button going down on a pill's shape is the pill's, with that button's moves and
+        // release. Every other button, and the left one anywhere else, stays the canvas's.
         auto *mouseEvent = static_cast<QMouseEvent *>(event);
-        BomPillButton *pill = mouseEvent->button() == Qt::LeftButton
-                ? pillAt(globalPosition(mouseEvent))
-                : nullptr;
+        hideToolTip();
+        if (pressedPill || mouseEvent->button() != Qt::LeftButton)
+            return false;
+        BomPillButton *pill = pillAt(globalPosition(mouseEvent));
         if (!pill)
             return false;
         pressedPill = pill;
+        pressedButton = mouseEvent->button();
         sendMouseEvent(mouseEvent, pill);
         return true;
     }
     case QEvent::MouseMove: {
         auto *mouseEvent = static_cast<QMouseEvent *>(event);
-        if (pressedPill) {
-            // The pill decides by its shape whether it still looks pressed
-            sendMouseEvent(mouseEvent, pressedPill);
-            return true;
+        if (!pressedPill)
+            return false;
+        if (!(mouseEvent->buttons() & pressedButton)) {
+            // Its release went missing: the press is over
+            cancelPress();
+            return false;
         }
-        BomPillButton *pill = pillAt(globalPosition(mouseEvent));
-        openPill->setHovered(pill == openPill);
-        recentPill->setHovered(pill == recentPill);
-        return false;
+        // The pill decides by its shape whether it still looks pressed
+        sendMouseEvent(mouseEvent, pressedPill);
+        return true;
     }
     case QEvent::MouseButtonRelease: {
         auto *mouseEvent = static_cast<QMouseEvent *>(event);
-        if (!pressedPill)
+        if (!pressedPill || mouseEvent->button() != pressedButton)
             return false;
         // The pill clicks only if the button comes up on its shape too
         const QPointer<BomPillButton> pill = pressedPill;
-        if (mouseEvent->buttons() == Qt::NoButton)
-            pressedPill = nullptr;
+        pressedPill = nullptr;
+        pressedButton = Qt::NoButton;
         sendMouseEvent(mouseEvent, pill);
+        if (pill)
+            pill->setDown(false);
         return true;
     }
-    case QEvent::Leave:
-        openPill->setHovered(false);
-        recentPill->setHovered(false);
-        return false;
     case QEvent::ToolTip: {
         auto *helpEvent = static_cast<QHelpEvent *>(event);
         BomPillButton *pill = pillAt(helpEvent->globalPos());
-        if (!pill)
+        if (!pill) {
+            hideToolTip();
             return false;
+        }
+        toolTipPill = pill;
         QToolTip::showText(helpEvent->globalPos(), pill->toolTip(), pill);
         return true;
     }
+    // Drags: the graphics view keeps its own record of a drag from its enter to its leave or drop
+    // and complains about a leave without an enter. Drags that stay on the pills never reach it;
+    // drags that cross between the canvas and a pill are evened out here. Events reach the canvas
+    // through QApplication, which also tracks the window's drag target, so only these balanced
+    // sequences are safe: a leave sent while the drag goes on would clear that target and lose the
+    // drop. The one leave the guide sends is after a pill has taken the drop.
     case QEvent::DragEnter:
     case QEvent::DragMove: {
+        if (sendingToCanvas)
+            return false;
         auto *dragEvent = static_cast<QDragMoveEvent *>(event);
-        if (!pillAt(canvas->mapToGlobal(dropPosition(dragEvent).toPoint())))
-            return false;
-        if (dragEvent->mimeData()->hasUrls())
-            dragEvent->acceptProposedAction();
-        else
-            dragEvent->ignore();
-        return true;
+        if (pillAt(canvas->mapToGlobal(dropPosition(dragEvent).toPoint()))) {
+            if (dragEvent->mimeData()->hasUrls())
+                dragEvent->acceptProposedAction();
+            else
+                dragEvent->ignore();
+            return true;
+        }
+        // From a pill onto the canvas: the canvas has its enter first
+        if (event->type() == QEvent::DragMove && !canvasDragOpen)
+            sendDragToCanvas(QEvent::DragEnter, dragEvent);
+        canvasDragOpen = true;
+        return false;
     }
-    case QEvent::Drop: {
-        auto *dropEvent = static_cast<QDropEvent *>(event);
-        if (!pillAt(canvas->mapToGlobal(dropPosition(dropEvent).toPoint())))
+    case QEvent::DragLeave:
+        if (sendingToCanvas)
             return false;
+        // A drag that only ever was on the pills: the canvas never heard of it
+        if (!canvasDragOpen)
+            return true;
+        canvasDragOpen = false;
+        return false;
+    case QEvent::Drop: {
+        if (sendingToCanvas)
+            return false;
+        auto *dropEvent = static_cast<QDropEvent *>(event);
+        if (!pillAt(canvas->mapToGlobal(dropPosition(dropEvent).toPoint()))) {
+            if (!canvasDragOpen)
+                sendDragToCanvas(QEvent::DragEnter, dropEvent);
+            canvasDragOpen = false;
+            return false;
+        }
         // A drop on a pill counts as a drop on the window
         dropEvent->acceptProposedAction();
         emit mimeDataDropped(dropEvent->mimeData());
+        // The canvas saw this drag come in: now that the drop is done, tell it the drag left
+        if (canvasDragOpen) {
+            canvasDragOpen = false;
+            sendDragToCanvas(QEvent::DragLeave, dropEvent);
+        }
         return true;
     }
     default:
@@ -522,6 +633,8 @@ bool BomEmptyView::eventFilter(QObject *watched, QEvent *event)
         relayout();
     else if (canvas && watched == canvas && filterCanvasEvent(event))
         return true;
+    else if (watchedWindow && watched == watchedWindow)
+        filterWindowEvent(event);
     return QWidget::eventFilter(watched, event);
 }
 
@@ -598,7 +711,18 @@ void BomEmptyView::paintEvent(QPaintEvent *event)
 void BomEmptyView::showEvent(QShowEvent *event)
 {
     relayout();
+    watchWindow(window()->windowHandle());
     QWidget::showEvent(event);
+}
+
+void BomEmptyView::hideEvent(QHideEvent *event)
+{
+    cancelPress();
+    hideToolTip();
+    openPill->setHovered(false);
+    recentPill->setHovered(false);
+    watchWindow(nullptr);
+    QWidget::hideEvent(event);
 }
 
 void BomEmptyView::changeEvent(QEvent *event)
