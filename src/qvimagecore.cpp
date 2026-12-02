@@ -142,17 +142,15 @@ namespace {
 // shown instead
 constexpr qint64 maxSvgRenderMilliseconds = 1000;
 
-// The slowest render of each SVG version that was too slow, in any window, by path and version.
-// A load from the cache doesn't render, so it can't tell by itself.
-QHash<QString, qint64> slowSvgRenders;
+// The slowest render of each SVG version that was too slow, in any window, by path and then
+// version. A load from the cache doesn't render, so it can't tell by itself.
+QHash<QString, QHash<QString, qint64>> slowSvgRenders;
 
-QString getSvgVersionKey(const QString &absoluteFilePath,
-                         const QVImageCore::FileVersion &fileVersion)
+QString getSvgVersionKey(const QVImageCore::FileVersion &fileVersion)
 {
-    return absoluteFilePath + "\n" + QString::number(fileVersion.size) + "\n"
-            + QString::number(fileVersion.modified) + "\n" + QString::number(fileVersion.inode)
-            + "\n" + QString::number(fileVersion.inodeHigh) + "\n"
-            + QString::number(fileVersion.device);
+    return QString::number(fileVersion.size) + "\n" + QString::number(fileVersion.modified) + "\n"
+            + QString::number(fileVersion.inode) + "\n" + QString::number(fileVersion.inodeHigh)
+            + "\n" + QString::number(fileVersion.device);
 }
 
 void noteSvgRender(const QString &absoluteFilePath, const QVImageCore::FileVersion &fileVersion,
@@ -161,7 +159,7 @@ void noteSvgRender(const QString &absoluteFilePath, const QVImageCore::FileVersi
     // A version that can't be told apart from others (unknown, or changed while read) isn't kept
     if (milliseconds <= maxSvgRenderMilliseconds || fileVersion.size < 0)
         return;
-    qint64 &slowest = slowSvgRenders[getSvgVersionKey(absoluteFilePath, fileVersion)];
+    qint64 &slowest = slowSvgRenders[absoluteFilePath][getSvgVersionKey(fileVersion)];
     slowest = qMax(slowest, milliseconds);
 }
 
@@ -170,19 +168,7 @@ qint64 getSlowSvgRenderMilliseconds(const QString &absoluteFilePath,
 {
     if (fileVersion.size < 0)
         return 0;
-    return slowSvgRenders.value(getSvgVersionKey(absoluteFilePath, fileVersion));
-}
-
-void forgetSvgRenders(const QString &absoluteFilePath)
-{
-    const QString keyPrefix = absoluteFilePath + "\n";
-    auto slowRender = slowSvgRenders.begin();
-    while (slowRender != slowSvgRenders.end()) {
-        if (slowRender.key().startsWith(keyPrefix))
-            slowRender = slowSvgRenders.erase(slowRender);
-        else
-            ++slowRender;
-    }
+    return slowSvgRenders.value(absoluteFilePath).value(getSvgVersionKey(fileVersion));
 }
 
 // Display profiles often share a description such as "Display", so add a hash of the profile
@@ -337,7 +323,7 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
         }
         fileReloadCounts[sanitaryFileName]++;
         // Measured again by this load
-        forgetSvgRenders(sanitaryFileName);
+        slowSvgRenders.remove(sanitaryFileName);
     }
 
     // check if cached already before loading the long way
@@ -607,7 +593,6 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
     // once from the file rather than again from the pixels shown.
     if (imageReader.format() == "svg" || imageReader.format() == "svgz") {
         readData.isSvg = true;
-        svgRenderTimer.start();
         // Only a self-contained, uncompressed SVG small enough to check is rendered again, from
         // the bytes checked. Others keep converting the pixels shown.
         constexpr qint64 maxCheckedSvgSize = 16 * 1024 * 1024;
@@ -615,8 +600,14 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
         if (!svgPixelSize.isValid() || imageReader.format() == "svgz" || svgSize <= 0
             || svgSize > maxCheckedSvgSize)
             return readData;
+        // The bytes are the version shown, and the time below is for it, only if it wasn't
+        // written while they were read
         const QByteArray svgData = file.read(svgSize);
-        if (svgData.size() != svgSize || !isSelfContainedSvg(svgData)) {
+        if (svgData.size() != svgSize || ::fstat(fd, &st) != 0
+            || versionFromStat(st) != shownVersion)
+            return readData;
+        svgRenderTimer.start();
+        if (!isSelfContainedSvg(svgData)) {
             readData.svgRenderMilliseconds = svgRenderTimer.elapsed();
             readData.svgRenderVersion = shownVersion;
             return readData;
