@@ -57,11 +57,6 @@ QVOptionsDialog::QVOptionsDialog(QWidget *parent) : QDialog(parent), ui(new Ui::
     ui->scrollZoomsComboBox->removeItem(1);
 #endif
 
-    if (QOperatingSystemVersion::current()
-        < QOperatingSystemVersion(QOperatingSystemVersion::MacOS, 13)) {
-        setWindowTitle("Preferences");
-    }
-
 #ifdef QV_DISABLE_ONLINE_VERSION_CHECK
     ui->updateCheckbox->hide();
 #endif // QV_DISABLE_ONLINE_VERSION_CHECK
@@ -95,6 +90,10 @@ QVOptionsDialog::QVOptionsDialog(QWidget *parent) : QDialog(parent), ui(new Ui::
             &QVOptionsDialog::scrollZoomsComboBoxCurrentIndexChanged);
     syncShortcuts();
     updateButtonBox();
+
+    // The Settings window saves as soon as something changes; show it here too
+    connect(&qvApp->getSettingsManager(), &SettingsManager::settingsUpdated, this,
+            &QVOptionsDialog::settingsUpdated);
 }
 
 QVOptionsDialog::~QVOptionsDialog()
@@ -132,10 +131,12 @@ void QVOptionsDialog::saveSettings()
     QSettings settings;
     settings.beginGroup("options");
 
+    // Only what was changed here, so a newer value saved elsewhere stays
     const auto keys = transientSettings.keys();
     for (const auto &key : keys) {
         const auto &value = transientSettings[key];
-        settings.setValue(key, value);
+        if (value != savedSettings.value(key))
+            settings.setValue(key, value);
     }
 
     settings.endGroup();
@@ -153,7 +154,8 @@ void QVOptionsDialog::saveSettings()
 void QVOptionsDialog::syncSettings(bool defaults, bool makeConnections)
 {
     auto &settingsManager = qvApp->getSettingsManager();
-    settingsManager.loadSettings();
+    if (!isCatchingUp)
+        settingsManager.loadSettings();
 
     // bgcolorenabled
     syncCheckbox(ui->bgColorCheckbox, "bgcolorenabled", defaults, makeConnections);
@@ -162,10 +164,15 @@ void QVOptionsDialog::syncSettings(bool defaults, bool makeConnections)
     else
         ui->bgColorButton->setEnabled(false);
     // bgcolor
-    ui->bgColorButton->setText(settingsManager.getString("bgcolor", defaults));
-    transientSettings.insert("bgcolor", ui->bgColorButton->text());
-    updateBgColorButton();
-    connect(ui->bgColorButton, &QPushButton::clicked, this, &QVOptionsDialog::bgColorButtonClicked);
+    if (takeSavedValue("bgcolor", settingsManager.getString("bgcolor"))) {
+        ui->bgColorButton->setText(settingsManager.getString("bgcolor", defaults));
+        transientSettings.insert("bgcolor", ui->bgColorButton->text());
+        updateBgColorButton();
+    }
+    if (makeConnections) {
+        connect(ui->bgColorButton, &QPushButton::clicked, this,
+                &QVOptionsDialog::bgColorButtonClicked);
+    }
     // titlebarmode
     syncRadioButtons({ ui->titlebarRadioButton0, ui->titlebarRadioButton1, ui->titlebarRadioButton2,
                        ui->titlebarRadioButton3 },
@@ -241,12 +248,33 @@ void QVOptionsDialog::syncSettings(bool defaults, bool makeConnections)
     syncCheckbox(ui->skipHiddenCheckbox, "skiphidden", defaults, makeConnections);
 }
 
+void QVOptionsDialog::settingsUpdated()
+{
+    // A newer value saved elsewhere replaces an unsaved change of the same setting here; changes
+    // to other settings stay
+    isCatchingUp = true;
+    syncSettings();
+    isCatchingUp = false;
+    updateButtonBox();
+}
+
+bool QVOptionsDialog::takeSavedValue(const QString &key, const QVariant &savedValue)
+{
+    if (isCatchingUp && savedSettings.value(key) == savedValue)
+        return false;
+    savedSettings.insert(key, savedValue);
+    return true;
+}
+
 void QVOptionsDialog::syncCheckbox(QCheckBox *checkbox, const QString &key, bool defaults,
                                    bool makeConnection)
 {
-    auto val = qvApp->getSettingsManager().getBool(key, defaults);
-    checkbox->setChecked(val);
-    transientSettings.insert(key, val);
+    auto &settingsManager = qvApp->getSettingsManager();
+    if (takeSavedValue(key, settingsManager.getBool(key))) {
+        auto val = settingsManager.getBool(key, defaults);
+        checkbox->setChecked(val);
+        transientSettings.insert(key, val);
+    }
 
     if (makeConnection) {
         connect(checkbox, &QCheckBox::stateChanged, this,
@@ -257,9 +285,12 @@ void QVOptionsDialog::syncCheckbox(QCheckBox *checkbox, const QString &key, bool
 void QVOptionsDialog::syncRadioButtons(QList<QRadioButton *> buttons, const QString &key,
                                        bool defaults, bool makeConnection)
 {
-    auto val = qvApp->getSettingsManager().getInt(key, defaults);
-    buttons.value(val)->setChecked(true);
-    transientSettings.insert(key, val);
+    auto &settingsManager = qvApp->getSettingsManager();
+    if (takeSavedValue(key, settingsManager.getInt(key))) {
+        auto val = settingsManager.getInt(key, defaults);
+        buttons.value(val)->setChecked(true);
+        transientSettings.insert(key, val);
+    }
 
     if (makeConnection) {
         for (int i = 0; i < buttons.length(); i++) {
@@ -272,9 +303,12 @@ void QVOptionsDialog::syncRadioButtons(QList<QRadioButton *> buttons, const QStr
 void QVOptionsDialog::syncComboBox(QComboBox *comboBox, const QString &key, bool defaults,
                                    bool makeConnection)
 {
-    auto val = qvApp->getSettingsManager().getInt(key, defaults);
-    comboBox->setCurrentIndex(val);
-    transientSettings.insert(key, val);
+    auto &settingsManager = qvApp->getSettingsManager();
+    if (takeSavedValue(key, settingsManager.getInt(key))) {
+        auto val = settingsManager.getInt(key, defaults);
+        comboBox->setCurrentIndex(val);
+        transientSettings.insert(key, val);
+    }
 
     if (makeConnection) {
         connect(comboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
@@ -285,9 +319,12 @@ void QVOptionsDialog::syncComboBox(QComboBox *comboBox, const QString &key, bool
 void QVOptionsDialog::syncComboBoxData(QComboBox *comboBox, const QString &key, bool defaults,
                                        bool makeConnection)
 {
-    auto val = qvApp->getSettingsManager().getString(key, defaults);
-    comboBox->setCurrentIndex(comboBox->findData(val));
-    transientSettings.insert(key, val);
+    auto &settingsManager = qvApp->getSettingsManager();
+    if (takeSavedValue(key, settingsManager.getString(key))) {
+        auto val = settingsManager.getString(key, defaults);
+        comboBox->setCurrentIndex(comboBox->findData(val));
+        transientSettings.insert(key, val);
+    }
 
     if (makeConnection) {
         connect(comboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
@@ -301,9 +338,12 @@ void QVOptionsDialog::syncComboBoxData(QComboBox *comboBox, const QString &key, 
 void QVOptionsDialog::syncSpinBox(QSpinBox *spinBox, const QString &key, bool defaults,
                                   bool makeConnection)
 {
-    auto val = qvApp->getSettingsManager().getInt(key, defaults);
-    spinBox->setValue(val);
-    transientSettings.insert(key, val);
+    auto &settingsManager = qvApp->getSettingsManager();
+    if (takeSavedValue(key, settingsManager.getInt(key))) {
+        auto val = settingsManager.getInt(key, defaults);
+        spinBox->setValue(val);
+        transientSettings.insert(key, val);
+    }
 
     if (makeConnection) {
         connect(spinBox, QOverload<int>::of(&QSpinBox::valueChanged), this,
@@ -314,9 +354,12 @@ void QVOptionsDialog::syncSpinBox(QSpinBox *spinBox, const QString &key, bool de
 void QVOptionsDialog::syncDoubleSpinBox(QDoubleSpinBox *doubleSpinBox, const QString &key,
                                         bool defaults, bool makeConnection)
 {
-    auto val = qvApp->getSettingsManager().getDouble(key, defaults);
-    doubleSpinBox->setValue(val);
-    transientSettings.insert(key, val);
+    auto &settingsManager = qvApp->getSettingsManager();
+    if (takeSavedValue(key, settingsManager.getDouble(key))) {
+        auto val = settingsManager.getDouble(key, defaults);
+        doubleSpinBox->setValue(val);
+        transientSettings.insert(key, val);
+    }
 
     if (makeConnection) {
         connect(doubleSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this,
@@ -403,7 +446,7 @@ void QVOptionsDialog::updateButtonBox()
     const QList<QString> settingKeys = transientSettings.keys();
     for (const auto &key : settingKeys) {
         const auto &transientValue = transientSettings.value(key);
-        const auto &savedValue = qvApp->getSettingsManager().getSetting(key);
+        const auto &savedValue = savedSettings.value(key);
         const auto &defaultValue = qvApp->getSettingsManager().getSetting(key, true);
 
         if (transientValue != savedValue)
@@ -533,7 +576,8 @@ void QVOptionsDialog::populateLanguages()
 void QVOptionsDialog::languageComboBoxCurrentIndexChanged(int index)
 {
     Q_UNUSED(index)
-    if (!languageRestartMessageShown) {
+    // Not for a language chosen elsewhere
+    if (!languageRestartMessageShown && !isCatchingUp) {
         QMessageBox::information(this, tr("Restart Required"),
                                  tr("You must restart Bom to change the language."));
         languageRestartMessageShown = true;

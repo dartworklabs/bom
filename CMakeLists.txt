@@ -53,6 +53,7 @@ set(PROJECT_SOURCES
     src/openwith.cpp
     src/qvgraphicsview.cpp
     src/qvoptionsdialog.cpp
+    src/bomsettingswindow.cpp
     src/qvapplication.cpp
     src/qvaboutdialog.cpp
     src/qvrenamedialog.cpp
@@ -73,6 +74,7 @@ set(PROJECT_HEADERS
     src/openwith.h
     src/qvgraphicsview.h
     src/qvoptionsdialog.h
+    src/bomsettingswindow.h
     src/qvapplication.h
     src/qvaboutdialog.h
     src/qvrenamedialog.h

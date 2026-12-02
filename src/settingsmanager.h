@@ -89,6 +89,9 @@ public:
     // Direct enum-based access to setting data
     const SettingData &getSettingData(Setting setting) const;
 
+    // Saves one setting and reloads, so every window shows it at once
+    void setSetting(Setting setting, const QVariant &value);
+
 signals:
     void settingsUpdated();
 

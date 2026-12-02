@@ -10,6 +10,7 @@ set(TEST_SOURCES
     ../src/openwith.cpp
     ../src/qvgraphicsview.cpp
     ../src/qvoptionsdialog.cpp
+    ../src/bomsettingswindow.cpp
     ../src/qvapplication.cpp
     ../src/qvaboutdialog.cpp
     ../src/qvrenamedialog.cpp
@@ -96,6 +97,9 @@ qview_add_test(actionmanagertests ActionManagerTests tst_actionmanagertests.cpp)
 
 # The brand SVGs compiled into the app
 qview_add_test(brandtests BrandTests tst_brandtests.cpp)
+
+# The simple Settings window and the advanced dialog behind it
+qview_add_test(settingswindowtests SettingsWindowTests tst_settingswindowtests.cpp)
 
 # Bom's palette, type and the appearance setting
 qview_add_test(themetests ThemeTests tst_themetests.cpp)

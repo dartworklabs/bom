@@ -29,6 +29,11 @@ protected:
     void modifySetting(QString key, QVariant value);
     void saveSettings();
     void syncSettings(bool defaults = false, bool makeConnections = false);
+    // Shows a change saved elsewhere (the Settings window, another process) in this dialog
+    void settingsUpdated();
+    // Records the stored value a control is synced from; false if the dialog is catching up with a
+    // change made elsewhere and this key's stored value didn't change, so its control stays
+    bool takeSavedValue(const QString &key, const QVariant &savedValue);
     void syncCheckbox(QCheckBox *checkbox, const QString &key, bool defaults = false,
                       bool makeConnection = false);
     void syncRadioButtons(QList<QRadioButton *> buttons, const QString &key, bool defaults = false,
@@ -68,6 +73,12 @@ private:
     Ui::QVOptionsDialog *ui;
 
     QHash<QString, QVariant> transientSettings;
+
+    // The stored value each control was last synced from. Keys whose transient value differs were
+    // changed in this dialog, and only those are saved.
+    QHash<QString, QVariant> savedSettings;
+
+    bool isCatchingUp = false;
 
     QList<QStringList> transientShortcuts;
 

@@ -5,6 +5,7 @@
 #include <QLocale>
 #include <QCoreApplication>
 #include <QDir>
+#include <QLibraryInfo>
 #include <QMetaEnum>
 
 #include <QDebug>
@@ -110,6 +111,53 @@ bool SettingsManager::loadTranslation() const
         qInfo() << "Loaded translation" << lang;
         QCoreApplication::installTranslator(translator);
     }
+
+    // Qt's own words (standard dialog buttons, Qt's file and colour dialogs) come from Qt's
+    // translation where the app ships it, as windeployqt and Linux packages do; asked before
+    // Bom's. macdeployqt doesn't ship it, so Bom's catalogs translate the ones Bom shows (below).
+    auto *qtTranslator = new QTranslator();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    const QString qtTranslationsPath = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
+#else
+    const QString qtTranslationsPath = QLibraryInfo::location(QLibraryInfo::TranslationsPath);
+#endif
+    if (qtTranslator->load(QLocale(lang), QStringLiteral("qt"), QStringLiteral("_"),
+                           qtTranslationsPath))
+        QCoreApplication::installTranslator(qtTranslator);
+    else
+        delete qtTranslator;
+
+    // Qt's words that Bom's catalogs translate too, listed so lupdate keeps them: the standard
+    // buttons and the items Qt puts in the macOS application menu ("Preferences..." takes the
+    // settings action's own words, see QVApplication)
+    static const char *const qtStrings[] = {
+        QT_TRANSLATE_NOOP("QPlatformTheme", "OK"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Save"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Save All"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Open"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "&Yes"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Yes to &All"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "&No"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "N&o to All"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Abort"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Retry"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Ignore"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Close"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Cancel"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Discard"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Help"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Apply"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Reset"),
+        QT_TRANSLATE_NOOP("QPlatformTheme", "Restore Defaults"),
+        QT_TRANSLATE_NOOP("MAC_APPLICATION_MENU", "Services"),
+        QT_TRANSLATE_NOOP("MAC_APPLICATION_MENU", "Hide %1"),
+        QT_TRANSLATE_NOOP("MAC_APPLICATION_MENU", "Hide Others"),
+        QT_TRANSLATE_NOOP("MAC_APPLICATION_MENU", "Show All"),
+        QT_TRANSLATE_NOOP("MAC_APPLICATION_MENU", "Quit %1"),
+        QT_TRANSLATE_NOOP("MAC_APPLICATION_MENU", "About %1"),
+    };
+    Q_UNUSED(qtStrings)
+
     return success;
 }
 
@@ -203,6 +251,16 @@ const SettingsManager::SettingData &SettingsManager::getSettingData(Setting sett
     const int index = static_cast<int>(setting);
     Q_ASSERT(index >= 0 && index < settingDataCache.size());
     return settingDataCache[index];
+}
+
+void SettingsManager::setSetting(Setting setting, const QVariant &value)
+{
+    {
+        QSettings settings;
+        settings.beginGroup("options");
+        settings.setValue(getSettingKey(setting), value);
+    }
+    loadSettings();
 }
 
 const QString &SettingsManager::getSettingKey(Setting setting)

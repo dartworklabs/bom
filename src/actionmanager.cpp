@@ -278,7 +278,12 @@ QMenu *ActionManager::buildToolsMenu(bool addIcon, QWidget *parent)
     addCloneOfAction(toolsMenu, "increasespeed");
     toolsMenu->addSeparator();
     addCloneOfAction(toolsMenu, "slideshow");
-    addCloneOfAction(toolsMenu, "options");
+    // The menu bar's copy is the macOS application menu's settings item, by role, as translated
+    // words ("설정…") don't start with "Setting" the way Qt's guess needs. A context menu keeps
+    // its copy where it is.
+    auto *settingsAction = addCloneOfAction(toolsMenu, "options");
+    if (settingsAction && qobject_cast<QMenuBar *>(parent))
+        settingsAction->setMenuRole(QAction::PreferencesRole);
 
     menuCloneLibrary.insert(toolsMenu->menuAction()->data().toString(), toolsMenu);
     return toolsMenu;
@@ -544,7 +549,7 @@ void ActionManager::actionTriggered(QAction *triggeredAction, MainWindow *releva
             window->close();
         }
     } else if (key == "options") {
-        qvApp->openOptionsDialog(relevantWindow);
+        qvApp->openSettingsWindow(relevantWindow);
     } else if (key == "about") {
         qvApp->openAboutDialog(relevantWindow);
     } else if (key == "welcome") {

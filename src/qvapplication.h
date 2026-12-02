@@ -6,6 +6,7 @@
 #include "shortcutmanager.h"
 #include "actionmanager.h"
 #include "updatechecker.h"
+#include "bomsettingswindow.h"
 #include "qvoptionsdialog.h"
 #include "qvaboutdialog.h"
 #include "qvwelcomedialog.h"
@@ -61,6 +62,9 @@ public:
 
     void deleteFromLastActiveWindows(MainWindow *window);
 
+    // The simple Settings window, once; the advanced dialog is openOptionsDialog
+    void openSettingsWindow(QWidget *parent = nullptr);
+
     void openOptionsDialog(QWidget *parent = nullptr);
 
     void openWelcomeDialog(QWidget *parent = nullptr);
@@ -108,6 +112,7 @@ private:
     ActionManager actionManager;
     ShortcutManager shortcutManager;
 
+    QPointer<BomSettingsWindow> settingsWindow;
     QPointer<QVOptionsDialog> optionsDialog;
     QPointer<QVWelcomeDialog> welcomeDialog;
     QPointer<QVAboutDialog> aboutDialog;
