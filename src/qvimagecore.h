@@ -82,6 +82,8 @@ public:
         ErrorData errorData;
         // How often the file had been reloaded when this read started
         unsigned reloadCount = 0;
+        // The file's modification time before it was read, in ms since the epoch
+        qint64 fileModified = 0;
     };
 
     explicit QVImageCore(QObject *parent = nullptr);
@@ -97,6 +99,7 @@ public:
     void requestCachingFile(const QString &filePath, const QColorSpace &targetColorSpace);
     void addToCache(const ReadData &&readImageAndFileInfo);
     static QString getPixmapCacheKey(const QString &absoluteFilePath, const qint64 &fileSize,
+                                     const qint64 &fileModified,
                                      const QColorSpace &targetColorSpace);
     QColorSpace getTargetColorSpace() const;
     QColorSpace detectDisplayColorSpace() const;

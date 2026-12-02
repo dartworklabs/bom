@@ -78,8 +78,22 @@ QVImageCore::QVImageCore(QObject *parent) : QObject(parent)
 
     connect(&loadedMovie, &QMovie::updated, this, &QVImageCore::movieFrameUpdated);
 
-    connect(&loadFutureWatcher, &QFutureWatcher<ReadData>::finished, this,
-            [this]() { loadPixmap(loadFutureWatcher.result()); });
+    connect(&loadFutureWatcher, &QFutureWatcher<ReadData>::finished, this, [this]() {
+        const ReadData readData = loadFutureWatcher.result();
+        // The file was reloaded, maybe in another window, after this read started
+        if (readData.reloadCount != fileReloadCounts.value(readData.absoluteFilePath)) {
+            const QString path = readData.absoluteFilePath;
+            const QColorSpace targetColorSpace = readData.targetColorSpace;
+            // Not from inside this watcher's own signal
+            QTimer::singleShot(0, this, [this, path, targetColorSpace]() {
+                loadFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, path,
+                                                              targetColorSpace, largestDimension,
+                                                              fileReloadCounts.value(path)));
+            });
+            return;
+        }
+        loadPixmap(readData);
+    });
 
     // Moving the window across displays can report several changes in a row
     displayChangeTimer.setSingleShot(true);
@@ -144,7 +158,9 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     waitingOnLoad = true;
 
     QColorSpace targetColorSpace = getTargetColorSpace();
-    QString cacheKey = getPixmapCacheKey(sanitaryFileName, fileInfo.size(), targetColorSpace);
+    QString cacheKey =
+            getPixmapCacheKey(sanitaryFileName, fileInfo.size(),
+                              fileInfo.lastModified().toMSecsSinceEpoch(), targetColorSpace);
 
     // A reload reads the file again, so what is cached or being read for any display, in any
     // window, may show the file as it was. Reads that started before this aren't cached.
@@ -179,6 +195,11 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
                                             const QColorSpace &targetColorSpace, int svgSize,
                                             unsigned reloadCount)
 {
+    // Taken before reading, so a file that changes meanwhile isn't cached as the newer version
+    QFileInfo fileInfo(fileName);
+    const qint64 fileSize = fileInfo.size();
+    const qint64 fileModified = fileInfo.lastModified().toMSecsSinceEpoch();
+
     QImageReader imageReader;
     imageReader.setAutoTransform(true);
 
@@ -223,12 +244,11 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
         readImage.convertToColorSpace(targetColorSpace);
 #endif
 
-    QFileInfo fileInfo(fileName);
-
     ReadData readData = { readImage,        fileInfo.absoluteFilePath(),
-                          fileInfo.size(),  imageReader.size(),
-                          targetColorSpace, {} };
+                          fileSize,         imageReader.size(),
+                          targetColorSpace, { } };
     readData.reloadCount = reloadCount;
+    readData.fileModified = fileModified;
 
     if (readImage.isNull()) {
         readData.errorData = { true, imageReader.error(), imageReader.errorString() };
@@ -308,9 +328,10 @@ void QVImageCore::loadPixmap(const ReadData &readData)
 
     requestCaching();
 
-    // The window may have moved to another display while this file was being read, or the data
-    // came from a preload for the previous display
-    handleDisplayChange();
+    // The window may have moved to another display while this file was being read, the data
+    // came from a preload for the previous display, or the color setting changed meanwhile
+    if (colorSpaceConversion == 1 || readData.targetColorSpace != getTargetColorSpace())
+        displayChangeTimer.start();
 }
 
 void QVImageCore::closeImage()
@@ -556,8 +577,9 @@ void QVImageCore::requestCaching()
 
 void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace &targetColorSpace)
 {
-    QFile imgFile(filePath);
-    QString cacheKey = getPixmapCacheKey(filePath, imgFile.size(), targetColorSpace);
+    QFileInfo imgFile(filePath);
+    QString cacheKey = getPixmapCacheKey(
+            filePath, imgFile.size(), imgFile.lastModified().toMSecsSinceEpoch(), targetColorSpace);
 
     // check if image is already loaded or requested
     if (QVImageCore::imageCache.contains(cacheKey) || lastFilesPreloaded.contains(filePath))
@@ -612,7 +634,7 @@ void QVImageCore::addToCache(const ReadData &&readData)
         return;
 
     QString cacheKey = getPixmapCacheKey(readData.absoluteFilePath, readData.fileSize,
-                                         readData.targetColorSpace);
+                                         readData.fileModified, readData.targetColorSpace);
     qint64 pixmapMemoryBytes = static_cast<qint64>(readData.image.width()) * readData.image.height()
             * readData.image.depth() / 8;
 
@@ -621,6 +643,7 @@ void QVImageCore::addToCache(const ReadData &&readData)
 }
 
 QString QVImageCore::getPixmapCacheKey(const QString &absoluteFilePath, const qint64 &fileSize,
+                                       const qint64 &fileModified,
                                        const QColorSpace &targetColorSpace)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
@@ -630,7 +653,9 @@ QString QVImageCore::getPixmapCacheKey(const QString &absoluteFilePath, const qi
 #else
     QString targetColorSpaceHash = "";
 #endif
-    return absoluteFilePath + "\n" + QString::number(fileSize) + "\n" + targetColorSpaceHash;
+    // The modification time keeps a file rewritten at the same size from matching its old pixels
+    return absoluteFilePath + "\n" + QString::number(fileSize) + "\n"
+            + QString::number(fileModified) + "\n" + targetColorSpaceHash;
 }
 
 QColorSpace QVImageCore::getTargetColorSpace() const
@@ -694,7 +719,9 @@ bool QVImageCore::isWindowShowing() const
 void QVImageCore::refreshDisplayColorSpace()
 {
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
-    if (colorSpaceConversion != 1 || !currentFileDetails.isPixmapLoaded || !isWindowShowing())
+    // Display changes only start this in "Auto-detect"; a load can also start it after the
+    // color setting changed while the file was being read
+    if (!currentFileDetails.isPixmapLoaded || !isWindowShowing())
         return;
 
     // A load in progress checks again when it finishes, and so does a recolor in progress
@@ -713,8 +740,10 @@ void QVImageCore::refreshDisplayColorSpace()
                           << "->" << describeColorSpace(targetColorSpace) << "for" << filePath;
 
     // The file may already be converted for this display, e.g. when the window moves back
+    const QFileInfo fileInfo(filePath);
     const QString cacheKey =
-            getPixmapCacheKey(filePath, QFileInfo(filePath).size(), targetColorSpace);
+            getPixmapCacheKey(filePath, fileInfo.size(),
+                              fileInfo.lastModified().toMSecsSinceEpoch(), targetColorSpace);
     if (auto *cachedData = QVImageCore::imageCache.take(cacheKey)) {
         ReadData readData = *cachedData;
         delete cachedData;
@@ -735,19 +764,20 @@ void QVImageCore::finishDisplayColorSpaceRefresh(const ReadData &readData)
     if (!isWindowShowing())
         return;
 
-    // Another file was opened or this one was reloaded meanwhile. Its own check may have been
-    // skipped because this read was running, so look again.
+    // Another file was opened, or this one was reloaded here or in another window, meanwhile.
+    // Its own check may have been skipped because this read was running, so look again.
     if (waitingOnLoad || !currentFileDetails.isPixmapLoaded || recolorGeneration != loadGeneration
-        || readData.absoluteFilePath != currentFileDetails.fileInfo.absoluteFilePath()) {
+        || readData.absoluteFilePath != currentFileDetails.fileInfo.absoluteFilePath()
+        || readData.reloadCount != fileReloadCounts.value(readData.absoluteFilePath)) {
         qCDebug(lcColorSpace) << "dropped outdated recolored data for" << readData.absoluteFilePath;
-        handleDisplayChange();
+        displayChangeTimer.start();
         return;
     }
 
     // The window moved again while the file was being read; a failed read isn't cached
     if (readData.targetColorSpace != getTargetColorSpace()) {
         addToCache(std::move(readData));
-        handleDisplayChange();
+        displayChangeTimer.start();
         return;
     }
 
