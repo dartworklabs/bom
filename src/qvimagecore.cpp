@@ -573,9 +573,16 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
         imageReader.setFileName(fileName);
 #endif
 
-    // The file was replaced since this read was asked for (on Unix, the version is the opened
-    // file's own): leave it to a read of the new version
-    if (expectedVersion && fileVersion != *expectedVersion) {
+    // The file was replaced since this read was asked for: leave it to a read of the new version.
+    // On Unix the version is the opened file's own; elsewhere it was taken before opening, so take
+    // the path's again now (a file replaced after opening is left too, which is only cautious).
+#ifdef Q_OS_UNIX
+    const FileVersion openedVersion = fileVersion;
+#else
+    const FileVersion openedVersion =
+            expectedVersion ? getFileVersion(sourceFileName) : fileVersion;
+#endif
+    if (expectedVersion && openedVersion != *expectedVersion) {
         ReadData readData = { QImage(),
                               fileInfo.absoluteFilePath(),
                               fileVersion.size,
