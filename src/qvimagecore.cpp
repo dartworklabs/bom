@@ -937,7 +937,8 @@ QString QVImageCore::getPixmapCacheKey(const QString &absoluteFilePath,
     // pixels
     return absoluteFilePath + "\n" + QString::number(fileVersion.size) + "\n"
             + QString::number(fileVersion.modified) + "\n" + QString::number(fileVersion.inode)
-            + "\n" + QString::number(fileVersion.device) + "\n" + targetColorSpaceHash;
+            + "\n" + QString::number(fileVersion.inodeHigh) + "\n"
+            + QString::number(fileVersion.device) + "\n" + targetColorSpaceHash;
 }
 
 QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
@@ -960,8 +961,19 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
             version.size = (static_cast<qint64>(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
             version.modified = (static_cast<qint64>(info.ftLastWriteTime.dwHighDateTime) << 32)
                     | info.ftLastWriteTime.dwLowDateTime;
-            version.inode = (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
-            version.device = info.dwVolumeSerialNumber;
+            FILE_ID_INFO idInfo;
+            if (::GetFileInformationByHandleEx(handle, FileIdInfo, &idInfo, sizeof(idInfo))) {
+                static_assert(sizeof(idInfo.FileId.Identifier) == 2 * sizeof(quint64),
+                              "FILE_ID_128 is 128 bits");
+                std::memcpy(&version.inode, idInfo.FileId.Identifier, sizeof(quint64));
+                std::memcpy(&version.inodeHigh, idInfo.FileId.Identifier + sizeof(quint64),
+                            sizeof(quint64));
+                version.device = idInfo.VolumeSerialNumber;
+            } else {
+                version.inode =
+                        (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
+                version.device = info.dwVolumeSerialNumber;
+            }
         }
         ::CloseHandle(handle);
     }
