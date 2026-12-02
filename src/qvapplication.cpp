@@ -258,8 +258,8 @@ void QVApplication::checkedUpdates()
 {
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
     if (aboutDialog) {
-        aboutDialog->setLatestVersionNum(updateChecker.getLatestVersionNum());
-    } else if (updateChecker.getLatestVersionNum() > VERSION
+        aboutDialog->setLatestVersion(updateChecker.getLatestVersion());
+    } else if (UpdateChecker::isNewerThanCurrent(updateChecker.getLatestVersion())
                && getSettingsManager().getBool("updatenotifications")) {
         updateChecker.openDialog();
     }
@@ -362,9 +362,9 @@ void QVApplication::openAboutDialog(QWidget *parent)
     }
 
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    aboutDialog = new QVAboutDialog(updateChecker.getLatestVersionNum(), parent);
+    aboutDialog = new QVAboutDialog(updateChecker.getLatestVersion(), parent);
 #else
-    aboutDialog = new QVAboutDialog(-1, parent);
+    aboutDialog = new QVAboutDialog(QVersionNumber(-1), parent);
 #endif // QV_DISABLE_ONLINE_VERSION_CHECK
     aboutDialog->show();
 }
@@ -462,7 +462,8 @@ void QVApplication::ensureFontLoaded(const QString &path)
     loadedFontPaths.insert(path);
 }
 
-QIcon QVApplication::iconFromFont(const QString &fontFamily, const QChar &codePoint, const int pixelSize, const qreal pixelRatio)
+QIcon QVApplication::iconFromFont(const QString &fontFamily, const QChar &codePoint,
+                                  const int pixelSize, const qreal pixelRatio)
 {
     const int scaledPixelSize = qRound(pixelSize * pixelRatio);
 
