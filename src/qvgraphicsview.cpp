@@ -65,6 +65,10 @@ QVGraphicsView::QVGraphicsView(QWidget *parent) : QGraphicsView(parent)
     connect(&imageCore, &QVImageCore::loadedPixmapRecolored, this,
             &QVGraphicsView::loadedPixmapRecolored);
 
+    loadingIndicator = new QVLoadingIndicator(this);
+    connect(&imageCore, &QVImageCore::loadingChanged, this,
+            [this]() { loadingIndicator->setLoading(imageCore.isLoading()); });
+
     // Should replace the other timer eventually
     expensiveScaleTimerNew = new QTimer(this);
     expensiveScaleTimerNew->setSingleShot(true);
@@ -89,6 +93,7 @@ void QVGraphicsView::resizeEvent(QResizeEvent *event)
         resetScale();
     else
         centerOn(loadedPixmapItem);
+    loadingIndicator->updatePosition();
 }
 
 void QVGraphicsView::dropEvent(QDropEvent *event)
@@ -814,7 +819,22 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
     if (fileList.isEmpty())
         return;
 
-    int newIndex = getCurrentFileDetails().loadedIndexInFolder;
+    // Count from the file still loading, if any, so repeated presses add up to their final
+    // position instead of being lost while a slow (e.g. cloud) file loads.
+    int newIndex = imageCore.getNavigationTargetIndex();
+    // The file on its way isn't in this list: it is from another folder, or is a folder to open,
+    // whose files are known once it loads (opening a folder shows its first file), or it left
+    // this folder (e.g. renamed) since the list was read. Only moves that don't count from it can
+    // go ahead, and only for a file in this folder.
+    if (newIndex == -1 && imageCore.isLoading()) {
+        const bool countsFromTarget = mode == GoToFileMode::previous || mode == GoToFileMode::next
+                || mode == GoToFileMode::random;
+        const QFileInfo target(imageCore.getNavigationTargetPath());
+        const QString listFolder = QFileInfo(fileList.first().absoluteFilePath).absolutePath();
+        if (countsFromTarget || target.isDir()
+            || !QVImageCore::isSameFilePath(target.absolutePath(), listFolder))
+            return;
+    }
     int searchDirection = 0;
 
     switch (mode) {
@@ -880,7 +900,7 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
     const QString nextImageFilePath = fileList.value(newIndex).absoluteFilePath;
 
     if (!QFile::exists(nextImageFilePath)
-        || nextImageFilePath == getCurrentFileDetails().fileInfo.absoluteFilePath())
+        || QVImageCore::isSameFilePath(nextImageFilePath, imageCore.getNavigationTargetPath()))
         return;
 
     if (shouldRetryFolderInfoUpdate) {
@@ -1041,7 +1061,7 @@ void QVGraphicsView::jumpToNextFrame()
 
 void QVGraphicsView::setPaused(const bool &desiredState)
 {
-    imageCore.setPaused(desiredState);
+    imageCore.setPaused(desiredState, true);
 }
 
 void QVGraphicsView::setSpeed(const int &desiredSpeed)
