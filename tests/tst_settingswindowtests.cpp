@@ -892,6 +892,21 @@ void SettingsWindowTests::shortcutEditorKeepsUnchangedShortcut()
     QVERIFY(editShortcut(advanced, openRow, otherKey));
     pressOk(advanced);
     QCOMPARE(savedShortcut("open"), QStringList(otherKey));
+
+    // An older version stored no shortcut as one empty string: confirming it unchanged keeps it
+    {
+        QSettings settings;
+        settings.setValue("shortcuts/open", QStringList(QString()));
+    }
+    shortcutManager.updateShortcuts();
+    const QStringList storedEmpty = savedShortcut("open");
+    QCOMPARE(storedEmpty, QStringList(QString()));
+    advanced = openAdvanced(settingsWindow);
+    QVERIFY(advanced);
+    QVERIFY(editShortcut(advanced, openRow));
+    QVERIFY(!applyButtonOf(advanced)->isEnabled());
+    pressOk(advanced);
+    QCOMPARE(savedShortcut("open"), storedEmpty);
 }
 
 void SettingsWindowTests::restoreDefaultsSeesSavedShortcut()

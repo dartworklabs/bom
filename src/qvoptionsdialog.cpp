@@ -447,6 +447,12 @@ void QVOptionsDialog::shortcutCellDoubleClicked(int row, int column)
             [this](int index, QStringList stringListShortcuts) {
                 // The editor gives an empty shortcut as one empty string
                 stringListShortcuts.removeAll(QString());
+                // Confirming without a change keeps the value as it is, even in the older form
+                // that stored no shortcut as one empty string
+                QStringList current = transientShortcuts.value(index);
+                current.removeAll(QString());
+                if (stringListShortcuts == current)
+                    return;
                 transientShortcuts.replace(index, stringListShortcuts);
                 updateShortcutsTable();
             });
