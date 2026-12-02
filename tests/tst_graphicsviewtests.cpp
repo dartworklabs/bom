@@ -166,12 +166,12 @@ void GraphicsViewTests::scroll(QPoint pixelDelta, Qt::ScrollPhase phase,
 void GraphicsViewTests::swipe(QPoint stepDelta, int steps, int momentumSteps)
 {
     // The order Qt delivers when it finds the momentum queued as the fingers lift.
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     for (int i = 0; i < steps; ++i)
         scroll(stepDelta, Qt::ScrollUpdate);
     for (int i = 0; i < momentumSteps; ++i)
         scroll(stepDelta, Qt::ScrollMomentum);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
 }
 
 void GraphicsViewTests::smartZoomAt(QPointF pos, QPointF windowOffset)
@@ -252,10 +252,10 @@ void GraphicsViewTests::swipeRightShowsPreviousImage()
 void GraphicsViewTests::lateMomentumDoesNotMoveAgain()
 {
     QSignalSpy loads(view, &QVGraphicsView::fileChanged);
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     for (int i = 0; i < 8; ++i)
         scroll({ -12, 0 }, Qt::ScrollUpdate);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     expectLoads(loads, 1, "c.png");
 
     // Momentum that starts after Qt ended the fingers' sequence arrives as a new sequence. It is
@@ -263,7 +263,7 @@ void GraphicsViewTests::lateMomentumDoesNotMoveAgain()
     scroll({ -12, 0 }, Qt::ScrollBegin);
     for (int i = 0; i < 20; ++i)
         scroll({ -12, 0 }, Qt::ScrollMomentum);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     expectLoads(loads, 1, "c.png");
 
     // Fingers that move again make a new swipe.
@@ -284,14 +284,14 @@ void GraphicsViewTests::lateMomentumCompletesQuickFlick()
     // Fingers 35 px, momentum 20 px: the same flick as quickFlickCountsMomentum, but with the
     // momentum starting late, so Qt delivers it as a new sequence.
     QSignalSpy loads(view, &QVGraphicsView::fileChanged);
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     for (int i = 0; i < 5; ++i)
         scroll({ -7, 0 }, Qt::ScrollUpdate);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     scroll({ -5, 0 }, Qt::ScrollBegin);
     for (int i = 0; i < 3; ++i)
         scroll({ -5, 0 }, Qt::ScrollMomentum);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     expectLoads(loads, 1, "c.png");
 }
 
@@ -304,7 +304,7 @@ void GraphicsViewTests::lateMomentumKeepsPanning()
     scroll({ -12, 0 }, Qt::ScrollBegin);
     for (int i = 0; i < 10; ++i)
         scroll({ -12, 0 }, Qt::ScrollMomentum);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     QTest::qWait(300);
     QCOMPARE(loads.count(), 0);
     QCOMPARE(view->verticalScrollBar()->value(), scrollY + 48);
@@ -322,7 +322,7 @@ void GraphicsViewTests::beginWithMovementIsKept()
     scroll({ 0, -12 }, Qt::ScrollBegin);
     for (int i = 0; i < 3; ++i)
         scroll({ 0, -12 }, Qt::ScrollUpdate);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     QCOMPARE(view->verticalScrollBar()->value(), scrollY + 48);
 }
 
@@ -335,12 +335,12 @@ void GraphicsViewTests::splitBeginCountsBothParts()
     expectLoads(loads, 1, "c.png");
     QTRY_VERIFY(isFitted());
     scroll({ -30, -2 }, Qt::ScrollBegin);
-    scroll({ }, Qt::ScrollBegin, Qt::NoModifier, true); // Qt's empty second half
+    scroll({}, Qt::ScrollBegin, Qt::NoModifier, true); // Qt's empty second half
     scroll({ -12, 0 }, Qt::ScrollUpdate); // 42 px: counted once, not yet a move
     QTest::qWait(300);
     QCOMPARE(loads.count(), 1);
     scroll({ -12, 0 }, Qt::ScrollUpdate); // 54 px with the begin, 24 without
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     expectLoads(loads, 2, "d.png");
 }
 
@@ -369,11 +369,11 @@ void GraphicsViewTests::verticalAfterSidewaysStartPans()
 {
     // A sideways wobble at the start must not swallow a pan that turns out vertical.
     const int scrollY = view->verticalScrollBar()->value();
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     scroll({ -9, 0 }, Qt::ScrollUpdate);
     for (int i = 0; i < 8; ++i)
         scroll({ 0, -12 }, Qt::ScrollUpdate);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     QTest::qWait(100);
     QCOMPARE(shownFile(), QString("b.png"));
     QCOMPARE(view->verticalScrollBar()->value(), scrollY + 96);
@@ -393,10 +393,10 @@ void GraphicsViewTests::zoomedInImagePansSideways()
 void GraphicsViewTests::shiftScrollPans()
 {
     const int scrollY = view->verticalScrollBar()->value();
-    scroll({ }, Qt::ScrollBegin, Qt::ShiftModifier);
+    scroll({}, Qt::ScrollBegin, Qt::ShiftModifier);
     for (int i = 0; i < 8; ++i)
         scroll({ -12, 0 }, Qt::ScrollUpdate, Qt::ShiftModifier);
-    scroll({ }, Qt::ScrollEnd, Qt::ShiftModifier);
+    scroll({}, Qt::ScrollEnd, Qt::ShiftModifier);
     QTest::qWait(100);
     QCOMPARE(shownFile(), QString("b.png"));
     QCOMPARE(view->verticalScrollBar()->value(), scrollY + 96); // Shift turns it vertical
@@ -408,26 +408,26 @@ void GraphicsViewTests::modifierPressedMidSwipeDoesNotNavigate()
     // after the sideways movement held back so far.
     const int scrollX = view->horizontalScrollBar()->value();
     const int scrollY = view->verticalScrollBar()->value();
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     scroll({ -12, 0 }, Qt::ScrollUpdate);
     scroll({ -12, 0 }, Qt::ScrollUpdate);
     for (int i = 0; i < 6; ++i)
         scroll({ -12, 0 }, Qt::ScrollUpdate, Qt::ShiftModifier);
-    scroll({ }, Qt::ScrollEnd, Qt::ShiftModifier);
+    scroll({}, Qt::ScrollEnd, Qt::ShiftModifier);
     QTest::qWait(100);
     QCOMPARE(shownFile(), QString("b.png"));
     QCOMPARE(view->horizontalScrollBar()->value(), scrollX + 24);
     QCOMPARE(view->verticalScrollBar()->value(), scrollY + 72);
 
     // Ctrl pressed part-way zooms as before, and the rest of that scroll does not navigate.
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     scroll({ -12, 0 }, Qt::ScrollUpdate);
     for (int i = 0; i < 3; ++i)
         scroll({ 0, 12 }, Qt::ScrollUpdate, Qt::ControlModifier);
     QVERIFY(!isFitted());
     for (int i = 0; i < 8; ++i)
         scroll({ -12, 0 }, Qt::ScrollUpdate);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     QTest::qWait(100);
     QCOMPARE(shownFile(), QString("b.png"));
 }
@@ -438,10 +438,10 @@ void GraphicsViewTests::optionPressedMidSwipePansHeldMovement()
     // the modifier.
     const int scrollX = view->horizontalScrollBar()->value();
     const int scrollY = view->verticalScrollBar()->value();
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     scroll({ -12, -4 }, Qt::ScrollUpdate);
     scroll({ -12, -4 }, Qt::ScrollUpdate, Qt::AltModifier);
-    scroll({ }, Qt::ScrollEnd, Qt::AltModifier);
+    scroll({}, Qt::ScrollEnd, Qt::AltModifier);
     QTest::qWait(100);
     QCOMPARE(shownFile(), QString("b.png"));
     QCOMPARE(view->horizontalScrollBar()->value(), scrollX + 24);
@@ -457,7 +457,7 @@ void GraphicsViewTests::shiftReleasedAfterBeginKeepsItsPan()
     scroll({ -30, 0 }, Qt::ScrollBegin, Qt::ShiftModifier);
     scroll({ -12, 0 }, Qt::ScrollUpdate);
     scroll({ -12, 0 }, Qt::ScrollUpdate); // 54 px if the begin counted, 24 without
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     QTest::qWait(300);
     QCOMPARE(loads.count(), 0);
     QCOMPARE(view->verticalScrollBar()->value(), scrollY + 30); // Shift turns it vertical
@@ -470,7 +470,7 @@ void GraphicsViewTests::ctrlPressedAfterBeginKeepsItsPan()
     scroll({ 0, -12 }, Qt::ScrollBegin);
     for (int i = 0; i < 3; ++i)
         scroll({ 0, 12 }, Qt::ScrollUpdate, Qt::ControlModifier);
-    scroll({ }, Qt::ScrollEnd, Qt::ControlModifier);
+    scroll({}, Qt::ScrollEnd, Qt::ControlModifier);
     // Three zoom steps of 5 % (12 px = 24 angle units = 0.2 of a 25 % wheel step); folding the
     // begin into the first one would cancel that step.
     QTRY_VERIFY2(qAbs(shownWidth() / width - qPow(1.05, 3)) < 0.005,
@@ -491,7 +491,7 @@ void GraphicsViewTests::beginZoomsAsItsOwnStep()
     view->resetScale();
     QTRY_VERIFY(isFitted());
     scroll({ 0, 12 }, Qt::ScrollUpdate);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     QTRY_VERIFY2(qAbs(shownWidth() / width - 1.05) < 0.0012,
                  qPrintable(QString::number(shownWidth() / width, 'f', 5)));
 }
@@ -500,10 +500,10 @@ void GraphicsViewTests::smallVerticalPanIsKept()
 {
     // A pan that ends before its direction is decided still pans.
     const int scrollY = view->verticalScrollBar()->value();
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     scroll({ 0, -4 }, Qt::ScrollUpdate);
-    scroll({ }, Qt::ScrollEnd);
-    swipe({ }, 0); // the next touch
+    scroll({}, Qt::ScrollEnd);
+    swipe({}, 0); // the next touch
     QCOMPARE(view->verticalScrollBar()->value(), scrollY + 4);
 }
 
@@ -516,9 +516,9 @@ void GraphicsViewTests::cancelledTouchDoesNotFinishShortSwipe()
     const int scrollY = view->verticalScrollBar()->value();
     swipe({ -10, 0 }, 4); // 40 px: not a move yet
     scroll({ -12, 0 }, Qt::ScrollBegin);
-    scroll({ }, Qt::ScrollEnd);
-    scroll({ }, Qt::ScrollBegin, Qt::ShiftModifier);
-    scroll({ }, Qt::ScrollEnd, Qt::ShiftModifier);
+    scroll({}, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollBegin, Qt::ShiftModifier);
+    scroll({}, Qt::ScrollEnd, Qt::ShiftModifier);
     QTest::qWait(300);
     QCOMPARE(loads.count(), 0);
     // Nor does the swipe's held-back movement turn into a pan.
@@ -532,10 +532,10 @@ void GraphicsViewTests::unfinishedBeginDoesNotJoinNextGesture()
     // next gesture.
     QSignalSpy loads(view, &QVGraphicsView::fileChanged);
     scroll({ -30, 0 }, Qt::ScrollBegin);
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     scroll({ -12, 0 }, Qt::ScrollUpdate);
     scroll({ -12, 0 }, Qt::ScrollUpdate); // 54 px if it joined, 24 without
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     QTest::qWait(300);
     QCOMPARE(loads.count(), 0);
 }
@@ -545,17 +545,17 @@ void GraphicsViewTests::openingAnotherFileEndsSwipe()
     // A key press opens the next file part-way through a swipe; the rest of the swipe and its
     // late momentum must not move again from there.
     QSignalSpy loads(view, &QVGraphicsView::fileChanged);
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     for (int i = 0; i < 3; ++i)
         scroll({ -12, 0 }, Qt::ScrollUpdate);
     view->goToFile(QVGraphicsView::GoToFileMode::next);
     expectLoads(loads, 1, "c.png");
     scroll({ -12, 0 }, Qt::ScrollUpdate);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     scroll({ -12, 0 }, Qt::ScrollBegin);
     for (int i = 0; i < 8; ++i)
         scroll({ -12, 0 }, Qt::ScrollMomentum);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     expectLoads(loads, 1, "c.png");
 }
 
@@ -563,7 +563,7 @@ void GraphicsViewTests::openingAnotherFileBeforeFirstUpdateEndsGesture()
 {
     // The key press lands between the fingers touching down and their first movement.
     QSignalSpy loads(view, &QVGraphicsView::fileChanged);
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     view->goToFile(QVGraphicsView::GoToFileMode::next);
     expectLoads(loads, 1, "c.png");
     QTRY_VERIFY(isFitted());
@@ -571,7 +571,7 @@ void GraphicsViewTests::openingAnotherFileBeforeFirstUpdateEndsGesture()
     const int scrollY = view->verticalScrollBar()->value();
     for (int i = 0; i < 8; ++i)
         scroll({ -12, -2 }, Qt::ScrollUpdate);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     expectLoads(loads, 1, "c.png");
     QCOMPARE(view->horizontalScrollBar()->value(), scrollX);
     QCOMPARE(view->verticalScrollBar()->value(), scrollY);
@@ -585,7 +585,7 @@ void GraphicsViewTests::openingAnotherFileEndsPan()
 {
     // A pan under way does not carry over to the newly opened image either.
     QSignalSpy loads(view, &QVGraphicsView::fileChanged);
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     scroll({ 0, -12 }, Qt::ScrollUpdate);
     scroll({ 0, -12 }, Qt::ScrollUpdate);
     view->goToFile(QVGraphicsView::GoToFileMode::next);
@@ -594,7 +594,7 @@ void GraphicsViewTests::openingAnotherFileEndsPan()
     const int scrollY = view->verticalScrollBar()->value();
     for (int i = 0; i < 4; ++i)
         scroll({ 0, -12 }, Qt::ScrollUpdate);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     QCOMPARE(view->verticalScrollBar()->value(), scrollY);
 
     // A new pan moves it as usual.
@@ -607,7 +607,7 @@ void GraphicsViewTests::lateMomentumWithShiftAfterSwipeDoesNothing()
     // Shift pressed after the swipe moved, while the fingers are still down: Qt keeps Shift for
     // the momentum, which still belongs to that swipe.
     QSignalSpy loads(view, &QVGraphicsView::fileChanged);
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     for (int i = 0; i < 6; ++i)
         scroll({ -12, 0 }, Qt::ScrollUpdate);
     expectLoads(loads, 1, "c.png");
@@ -615,11 +615,11 @@ void GraphicsViewTests::lateMomentumWithShiftAfterSwipeDoesNothing()
     const int scrollX = view->horizontalScrollBar()->value();
     const int scrollY = view->verticalScrollBar()->value();
     scroll({ 0, -12 }, Qt::ScrollUpdate, Qt::ShiftModifier);
-    scroll({ }, Qt::ScrollEnd, Qt::ShiftModifier);
+    scroll({}, Qt::ScrollEnd, Qt::ShiftModifier);
     scroll({ 0, -12 }, Qt::ScrollBegin, Qt::ShiftModifier);
     for (int i = 0; i < 6; ++i)
         scroll({ 0, -12 }, Qt::ScrollMomentum, Qt::ShiftModifier);
-    scroll({ }, Qt::ScrollEnd, Qt::ShiftModifier);
+    scroll({}, Qt::ScrollEnd, Qt::ShiftModifier);
     expectLoads(loads, 1, "c.png");
     QCOMPARE(view->horizontalScrollBar()->value(), scrollX);
     QCOMPARE(view->verticalScrollBar()->value(), scrollY);
@@ -637,7 +637,7 @@ void GraphicsViewTests::openingAnotherFileBeforeLateMomentum()
     scroll({ 0, -12 }, Qt::ScrollBegin);
     for (int i = 0; i < 4; ++i)
         scroll({ 0, -12 }, Qt::ScrollMomentum);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     QCOMPARE(view->verticalScrollBar()->value(), scrollY);
 }
 
@@ -646,14 +646,14 @@ void GraphicsViewTests::zoomingInDuringSwipeMakesItAPan()
     // Zooming in from the keyboard part-way through a sideways scroll: once the image is wider
     // than the view, the scroll pans it instead of moving to another image.
     QSignalSpy loads(view, &QVGraphicsView::fileChanged);
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     scroll({ -15, 0 }, Qt::ScrollUpdate);
     scroll({ -15, 0 }, Qt::ScrollUpdate);
     while (shownWidth() <= view->viewport()->width() + 8)
         view->zoomIn();
     const int scrollX = view->horizontalScrollBar()->value();
     scroll({ -25, 0 }, Qt::ScrollUpdate); // 55 px in all
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     QTest::qWait(300);
     QCOMPARE(loads.count(), 0);
     QCOMPARE(view->horizontalScrollBar()->value(), scrollX + 55);
@@ -672,9 +672,9 @@ void GraphicsViewTests::lateMomentumBeginThenEndAfterFileOpen()
     const int scrollY = view->verticalScrollBar()->value();
     const qreal width = shownWidth();
     scroll({ 0, -12 }, Qt::ScrollBegin);
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     scroll({ 0, 12 }, Qt::ScrollBegin, Qt::ControlModifier);
-    scroll({ }, Qt::ScrollEnd, Qt::ControlModifier);
+    scroll({}, Qt::ScrollEnd, Qt::ControlModifier);
     QTest::qWait(100);
     QCOMPARE(view->verticalScrollBar()->value(), scrollY);
     QCOMPARE(shownWidth(), width);
@@ -695,7 +695,7 @@ void GraphicsViewTests::gestureStartedDuringLoadEndsWhenImageAppears()
     QSignalSpy loads(view, &QVGraphicsView::fileChanged);
     view->loadFile(path);
     QCOMPARE(loads.count(), 0); // still loading
-    scroll({ }, Qt::ScrollBegin);
+    scroll({}, Qt::ScrollBegin);
     for (int i = 0; i < 3; ++i)
         scroll({ -12, 0 }, Qt::ScrollUpdate); // 36 px, against the image still shown
     expectLoads(loads, 1, "x.png");
@@ -703,7 +703,7 @@ void GraphicsViewTests::gestureStartedDuringLoadEndsWhenImageAppears()
     const int scrollX = view->horizontalScrollBar()->value();
     scroll({ -12, 0 }, Qt::ScrollUpdate);
     scroll({ -12, 0 }, Qt::ScrollUpdate); // 60 px in all
-    scroll({ }, Qt::ScrollEnd);
+    scroll({}, Qt::ScrollEnd);
     QTest::qWait(500); // y.png too would load in the background
     expectLoads(loads, 1, "x.png");
     QCOMPARE(view->horizontalScrollBar()->value(), scrollX);
@@ -762,13 +762,13 @@ void GraphicsViewTests::pinchStillZooms()
     const qreal width = shownWidth();
     const QPointF pos = view->viewport()->rect().center();
     const QPointF global = view->viewport()->mapToGlobal(pos);
-    QNativeGestureEvent begin(Qt::BeginNativeGesture, trackpad, 2, pos, pos, global, 0, { });
+    QNativeGestureEvent begin(Qt::BeginNativeGesture, trackpad, 2, pos, pos, global, 0, {});
     QApplication::sendEvent(view->viewport(), &begin);
     for (int i = 0; i < 6; ++i) {
-        QNativeGestureEvent zoom(Qt::ZoomNativeGesture, trackpad, 2, pos, pos, global, 0.05, { });
+        QNativeGestureEvent zoom(Qt::ZoomNativeGesture, trackpad, 2, pos, pos, global, 0.05, {});
         QApplication::sendEvent(view->viewport(), &zoom);
     }
-    QNativeGestureEvent end(Qt::EndNativeGesture, trackpad, 2, pos, pos, global, 0, { });
+    QNativeGestureEvent end(Qt::EndNativeGesture, trackpad, 2, pos, pos, global, 0, {});
     QApplication::sendEvent(view->viewport(), &end);
     // Six steps of 5 %; Qt's pinch recognizer used to apply the last step once more on release.
     QTRY_VERIFY2(qAbs(shownWidth() / width - qPow(1.05, 6)) < 0.005,

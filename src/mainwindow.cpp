@@ -44,7 +44,7 @@ static QString fileIdentity(const QString &path)
 {
     struct stat st;
     if (::lstat(QFile::encodeName(path).constData(), &st) != 0)
-        return { };
+        return {};
     return QStringLiteral("%1:%2:%3:%4.%5")
             .arg(st.st_dev)
             .arg(st.st_ino)
@@ -386,9 +386,9 @@ void MainWindow::settingsUpdated()
 
 #ifdef COCOA_LOADED
     // titlebaralwaysdark/hidetitlebar
-    QVCocoaFunctions::setVibrancy(
-            settingsManager.getBool(SettingsManager::Setting::HideTitlebar),
-            settingsManager.getBool(SettingsManager::Setting::ForceDarkMode), windowHandle());
+    QVCocoaFunctions::setVibrancy(settingsManager.getBool(SettingsManager::Setting::HideTitlebar),
+                                  settingsManager.getBool(SettingsManager::Setting::ForceDarkMode),
+                                  windowHandle());
     // quitonlastwindow
     qvApp->setQuitOnLastWindowClosed(
             settingsManager.getBool(SettingsManager::Setting::QuitOnLastWindow));
@@ -480,8 +480,8 @@ void MainWindow::disableActions()
 void MainWindow::requestPopulateOpenWithMenu()
 {
     const QString curFilePath = getCurrentFileDetails().fileInfo.absoluteFilePath();
-    openWithFutureWatcher.setFuture(QtConcurrent::run(
-            [curFilePath] { return OpenWith::getOpenWithItems(curFilePath); }));
+    openWithFutureWatcher.setFuture(
+            QtConcurrent::run([curFilePath] { return OpenWith::getOpenWithItems(curFilePath); }));
 }
 
 void MainWindow::populateOpenWithMenu(const QList<OpenWith::OpenWithItem> openWithItems)
@@ -929,11 +929,16 @@ void MainWindow::deleteFile(bool permanent)
 
 void MainWindow::finishDelete(const QString &filePath, const QString &trashFilePath)
 {
-    auto afterDelete = qvApp->getSettingsManager().getInt(SettingsManager::Setting::AfterDelete);
-    if (afterDelete > 1)
-        nextFile();
-    else if (afterDelete < 1)
-        previousFile();
+    // If the user already moved on and that file is still loading, that is where we end up
+    if (!graphicsView->isLoading()
+        || QVImageCore::isSameFilePath(graphicsView->getNavigationTargetPath(), filePath)) {
+        auto afterDelete =
+                qvApp->getSettingsManager().getInt(SettingsManager::Setting::AfterDelete);
+        if (afterDelete > 1)
+            nextFile();
+        else if (afterDelete < 1)
+            previousFile();
+    }
 
     if (!trashFilePath.isEmpty()) {
         // A file put back from the Trash and deleted again can land at the same Trash path. Older
@@ -1250,7 +1255,9 @@ void MainWindow::pause()
 
     const auto pauseActions = qvApp->getActionManager().getAllClonesOfAction("pause", this);
 
-    if (graphicsView->getLoadedMovie().state() == QMovie::Running) {
+    // Paused only while another file loads counts as playing: the user wants it paused
+    if (graphicsView->getLoadedMovie().state() == QMovie::Running
+        || graphicsView->isPausedForLoad()) {
         graphicsView->setPaused(true);
         for (const auto &pauseAction : pauseActions) {
             pauseAction->setText(tr("Res&ume"));
@@ -1300,6 +1307,10 @@ void MainWindow::cancelSlideshow()
 
 void MainWindow::slideshowAction()
 {
+    // Let a slow load finish and show before moving on, rather than skipping past it
+    if (graphicsView->isLoading())
+        return;
+
     if (qvApp->getSettingsManager().getBool(SettingsManager::Setting::SlideshowReversed))
         previousFile();
     else

@@ -22,6 +22,7 @@
 
 #ifdef Q_OS_WIN
 #  include <qt_windows.h>
+#  include <io.h>
 #endif
 #ifdef Q_OS_UNIX
 #  include <sys/stat.h>
@@ -50,7 +51,47 @@ static QVImageCore::FileVersion versionFromStat(const struct stat &st)
 #  endif
     return version;
 }
+#endif
 
+#ifdef Q_OS_WIN
+// The identity, size and last write time of an open file; unknown for a directory
+static QVImageCore::FileVersion versionFromHandle(HANDLE handle)
+{
+    QVImageCore::FileVersion version;
+    BY_HANDLE_FILE_INFORMATION info;
+    if (handle == INVALID_HANDLE_VALUE || !::GetFileInformationByHandle(handle, &info)
+        || (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+        return version;
+    version.size = (static_cast<qint64>(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
+    version.modified = (static_cast<qint64>(info.ftLastWriteTime.dwHighDateTime) << 32)
+            | info.ftLastWriteTime.dwLowDateTime;
+    version.inode = (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
+    version.device = info.dwVolumeSerialNumber;
+    // ReFS file IDs are 128 bits; the 64-bit index above can collide there. The call is looked up
+    // at run time with its documented layout, so builds that target older Windows versions still
+    // use it where the system has it (Windows 8 and later).
+    struct FileIdInfo
+    {
+        ULONGLONG volumeSerialNumber;
+        BYTE identifier[16];
+    } idInfo;
+    using GetFileInformationByHandleExFunction = BOOL(WINAPI *)(HANDLE, int, LPVOID, DWORD);
+    static const auto getFileInformationByHandleEx =
+            reinterpret_cast<GetFileInformationByHandleExFunction>(
+                    reinterpret_cast<void *>(::GetProcAddress(::GetModuleHandleW(L"kernel32.dll"),
+                                                              "GetFileInformationByHandleEx")));
+    const int fileIdInfoClass = 18; // FileIdInfo in FILE_INFO_BY_HANDLE_CLASS
+    if (getFileInformationByHandleEx
+        && getFileInformationByHandleEx(handle, fileIdInfoClass, &idInfo, sizeof(idInfo))) {
+        std::memcpy(&version.inode, idInfo.identifier, sizeof(quint64));
+        std::memcpy(&version.inodeHigh, idInfo.identifier + sizeof(quint64), sizeof(quint64));
+        version.device = idInfo.volumeSerialNumber;
+    }
+    return version;
+}
+#endif
+
+#ifdef Q_OS_UNIX
 // A QFile that adopted a descriptor reports no file name, which QImageReader uses for the format
 // hint and for "@2x" names. QFileDevice::fileName() is virtual, so report the path it came from.
 class NamedDescriptorFile : public QFile
@@ -192,6 +233,14 @@ QString describeColorSpace(const QColorSpace &colorSpace)
 #endif
 }
 
+// Tells preloads apart: the file version seen when it was asked for and the display it converts
+// for (the cache key), and the reloads it follows. A preload doesn't decode a file replaced before
+// it starts, so a load of the new version reads it itself rather than waiting on it.
+QString getPreloadKey(const QString &cacheKey, unsigned reloadCount)
+{
+    return cacheKey + "\n" + QString::number(reloadCount);
+}
+
 // Converts an animation frame the same way readFile converts still images
 QImage convertFrameToColorSpace(QImage frame, const QColorSpace &targetColorSpace)
 {
@@ -228,22 +277,28 @@ QVImageCore::QVImageCore(QObject *parent) : QObject(parent)
     connect(&loadFutureWatcher, &QFutureWatcher<ReadData>::finished, this, [this]() {
         const ReadData readData = loadFutureWatcher.result();
         // The file was reloaded, maybe in another window, after this read started. Read it once
-        // more; if it keeps being reloaded, show what the second read got.
+        // more; if it keeps being reloaded, show what the second read got. Not when the result
+        // won't be shown anyway because another file was requested or this one was closed.
         if (readData.reloadCount != fileReloadCounts.value(readData.absoluteFilePath)
-            && !isRetryingLoad) {
+            && !isRetryingLoad && isLoadStillWanted()) {
             isRetryingLoad = true;
-            const QString path = readData.absoluteFilePath;
-            const QColorSpace targetColorSpace = readData.targetColorSpace;
             // Not from inside this watcher's own signal
-            QTimer::singleShot(0, this, [this, path, targetColorSpace]() {
-                loadFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, path,
-                                                              targetColorSpace, largestDimension,
-                                                              fileReloadCounts.value(path)));
+            QTimer::singleShot(0, this, [this, readData]() {
+                // Input handled in between may have requested another file or closed this one
+                if (!isLoadStillWanted()) {
+                    isRetryingLoad = false;
+                    finishLoad(readData);
+                    return;
+                }
+                const QString path = readData.absoluteFilePath;
+                loadFutureWatcher.setFuture(
+                        QtConcurrent::run(&QVImageCore::readFile, path, readData.targetColorSpace,
+                                          largestDimension, fileReloadCounts.value(path)));
             });
             return;
         }
         isRetryingLoad = false;
-        loadPixmap(readData);
+        finishLoad(readData);
     });
 
     // Moving the window across displays can report several changes in a row
@@ -279,10 +334,6 @@ QVImageCore::QVImageCore(QObject *parent) : QObject(parent)
 
 void QVImageCore::loadFile(const QString &fileName, bool isReloading)
 {
-    if (waitingOnLoad) {
-        return;
-    }
-
     QString sanitaryFileName = fileName;
 
     // sanitize file name if necessary
@@ -293,6 +344,17 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     QFileInfo fileInfo(sanitaryFileName);
     sanitaryFileName = fileInfo.absoluteFilePath();
 
+    if (waitingOnLoad) {
+        // Reading can take seconds when a cloud drive has to download the file first. Rather than
+        // dropping requests made meanwhile, keep the latest one and load it once this one is done.
+        // A request for the file being read waits too: finishLoad tells whether this read serves
+        // it.
+        queuedFilePath = sanitaryFileName;
+        queuedIsReloading = isReloading;
+        emit loadingChanged();
+        return;
+    }
+
     if (fileInfo.isDir()) {
         updateFolderInfo(sanitaryFileName);
         if (currentFileDetails.folderFileInfoList.isEmpty())
@@ -302,11 +364,16 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
         return;
     }
 
-    // Pause playing movie because it feels better that way
+    // Pause playing movie because it feels better that way (and remember to resume it if the user
+    // comes back to it before anything else shows)
+    if (currentFileDetails.isMovieLoaded && loadedMovie.state() == QMovie::Running)
+        pausedForLoad = true;
     setPaused(true);
 
     currentFileDetails.isLoadRequested = true;
     waitingOnLoad = true;
+    loadingFilePath = sanitaryFileName;
+    loadingIsClosed = false;
 
     QColorSpace targetColorSpace = getTargetColorSpace();
     QString cacheKey =
@@ -332,20 +399,127 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
         ReadData readData = *cachedData;
         delete cachedData;
         loadPixmap(readData);
+        return;
     }
-    // or see if the preloader is already working on it
-    else if (!isReloading && preloadFilesInProgress.contains(sanitaryFileName)) {
-        waitingOnPreloadFile = sanitaryFileName;
+
+    // or see if the preloader is already reading this version for this display (a reload reads
+    // the file again)
+    const QString preloadKey = getPreloadKey(cacheKey, fileReloadCounts.value(sanitaryFileName));
+    if (!isReloading && preloadFilesInProgress.contains(preloadKey)) {
+        waitingOnPreloadKey = preloadKey;
     } else {
         loadFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, sanitaryFileName,
                                                       targetColorSpace, largestDimension,
                                                       fileReloadCounts.value(sanitaryFileName)));
     }
+    emit loadingChanged();
+}
+
+bool QVImageCore::isLoadStillWanted() const
+{
+    return !loadingIsClosed
+            && (queuedFilePath.isEmpty()
+                || (!queuedIsReloading && isSameFilePath(queuedFilePath, loadingFilePath)));
+}
+
+void QVImageCore::finishLoad(const ReadData &readData)
+{
+    // The file being read was requested again meanwhile (e.g. next, then previous, then next).
+    // This read serves that request if it is the version on disk now and no Reload File, here or
+    // in another window, came after it started; otherwise the file is read again below.
+    if (!queuedFilePath.isEmpty() && !queuedIsReloading && !loadingIsClosed
+        && isSameFilePath(queuedFilePath, loadingFilePath)
+        && readData.fileVersion == getFileVersion(loadingFilePath)
+        && readData.reloadCount == fileReloadCounts.value(readData.absoluteFilePath))
+        queuedFilePath.clear();
+
+    if (queuedFilePath.isEmpty() && !loadingIsClosed) {
+        loadPixmap(readData);
+        return;
+    }
+
+    // Another file was requested while this one loaded, or the file was closed (e.g. deleted while
+    // it was being reloaded). Don't show this one, but keep it cached in case the user comes back
+    // to it, unless it was closed.
+    const QString nextFilePath = queuedFilePath;
+    const bool nextIsReloading = queuedIsReloading;
+    queuedFilePath.clear();
+    waitingOnLoad = false;
+    loadingFilePath.clear();
+    if (!loadingIsClosed)
+        addToCache(std::move(readData));
+    emit loadingChanged();
+
+    // A closed file was all that was loading: the window is empty now
+    if (nextFilePath.isEmpty()) {
+        currentFileDetails.isLoadRequested = currentFileDetails.isPixmapLoaded;
+        colorSpaceConversionChangedDuringLoad = false;
+        return;
+    }
+
+    // The user went back to the image that is still shown, the file is still the version shown
+    // and it wasn't reloaded since (here or in another window): carry on where it was. Otherwise it
+    // is opened as any other file would be, which takes a reload's result from the cache. The
+    // color setting or the display may have changed during the load, which skips those checks,
+    // so check now; this converts the shown version without resetting the view.
+    if (!nextIsReloading && currentFileDetails.isPixmapLoaded
+        && isSameFilePath(nextFilePath, currentFileDetails.fileInfo.absoluteFilePath())
+        && getFileVersion(nextFilePath) == loadedFileVersion
+        && fileReloadCounts.value(currentFileDetails.fileInfo.absoluteFilePath())
+                == loadedReloadCount) {
+        if (pausedForLoad)
+            setPaused(false);
+        pausedForLoad = false;
+        colorSpaceConversionChangedDuringLoad = false;
+        displayChangeTimer.start();
+        return;
+    }
+
+    loadFile(nextFilePath, nextIsReloading);
+}
+
+QString QVImageCore::getNavigationTargetPath() const
+{
+    if (!queuedFilePath.isEmpty())
+        return queuedFilePath;
+    if (waitingOnLoad)
+        return loadingFilePath;
+    return currentFileDetails.fileInfo.absoluteFilePath();
+}
+
+int QVImageCore::getNavigationTargetIndex() const
+{
+    if (!waitingOnLoad)
+        return currentFileDetails.loadedIndexInFolder;
+
+    // -1 if the file on its way isn't in this folder, e.g. one opened from another folder
+    return currentFileDetails.indexInFolder(QFileInfo(getNavigationTargetPath()));
+}
+
+bool QVImageCore::isSameFilePath(const QString &path1, const QString &path2)
+{
+    if (path1.isEmpty() || path2.isEmpty())
+        return path1 == path2;
+
+    // Compare the strings first because it's way faster, but double-check with
+    // QFileInfo::operator== because it respects file system case sensitivity rules
+    return path1.normalized(QString::NormalizationForm_D)
+                    .compare(path2.normalized(QString::NormalizationForm_D), Qt::CaseInsensitive)
+            == 0
+            && QFileInfo(path1) == QFileInfo(path2);
 }
 
 QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
                                             const QColorSpace &targetColorSpace, int svgSize,
                                             unsigned reloadCount)
+{
+    return readFileOfVersion(fileName, targetColorSpace, svgSize, reloadCount, nullptr);
+}
+
+QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
+                                                     const QColorSpace &targetColorSpace,
+                                                     int svgSize, unsigned reloadCount,
+                                                     const FileVersion *expectedVersion)
 {
     QFileInfo fileInfo(fileName);
     // Taken before reading, so a file that changes meanwhile isn't cached as the newer version
@@ -458,6 +632,41 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
         imageReader.setFileName(fileName);
 #endif
 
+    // The file was replaced since this read was asked for: leave it to a read of the new version.
+    // On Unix the version is the opened file's own. Elsewhere it was taken before opening, so take
+    // the opened file's now (on Windows), or else the path's again.
+#ifdef Q_OS_UNIX
+    const FileVersion openedVersion = fileVersion;
+#elif defined(Q_OS_WIN)
+    // A file this couldn't open is opened by the reader later, unchecked, so its version counts as
+    // unknown. _get_osfhandle reports an invalid descriptor through the CRT's invalid parameter
+    // handler, which ends the process by default, so don't pass one. An unknown version decodes
+    // nothing.
+    FileVersion openedVersion = fileVersion;
+    if (expectedVersion) {
+        const int descriptor = file.isOpen() ? file.handle() : -1;
+        openedVersion = descriptor >= 0
+                ? versionFromHandle(reinterpret_cast<HANDLE>(::_get_osfhandle(descriptor)))
+                : FileVersion();
+    }
+#else
+    FileVersion openedVersion = fileVersion;
+    if (expectedVersion)
+        openedVersion = file.isOpen() ? getFileVersion(sourceFileName) : FileVersion();
+#endif
+    if (expectedVersion && openedVersion != *expectedVersion) {
+        ReadData readData = { QImage(),
+                              fileInfo.absoluteFilePath(),
+                              fileVersion.size,
+                              QSize(),
+                              targetColorSpace,
+                              { true, QImageReader::FileNotFoundError,
+                                QStringLiteral("Replaced before it was read") } };
+        readData.reloadCount = reloadCount;
+        readData.fileVersion = FileVersion::changedWhileReading();
+        return readData;
+    }
+
     QImage readImage;
     const bool isSvg = imageReader.format() == "svg" || imageReader.format() == "svgz";
     QElapsedTimer svgRenderTimer;
@@ -478,7 +687,7 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
 
     ReadData readData = { readImage,        fileInfo.absoluteFilePath(),
                           fileVersion.size, imageReader.size(),
-                          targetColorSpace, { } };
+                          targetColorSpace, {} };
     readData.reloadCount = reloadCount;
     readData.sourceFilePath = QFileInfo(sourceFileName).absoluteFilePath();
     readData.isSvg = isSvg;
@@ -636,7 +845,7 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
     readData.image = readImage;
     readData.imageSize = imageReader.size();
     readData.fileVersion = shownVersion;
-    readData.errorData = { };
+    readData.errorData = {};
 #else
     Q_UNUSED(shownVersion)
     Q_UNUSED(targetColorSpace)
@@ -667,6 +876,9 @@ void QVImageCore::loadPixmap(const ReadData &readData)
 
     // Reset mechanism to avoid stalling while loading
     waitingOnLoad = false;
+    loadingFilePath.clear();
+    pausedForLoad = false;
+    emit loadingChanged();
 
     if (currentFileDetails.errorData.hasError) {
         loadEmptyPixmap();
@@ -676,6 +888,7 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     loadedPixmap = QPixmap::fromImage(matchCurrentRotation(readData.image));
     loadedColorSpace = readData.targetColorSpace;
     loadedFileVersion = readData.fileVersion;
+    loadedReloadCount = readData.reloadCount;
     loadedSourceFilePath = readData.sourceFilePath;
     loadedIsSvg = readData.isSvg;
     // A read that started before Reload File doesn't bring back what the reload forgot
@@ -746,9 +959,20 @@ void QVImageCore::loadPixmap(const ReadData &readData)
 
 void QVImageCore::closeImage()
 {
+    // Requests for the file being closed (e.g. deleted) no longer apply: one to come back to it,
+    // and a reload of it still under way
+    const QString closedFilePath = currentFileDetails.fileInfo.absoluteFilePath();
+    if (isSameFilePath(queuedFilePath, closedFilePath))
+        queuedFilePath.clear();
+    if (waitingOnLoad && isSameFilePath(loadingFilePath, closedFilePath))
+        loadingIsClosed = true;
+
     if (!waitingOnLoad)
         colorSpaceConversionChangedDuringLoad = false;
     currentFileDetails = getEmptyFileDetails();
+    // Still busy with a load, so not an empty window to open other files in
+    currentFileDetails.isLoadRequested = waitingOnLoad;
+    pausedForLoad = false;
     loadEmptyPixmap();
 }
 
@@ -965,41 +1189,40 @@ void QVImageCore::requestCaching(const QColorSpace &targetColorSpace)
         lastPreloadColorSpace = targetColorSpace;
     }
 
-    int preloadingDistance = 1;
-
-    if (preloadingMode > 1)
-        preloadingDistance = 4;
+    // Two images on each side in adjacent mode, so the next ones are ready (and, on a cloud drive,
+    // already downloaded) by the time the user gets there.
+    const int preloadingDistance = preloadingMode > 1 ? 4 : 2;
+    const auto &fileList = currentFileDetails.folderFileInfoList;
 
     QStringList filesToPreload;
-    for (int i = currentFileDetails.loadedIndexInFolder - preloadingDistance;
-         i <= currentFileDetails.loadedIndexInFolder + preloadingDistance; i++) {
-        int index = i;
+    // Nearest first, the next image before the previous one
+    for (int distance = 1; distance <= preloadingDistance; distance++) {
+        for (const int direction : { 1, -1 }) {
+            int index = currentFileDetails.loadedIndexInFolder + direction * distance;
 
-        // Don't try to cache the currently loaded image
-        if (index == currentFileDetails.loadedIndexInFolder)
-            continue;
+            // keep within index range
+            if (qvGetSettingBool(LoopFoldersEnabled)) {
+                if (index > fileList.length() - 1)
+                    index = index - (fileList.length());
+                else if (index < 0)
+                    index = index + (fileList.length());
+            }
 
-        // keep within index range
-        if (qvGetSettingBool(LoopFoldersEnabled)) {
-            if (index > currentFileDetails.folderFileInfoList.length() - 1)
-                index = index - (currentFileDetails.folderFileInfoList.length());
-            else if (index < 0)
-                index = index + (currentFileDetails.folderFileInfoList.length());
+            // if still out of range after looping, just cancel the cache for this index
+            if (index > fileList.length() - 1 || index < 0 || fileList.isEmpty())
+                continue;
+
+            // Don't try to cache the currently loaded image, which small looping folders reach
+            if (index == currentFileDetails.loadedIndexInFolder)
+                continue;
+
+            QString filePath = fileList[index].absoluteFilePath;
+            if (filesToPreload.contains(filePath))
+                continue;
+            filesToPreload.append(filePath);
+
+            requestCachingFile(filePath, targetColorSpace);
         }
-
-        // if still out of range after looping, just cancel the cache for this index
-        if (index > currentFileDetails.folderFileInfoList.length() - 1 || index < 0
-            || currentFileDetails.folderFileInfoList.isEmpty())
-            continue;
-
-        // In a small folder, looping can come back around to the current image
-        if (index == currentFileDetails.loadedIndexInFolder)
-            continue;
-
-        QString filePath = currentFileDetails.folderFileInfoList[index].absoluteFilePath;
-        filesToPreload.append(filePath);
-
-        requestCachingFile(filePath, targetColorSpace);
     }
     lastFilesPreloaded = filesToPreload;
 }
@@ -1008,9 +1231,13 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
 {
     const FileVersion fileVersion = getFileVersion(filePath);
     QString cacheKey = getPixmapCacheKey(filePath, fileVersion, targetColorSpace);
+    // A preload for another version or display, or from before a reload, doesn't count
+    const unsigned reloadCount = fileReloadCounts.value(filePath);
+    const QString preloadKey = getPreloadKey(cacheKey, reloadCount);
 
     // check if image is already loaded or requested
-    if (QVImageCore::imageCache.contains(cacheKey) || lastFilesPreloaded.contains(filePath))
+    if (QVImageCore::imageCache.contains(cacheKey) || lastFilesPreloaded.contains(filePath)
+        || preloadFilesInProgress.contains(preloadKey))
         return;
 
     // Missing, or not a regular file (a named pipe would block the read)
@@ -1020,45 +1247,66 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
     if (fileVersion.size / 1024 > QVImageCore::imageCache.maxCost() / 2)
         return;
 
-    preloadFilesInProgress.append(filePath);
+    preloadFilesInProgress.append(preloadKey);
     qCDebug(lcColorSpace) << "preloading" << filePath << "for"
                           << describeColorSpace(targetColorSpace);
 
     auto *cacheFutureWatcher = new QFutureWatcher<ReadData>();
     connect(cacheFutureWatcher, &QFutureWatcher<ReadData>::finished, this,
-            [cacheFutureWatcher, this]() {
+            [cacheFutureWatcher, this, preloadKey]() {
                 const ReadData readData = cacheFutureWatcher->result();
                 const QString &path = readData.absoluteFilePath;
-                bool isOutdatedForWaitingLoad = false;
-                QColorSpace targetColorSpace;
-                if (waitingOnPreloadFile == path) {
-                    // The file was reloaded or rewritten after this read started, or it was read
-                    // for another display or setting
-                    targetColorSpace = getTargetColorSpace();
-                    isOutdatedForWaitingLoad = readData.reloadCount != fileReloadCounts.value(path)
-                            || readData.targetColorSpace != targetColorSpace
-                            || readData.fileVersion != getFileVersion(path);
-                }
-                if (isOutdatedForWaitingLoad) {
-                    // Read it again for the load waiting on it; that result is shown as it is
-                    waitingOnPreloadFile = QString();
-                    loadFutureWatcher.setFuture(
-                            QtConcurrent::run(&QVImageCore::readFile, path, targetColorSpace,
-                                              largestDimension, fileReloadCounts.value(path)));
+                // Clear the bookkeeping first: finishing a load can start the next one, which may
+                // wait on another preload
+                preloadFilesInProgress.removeAll(preloadKey);
+                if (waitingOnPreloadKey != preloadKey) {
                     addToCache(std::move(readData));
-                } else if (waitingOnPreloadFile == path) {
-                    loadPixmap(readData);
-                    waitingOnPreloadFile = QString();
+                    cacheFutureWatcher->deleteLater();
+                    return;
+                }
+                waitingOnPreloadKey = QString();
+                // Set aside at once if another file was requested or this one was closed, without
+                // looking at the file again (that can wait on a network share)
+                if (!isLoadStillWanted()) {
+                    finishLoad(readData);
+                    cacheFutureWatcher->deleteLater();
+                    return;
+                }
+                // The file was reloaded or rewritten after this read started, or it was read for
+                // another display or setting. Read it again for the load waiting on it (that
+                // result is shown as it is), or take the version on disk from the cache if it is
+                // there for this display. Taken before this read goes into the cache, which could
+                // push it out.
+                const QColorSpace targetColorSpace = getTargetColorSpace();
+                const FileVersion fileVersion = getFileVersion(path);
+                if (readData.reloadCount != fileReloadCounts.value(path)
+                    || readData.targetColorSpace != targetColorSpace
+                    || readData.fileVersion != fileVersion) {
+                    auto *cachedData = QVImageCore::imageCache.take(
+                            getPixmapCacheKey(path, fileVersion, targetColorSpace));
+                    addToCache(std::move(readData));
+                    if (cachedData) {
+                        const ReadData currentData = *cachedData;
+                        delete cachedData;
+                        finishLoad(currentData);
+                    } else {
+                        loadFutureWatcher.setFuture(
+                                QtConcurrent::run(&QVImageCore::readFile, path, targetColorSpace,
+                                                  largestDimension, fileReloadCounts.value(path)));
+                    }
                 } else {
-                    addToCache(std::move(readData));
+                    finishLoad(readData);
                 }
-                preloadFilesInProgress.removeAll(readData.absoluteFilePath);
                 cacheFutureWatcher->deleteLater();
             });
 
-    cacheFutureWatcher->setFuture(QtConcurrent::run(&QVImageCore::readFile, filePath,
-                                                    targetColorSpace, largestDimension,
-                                                    fileReloadCounts.value(filePath)));
+    // A file replaced before this read opens it (e.g. while it waits for a thread) isn't decoded:
+    // a load of the new version doesn't wait on this preload and reads it itself
+    const int svgSize = largestDimension;
+    cacheFutureWatcher->setFuture(QtConcurrent::run([filePath, fileVersion, targetColorSpace,
+                                                     svgSize, reloadCount]() {
+        return readFileOfVersion(filePath, targetColorSpace, svgSize, reloadCount, &fileVersion);
+    }));
 }
 
 void QVImageCore::addToCache(const ReadData &&readData)
@@ -1126,36 +1374,7 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
             nativePath.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
             OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
     if (handle != INVALID_HANDLE_VALUE) {
-        BY_HANDLE_FILE_INFORMATION info;
-        if (::GetFileInformationByHandle(handle, &info)
-            && !(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
-            version.size = (static_cast<qint64>(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
-            version.modified = (static_cast<qint64>(info.ftLastWriteTime.dwHighDateTime) << 32)
-                    | info.ftLastWriteTime.dwLowDateTime;
-            version.inode = (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
-            version.device = info.dwVolumeSerialNumber;
-            // ReFS file IDs are 128 bits; the 64-bit index above can collide there. The call is
-            // looked up at run time with its documented layout, so builds that target older
-            // Windows versions still use it where the system has it (Windows 8 and later).
-            struct FileIdInfo
-            {
-                ULONGLONG volumeSerialNumber;
-                BYTE identifier[16];
-            } idInfo;
-            using GetFileInformationByHandleExFunction = BOOL(WINAPI *)(HANDLE, int, LPVOID, DWORD);
-            static const auto getFileInformationByHandleEx =
-                    reinterpret_cast<GetFileInformationByHandleExFunction>(reinterpret_cast<void *>(
-                            ::GetProcAddress(::GetModuleHandleW(L"kernel32.dll"),
-                                             "GetFileInformationByHandleEx")));
-            const int fileIdInfoClass = 18; // FileIdInfo in FILE_INFO_BY_HANDLE_CLASS
-            if (getFileInformationByHandleEx
-                && getFileInformationByHandleEx(handle, fileIdInfoClass, &idInfo, sizeof(idInfo))) {
-                std::memcpy(&version.inode, idInfo.identifier, sizeof(quint64));
-                std::memcpy(&version.inodeHigh, idInfo.identifier + sizeof(quint64),
-                            sizeof(quint64));
-                version.device = idInfo.volumeSerialNumber;
-            }
-        }
+        version = versionFromHandle(handle);
         ::CloseHandle(handle);
     }
 #else
@@ -1379,8 +1598,12 @@ void QVImageCore::applyRecoloredData(const ReadData &readData)
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     loadedPixelColorSpace = readData.image.colorSpace();
 #endif
+    // A still image now shows these freshly read pixels, maybe from after a Reload File in another
+    // window; an animation keeps showing frames from the movie it opened
     if (currentFileDetails.isMovieLoaded)
         updateCurrentFramePixmap();
+    else
+        loadedReloadCount = readData.reloadCount;
 
     qCDebug(lcColorSpace) << "recolored" << readData.absoluteFilePath << "for"
                           << describeColorSpace(loadedColorSpace);
@@ -1499,8 +1722,12 @@ void QVImageCore::jumpToNextFrame()
         loadedMovie.jumpToNextFrame();
 }
 
-void QVImageCore::setPaused(bool desiredState)
+void QVImageCore::setPaused(bool desiredState, bool byUser)
 {
+    // The user's choice stands; don't resume on our own after a load
+    if (byUser)
+        pausedForLoad = false;
+
     if (currentFileDetails.isMovieLoaded)
         loadedMovie.setPaused(desiredState);
 }
@@ -1609,7 +1836,8 @@ void QVImageCore::settingsUpdated()
         break;
     }
     case 1: {
-        QVImageCore::imageCache.setMaxCost(256000);
+        // Room for the shown image and two on each side, about 80 MB (a 20 MP photo) each
+        QVImageCore::imageCache.setMaxCost(409600);
         break;
     }
     case 2: {
@@ -1631,7 +1859,8 @@ void QVImageCore::settingsUpdated()
         changedImagePreprocessing = true;
     }
 
-    // A load in progress keeps the old setting; check again when it finishes
+    // A load in progress keeps the old setting; check again when it finishes (or, if the user goes
+    // back to the image shown, when the load is set aside)
     if (changedImagePreprocessing && waitingOnLoad)
         colorSpaceConversionChangedDuringLoad = true;
     else if (changedImagePreprocessing && currentFileDetails.isPixmapLoaded)
@@ -1640,17 +1869,21 @@ void QVImageCore::settingsUpdated()
 
 void QVImageCore::FileDetails::updateLoadedIndexInFolder()
 {
-    const QString targetPath = fileInfo.absoluteFilePath().normalized(QString::NormalizationForm_D);
+    loadedIndexInFolder = indexInFolder(fileInfo);
+}
+
+int QVImageCore::FileDetails::indexInFolder(const QFileInfo &file) const
+{
+    const QString targetPath = file.absoluteFilePath().normalized(QString::NormalizationForm_D);
     for (int i = 0; i < folderFileInfoList.length(); i++) {
         // Compare absoluteFilePath first because it's way faster, but double-check with
         // QFileInfo::operator== because it respects file system case sensitivity rules
         QString candidatePath =
                 folderFileInfoList[i].absoluteFilePath.normalized(QString::NormalizationForm_D);
         if (candidatePath.compare(targetPath, Qt::CaseInsensitive) == 0
-            && QFileInfo(folderFileInfoList[i].absoluteFilePath) == fileInfo) {
-            loadedIndexInFolder = i;
-            return;
+            && QFileInfo(folderFileInfoList[i].absoluteFilePath) == file) {
+            return i;
         }
     }
-    loadedIndexInFolder = -1;
+    return -1;
 }
