@@ -94,6 +94,9 @@ endfunction()
 
 qview_add_test(actionmanagertests ActionManagerTests tst_actionmanagertests.cpp)
 
+# The brand SVGs compiled into the app
+qview_add_test(brandtests BrandTests tst_brandtests.cpp)
+
 # Bom's palette, type and the appearance setting
 qview_add_test(themetests ThemeTests tst_themetests.cpp)
 
