@@ -297,9 +297,8 @@
         <translation>&amp;Om Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>&amp;Velkommen</translation>
+        <translation type="vanished">&amp;Velkommen</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -324,6 +323,39 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Annet …</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="254"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Ingen nylige bilder</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="737"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Dra et bilde hit.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="738"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Eller velg ett å åpne.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="743"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Åpne bilde</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="747"/>
+        <source>Recent</source>
+        <translation type="unfinished">Nylige</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="749"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Bilder du nylig har åpnet</translation>
     </message>
 </context>
 <context>
@@ -1280,25 +1312,20 @@ Ingen skrivetilgang, eller så er filen skrivebeskyttet.</translation>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Velkommen</translation>
+        <translation type="vanished">Velkommen</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation type="unfinished">&amp;Skru på merknader om installasjon av nye versjoner ved start</translation>
+        <translation type="obsolete">&amp;Skru på merknader om installasjon av nye versjoner ved start</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Takk for at du laster ned Bom.&lt;br&gt;Her har du noen tips:</translation>
+        <translation type="vanished">Takk for at du laster ned Bom.&lt;br&gt;Her har du noen tips:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation type="unfinished">&lt;ul&gt;&lt;li&gt;Høyreklikk for å få hovedmenyen&lt;/li&gt;&lt;li&gt;Dra bildet for å endre det&lt;/li&gt;&lt;li&gt;Rull for å forstørre og forminske&lt;/li&gt;&lt;li&gt;Bruk piltastene for å bytte flis&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="obsolete">&lt;ul&gt;&lt;li&gt;Høyreklikk for å få hovedmenyen&lt;/li&gt;&lt;li&gt;Dra bildet for å endre det&lt;/li&gt;&lt;li&gt;Rull for å forstørre og forminske&lt;/li&gt;&lt;li&gt;Bruk piltastene for å bytte flis&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>

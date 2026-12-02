@@ -8,7 +8,6 @@
 #include "updatechecker.h"
 #include "qvoptionsdialog.h"
 #include "qvaboutdialog.h"
-#include "qvwelcomedialog.h"
 
 #include <QApplication>
 #include <QRegularExpression>
@@ -63,8 +62,6 @@ public:
 
     void openOptionsDialog(QWidget *parent = nullptr);
 
-    void openWelcomeDialog(QWidget *parent = nullptr);
-
     void openAboutDialog(QWidget *parent = nullptr);
 
     void hideIncompatibleActions();
@@ -109,7 +106,6 @@ private:
     ShortcutManager shortcutManager;
 
     QPointer<QVOptionsDialog> optionsDialog;
-    QPointer<QVWelcomeDialog> welcomeDialog;
     QPointer<QVAboutDialog> aboutDialog;
 
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK

@@ -297,9 +297,8 @@
         <translation>&amp;Sobre o Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>&amp;Boas-vindas</translation>
+        <translation type="vanished">&amp;Boas-vindas</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -324,6 +323,39 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Outro...</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="254"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Nenhuma foto recente</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="737"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Arraste uma foto para cá.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="738"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Ou escolha uma para abrir.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="743"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Abrir foto</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="747"/>
+        <source>Recent</source>
+        <translation type="unfinished">Recentes</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="749"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Fotos abertas recentemente</translation>
     </message>
 </context>
 <context>
@@ -1264,25 +1296,20 @@ Sem permissão de gravação ou arquivo é de somente leitura.</translation>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Boas-vindas</translation>
+        <translation type="vanished">Boas-vindas</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>&amp;Ativar notificações de atualização na inicialização</translation>
+        <translation type="vanished">&amp;Ativar notificações de atualização na inicialização</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Obrigado por baixar o Bom.&lt;br&gt;Aqui estão algumas dicas para você começar:</translation>
+        <translation type="vanished">Obrigado por baixar o Bom.&lt;br&gt;Aqui estão algumas dicas para você começar:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;Clique com o botão direito para acessar o menu principal&lt;/li&gt;&lt;li&gt;Arraste a imagem para reposicioná-la&lt;/li&gt;&lt;li&gt;Role para aumentar e diminuir o zoom&lt;/li&gt;&lt;li&gt;Use as teclas de seta para alternar arquivos&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;Clique com o botão direito para acessar o menu principal&lt;/li&gt;&lt;li&gt;Arraste a imagem para reposicioná-la&lt;/li&gt;&lt;li&gt;Role para aumentar e diminuir o zoom&lt;/li&gt;&lt;li&gt;Use as teclas de seta para alternar arquivos&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>
