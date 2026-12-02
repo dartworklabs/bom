@@ -328,32 +328,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="256"/>
+        <location filename="../src/bomemptyview.cpp" line="254"/>
         <source>No recent photos</source>
         <translation>최근에 본 사진이 없습니다</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="613"/>
+        <location filename="../src/bomemptyview.cpp" line="737"/>
         <source>Drag a photo here.</source>
         <translation>사진을 여기로 끌어 오세요.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="614"/>
+        <location filename="../src/bomemptyview.cpp" line="738"/>
         <source>Or pick one to open.</source>
         <translation>아니면 하나 골라 여세요.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="619"/>
+        <location filename="../src/bomemptyview.cpp" line="743"/>
         <source>Open Photo</source>
         <translation>사진 열기</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="623"/>
+        <location filename="../src/bomemptyview.cpp" line="747"/>
         <source>Recent</source>
         <translation>최근 항목</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="625"/>
+        <location filename="../src/bomemptyview.cpp" line="749"/>
         <source>Photos you opened recently</source>
         <translation>최근에 연 사진</translation>
     </message>
