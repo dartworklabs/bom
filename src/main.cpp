@@ -11,11 +11,19 @@ int main(int argc, char *argv[])
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
 #endif
+#ifdef QV_TEST_IDENTITY
+    // A build for manual testing keeps its settings apart from the installed app's
+    // (com.dartworklabs-test.Bom on macOS) and leaves qView's alone
+    QCoreApplication::setOrganizationName("dartworklabs-test");
+#else
     QCoreApplication::setOrganizationName("dartworklabs");
+#endif
     QCoreApplication::setApplicationName("Bom");
     QCoreApplication::setApplicationVersion(QStringLiteral(QV_VERSION_STRING));
+#ifndef QV_TEST_IDENTITY
     // Bring over the settings of qView, which this app was forked from, before anything reads them
     LegacySettings::importFromQView();
+#endif
     QVApplication app(argc, argv);
 
     QCommandLineParser parser;

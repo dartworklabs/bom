@@ -22,6 +22,7 @@ set(TEST_SOURCES
     ../src/settingsmanager.cpp
     ../src/shortcutmanager.cpp
     ../src/legacysettings.cpp
+    ../src/bomtheme.cpp
 )
 
 # Add platform-specific sources
@@ -97,6 +98,9 @@ qview_add_test(actionmanagertests ActionManagerTests tst_actionmanagertests.cpp)
 
 # The brand SVGs compiled into the app
 qview_add_test(brandtests BrandTests tst_brandtests.cpp)
+
+# Bom's palette, type and the appearance setting
+qview_add_test(themetests ThemeTests tst_themetests.cpp)
 
 # First-run import of qView's settings
 add_executable(legacysettingstests tst_legacysettingstests.cpp ../src/legacysettings.cpp)

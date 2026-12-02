@@ -27,7 +27,8 @@ static const SettingDefinition settingDefinitions[] = {
     { SettingsManager::Setting::MinWindowResizedPercentage, 20, "minwindowresizedpercentage" },
     { SettingsManager::Setting::MaxWindowResizedPercentage, 70, "maxwindowresizedpercentage" },
     { SettingsManager::Setting::HideTitlebar, false, "hidetitlebar" },
-    { SettingsManager::Setting::ForceDarkMode, true, "forcedarkmode" },
+    // 0 follows the system, 1 light, 2 dark. Replaces "forcedarkmode", which is no longer read.
+    { SettingsManager::Setting::Appearance, 0, "appearance" },
     { SettingsManager::Setting::QuitOnLastWindow, false, "quitonlastwindow" },
     { SettingsManager::Setting::MenuBarEnabled, false, "menubarenabled" },
     { SettingsManager::Setting::FullScreenDetails, false, "fullscreendetails" },

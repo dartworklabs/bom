@@ -117,6 +117,9 @@ public:
 
     int getTitlebarOverlap() const;
 
+    // The user's own background colour, or else the theme's canvas
+    QColor getBackgroundColor() const;
+
     const QVImageCore::FileDetails &getCurrentFileDetails() const
     {
         return graphicsView->getCurrentFileDetails();
