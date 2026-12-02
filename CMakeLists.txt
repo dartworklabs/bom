@@ -101,6 +101,11 @@ set(PROJECT_FORMS
 # To disables both manual and automatic checking for updates
 option(QV_DISABLE_ONLINE_VERSION_CHECK "Disable online version check" OFF)
 
+# For builds you run by hand while developing: they keep their own settings
+# (com.dartworklabs-test.Bom) and don't import qView's, so the installed Bom's settings stay as
+# they are
+option(QV_TEST_IDENTITY "Use a separate settings domain for manual test runs" OFF)
+
 # The GitHub repository ("owner/repo") the app links to and checks for new releases
 set(QV_GITHUB_REPO "dartworklabs/bom" CACHE STRING "GitHub repository for links and update checks")
 if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
@@ -156,6 +161,9 @@ endif()
 # Add compile definitions based on options
 if(QV_DISABLE_ONLINE_VERSION_CHECK)
     target_compile_definitions(${PROJECT_NAME} PRIVATE QV_DISABLE_ONLINE_VERSION_CHECK)
+endif()
+if(QV_TEST_IDENTITY)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE QV_TEST_IDENTITY)
 endif()
 
 # Platform-specific configurations
