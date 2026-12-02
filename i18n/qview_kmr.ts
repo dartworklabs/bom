@@ -279,9 +279,8 @@
         <translation>&amp;Derbarê Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="811"/>
         <source>&amp;Welcome</source>
-        <translation>&amp;Pêşwazî</translation>
+        <translation type="vanished">&amp;Pêşwazî</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="815"/>
@@ -306,6 +305,45 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Ên din...</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="130"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Wêneyên dawî tune ne</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="160"/>
+        <source>%1 and more</source>
+        <extracomment>Below the buttons of an empty window. %1 lists common image formats, e.g. &quot;JPEG, PNG, HEIC&quot;.</extracomment>
+        <translation type="unfinished">%1 û yên din</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="293"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Wêneyekê bikişîne vir.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="294"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">An jî yekê hilbijêre ku vekî.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="300"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Wêneyê veke</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="304"/>
+        <source>Recent</source>
+        <translation type="unfinished">Yên dawî</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="306"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Wêneyên ku te dawiyê vekirin</translation>
     </message>
 </context>
 <context>
@@ -1180,25 +1218,20 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Pêşwazî</translation>
+        <translation type="vanished">Pêşwazî</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>Di destpêkê de hişyariyên rojanekirinê &amp;çalak bike</translation>
+        <translation type="vanished">Di destpêkê de hişyariyên rojanekirinê &amp;çalak bike</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Spas ji bo daxistina Bom. Ji &lt;br&gt;bo ku tu dest pê bikî çend pêşnîyarî hene:</translation>
+        <translation type="vanished">Spas ji bo daxistina Bom. Ji &lt;br&gt;bo ku tu dest pê bikî çend pêşnîyarî hene:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt; &lt;li&gt;Rast bitikîne ji bo gihîştina menuya sereke&lt;/li&gt;&lt;li&gt;Wêneyê kaş bike da ku wê&lt;/li&gt; &lt;li&gt;Ji bo bidî bicîhkirin&lt;/li&gt;&lt;li&gt;Ji bo guhertina pelan kilîtên tîrê bi kar bîne&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt; &lt;li&gt;Rast bitikîne ji bo gihîştina menuya sereke&lt;/li&gt;&lt;li&gt;Wêneyê kaş bike da ku wê&lt;/li&gt; &lt;li&gt;Ji bo bidî bicîhkirin&lt;/li&gt;&lt;li&gt;Ji bo guhertina pelan kilîtên tîrê bi kar bîne&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>

@@ -297,9 +297,8 @@
         <translation>Um Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>Velkomin(n)</translation>
+        <translation type="vanished">Velkomin(n)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -324,6 +323,45 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Öðru...</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="130"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Engar nýlegar myndir</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="160"/>
+        <source>%1 and more</source>
+        <extracomment>Below the buttons of an empty window. %1 lists common image formats, e.g. &quot;JPEG, PNG, HEIC&quot;.</extracomment>
+        <translation type="unfinished">%1 og fleira</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="293"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Dragðu mynd hingað.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="294"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Eða veldu eina til að opna.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="300"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Opna mynd</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="304"/>
+        <source>Recent</source>
+        <translation type="unfinished">Nýlegt</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="306"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Myndir sem þú opnaðir nýlega</translation>
     </message>
 </context>
 <context>
@@ -1280,25 +1318,20 @@ Engin skrifheimild eða skrá er skrifvarinn.</translation>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Velkomin(n)</translation>
+        <translation type="vanished">Velkomin(n)</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>Virkja uppfærslutilkynningar við ræsingu</translation>
+        <translation type="vanished">Virkja uppfærslutilkynningar við ræsingu</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Takk fyrir að niðurhlaða Bom. &lt;br&gt;Hérna eru nokkrar ábendingar til að koma þér af stað:</translation>
+        <translation type="vanished">Takk fyrir að niðurhlaða Bom. &lt;br&gt;Hérna eru nokkrar ábendingar til að koma þér af stað:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;Hægri smelltu til að fá aðgang að aðalvalmyndinni&lt;/li&gt;&lt;li&gt;Dragðu myndina til að staðsetja hana&lt;/li&gt;&lt;li&gt;Skrunaðu til að stækka og minnka myndina&lt;/li&gt;&lt;li&gt;Notaðu örvatakkana til að skipta um skrár&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;Hægri smelltu til að fá aðgang að aðalvalmyndinni&lt;/li&gt;&lt;li&gt;Dragðu myndina til að staðsetja hana&lt;/li&gt;&lt;li&gt;Skrunaðu til að stækka og minnka myndina&lt;/li&gt;&lt;li&gt;Notaðu örvatakkana til að skipta um skrár&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>

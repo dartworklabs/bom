@@ -297,9 +297,8 @@
         <translation>Tentang Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>&amp;Selamat Datang</translation>
+        <translation type="vanished">&amp;Selamat Datang</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -324,6 +323,45 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Lainnya...</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="130"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Tidak ada foto terbaru</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="160"/>
+        <source>%1 and more</source>
+        <extracomment>Below the buttons of an empty window. %1 lists common image formats, e.g. &quot;JPEG, PNG, HEIC&quot;.</extracomment>
+        <translation type="unfinished">%1 dan lainnya</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="293"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Seret foto ke sini.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="294"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Atau pilih satu untuk dibuka.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="300"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Buka Foto</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="304"/>
+        <source>Recent</source>
+        <translation type="unfinished">Terbaru</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="306"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Foto yang baru-baru ini Anda buka</translation>
     </message>
 </context>
 <context>
@@ -1264,25 +1302,20 @@ Tidak ada izin tulis atau berkas hanya dapat dibaca.</translation>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Selamat Datang</translation>
+        <translation type="vanished">Selamat Datang</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>&amp;Mengaktifkan notifikasi pembaruan saat pengaktifan</translation>
+        <translation type="vanished">&amp;Mengaktifkan notifikasi pembaruan saat pengaktifan</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Terima kasih telah mengunduh Bom.&lt;br&gt;Berikut adalah beberapa tips untuk membantu Anda memulai:</translation>
+        <translation type="vanished">Terima kasih telah mengunduh Bom.&lt;br&gt;Berikut adalah beberapa tips untuk membantu Anda memulai:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;Klik kanan untuk mengakses menu utama&lt;/li&gt;&lt;li&gt;Seret gambar untuk memposisikan ulang&lt;/li&gt;&lt;li&gt;Gulir untuk memperbesar dan memperkecil&lt;/li&gt;&lt;li&gt;Gunakan tombol panah untuk berpindah file&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;Klik kanan untuk mengakses menu utama&lt;/li&gt;&lt;li&gt;Seret gambar untuk memposisikan ulang&lt;/li&gt;&lt;li&gt;Gulir untuk memperbesar dan memperkecil&lt;/li&gt;&lt;li&gt;Gunakan tombol panah untuk berpindah file&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>

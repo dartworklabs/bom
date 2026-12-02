@@ -297,9 +297,8 @@
         <translation>Informazioni</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>Benvenuto</translation>
+        <translation type="vanished">Benvenuto</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -324,6 +323,45 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Altro...</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="130"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Nessuna foto recente</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="160"/>
+        <source>%1 and more</source>
+        <extracomment>Below the buttons of an empty window. %1 lists common image formats, e.g. &quot;JPEG, PNG, HEIC&quot;.</extracomment>
+        <translation type="unfinished">%1 e altri</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="293"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Trascina qui una foto.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="294"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Oppure scegline una da aprire.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="300"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Apri foto</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="304"/>
+        <source>Recent</source>
+        <translation type="unfinished">Recenti</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="306"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Foto aperte di recente</translation>
     </message>
 </context>
 <context>
@@ -1264,25 +1302,20 @@ Nessun permesso di scrittura o il file è di sola lettura.</translation>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Benvenuti</translation>
+        <translation type="vanished">Benvenuti</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>&amp;Abilita le notifiche di aggiornamento all&apos;avvio</translation>
+        <translation type="vanished">&amp;Abilita le notifiche di aggiornamento all&apos;avvio</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Grazie per aver scaricato Bom.&lt;br&gt;Ecco alcuni suggerimenti per iniziare:</translation>
+        <translation type="vanished">Grazie per aver scaricato Bom.&lt;br&gt;Ecco alcuni suggerimenti per iniziare:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;Fai clic con il pulsante destro del mouse per accedere al menu principale&lt;/li&gt;&lt;li&gt;Trascina l&apos;immagine per riposizionarla&lt;/li&gt;&lt;li&gt;Scorri per ingrandire e ridurre&lt;/li&gt;&lt;li&gt;Utilizza i tasti freccia per cambia file&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;Fai clic con il pulsante destro del mouse per accedere al menu principale&lt;/li&gt;&lt;li&gt;Trascina l&apos;immagine per riposizionarla&lt;/li&gt;&lt;li&gt;Scorri per ingrandire e ridurre&lt;/li&gt;&lt;li&gt;Utilizza i tasti freccia per cambia file&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>

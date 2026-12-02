@@ -287,11 +287,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
-        <source>&amp;Welcome</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
         <source>Clear &amp;Menu</source>
         <extracomment>This is for clearing the recents menu</extracomment>
@@ -314,6 +309,45 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="130"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Ni nedavnih fotografij</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="160"/>
+        <source>%1 and more</source>
+        <extracomment>Below the buttons of an empty window. %1 lists common image formats, e.g. &quot;JPEG, PNG, HEIC&quot;.</extracomment>
+        <translation type="unfinished">%1 in drugi</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="293"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Povlecite fotografijo sem.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="294"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Ali pa izberite eno za odpiranje.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="300"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Odpri fotografijo</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="304"/>
+        <source>Recent</source>
+        <translation type="unfinished">Nedavno</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="306"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Nedavno odprte fotografije</translation>
     </message>
 </context>
 <context>
@@ -1216,30 +1250,6 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/qvshortcutdialog.cpp" line="57"/>
         <source>&quot;%1&quot; is already bound to &quot;%2&quot;</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>QVWelcomeDialog</name>
-    <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
-        <source>Welcome</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
-        <source>&amp;Enable update notifications on startup</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
-        <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
-        <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

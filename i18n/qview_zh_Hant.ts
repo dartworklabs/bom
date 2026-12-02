@@ -292,9 +292,8 @@
         <translation>關於Bom(&amp;A)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>歡迎(&amp;W)</translation>
+        <translation type="vanished">歡迎(&amp;W)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -319,6 +318,45 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>其他…</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="130"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">沒有最近的照片</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="160"/>
+        <source>%1 and more</source>
+        <extracomment>Below the buttons of an empty window. %1 lists common image formats, e.g. &quot;JPEG, PNG, HEIC&quot;.</extracomment>
+        <translation type="unfinished">%1 等</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="293"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">將照片拖到這裡。</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="294"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">或者選擇一張來開啟。</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="300"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">開啟照片</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="304"/>
+        <source>Recent</source>
+        <translation type="unfinished">最近項目</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="306"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">最近開啟的照片</translation>
     </message>
 </context>
 <context>
@@ -1253,25 +1291,20 @@ No write permission or file is read-only.</source>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>歡迎</translation>
+        <translation type="vanished">歡迎</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>啟動時啟用更新通知(&amp;E)</translation>
+        <translation type="vanished">啟動時啟用更新通知(&amp;E)</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>感謝你下載Bom。&lt;br&gt;在開始前這裡有些小提示:</translation>
+        <translation type="vanished">感謝你下載Bom。&lt;br&gt;在開始前這裡有些小提示:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;右擊打開主選單&lt;/li&gt;&lt;li&gt;拖動影像以重定位&lt;/li&gt;&lt;li&gt;滾輪縮放&lt;/li&gt;&lt;li&gt;使用方向鍵切換檔案&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;右擊打開主選單&lt;/li&gt;&lt;li&gt;拖動影像以重定位&lt;/li&gt;&lt;li&gt;滾輪縮放&lt;/li&gt;&lt;li&gt;使用方向鍵切換檔案&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>

@@ -297,9 +297,8 @@
         <translation>&amp;Acerca de Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>&amp;Benvida</translation>
+        <translation type="vanished">&amp;Benvida</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -324,6 +323,45 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Outra...</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="130"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Non hai fotos recentes</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="160"/>
+        <source>%1 and more</source>
+        <extracomment>Below the buttons of an empty window. %1 lists common image formats, e.g. &quot;JPEG, PNG, HEIC&quot;.</extracomment>
+        <translation type="unfinished">%1 e máis</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="293"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Arrastra unha foto aquí.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="294"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Ou escolle unha para abrila.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="300"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Abrir foto</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="304"/>
+        <source>Recent</source>
+        <translation type="unfinished">Recentes</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="306"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Fotos que abriches recentemente</translation>
     </message>
 </context>
 <context>
@@ -1264,25 +1302,20 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Benvida</translation>
+        <translation type="vanished">Benvida</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>&amp;Activar notificacións de actualización ao comezar</translation>
+        <translation type="vanished">&amp;Activar notificacións de actualización ao comezar</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Grazas por descargar Bom.&lt;br&gt;Aquí tes algúns consellos para comezar:</translation>
+        <translation type="vanished">Grazas por descargar Bom.&lt;br&gt;Aquí tes algúns consellos para comezar:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;Preme co botón dereito para acceder ao menú principal&lt;/li&gt;&lt;li&gt;Arrastra a imaxe para reposicionala&lt;/li&gt;&lt;li&gt;Despraza a roda do rato para ampliar ou reducir&lt;/li&gt;&lt;li&gt;Emprega as teclas de frecha para trocar de ficheiro&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;Preme co botón dereito para acceder ao menú principal&lt;/li&gt;&lt;li&gt;Arrastra a imaxe para reposicionala&lt;/li&gt;&lt;li&gt;Despraza a roda do rato para ampliar ou reducir&lt;/li&gt;&lt;li&gt;Emprega as teclas de frecha para trocar de ficheiro&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>

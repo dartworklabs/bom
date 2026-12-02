@@ -297,9 +297,8 @@
         <translation>З&amp;а Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>Посрещане</translation>
+        <translation type="vanished">Посрещане</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -324,6 +323,45 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="130"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Няма скорошни снимки</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="160"/>
+        <source>%1 and more</source>
+        <extracomment>Below the buttons of an empty window. %1 lists common image formats, e.g. &quot;JPEG, PNG, HEIC&quot;.</extracomment>
+        <translation type="unfinished">%1 и други</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="293"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Плъзнете снимка тук.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="294"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Или изберете една, за да я отворите.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="300"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Отваряне на снимка</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="304"/>
+        <source>Recent</source>
+        <translation type="unfinished">Скорошни</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="306"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Снимки, които сте отваряли наскоро</translation>
     </message>
 </context>
 <context>
@@ -1275,25 +1313,20 @@ No write permission or file is read-only.</source>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Добре дошли</translation>
+        <translation type="vanished">Добре дошли</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>Включи известия за обновления при стартиране</translation>
+        <translation type="vanished">Включи известия за обновления при стартиране</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Благодаря, че изтеглихте Bom.&lt;br&gt;Ето няколко съвета:</translation>
+        <translation type="vanished">Благодаря, че изтеглихте Bom.&lt;br&gt;Ето няколко съвета:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;Десния клавиш отваря главното меню&lt;/li&gt;&lt;li&gt;Задръжте мишката, за да местите&lt;/li&gt;&lt;li&gt;Колелцето на мишката мащабира&lt;/li&gt;&lt;li&gt;Клавишите със стрелките сменят файловете&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;Десния клавиш отваря главното меню&lt;/li&gt;&lt;li&gt;Задръжте мишката, за да местите&lt;/li&gt;&lt;li&gt;Колелцето на мишката мащабира&lt;/li&gt;&lt;li&gt;Клавишите със стрелките сменят файловете&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>

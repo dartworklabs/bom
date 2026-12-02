@@ -297,9 +297,8 @@
         <translation>&amp;Om Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>&amp;Välkommen</translation>
+        <translation type="vanished">&amp;Välkommen</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -324,6 +323,45 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Annat...</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="130"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Inga senaste bilder</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="160"/>
+        <source>%1 and more</source>
+        <extracomment>Below the buttons of an empty window. %1 lists common image formats, e.g. &quot;JPEG, PNG, HEIC&quot;.</extracomment>
+        <translation type="unfinished">%1 med flera</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="293"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Dra hit en bild.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="294"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Eller välj en att öppna.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="300"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Öppna bild</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="304"/>
+        <source>Recent</source>
+        <translation type="unfinished">Senaste</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="306"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Bilder du nyligen har öppnat</translation>
     </message>
 </context>
 <context>
@@ -1264,25 +1302,20 @@ Ingen skrivbehörighet eller filen är skrivskyddad.</translation>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Välkommen</translation>
+        <translation type="vanished">Välkommen</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>&amp;Aktivera uppdateringsaviseringar vid programstart</translation>
+        <translation type="vanished">&amp;Aktivera uppdateringsaviseringar vid programstart</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Tack för att du laddade ner Bom. &lt;br&gt;Här är några tips för att komma igång:</translation>
+        <translation type="vanished">Tack för att du laddade ner Bom. &lt;br&gt;Här är några tips för att komma igång:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;Högerklicka för att komma åt huvudmenyn&lt;/li&gt;&lt;li&gt;Drag bilden för att flytta den&lt;/li&gt;&lt;li&gt;Scrolla för att zooma in och ut&lt;/li&gt;&lt;li&gt;Använda piltangenterna för att växla filer&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;Högerklicka för att komma åt huvudmenyn&lt;/li&gt;&lt;li&gt;Drag bilden för att flytta den&lt;/li&gt;&lt;li&gt;Scrolla för att zooma in och ut&lt;/li&gt;&lt;li&gt;Använda piltangenterna för att växla filer&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>
