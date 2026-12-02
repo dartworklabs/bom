@@ -327,6 +327,9 @@ void QVApplication::defineFilterLists()
     fileExtensionList.reserve(suffixes.size());
 
     const auto addExtension = [&](const QString &extension) {
+        // Once each: a plugin may list an extension added below for another one
+        if (fileExtensionList.contains(extension))
+            return;
         filterString += "*" + extension + " ";
         fileExtensionList << extension;
     };

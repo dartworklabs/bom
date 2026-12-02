@@ -175,6 +175,8 @@ public:
     void rotateImage(int rotation);
     QImage matchCurrentRotation(const QImage &imageToRotate);
     QPixmap matchCurrentRotation(const QPixmap &pixmapToRotate);
+    // The pixmap shown for a decoded image turned by rotation degrees
+    static QPixmap pixmapForImage(const QImage &image, int rotation);
 
     QPixmap scaleExpensively(const int desiredWidth, const int desiredHeight);
     QPixmap scaleExpensively(const QSizeF desiredSize);

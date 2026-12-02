@@ -679,7 +679,7 @@ void QVImageCore::loadPixmap(const ReadData &readData)
         return;
     }
 
-    loadedPixmap = QPixmap::fromImage(matchCurrentRotation(readData.image));
+    loadedPixmap = pixmapForImage(readData.image, currentRotation);
     loadedColorSpace = readData.targetColorSpace;
     loadedFileVersion = readData.fileVersion;
     loadedSourceFilePath = readData.sourceFilePath;
@@ -1560,6 +1560,18 @@ QImage QVImageCore::matchCurrentRotation(const QImage &imageToRotate)
     QTransform transform;
     transform.rotate(currentRotation);
     return imageToRotate.transformed(transform);
+}
+
+// Unturned, the pixmap shares the image's pixels, which the cache also holds, when they are in the
+// pixmap's format already: RGB32 for opaque images, as prepareReadImage leaves them
+QPixmap QVImageCore::pixmapForImage(const QImage &image, int rotation)
+{
+    if (!rotation)
+        return QPixmap::fromImage(image);
+
+    QTransform transform;
+    transform.rotate(rotation);
+    return QPixmap::fromImage(image.transformed(transform));
 }
 
 // TODO: Remove this function---extremely inefficient
