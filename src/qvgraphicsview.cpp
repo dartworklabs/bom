@@ -723,6 +723,11 @@ void QVGraphicsView::animatedFrameChanged(QRect rect)
 
 void QVGraphicsView::loadedPixmapRecolored()
 {
+    // A rescale is already pending (zooming or pinching): it will use the converted pixels, and
+    // rescaling now would move the image under the fingers
+    if (expensiveScaleTimerNew->isActive())
+        return;
+
     // Swap in the converted pixels without touching zoom, scroll position or rotation; an
     // animation takes the same path as its next frame will
     if (getCurrentFileDetails().isMovieLoaded)
