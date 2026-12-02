@@ -822,17 +822,17 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
     // Count from the file still loading, if any, so repeated presses add up to their final
     // position instead of being lost while a slow (e.g. cloud) file loads.
     int newIndex = imageCore.getNavigationTargetIndex();
-    // The file on its way isn't in this list: it is from another folder (or is a folder to open),
-    // whose files are known once it loads, or it left this folder (e.g. renamed) since the list
-    // was read. Only moves that don't count from it can go ahead, and only within its folder.
+    // The file on its way isn't in this list: it is from another folder, or is a folder to open,
+    // whose files are known once it loads (opening a folder shows its first file), or it left
+    // this folder (e.g. renamed) since the list was read. Only moves that don't count from it can
+    // go ahead, and only for a file in this folder.
     if (newIndex == -1 && imageCore.isLoading()) {
         const bool countsFromTarget = mode == GoToFileMode::previous || mode == GoToFileMode::next
                 || mode == GoToFileMode::random;
         const QFileInfo target(imageCore.getNavigationTargetPath());
-        const QString targetFolder =
-                target.isDir() ? target.absoluteFilePath() : target.absolutePath();
         const QString listFolder = QFileInfo(fileList.first().absoluteFilePath).absolutePath();
-        if (countsFromTarget || !QVImageCore::isSameFilePath(targetFolder, listFolder))
+        if (countsFromTarget || target.isDir()
+            || !QVImageCore::isSameFilePath(target.absolutePath(), listFolder))
             return;
     }
     int searchDirection = 0;

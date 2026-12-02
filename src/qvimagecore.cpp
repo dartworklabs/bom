@@ -192,15 +192,12 @@ QString describeColorSpace(const QColorSpace &colorSpace)
 #endif
 }
 
-// Tells preloads apart: the file, the display it converts for and the reloads it follows. Not the
-// file version, which a preload only learns once it opens the file: a load that waits on one that
-// read another version reads the file again.
-QString getPreloadKey(const QString &absoluteFilePath, const QColorSpace &targetColorSpace,
-                      unsigned reloadCount)
+// Tells preloads apart: the file version seen when it was asked for and the display it converts
+// for (the cache key), and the reloads it follows. A preload doesn't decode a file replaced before
+// it starts, so a load of the new version reads it itself rather than waiting on it.
+QString getPreloadKey(const QString &cacheKey, unsigned reloadCount)
 {
-    return QVImageCore::getPixmapCacheKey(absoluteFilePath, QVImageCore::FileVersion(),
-                                          targetColorSpace)
-            + "\n" + QString::number(reloadCount);
+    return cacheKey + "\n" + QString::number(reloadCount);
 }
 
 // Converts an animation frame the same way readFile converts still images
@@ -367,10 +364,9 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
         return;
     }
 
-    // or see if the preloader is already reading it for this display (a reload reads the file
-    // again)
-    const QString preloadKey = getPreloadKey(sanitaryFileName, targetColorSpace,
-                                             fileReloadCounts.value(sanitaryFileName));
+    // or see if the preloader is already reading this version for this display (a reload reads
+    // the file again)
+    const QString preloadKey = getPreloadKey(cacheKey, fileReloadCounts.value(sanitaryFileName));
     if (!isReloading && preloadFilesInProgress.contains(preloadKey)) {
         waitingOnPreloadKey = preloadKey;
     } else {
@@ -457,6 +453,14 @@ bool QVImageCore::isSameFilePath(const QString &path1, const QString &path2)
 QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
                                             const QColorSpace &targetColorSpace, int svgSize,
                                             unsigned reloadCount)
+{
+    return readFileOfVersion(fileName, targetColorSpace, svgSize, reloadCount, nullptr);
+}
+
+QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
+                                                     const QColorSpace &targetColorSpace,
+                                                     int svgSize, unsigned reloadCount,
+                                                     const FileVersion *expectedVersion)
 {
     QFileInfo fileInfo(fileName);
     // Taken before reading, so a file that changes meanwhile isn't cached as the newer version
@@ -568,6 +572,21 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
     else
         imageReader.setFileName(fileName);
 #endif
+
+    // The file was replaced since this read was asked for (on Unix, the version is the opened
+    // file's own): leave it to a read of the new version
+    if (expectedVersion && fileVersion != *expectedVersion) {
+        ReadData readData = { QImage(),
+                              fileInfo.absoluteFilePath(),
+                              fileVersion.size,
+                              QSize(),
+                              targetColorSpace,
+                              { true, QImageReader::FileNotFoundError,
+                                QStringLiteral("Replaced before it was read") } };
+        readData.reloadCount = reloadCount;
+        readData.fileVersion = FileVersion::changedWhileReading();
+        return readData;
+    }
 
     QImage readImage;
     const bool isSvg = imageReader.format() == "svg" || imageReader.format() == "svgz";
@@ -1132,9 +1151,9 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
 {
     const FileVersion fileVersion = getFileVersion(filePath);
     QString cacheKey = getPixmapCacheKey(filePath, fileVersion, targetColorSpace);
-    // A preload for another display, or from before a reload, doesn't count
-    const QString preloadKey =
-            getPreloadKey(filePath, targetColorSpace, fileReloadCounts.value(filePath));
+    // A preload for another version or display, or from before a reload, doesn't count
+    const unsigned reloadCount = fileReloadCounts.value(filePath);
+    const QString preloadKey = getPreloadKey(cacheKey, reloadCount);
 
     // check if image is already loaded or requested
     if (QVImageCore::imageCache.contains(cacheKey) || lastFilesPreloaded.contains(filePath)
@@ -1185,9 +1204,13 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
                 cacheFutureWatcher->deleteLater();
             });
 
-    cacheFutureWatcher->setFuture(QtConcurrent::run(&QVImageCore::readFile, filePath,
-                                                    targetColorSpace, largestDimension,
-                                                    fileReloadCounts.value(filePath)));
+    // A file replaced before this read opens it (e.g. while it waits for a thread) isn't decoded:
+    // a load of the new version doesn't wait on this preload and reads it itself
+    const int svgSize = largestDimension;
+    cacheFutureWatcher->setFuture(QtConcurrent::run([filePath, fileVersion, targetColorSpace,
+                                                     svgSize, reloadCount]() {
+        return readFileOfVersion(filePath, targetColorSpace, svgSize, reloadCount, &fileVersion);
+    }));
 }
 
 void QVImageCore::addToCache(const ReadData &&readData)

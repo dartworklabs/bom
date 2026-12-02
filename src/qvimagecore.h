@@ -141,6 +141,11 @@ public:
     void loadFile(const QString &fileName, bool isReloading = false);
     static ReadData readFile(const QString &fileName, const QColorSpace &targetColorSpace,
                              int svgSize, unsigned reloadCount);
+    // Like readFile, but with an expected version it decodes nothing from a file opened at
+    // another version (returning an error)
+    static ReadData readFileOfVersion(const QString &fileName, const QColorSpace &targetColorSpace,
+                                      int svgSize, unsigned reloadCount,
+                                      const FileVersion *expectedVersion);
     static ReadData readShownVersion(const QString &fileName, const QString &sourceFilePath,
                                      const FileVersion &shownVersion,
                                      const QColorSpace &targetColorSpace, unsigned reloadCount,
@@ -270,7 +275,7 @@ private:
 
     QStringList lastFilesPreloaded;
     QColorSpace lastPreloadColorSpace;
-    // Preloads under way, by getPreloadKey (file, display and reload count)
+    // Preloads under way, by getPreloadKey (file version, display and reload count)
     QStringList preloadFilesInProgress;
     // How often each file was reloaded in any window, so reads that started before a reload
     // don't go into the shared cache
