@@ -23,7 +23,9 @@ r "$O/Bom-tile.svg" "$O/win-tile-s.png" 284
 r "$O/Bom-tile.svg" "$O/wiz-small-src.png" 1240
 r "$O/Bom-wiz.svg" "$O/wiz-src.png" 638 1240
 python3 "$T/pngstrip.py" "$O"/*.png
-python3 "$T/mkico.py" "$O/Bom.ico" $(for s in 16 24 32 48 64 128 256; do echo "$O/ico-$s.png"; done)
+icos=()
+for s in 16 24 32 48 64 128 256; do icos+=("$O/ico-$s.png"); done
+python3 "$T/mkico.py" "$O/Bom.ico" "${icos[@]}"
 for b in wiz wiz-small; do "$O/png2bmp24" "$O/$b-src.png" "$O/$b.bmp"; done
 
 cp "$O/Bom.icns" "$ROOT/dist/mac/Bom.icns"
