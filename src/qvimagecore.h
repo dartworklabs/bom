@@ -113,6 +113,9 @@ public:
         unsigned reloadCount = 0;
         // The file's version before it was read
         FileVersion fileVersion;
+        // The file the pixels came from: absoluteFilePath, or the file Qt found by adding an
+        // extension to it
+        QString sourceFilePath;
         // The color space of the file's pixels before any conversion
         QColorSpace sourceColorSpace;
     };
@@ -122,7 +125,8 @@ public:
     void loadFile(const QString &fileName, bool isReloading = false);
     static ReadData readFile(const QString &fileName, const QColorSpace &targetColorSpace,
                              int svgSize, unsigned reloadCount);
-    static ReadData readShownVersion(const QString &fileName, const FileVersion &shownVersion,
+    static ReadData readShownVersion(const QString &fileName, const QString &sourceFilePath,
+                                     const FileVersion &shownVersion,
                                      const QColorSpace &targetColorSpace, unsigned reloadCount);
     static QColorSpace prepareReadImage(QImage &readImage, const QColorSpace &targetColorSpace);
     void loadPixmap(const ReadData &readData);
@@ -197,6 +201,7 @@ private:
     // The color space the loaded pixmap was converted to, and the version of the file it shows
     QColorSpace loadedColorSpace;
     FileVersion loadedFileVersion;
+    QString loadedSourceFilePath;
     // What the loaded pixels really are in (the target, or the file's own color space when there
     // was no target), and the file's own color space
     QColorSpace loadedPixelColorSpace;
