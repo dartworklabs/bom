@@ -22,6 +22,7 @@
 
 #ifdef Q_OS_WIN
 #  include <qt_windows.h>
+#  include <io.h>
 #endif
 #ifdef Q_OS_UNIX
 #  include <sys/stat.h>
@@ -50,7 +51,47 @@ static QVImageCore::FileVersion versionFromStat(const struct stat &st)
 #  endif
     return version;
 }
+#endif
 
+#ifdef Q_OS_WIN
+// The identity, size and last write time of an open file; unknown for a directory
+static QVImageCore::FileVersion versionFromHandle(HANDLE handle)
+{
+    QVImageCore::FileVersion version;
+    BY_HANDLE_FILE_INFORMATION info;
+    if (handle == INVALID_HANDLE_VALUE || !::GetFileInformationByHandle(handle, &info)
+        || (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+        return version;
+    version.size = (static_cast<qint64>(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
+    version.modified = (static_cast<qint64>(info.ftLastWriteTime.dwHighDateTime) << 32)
+            | info.ftLastWriteTime.dwLowDateTime;
+    version.inode = (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
+    version.device = info.dwVolumeSerialNumber;
+    // ReFS file IDs are 128 bits; the 64-bit index above can collide there. The call is looked up
+    // at run time with its documented layout, so builds that target older Windows versions still
+    // use it where the system has it (Windows 8 and later).
+    struct FileIdInfo
+    {
+        ULONGLONG volumeSerialNumber;
+        BYTE identifier[16];
+    } idInfo;
+    using GetFileInformationByHandleExFunction = BOOL(WINAPI *)(HANDLE, int, LPVOID, DWORD);
+    static const auto getFileInformationByHandleEx =
+            reinterpret_cast<GetFileInformationByHandleExFunction>(
+                    reinterpret_cast<void *>(::GetProcAddress(::GetModuleHandleW(L"kernel32.dll"),
+                                                              "GetFileInformationByHandleEx")));
+    const int fileIdInfoClass = 18; // FileIdInfo in FILE_INFO_BY_HANDLE_CLASS
+    if (getFileInformationByHandleEx
+        && getFileInformationByHandleEx(handle, fileIdInfoClass, &idInfo, sizeof(idInfo))) {
+        std::memcpy(&version.inode, idInfo.identifier, sizeof(quint64));
+        std::memcpy(&version.inodeHigh, idInfo.identifier + sizeof(quint64), sizeof(quint64));
+        version.device = idInfo.volumeSerialNumber;
+    }
+    return version;
+}
+#endif
+
+#ifdef Q_OS_UNIX
 // A QFile that adopted a descriptor reports no file name, which QImageReader uses for the format
 // hint and for "@2x" names. QFileDevice::fileName() is virtual, so report the path it came from.
 class NamedDescriptorFile : public QFile
@@ -403,11 +444,13 @@ void QVImageCore::finishLoad(const ReadData &readData)
         return;
     }
 
-    // The user went back to the image that is still shown: carry on where it was. The color
-    // setting or the display may have changed during the load, which skips those checks, so
-    // check now; this converts the shown version without resetting the view.
+    // The user went back to the image that is still shown, and the file is still the version
+    // shown (a changed one is read again, as any other open would): carry on where it was. The
+    // color setting or the display may have changed during the load, which skips those checks,
+    // so check now; this converts the shown version without resetting the view.
     if (!nextIsReloading && currentFileDetails.isPixmapLoaded
-        && isSameFilePath(nextFilePath, currentFileDetails.fileInfo.absoluteFilePath())) {
+        && isSameFilePath(nextFilePath, currentFileDetails.fileInfo.absoluteFilePath())
+        && getFileVersion(nextFilePath) == loadedFileVersion) {
         if (pausedForLoad)
             setPaused(false);
         pausedForLoad = false;
@@ -574,10 +617,14 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
 #endif
 
     // The file was replaced since this read was asked for: leave it to a read of the new version.
-    // On Unix the version is the opened file's own; elsewhere it was taken before opening, so take
-    // the path's again now (a file replaced after opening is left too, which is only cautious).
+    // On Unix the version is the opened file's own. Elsewhere it was taken before opening, so take
+    // the opened file's now (on Windows), or else the path's again.
 #ifdef Q_OS_UNIX
     const FileVersion openedVersion = fileVersion;
+#elif defined(Q_OS_WIN)
+    const FileVersion openedVersion = expectedVersion && file.isOpen()
+            ? versionFromHandle(reinterpret_cast<HANDLE>(::_get_osfhandle(file.handle())))
+            : fileVersion;
 #else
     const FileVersion openedVersion =
             expectedVersion ? getFileVersion(sourceFileName) : fileVersion;
@@ -1285,36 +1332,7 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
             nativePath.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
             OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
     if (handle != INVALID_HANDLE_VALUE) {
-        BY_HANDLE_FILE_INFORMATION info;
-        if (::GetFileInformationByHandle(handle, &info)
-            && !(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
-            version.size = (static_cast<qint64>(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
-            version.modified = (static_cast<qint64>(info.ftLastWriteTime.dwHighDateTime) << 32)
-                    | info.ftLastWriteTime.dwLowDateTime;
-            version.inode = (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
-            version.device = info.dwVolumeSerialNumber;
-            // ReFS file IDs are 128 bits; the 64-bit index above can collide there. The call is
-            // looked up at run time with its documented layout, so builds that target older
-            // Windows versions still use it where the system has it (Windows 8 and later).
-            struct FileIdInfo
-            {
-                ULONGLONG volumeSerialNumber;
-                BYTE identifier[16];
-            } idInfo;
-            using GetFileInformationByHandleExFunction = BOOL(WINAPI *)(HANDLE, int, LPVOID, DWORD);
-            static const auto getFileInformationByHandleEx =
-                    reinterpret_cast<GetFileInformationByHandleExFunction>(reinterpret_cast<void *>(
-                            ::GetProcAddress(::GetModuleHandleW(L"kernel32.dll"),
-                                             "GetFileInformationByHandleEx")));
-            const int fileIdInfoClass = 18; // FileIdInfo in FILE_INFO_BY_HANDLE_CLASS
-            if (getFileInformationByHandleEx
-                && getFileInformationByHandleEx(handle, fileIdInfoClass, &idInfo, sizeof(idInfo))) {
-                std::memcpy(&version.inode, idInfo.identifier, sizeof(quint64));
-                std::memcpy(&version.inodeHigh, idInfo.identifier + sizeof(quint64),
-                            sizeof(quint64));
-                version.device = idInfo.volumeSerialNumber;
-            }
-        }
+        version = versionFromHandle(handle);
         ::CloseHandle(handle);
     }
 #else
