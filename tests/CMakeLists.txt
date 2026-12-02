@@ -91,7 +91,8 @@ endfunction()
 
 qview_add_test(actionmanagertests ActionManagerTests tst_actionmanagertests.cpp)
 
-# Trackpad input as Qt 6 delivers it (input devices and scroll phases)
-if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+# Trackpad input as Qt 6 delivers it (input devices and scroll phases; the native gesture
+# event constructor the tests use arrived in Qt 6.2)
+if(QT_VERSION_MAJOR GREATER_EQUAL 6 AND Qt6_VERSION VERSION_GREATER_EQUAL 6.2)
     qview_add_test(graphicsviewtests GraphicsViewTests tst_graphicsviewtests.cpp)
 endif()

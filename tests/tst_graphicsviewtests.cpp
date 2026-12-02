@@ -23,18 +23,23 @@ private slots:
 
     void swipeLeftShowsNextImage();
     void swipeRightShowsPreviousImage();
-    void momentumAfterEndDoesNotMoveAgain();
+    void lateMomentumDoesNotMoveAgain();
     void quickFlickCountsMomentum();
     void shortSwipeDoesNothing();
     void verticalScrollStillPans();
+    void verticalAfterSidewaysStartPans();
     void zoomedInImagePansSideways();
     void shiftScrollPans();
+    void modifierPressedMidSwipeDoesNotNavigate();
     void swipeFollowsRightToLeftLayout();
     void mouseWheelStillZooms();
     void scrollZoomSettingKeepsTrackpadZooming();
     void pinchStillZooms();
     void smartZoomTogglesFitAndOriginal();
     void smartZoomKeepsTappedSpot();
+    void smartZoomUsesGlobalPosition();
+    void smartZoomKeepsMirroring();
+    void smartZoomRightAfterFitKeepsOriginalPixels();
     void smartZoomWithoutCursorZoomCenters();
     void smartZoomFromZoomedReturnsToFit();
 
@@ -43,7 +48,8 @@ private:
     void scroll(QPoint pixelDelta, Qt::ScrollPhase phase,
                 Qt::KeyboardModifiers modifiers = Qt::NoModifier);
     void swipe(QPoint stepDelta, int steps, int momentumSteps = 0);
-    void smartZoomAt(QPointF pos);
+    void smartZoomAt(QPointF pos, QPointF windowOffset = QPointF());
+    void expectLoads(const QSignalSpy &loads, int count, const QString &file);
     QString shownFile() const;
     QGraphicsPixmapItem *pixmapItem() const;
     qreal shownWidth() const;
@@ -135,7 +141,7 @@ void GraphicsViewTests::scroll(QPoint pixelDelta, Qt::ScrollPhase phase,
 
 void GraphicsViewTests::swipe(QPoint stepDelta, int steps, int momentumSteps)
 {
-    // The order Qt delivers when the momentum is queued before the fingers' end arrives.
+    // The order Qt delivers when it finds the momentum queued as the fingers lift.
     scroll({ }, Qt::ScrollBegin);
     for (int i = 0; i < steps; ++i)
         scroll(stepDelta, Qt::ScrollUpdate);
@@ -144,11 +150,23 @@ void GraphicsViewTests::swipe(QPoint stepDelta, int steps, int momentumSteps)
     scroll({ }, Qt::ScrollEnd);
 }
 
-void GraphicsViewTests::smartZoomAt(QPointF pos)
+void GraphicsViewTests::smartZoomAt(QPointF pos, QPointF windowOffset)
 {
-    QNativeGestureEvent event(Qt::SmartZoomNativeGesture, trackpad, 2, pos, pos,
-                              view->viewport()->mapToGlobal(pos), 1.0, QPointF());
+    // Qt forwards native gestures with the position in window coordinates; windowOffset is where
+    // the viewport sits in the window.
+    const QPointF global = view->viewport()->mapToGlobal(pos);
+    QNativeGestureEvent event(Qt::SmartZoomNativeGesture, trackpad, 2, pos + windowOffset,
+                              pos + windowOffset, global, 1.0, QPointF());
     QApplication::sendEvent(view->viewport(), &event);
+}
+
+void GraphicsViewTests::expectLoads(const QSignalSpy &loads, int count, const QString &file)
+{
+    QTRY_COMPARE(shownFile(), file);
+    // Give a second, unwanted move time to load too
+    QTest::qWait(300);
+    QCOMPARE(loads.count(), count);
+    QCOMPARE(shownFile(), file);
 }
 
 QString GraphicsViewTests::shownFile() const
@@ -194,45 +212,47 @@ bool GraphicsViewTests::isOriginalSize() const
 void GraphicsViewTests::swipeLeftShowsNextImage()
 {
     // Fingers to the left (natural scrolling): content moves left, the next image comes in.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
     swipe({ -12, 1 }, 8, 15);
-    QTRY_COMPARE(shownFile(), QString("c.png"));
-    QTest::qWait(100);
-    QCOMPARE(shownFile(), QString("c.png"));
+    expectLoads(loads, 1, "c.png");
     QTRY_VERIFY(isFitted());
 }
 
 void GraphicsViewTests::swipeRightShowsPreviousImage()
 {
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
     swipe({ 12, -1 }, 8, 15);
-    QTRY_COMPARE(shownFile(), QString("a.png"));
-    QTest::qWait(100);
-    QCOMPARE(shownFile(), QString("a.png"));
+    expectLoads(loads, 1, "a.png");
 }
 
-void GraphicsViewTests::momentumAfterEndDoesNotMoveAgain()
+void GraphicsViewTests::lateMomentumDoesNotMoveAgain()
 {
-    // Qt may deliver the fingers' end before the momentum. That momentum is still this swipe.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
     scroll({ }, Qt::ScrollBegin);
     for (int i = 0; i < 8; ++i)
         scroll({ -12, 0 }, Qt::ScrollUpdate);
     scroll({ }, Qt::ScrollEnd);
+    expectLoads(loads, 1, "c.png");
+
+    // Momentum that starts after Qt ended the fingers' sequence arrives as a new sequence. It is
+    // still the same swipe, so it must not move on from the image it already loaded.
+    scroll({ -12, 0 }, Qt::ScrollBegin);
     for (int i = 0; i < 20; ++i)
         scroll({ -12, 0 }, Qt::ScrollMomentum);
     scroll({ }, Qt::ScrollEnd);
-    QTRY_COMPARE(shownFile(), QString("c.png"));
-    QTest::qWait(100);
-    QCOMPARE(shownFile(), QString("c.png"));
+    expectLoads(loads, 1, "c.png");
 
-    // A new swipe moves again.
+    // Fingers that move again make a new swipe.
     swipe({ -12, 0 }, 8);
-    QTRY_COMPARE(shownFile(), QString("d.png"));
+    expectLoads(loads, 2, "d.png");
 }
 
 void GraphicsViewTests::quickFlickCountsMomentum()
 {
     // A short flick whose fingers travel less than the distance still moves once with momentum.
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
     swipe({ -10, 0 }, 3, 10);
-    QTRY_COMPARE(shownFile(), QString("c.png"));
+    expectLoads(loads, 1, "c.png");
 }
 
 void GraphicsViewTests::shortSwipeDoesNothing()
@@ -251,6 +271,20 @@ void GraphicsViewTests::verticalScrollStillPans()
 {
     const int scrollY = view->verticalScrollBar()->value();
     swipe({ 1, -12 }, 8); // 96 px down, as before; the first few px are not lost
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("b.png"));
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY + 96);
+}
+
+void GraphicsViewTests::verticalAfterSidewaysStartPans()
+{
+    // A sideways wobble at the start must not swallow a pan that turns out vertical.
+    const int scrollY = view->verticalScrollBar()->value();
+    scroll({ }, Qt::ScrollBegin);
+    scroll({ -9, 0 }, Qt::ScrollUpdate);
+    for (int i = 0; i < 8; ++i)
+        scroll({ 0, -12 }, Qt::ScrollUpdate);
+    scroll({ }, Qt::ScrollEnd);
     QTest::qWait(100);
     QCOMPARE(shownFile(), QString("b.png"));
     QCOMPARE(view->verticalScrollBar()->value(), scrollY + 96);
@@ -279,14 +313,45 @@ void GraphicsViewTests::shiftScrollPans()
     QCOMPARE(view->verticalScrollBar()->value(), scrollY + 96); // Shift turns it vertical
 }
 
+void GraphicsViewTests::modifierPressedMidSwipeDoesNotNavigate()
+{
+    // Qt updates the modifiers while the fingers move. Shift pressed part-way pans as Shift does,
+    // after the sideways movement held back so far.
+    const int scrollX = view->horizontalScrollBar()->value();
+    const int scrollY = view->verticalScrollBar()->value();
+    scroll({ }, Qt::ScrollBegin);
+    scroll({ -12, 0 }, Qt::ScrollUpdate);
+    scroll({ -12, 0 }, Qt::ScrollUpdate);
+    for (int i = 0; i < 6; ++i)
+        scroll({ -12, 0 }, Qt::ScrollUpdate, Qt::ShiftModifier);
+    scroll({ }, Qt::ScrollEnd, Qt::ShiftModifier);
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("b.png"));
+    QCOMPARE(view->horizontalScrollBar()->value(), scrollX + 24);
+    QCOMPARE(view->verticalScrollBar()->value(), scrollY + 72);
+
+    // Ctrl pressed part-way zooms as before, and the rest of that scroll does not navigate.
+    scroll({ }, Qt::ScrollBegin);
+    scroll({ -12, 0 }, Qt::ScrollUpdate);
+    for (int i = 0; i < 3; ++i)
+        scroll({ 0, 12 }, Qt::ScrollUpdate, Qt::ControlModifier);
+    QVERIFY(!isFitted());
+    for (int i = 0; i < 8; ++i)
+        scroll({ -12, 0 }, Qt::ScrollUpdate);
+    scroll({ }, Qt::ScrollEnd);
+    QTest::qWait(100);
+    QCOMPARE(shownFile(), QString("b.png"));
+}
+
 void GraphicsViewTests::swipeFollowsRightToLeftLayout()
 {
     // In a right-to-left layout the next image lies to the left.
     view->setLayoutDirection(Qt::RightToLeft);
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
     swipe({ -12, 0 }, 8);
-    QTRY_COMPARE(shownFile(), QString("a.png"));
+    expectLoads(loads, 1, "a.png");
     swipe({ 12, 0 }, 8);
-    QTRY_COMPARE(shownFile(), QString("b.png"));
+    expectLoads(loads, 2, "b.png");
 }
 
 void GraphicsViewTests::mouseWheelStillZooms()
@@ -320,8 +385,9 @@ void GraphicsViewTests::scrollZoomSettingKeepsTrackpadZooming()
     // "Scrolling behavior: Scroll" pans with the mouse wheel and swipes with the trackpad.
     setOption("scrollzoom", 2);
     QTRY_VERIFY(isFitted());
+    QSignalSpy loads(view, &QVGraphicsView::fileChanged);
     swipe({ -12, 0 }, 8, 10);
-    QTRY_COMPARE(shownFile(), QString("c.png"));
+    expectLoads(loads, 1, "c.png");
 }
 
 void GraphicsViewTests::pinchStillZooms()
@@ -373,6 +439,49 @@ void GraphicsViewTests::smartZoomKeepsTappedSpot()
                                 .arg(before.y())
                                 .arg(after.x())
                                 .arg(after.y())));
+}
+
+void GraphicsViewTests::smartZoomUsesGlobalPosition()
+{
+    // In full screen with details shown, a label sits above the view, so window and viewport
+    // coordinates differ.
+    const QPointF tap(view->viewport()->width() * 0.25, view->viewport()->height() * 0.3);
+    const QPointF before = imageFractionAt(tap);
+    smartZoomAt(tap, QPointF(0, 40));
+    QTRY_VERIFY(isOriginalSize());
+    const QPointF after = imageFractionAt(tap);
+    QVERIFY(qAbs(after.x() - before.x()) * 2400 <= 2 && qAbs(after.y() - before.y()) * 1600 <= 2);
+}
+
+void GraphicsViewTests::smartZoomKeepsMirroring()
+{
+    // Mirror as MainWindow::mirror does; the tapped spot stays and the image stays mirrored.
+    view->scale(-1, 1);
+    view->resetScale();
+    QTRY_VERIFY(isFitted());
+    const QPointF tap(view->viewport()->width() * 0.25, view->viewport()->height() * 0.3);
+    const QPointF before = imageFractionAt(tap);
+    smartZoomAt(tap);
+    QTRY_VERIFY(isOriginalSize());
+    QVERIFY(view->transform().m11() < 0);
+    const QPointF after = imageFractionAt(tap);
+    QVERIFY(qAbs(after.x() - before.x()) * 2400 <= 2 && qAbs(after.y() - before.y()) * 1600 <= 2);
+
+    smartZoomAt(tap);
+    QTRY_VERIFY(isFitted());
+    QVERIFY(view->transform().m11() < 0);
+}
+
+void GraphicsViewTests::smartZoomRightAfterFitKeepsOriginalPixels()
+{
+    // Fitting starts a short timer that rescales the pixmap for the fitted size. A smart zoom
+    // before it fires must still show the original pixels, not a resampled copy.
+    view->resetScale();
+    smartZoomAt(view->viewport()->rect().center());
+    QTRY_VERIFY(isOriginalSize());
+    QTest::qWait(200);
+    QCOMPARE(pixmapItem()->pixmap().size(), QSize(2400, 1600));
+    QVERIFY(isOriginalSize());
 }
 
 void GraphicsViewTests::smartZoomWithoutCursorZoomCenters()
