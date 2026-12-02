@@ -952,8 +952,17 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
     if (::stat(QFile::encodeName(filePath).constData(), &st) == 0)
         version = versionFromStat(st);
 #elif defined(Q_OS_WIN)
-    // Open for no access, only to read the file's identity, size and last write time
-    const std::wstring nativePath = QDir::toNativeSeparators(filePath).toStdWString();
+    // Open for no access, only to read the file's identity, size and last write time. Like Qt, use
+    // the extended-length form of the absolute path, so paths beyond MAX_PATH work too.
+    QString longPath =
+            QDir::toNativeSeparators(QDir::cleanPath(QFileInfo(filePath).absoluteFilePath()));
+    if (!longPath.startsWith(QLatin1String("\\\\?\\"))) {
+        if (longPath.startsWith(QLatin1String("\\\\")))
+            longPath = QLatin1String("\\\\?\\UNC\\") + longPath.mid(2);
+        else
+            longPath = QLatin1String("\\\\?\\") + longPath;
+    }
+    const std::wstring nativePath = longPath.toStdWString();
     const HANDLE handle = ::CreateFileW(
             nativePath.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
             OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
@@ -964,6 +973,10 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
             version.size = (static_cast<qint64>(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
             version.modified = (static_cast<qint64>(info.ftLastWriteTime.dwHighDateTime) << 32)
                     | info.ftLastWriteTime.dwLowDateTime;
+            version.inode = (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
+            version.device = info.dwVolumeSerialNumber;
+#  if defined(_WIN32_WINNT) && _WIN32_WINNT >= 0x0602
+            // ReFS file IDs are 128 bits; the 64-bit index above can collide there
             FILE_ID_INFO idInfo;
             if (::GetFileInformationByHandleEx(handle, FileIdInfo, &idInfo, sizeof(idInfo))) {
                 static_assert(sizeof(idInfo.FileId.Identifier) == 2 * sizeof(quint64),
@@ -972,11 +985,8 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
                 std::memcpy(&version.inodeHigh, idInfo.FileId.Identifier + sizeof(quint64),
                             sizeof(quint64));
                 version.device = idInfo.VolumeSerialNumber;
-            } else {
-                version.inode =
-                        (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
-                version.device = info.dwVolumeSerialNumber;
             }
+#  endif
         }
         ::CloseHandle(handle);
     }

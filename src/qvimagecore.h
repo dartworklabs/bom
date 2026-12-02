@@ -77,7 +77,9 @@ public:
     struct FileVersion
     {
         qint64 size = -1; // negative when unknown: missing, not a regular file, or see below
-        qint64 modified = 0; // ns since the epoch (100 ns units on Windows)
+        // Last modification: ns since 1970 on Unix, FILETIME (100 ns units since 1601) on Windows,
+        // ms since 1970 elsewhere
+        qint64 modified = 0;
         // Not the status change time: opening a file through Finder or `open` adds an extended
         // attribute (com.apple.lastuseddate#PS) about a second later, which moves it
         // Which file: inode and device, or the 128-bit file ID (ReFS needs all of it) and volume
