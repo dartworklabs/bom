@@ -7,6 +7,7 @@
 #include <QPixmapCache>
 #include <QPluginLoader>
 #include <QStyle>
+#include <QStyleFactory>
 #include <QTemporaryDir>
 
 #include <algorithm>
@@ -18,7 +19,8 @@
 //
 // Runs offscreen with macOS's style, as on a Mac (QT_STYLE_OVERRIDE picks another one), and with
 // settings in a temporary folder. To check the app's deployed plugins (the folder holding
-// imageformats, such as Bom.app/Contents/PlugIns), set BOM_PLUGIN_DIR to it.
+// imageformats, such as Bom.app/Contents/PlugIns), set BOM_PLUGIN_DIR to it: the formats only its
+// plugins read must then come from there.
 class StartupTests : public QObject
 {
     Q_OBJECT
@@ -34,6 +36,7 @@ private slots:
 private:
     static QString pluginDir();
     static QStringList imageFormatPlugins();
+    static QStringList loadedPluginPaths();
     static QStringList loadedPlugins();
     static QString styleName();
     static bool isMacStyle();
@@ -43,17 +46,29 @@ private:
     QTemporaryDir dir;
 };
 
-// The folder holding imageformats that the app was started with
-QString StartupTests::pluginDir()
+// Set in main(), before the app object: the style the run asks Qt for, and the ones Qt has
+static QString requestedStyle;
+static QStringList availableStyles;
+
+static QString qtPluginDir()
 {
-    const QString deployed = qEnvironmentVariable("BOM_PLUGIN_DIR");
-    if (!deployed.isEmpty())
-        return deployed;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     return QLibraryInfo::path(QLibraryInfo::PluginsPath);
 #else
     return QLibraryInfo::location(QLibraryInfo::PluginsPath);
 #endif
+}
+
+static QString deployedPluginDir()
+{
+    return qEnvironmentVariable("BOM_PLUGIN_DIR");
+}
+
+// The folder holding imageformats that the app was started with
+QString StartupTests::pluginDir()
+{
+    const QString deployed = deployedPluginDir();
+    return deployed.isEmpty() ? qtPluginDir() : deployed;
 }
 
 QStringList StartupTests::imageFormatPlugins()
@@ -72,14 +87,22 @@ QStringList StartupTests::imageFormatPlugins()
     return plugins;
 }
 
-QStringList StartupTests::loadedPlugins()
+QStringList StartupTests::loadedPluginPaths()
 {
     QStringList loaded;
     const QStringList plugins = imageFormatPlugins();
     for (const QString &plugin : plugins) {
         if (QPluginLoader(plugin).isLoaded())
-            loaded << QFileInfo(plugin).fileName();
+            loaded << plugin;
     }
+    return loaded;
+}
+
+QStringList StartupTests::loadedPlugins()
+{
+    QStringList loaded = loadedPluginPaths();
+    for (QString &plugin : loaded)
+        plugin = QFileInfo(plugin).fileName();
     return loaded;
 }
 
@@ -92,9 +115,16 @@ QString StartupTests::styleName()
 #endif
 }
 
+// macOS's style is named "macos" from Qt 6, "macintosh" in Qt 5; Qt 6 takes either
+static bool isMacStyleName(const QString &name)
+{
+    return name.compare(QLatin1String("macos"), Qt::CaseInsensitive) == 0
+            || name.compare(QLatin1String("macintosh"), Qt::CaseInsensitive) == 0;
+}
+
 bool StartupTests::isMacStyle()
 {
-    return styleName().compare(QLatin1String("macos"), Qt::CaseInsensitive) == 0;
+    return isMacStyleName(styleName());
 }
 
 // As main() opens it after making the app object
@@ -119,6 +149,21 @@ void StartupTests::initTestCase()
     QVERIFY(dir.isValid());
     QVERIFY(qvApp->getMenuBar());
     QGuiApplication::setQuitOnLastWindowClosed(false);
+
+    // The style asked for is the one the app uses: Qt falls back to another one without a word
+#ifdef Q_OS_MACOS
+    QVERIFY2(!requestedStyle.isEmpty(),
+             qPrintable(QStringLiteral("Qt has no macOS style under the names it has used "
+                                       "(macos, macintosh); its styles: %1")
+                                .arg(availableStyles.join(QLatin1String(", ")))));
+#endif
+    if (!requestedStyle.isEmpty()) {
+        const bool isRequested = styleName().compare(requestedStyle, Qt::CaseInsensitive) == 0
+                || (isMacStyleName(requestedStyle) && isMacStyle());
+        QVERIFY2(isRequested,
+                 qPrintable(QStringLiteral("Asked for the %1 style, but the app uses %2")
+                                    .arg(requestedStyle, styleName())));
+    }
 
     // The plugin paths are back after the app's menu bar, which is made without them on macOS
     QStringList libraryPaths;
@@ -166,14 +211,18 @@ void StartupTests::menuBarAfterIconLeavesCache()
     if (!isMacStyle())
         QSKIP("Only macOS's style keeps the icon in the cache");
 #endif
+    // Nothing has loaded them yet, so what is loaded below, the window loaded
+    const QStringList before = loadedPlugins();
+    QCOMPARE(before, QStringList());
+
     QPixmapCache::clear();
     MainWindow *window = openWindow();
-    const QStringList loaded = loadedPlugins();
+    const QStringList after = loadedPlugins();
     closeWindow(window);
 #if QT_VERSION < QT_VERSION_CHECK(6, 9, 0)
-    QVERIFY(!loaded.isEmpty());
+    QVERIFY2(after.size() > before.size(), qPrintable(after.join(QLatin1String(", "))));
 #else
-    QCOMPARE(loaded, QStringList());
+    QCOMPARE(after, before);
 #endif
 }
 
@@ -186,10 +235,11 @@ void StartupTests::pluginFormatReadsAfterStart_data()
 }
 
 // Qt's image plugin loader, made for the app's menu bar while the paths were empty, finds the
-// plugins once they are back
+// plugins once they are back. With BOM_PLUGIN_DIR, each format must come from a plugin there.
 void StartupTests::pluginFormatReadsAfterStart()
 {
     QFETCH(QString, format);
+    const QString deployed = deployedPluginDir();
     const QString fileName = dir.filePath(QStringLiteral("image.") + format);
     QSize size;
     if (format == QLatin1String("gif")) {
@@ -205,8 +255,13 @@ void StartupTests::pluginFormatReadsAfterStart()
         size = QSize(1, 1);
     } else {
         QImageWriter writer(fileName, format.toLatin1());
-        if (!writer.canWrite())
+        if (!writer.canWrite()) {
+            if (!deployed.isEmpty())
+                QFAIL(qPrintable(QStringLiteral("No plugin in BOM_PLUGIN_DIR writes %1, which the "
+                                                "app's kimageformats plugins do")
+                                         .arg(format)));
             QSKIP("No plugin writes this format here; set BOM_PLUGIN_DIR to the app's plugins");
+        }
         QImage image(16, 8, QImage::Format_RGB32);
         image.fill(qRgb(40, 120, 200));
         QVERIFY2(writer.write(image), qPrintable(writer.errorString()));
@@ -219,11 +274,19 @@ void StartupTests::pluginFormatReadsAfterStart()
     QVERIFY2(!read.isNull(), qPrintable(reader.errorString()));
     QCOMPARE(read.size(), size);
 
-    // The check above sees a plugin that is loaded
-    const QStringList loaded = loadedPlugins();
-    QVERIFY2(std::any_of(loaded.cbegin(), loaded.cend(),
-                         [&format](const QString &plugin) { return plugin.contains(format); }),
-             qPrintable(loaded.join(QLatin1String(", "))));
+    // A plugin for the format is loaded (which also shows that the checks above see one), from the
+    // deployed folder when one is given
+    const QString expectedDir = QDir(pluginDir() + QLatin1String("/imageformats")).canonicalPath();
+    const QStringList loaded = loadedPluginPaths();
+    const bool found = std::any_of(loaded.cbegin(), loaded.cend(), [&](const QString &plugin) {
+        // The folder it is in, not where it leads if it is a symlink (as in Homebrew's Qt)
+        const QFileInfo info(plugin);
+        return info.fileName().contains(format)
+                && QDir(info.absolutePath()).canonicalPath() == expectedDir;
+    });
+    QVERIFY2(found,
+             qPrintable(QStringLiteral("No %1 plugin from %2 is loaded; loaded: %3")
+                                .arg(format, expectedDir, loaded.join(QLatin1String(", ")))));
 }
 
 int main(int argc, char *argv[])
@@ -240,20 +303,26 @@ int main(int argc, char *argv[])
     // The first window shows no welcome dialog
     QSettings().setValue(QStringLiteral("firstlaunch"), true);
 
-#ifdef Q_OS_MACOS
-    if (!qEnvironmentVariableIsSet("QT_STYLE_OVERRIDE"))
-        qputenv("QT_STYLE_OVERRIDE", "macos");
-#endif
-    const QString deployedPlugins = qEnvironmentVariable("BOM_PLUGIN_DIR");
-    if (!deployedPlugins.isEmpty()) {
+    const QString deployed = deployedPluginDir();
+    if (!deployed.isEmpty()) {
         // Qt's own too, for the offscreen platform
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-        const QString qtPlugins = QLibraryInfo::path(QLibraryInfo::PluginsPath);
-#else
-        const QString qtPlugins = QLibraryInfo::location(QLibraryInfo::PluginsPath);
-#endif
-        QCoreApplication::setLibraryPaths({ deployedPlugins, qtPlugins });
+        QCoreApplication::setLibraryPaths({ deployed, qtPluginDir() });
     }
+
+    // macOS's style, as on a Mac: "macos" from Qt 6, "macintosh" in Qt 5
+    requestedStyle = qEnvironmentVariable("QT_STYLE_OVERRIDE");
+#ifdef Q_OS_MACOS
+    if (requestedStyle.isEmpty()) {
+        availableStyles = QStyleFactory::keys();
+        for (const char *name : { "macos", "macintosh" }) {
+            if (availableStyles.contains(QLatin1String(name), Qt::CaseInsensitive)) {
+                requestedStyle = QLatin1String(name);
+                qputenv("QT_STYLE_OVERRIDE", name);
+                break;
+            }
+        }
+    }
+#endif
 
     QVApplication app(argc, argv);
     StartupTests tests;
