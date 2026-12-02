@@ -8,7 +8,8 @@
 // A fully round button in Bom's colours (spec §6.1): the ink pill (ink fill, canvas text) or the
 // grey pill (soft fill, softHover under the mouse). It can carry a glyph before or after its text,
 // or show only its glyph in a round button where there is no room for words. Space and Return
-// press it. Anything around it, like the ink pill's shadow, is its parent's to paint.
+// press it. Only its round shape takes clicks and drops; its corners belong to what is underneath.
+// Anything around it, like the ink pill's shadow, is its parent's to paint.
 class BomPillButton : public QAbstractButton
 {
 public:
@@ -39,6 +40,9 @@ public:
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override { return sizeHint(); }
 
+    // The size with its words, whether or not it shows them now
+    QSize labelledSizeHint() const;
+
     // Pill height, glyph size and the space between glyph and text (an enum, so Qt 5's C++14
     // build needs no out-of-line definitions)
     enum : int { Height = 46, GlyphSize = 18, GlyphGap = 6 };
@@ -48,6 +52,7 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void focusInEvent(QFocusEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
 private:
     QFont labelFont() const;

@@ -50,6 +50,25 @@ public:
     bool isEmpty() const override { return false; }
 };
 
+// Lengthens the Open pill's label by some dots, to try both even and odd pill widths
+class PaddedTranslator : public QTranslator
+{
+public:
+    int dots = 0;
+
+    QString translate(const char *context, const char *sourceText, const char *disambiguation,
+                      int n) const override
+    {
+        Q_UNUSED(disambiguation)
+        Q_UNUSED(n)
+        if (qstrcmp(context, "BomEmptyView") != 0 || qstrcmp(sourceText, "Open Photo") != 0)
+            return {};
+        return QStringLiteral("Open Photo") + QString(dots, QLatin1Char('.'));
+    }
+
+    bool isEmpty() const override { return false; }
+};
+
 // Records what reaches the graphics view's viewport, and keeps left clicks and drops from going
 // further: the graphics view would ask Cocoa about a window the offscreen platform made
 class ViewportEvents : public QObject
@@ -117,9 +136,11 @@ GuideState stateOf(const BomEmptyView *view)
 {
     const auto *open = static_cast<const BomPillButton *>(view->openButton());
     const auto *recent = static_cast<const BomPillButton *>(view->recentButton());
-    const char pills = open->isIconOnly()                       ? 'i'
-            : recent->geometry().top() > open->geometry().top() ? 's'
-                                                                : 'r';
+    // '?' if only one of them is round
+    const char pills = open->isIconOnly() != recent->isIconOnly() ? '?'
+            : open->isIconOnly()                                  ? 'i'
+            : recent->geometry().top() > open->geometry().top()   ? 's'
+                                                                  : 'r';
     return { !view->formatsRect().isNull(), !view->iconRect().isNull(),
              view->sentenceRect().height() / 34, pills };
 }
@@ -240,6 +261,8 @@ private slots:
     void smallWindowsKeepThePills();
     void layoutThresholds_data();
     void layoutThresholds();
+    void pillsKeepTheirMargins_data();
+    void pillsKeepTheirMargins();
     void smallestWindowWithPills();
     void smallestFullBlock();
     void customBackgroundStaysReadable();
@@ -249,6 +272,7 @@ private slots:
     void openPillOpensDialog();
     void pillsWorkFromKeyboard();
     void guideLetsClicksThrough();
+    void pillCornersBelongToTheCanvas();
     void dropsReachTheirTargets();
     void dropOnPillLoadsInWindow();
     void themeSwitchRepaints();
@@ -376,19 +400,12 @@ PartSizes EmptyViewTests::measure(BomEmptyView *view)
     const QFontMetricsF formats(BomTheme::font(view, 12.5, 400));
     auto *open = static_cast<BomPillButton *>(view->openButton());
     auto *recent = static_cast<BomPillButton *>(view->recentButton());
-    const bool openWasIconOnly = open->isIconOnly();
-    open->setIconOnly(false);
-    recent->setIconOnly(false);
-    const PartSizes sizes{ qCeil(sentence.horizontalAdvance(QStringLiteral("Drag a photo here."))),
-                           qCeil(sentence.horizontalAdvance(
-                                   QStringLiteral("Or pick one to open."))),
-                           qCeil(formats.horizontalAdvance(BomEmptyView::formatsText())),
-                           qCeil(formats.height()),
-                           open->sizeHint().width(),
-                           recent->sizeHint().width() };
-    open->setIconOnly(openWasIconOnly);
-    recent->setIconOnly(openWasIconOnly);
-    return sizes;
+    return { qCeil(sentence.horizontalAdvance(QStringLiteral("Drag a photo here."))),
+             qCeil(sentence.horizontalAdvance(QStringLiteral("Or pick one to open."))),
+             qCeil(formats.horizontalAdvance(BomEmptyView::formatsText())),
+             qCeil(formats.height()),
+             open->labelledSizeHint().width(),
+             recent->labelledSizeHint().width() };
 }
 
 QImage EmptyViewTests::renderTwice(MainWindow *window)
@@ -862,6 +879,11 @@ void EmptyViewTests::customBackgroundStaysReadable()
     // faint, else muted, else ink, and the formats line muted, else ink: the first that stands out
     // from the colour at least 3:1.
     const Case cases[] = {
+        // Saturated green, a hair below middle brightness: the dark palette's ink is 1.75:1, so
+        // the light palette (ink 9.32:1); its faint and muted don't reach 3:1 either
+        { "#00D700", 1, "#151515", "#151515", "#151515", "#151515", "#F4F4F3" },
+        // Middle grey: the dark palette's ink reaches 3.57:1, so it stays; both quieter lines ink
+        { "#7F7F7F", 1, "#F2F2F0", "#F2F2F0", "#F2F2F0", "#F2F2F0", "#232323" },
         // Dark: faint is 1.99:1, muted 3.77:1
         { "#304050", 1, "#F2F2F0", "#9A9A96", "#9A9A96", "#F2F2F0", "#232323" },
         // Near black: faint already reads
@@ -880,7 +902,9 @@ void EmptyViewTests::customBackgroundStaysReadable()
         QCOMPARE(colorAt(image, canvasPoint), background);
         QCOMPARE(colorAt(image, openPoint), QColor(c.openFill));
         QCOMPARE(colorAt(image, recentPoint), QColor(c.recentFill));
-        QCOMPARE(stemColor(image, firstRow, background), QColor(c.ink));
+        const QColor first = stemColor(image, firstRow, background);
+        QCOMPARE(first, QColor(c.ink));
+        QVERIFY2(contrast(first, background) >= 3.0, c.background);
         const QColor second = stemColor(image, secondRow, background);
         QCOMPARE(second, QColor(c.secondLine));
         QVERIFY2(contrast(second, background) >= 3.0, c.background);
@@ -904,6 +928,86 @@ void EmptyViewTests::customBackgroundStaysReadable()
     QCOMPARE(stemColor(image, secondRow, QColor("#FFFFFF")), QColor("#A6A6A3"));
 
     closeWindow(window);
+}
+
+void EmptyViewTests::pillsKeepTheirMargins_data()
+{
+    QTest::addColumn<int>("topInset");
+    QTest::newRow("no titlebar") << 0;
+    QTest::newRow("titlebar over the top") << 28;
+}
+
+void EmptyViewTests::pillsKeepTheirMargins()
+{
+    QFETCH(int, topInset);
+
+    // At the width (or height) where a layout just fits, and a pixel more, both pills keep 8 px on
+    // every side, for even and odd pill widths
+    PaddedTranslator translator;
+    QCoreApplication::installTranslator(&translator);
+    bool sawOddRow = false;
+    bool sawOddColumn = false;
+    for (int dots = 0; dots < 4; ++dots) {
+        translator.dots = dots;
+        QWidget host;
+        auto *view = new BomEmptyView(&host);
+        view->setTopInset(topInset);
+        const PartSizes sizes = measure(view);
+        QCOMPARE(view->openButton()->text().size(), 10 + dots);
+        const int row = sizes.open + 12 + sizes.recent;
+        const int column = qMax(sizes.open, sizes.recent);
+        sawOddRow = sawOddRow || row % 2 == 1;
+        sawOddColumn = sawOddColumn || column % 2 == 1;
+
+        // What is wrong with the pills at this size, or nothing
+        const auto problemAt = [&](int width, int height, char pills) {
+            host.resize(width, height);
+            view->relayout();
+            const QRect open = view->openButton()->geometry();
+            const QRect recent = view->recentButton()->geometry();
+            const QRect both = open.united(recent);
+            const int left = both.left();
+            const int right = width - (both.right() + 1);
+            const int top = both.top() - topInset;
+            const int bottom = height - (both.bottom() + 1);
+            const bool good = stateOf(view).pills == pills && left >= 8 && right >= 8 && top >= 8
+                    && bottom >= 8 && qAbs(left - right) <= 1;
+            return good ? QString()
+                        : QStringLiteral("%1x%2 want %3 got %4: left %5 right %6 top %7 bottom %8")
+                                  .arg(width)
+                                  .arg(height)
+                                  .arg(QLatin1Char(pills))
+                                  .arg(QLatin1Char(stateOf(view).pills))
+                                  .arg(left)
+                                  .arg(right)
+                                  .arg(top)
+                                  .arg(bottom);
+        };
+
+        // Each layout at its own threshold and a pixel past it: a. side by side with words, in a
+        // tall and a low window; b. stacked, where the row doesn't fit; c. round, from 120 x 62
+        for (int extra : { 16, 17 }) {
+            for (int height : { 2000, 62 + topInset, 63 + topInset }) {
+                const QString problem = problemAt(row + extra, height, 'r');
+                QVERIFY2(problem.isEmpty(), qPrintable(problem));
+            }
+            if (column + 17 < row + 16) {
+                for (int height : { 2000, 120 + topInset, 121 + topInset }) {
+                    const QString problem = problemAt(column + extra, height, 's');
+                    QVERIFY2(problem.isEmpty(), qPrintable(problem));
+                }
+            }
+        }
+        for (int width : { 120, 121 }) {
+            for (int height : { 62 + topInset, 63 + topInset }) {
+                const QString problem = problemAt(width, height, 'i');
+                QVERIFY2(problem.isEmpty(), qPrintable(problem));
+            }
+        }
+    }
+    QCoreApplication::removeTranslator(&translator);
+    QVERIFY(sawOddRow);
+    QVERIFY(sawOddColumn);
 }
 
 void EmptyViewTests::recentMenuWithoutRecents()
@@ -1142,6 +1246,68 @@ void EmptyViewTests::guideLetsClicksThrough()
     QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, openPoint);
     QCOMPARE(openSpy.count(), 1);
     QCOMPARE(events.count(QEvent::MouseButtonPress), 0);
+}
+
+void EmptyViewTests::pillCornersBelongToTheCanvas()
+{
+    // The window's layout, small enough for round pills
+    QWidget host;
+    auto *layout = new QVBoxLayout(&host);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto *graphicsView = new QVGraphicsView(&host);
+    layout->addWidget(graphicsView);
+    auto *view = new BomEmptyView(graphicsView);
+    host.resize(200, 88);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    QWindow *window = host.windowHandle();
+    ViewportEvents events;
+    graphicsView->viewport()->installEventFilter(&events);
+    QSignalSpy opened(view, &BomEmptyView::openRequested);
+
+    auto *open = static_cast<BomPillButton *>(view->openButton());
+    QVERIFY(open->isIconOnly());
+    const QPoint corner = open->mapTo(&host, QPoint(1, 1));
+    const QPoint centre = open->mapTo(&host, open->rect().center());
+
+    // A corner of the round pill is canvas: the press goes to the graphics view
+    QCOMPARE(host.childAt(corner), graphicsView->viewport());
+    events.types.clear();
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, corner);
+    QCOMPARE(events.count(QEvent::MouseButtonPress), 1);
+    QCOMPARE(opened.count(), 0);
+
+    // Its middle is the pill
+    QCOMPARE(host.childAt(centre), open);
+    events.types.clear();
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, centre);
+    QCOMPARE(events.count(QEvent::MouseButtonPress), 0);
+    QCOMPARE(opened.count(), 1);
+
+    // Drops too: in the corner the canvas takes it, in the middle the pill
+    int dropCount = 0;
+    connect(view, &BomEmptyView::mimeDataDropped, this, [&](const QMimeData *) { ++dropCount; });
+    QMimeData mimeData;
+    mimeData.setUrls({ QUrl::fromLocalFile(makePhoto("corner.png", Qt::cyan)) });
+    for (const QPoint &point : { corner, centre }) {
+        QDragEnterEvent enter(DragPoint(point), Qt::CopyAction, &mimeData, Qt::LeftButton,
+                              Qt::NoModifier);
+        QCoreApplication::sendEvent(window, &enter);
+        QVERIFY(enter.isAccepted());
+        QDropEvent drop(QPointF(point), Qt::CopyAction, &mimeData, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(window, &drop);
+        QVERIFY(drop.isAccepted());
+    }
+    QCOMPARE(events.count(QEvent::Drop), 1);
+    QCOMPARE(dropCount, 1);
+
+    // The same holds for the corners of a pill with words
+    host.resize(800, 600);
+    view->relayout();
+    QVERIFY(!open->isIconOnly());
+    const QPoint wordsCorner = open->mapTo(&host, QPoint(1, 1));
+    QCOMPARE(host.childAt(wordsCorner), graphicsView->viewport());
+    QCOMPARE(host.childAt(open->mapTo(&host, open->rect().center())), open);
 }
 
 void EmptyViewTests::dropsReachTheirTargets()
@@ -1483,7 +1649,7 @@ void EmptyViewTests::renderPreviews()
 
         // A background colour of the user's own, dark and light
         setOption("appearance", 1);
-        for (const char *color : { "#304050", "#E8E0D0" }) {
+        for (const char *color : { "#304050", "#E8E0D0", "#00D700", "#7F7F7F" }) {
             setOption("bgcolor", color);
             QVERIFY(render(QStringLiteral("empty-%1-custom%2-760x540.png")
                                    .arg(language.first, QString::fromLatin1(color + 1)),

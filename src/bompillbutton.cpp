@@ -5,6 +5,7 @@
 #include <QFontMetricsF>
 #include <QKeyEvent>
 #include <QPainter>
+#include <QRegion>
 #include <QtMath>
 
 namespace {
@@ -89,9 +90,11 @@ QFont BomPillButton::labelFont() const
 
 QSize BomPillButton::sizeHint() const
 {
-    if (iconOnly)
-        return QSize(Height, Height);
+    return iconOnly ? QSize(Height, Height) : labelledSizeHint();
+}
 
+QSize BomPillButton::labelledSizeHint() const
+{
     const QFontMetricsF metrics(labelFont());
     qreal width = metrics.horizontalAdvance(text());
     width += hasLeadingGlyph ? LeadingGlyphPadding + GlyphSize + GlyphGap : TextPadding;
@@ -186,6 +189,22 @@ void BomPillButton::keyPressEvent(QKeyEvent *event)
         return;
     }
     QAbstractButton::keyPressEvent(event);
+}
+
+void BomPillButton::resizeEvent(QResizeEvent *event)
+{
+    QAbstractButton::resizeEvent(event);
+
+    // Clicks and drops count only on the pill itself: its two round ends and the band between
+    // them, a pixel wider all round so the mask doesn't cut into the antialiased edge
+    const QRect area = rect().adjusted(-1, -1, 1, 1);
+    const int diameter = area.height();
+    QRegion shape(area.left(), area.top(), diameter, diameter, QRegion::Ellipse);
+    shape += QRegion(area.right() + 1 - diameter, area.top(), diameter, diameter, QRegion::Ellipse);
+    if (area.width() > diameter) {
+        shape += QRegion(area.left() + diameter / 2, area.top(), area.width() - diameter, diameter);
+    }
+    setMask(shape);
 }
 
 void BomPillButton::focusInEvent(QFocusEvent *event)

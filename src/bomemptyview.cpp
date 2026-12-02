@@ -60,6 +60,12 @@ qreal contrastRatio(const QColor &first, const QColor &second)
     return (qMax(a, b) + 0.05) / (qMin(a, b) + 0.05);
 }
 
+// Half, rounded down also below zero, so a centred thing that doesn't fit is cut off evenly
+int halfDown(int value)
+{
+    return value >= 0 ? value / 2 : -((1 - value) / 2);
+}
+
 // The first of the colours that reads on the background, or the last one
 QColor firstReadable(std::initializer_list<QColor> colors, const QColor &background)
 {
@@ -213,10 +219,8 @@ void BomEmptyView::relayout()
     // The first way of setting the pills that fits: side by side with their words, one above the
     // other, or round icon-only buttons side by side (their words stay in the tooltips and for
     // screen readers). If even those don't fit, they stay centred.
-    openPill->setIconOnly(false);
-    recentPill->setIconOnly(false);
-    const int openWidth = openPill->sizeHint().width();
-    const int recentWidth = recentPill->sizeHint().width();
+    const int openWidth = openPill->labelledSizeHint().width();
+    const int recentWidth = recentPill->labelledSizeHint().width();
     const int roundWidth = 2 * BomPillButton::Height + PillSpacing;
     bool stacked = false;
     bool iconsOnly = false;
@@ -286,50 +290,51 @@ void BomEmptyView::relayout()
 
     const int contentWidth = blockWidth();
     const int contentHeight = blockHeight();
-    // An even width puts the middle on a whole pixel
-    const int widgetWidth = contentWidth + contentWidth % 2 + 2 * ShadowRoom;
-    resize(widgetWidth, contentHeight + 2 * ShadowRoom);
+    resize(contentWidth + 2 * ShadowRoom, contentHeight + 2 * ShadowRoom);
 
-    const int middle = widgetWidth / 2;
+    // Each part centred in the content, which starts ShadowRoom in
+    const auto centredLeft = [&](int width) { return ShadowRoom + (contentWidth - width) / 2; };
     int y = ShadowRoom;
     iconArea = QRect();
     if (showsIcon) {
-        iconArea = QRect(middle - IconSize / 2, y, IconSize, IconSize);
+        iconArea = QRect(centredLeft(IconSize), y, IconSize, IconSize);
         y += IconSize + IconToSentence;
     }
     sentenceArea = QRect();
     if (lineCount > 0) {
         const int sentenceWidth = lineCount > 1 ? qMax(firstWidth, secondWidth) : firstWidth;
-        sentenceArea = QRect(middle - sentenceWidth / 2, y, sentenceWidth, lineCount * LineSpacing);
+        sentenceArea = QRect(centredLeft(sentenceWidth), y, sentenceWidth, lineCount * LineSpacing);
         y += lineCount * LineSpacing + SentenceToPills;
     }
     const int pillsTop = y;
     y += pillsHeight + PillsToFormats;
-    formatsArea = showsFormats ? QRect(middle - formatsWidth / 2, y, formatsWidth, formatsHeight)
+    formatsArea = showsFormats ? QRect(centredLeft(formatsWidth), y, formatsWidth, formatsHeight)
                                : QRect();
 
-    // A little above the middle of the free area, inside the margins; just centred when even the
-    // round pills don't fit
+    // Place the content, not the shadow room: centred across, so a block that fits keeps at least
+    // the margin on both sides, and a little above the middle of the free area inside the margins.
+    // When even the round pills don't fit, just centred, cut off evenly.
     if (host) {
         const int margin = showsMore() ? EdgeMargin : PillMargin;
-        int top = (freeHeight - contentHeight) / 2;
+        int top = halfDown(freeHeight - contentHeight);
         if (fitsInside(contentWidth, contentHeight, margin)) {
             top -= OpticalLift;
             top = qMin(top, freeHeight - margin - contentHeight);
             top = qMax(top, margin);
         }
-        move((area.width() - widgetWidth) / 2, topInset + top - ShadowRoom);
+        const int left = halfDown(area.width() - contentWidth);
+        move(left - ShadowRoom, topInset + top - ShadowRoom);
     }
 
     // The pills sit in the parent, over the guide
     const QPoint origin = openPill->parentWidget() == this ? QPoint() : pos();
     if (stacked) {
-        openPill->move(origin + QPoint(middle - openSize.width() / 2, pillsTop));
+        openPill->move(origin + QPoint(centredLeft(openSize.width()), pillsTop));
         recentPill->move(origin
-                         + QPoint(middle - recentSize.width() / 2,
+                         + QPoint(centredLeft(recentSize.width()),
                                   pillsTop + BomPillButton::Height + PillSpacing));
     } else {
-        const int left = middle - pillsWidth / 2;
+        const int left = centredLeft(pillsWidth);
         openPill->move(origin + QPoint(left, pillsTop));
         recentPill->move(origin + QPoint(left + openSize.width() + PillSpacing, pillsTop));
     }
@@ -375,9 +380,15 @@ bool BomEmptyView::eventFilter(QObject *watched, QEvent *event)
 
 bool BomEmptyView::usesDarkPalette() const
 {
-    if (backgroundColor.isValid())
-        return QVApplication::getPerceivedBrightness(backgroundColor) < 0.5;
-    return BomTheme::isDark();
+    if (!backgroundColor.isValid())
+        return BomTheme::isDark();
+
+    // On the user's colour: the palette its brightness suggests, unless that palette's ink doesn't
+    // stand out from it (a saturated colour near the middle), then the other one
+    const bool dark = QVApplication::getPerceivedBrightness(backgroundColor) < 0.5;
+    if (contrastRatio(BomTheme::paletteFor(dark).ink, backgroundColor) < MinimumContrast)
+        return !dark;
+    return dark;
 }
 
 void BomEmptyView::paintEvent(QPaintEvent *event)
