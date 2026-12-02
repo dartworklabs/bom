@@ -509,10 +509,16 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
 // Converts a decoded image to the target color space; returns the file's own color space
 QColorSpace QVImageCore::prepareReadImage(QImage &readImage, const QColorSpace &targetColorSpace)
 {
+    // Opaque images stay in RGB32, the format of the window's pixmap, so the pixmap can share the
+    // pixels with the cache; an alpha format there makes the pixmap copy them to drop the alpha
+    const QImage::Format format = readImage.hasAlphaChannel()
+            ? QImage::Format::Format_ARGB32_Premultiplied
+            : QImage::Format::Format_RGB32;
+    // convertTo arrived in Qt 5.13; 5.14 is the project's existing cutoff for it
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
-    readImage.convertTo(QImage::Format::Format_ARGB32_Premultiplied);
+    readImage.convertTo(format);
 #else
-    readImage = readImage.convertToFormat(QImage::Format::Format_ARGB32_Premultiplied);
+    readImage = readImage.convertToFormat(format);
 #endif
     // Handle color space information
 

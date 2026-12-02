@@ -97,6 +97,10 @@ qview_add_test(actionmanagertests ActionManagerTests tst_actionmanagertests.cpp)
 # The image formats listed at startup, from plugin metadata without loading the plugins
 qview_add_test(imageformatstests ImageFormatsTests tst_imageformatstests.cpp)
 
+# How decoded images are prepared for the cache and the window's pixmap; needs no screen
+qview_add_test(imagecoretests ImageCoreTests tst_imagecoretests.cpp)
+set_tests_properties(ImageCoreTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
 # First-run import of qView's settings
 add_executable(legacysettingstests tst_legacysettingstests.cpp ../src/legacysettings.cpp)
 target_include_directories(legacysettingstests PRIVATE ../src)
