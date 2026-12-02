@@ -27,7 +27,7 @@ jobs:
         run: cmake --build build --parallel 4
 
       - name: Run tests
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24" ctest --test-dir build
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24" ctest --test-dir build --output-on-failure
 
   clang-tidy:
     name: Run clang-tidy
