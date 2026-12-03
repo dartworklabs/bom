@@ -1,6 +1,8 @@
 #ifndef BOMCANTOPENVIEW_H
 #define BOMCANTOPENVIEW_H
 
+#include "qvimagecore.h"
+
 #include <QColor>
 #include <QPointer>
 #include <QWidget>
@@ -11,7 +13,8 @@ class QMimeData;
 
 // What the photo area shows when the file can't be opened (spec §6.11): "Can't Open This Photo",
 // one line saying why, and two grey pills, Open in Another App and Show in Finder (in the
-// platform's words), centred in the photo area.
+// platform's words), centred in the photo area. A file that is gone has Show in Finder alone, and
+// one that changed since has Reload File in place of Open in Another App.
 //
 // This widget paints the words and lets every click, double click and drop through to what is
 // underneath, so its blank parts act exactly like the canvas. The pills are ordinary buttons of
@@ -32,13 +35,19 @@ public:
         Unsupported,
         // A format Bom reads, but the data is broken or cut short (an empty file too)
         Damaged,
-        // The file is there but couldn't be opened, e.g. without permission
-        Unreadable
+        // The file is there but couldn't be opened or read (no permission, not downloaded, or no
+        // telling why)
+        Unreadable,
+        // The file is not the one the read failed on any more: it changed, or one is there now
+        Changed
     };
 
-    // Why a file couldn't be opened, from the reader's error (a QImageReader::ImageReaderError)
-    // and the file as it is now
-    static Reason reasonFor(int readerError, bool exists, qint64 size);
+    // Why a file couldn't be opened: what its read found (how it failed, the reader's error, and
+    // the file and its version then), against the file as it is now (gone, or at which version).
+    // Only the read's own findings are trusted: the reader's errors it can't place, and anything
+    // a later look can't square with them, say only that the file can't be read or has changed.
+    static Reason reasonFor(const QVImageCore::ErrorData &error, bool goneNow,
+                            const QVImageCore::FileVersion &versionNow);
 
     // The parent is the area the view centres in, and holds the pills too
     explicit BomCantOpenView(QWidget *parent);
@@ -56,10 +65,13 @@ public:
     // palette, whichever reads on it.
     void setBackgroundColor(const QColor &color);
 
-    // The words of the Show in Finder pill: the window's action for it, without its mnemonic
+    // The words of the Show in Finder and Reload File pills: the window's actions for them,
+    // without their mnemonics
     void setRevealText(const QString &text);
+    void setReloadText(const QString &text);
 
     QAbstractButton *openWithButton() const;
+    QAbstractButton *reloadButton() const;
     QAbstractButton *revealButton() const;
 
     QString titleText() const { return title; }
@@ -93,6 +105,7 @@ public slots:
 
 signals:
     void openWithRequested();
+    void reloadRequested();
     void revealRequested();
     void mimeDataDropped(const QMimeData *mimeData);
 
@@ -106,9 +119,12 @@ private:
     bool usesDarkPalette() const;
     void retranslate();
     void updatePills();
+    // The pill before Show in Finder for the reason: Open in Another App, Reload File, or none
+    BomPillButton *firstPill() const;
 
     // Children of the parent, deleted with the view
     QPointer<BomPillButton> openWithPill;
+    QPointer<BomPillButton> reloadPill;
     QPointer<BomPillButton> revealPill;
 
     Reason currentReason = Reason::Damaged;

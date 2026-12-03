@@ -84,22 +84,44 @@ QSize wrappedSize(const QFont &font, const QPaintDevice *device, const QString &
 
 } // namespace
 
-BomCantOpenView::Reason BomCantOpenView::reasonFor(int readerError, bool exists, qint64 size)
+BomCantOpenView::Reason BomCantOpenView::reasonFor(const QVImageCore::ErrorData &error,
+                                                   bool goneNow,
+                                                   const QVImageCore::FileVersion &versionNow)
 {
-    if (!exists)
+    using ReadFailure = QVImageCore::ReadFailure;
+    // Nothing was there, and something is now: it may open
+    if (error.failure == ReadFailure::NotFound)
+        return versionNow.size >= 0 ? Reason::Changed : Reason::Missing;
+    if (goneNow)
         return Reason::Missing;
-    // Nothing in it: it was cut short, whatever its name says it is
-    if (size == 0)
-        return Reason::Damaged;
-    switch (readerError) {
-    case QImageReader::UnsupportedFormatError:
-        return Reason::Unsupported;
-    case QImageReader::InvalidDataError:
-    case QImageReader::UnknownError:
-        return Reason::Damaged;
+    switch (error.failure) {
+    case ReadFailure::Replaced:
+        return Reason::Changed;
+    case ReadFailure::NotOpened:
+        // There and not opened (also when only the way to it is barred, which hides its
+        // version): it can't be read, unless it has changed since
+        if (error.version == versionNow || (error.version.size == -1 && versionNow.size == -1))
+            return Reason::Unreadable;
+        return Reason::Changed;
+    case ReadFailure::NotDecoded:
+        // Opened and not decoded: the reader's finding stands while the file is still the
+        // version it read
+        if (error.version != versionNow)
+            return Reason::Changed;
+        // Nothing in it: cut short, whatever its name says it is
+        if (error.version.size == 0)
+            return Reason::Damaged;
+        break;
     default:
-        // It is there, but opening it failed (FileNotFoundError when it can't be opened,
-        // DeviceError for something that isn't a regular file)
+        break;
+    }
+    switch (error.errorNum) {
+    case QImageReader::InvalidDataError:
+        return Reason::Damaged;
+    case QImageReader::UnsupportedFormatError:
+        // No reader takes it
+        return Reason::Unsupported;
+    default:
         return Reason::Unreadable;
     }
 }
@@ -113,9 +135,11 @@ BomCantOpenView::BomCantOpenView(QWidget *parent) : QWidget(parent)
     QWidget *pillParent = parent ? parent : this;
     openWithPill = new BomPillButton(BomPillButton::Style::Soft, pillParent);
     connect(openWithPill, &QAbstractButton::clicked, this, &BomCantOpenView::openWithRequested);
+    reloadPill = new BomPillButton(BomPillButton::Style::Soft, pillParent);
+    connect(reloadPill, &QAbstractButton::clicked, this, &BomCantOpenView::reloadRequested);
     revealPill = new BomPillButton(BomPillButton::Style::Soft, pillParent);
     connect(revealPill, &QAbstractButton::clicked, this, &BomCantOpenView::revealRequested);
-    for (BomPillButton *pill : { openWithPill.data(), revealPill.data() }) {
+    for (BomPillButton *pill : { openWithPill.data(), reloadPill.data(), revealPill.data() }) {
         pill->setLabelPointSize(13);
         pill->setPillHeight(PillHeight, PillTextPadding);
         // Files dropped on a pill open as if dropped on the photo
@@ -137,6 +161,7 @@ BomCantOpenView::~BomCantOpenView()
 {
     // The pills belong to the parent, so they would outlive the view
     delete openWithPill.data();
+    delete reloadPill.data();
     delete revealPill.data();
 }
 
@@ -166,6 +191,10 @@ QString BomCantOpenView::reasonText() const
         //: Why a photo can't be opened: the file is there, but opening it failed (e.g. no
         //: permission)
         return tr("The file can't be read.");
+    case Reason::Changed:
+        //: In place of why a photo couldn't be opened: the file changed after that. A "Reload
+        //: File" button follows.
+        return tr("The file has changed since. Reload it to try again.");
     }
     return QString();
 }
@@ -189,8 +218,8 @@ void BomCantOpenView::setBackgroundColor(const QColor &color)
     const BomPillButton::Tone tone = !backgroundColor.isValid() ? BomPillButton::Tone::Theme
             : usesDarkPalette()                                 ? BomPillButton::Tone::Dark
                                                                 : BomPillButton::Tone::Light;
-    openWithPill->setTone(tone);
-    revealPill->setTone(tone);
+    for (BomPillButton *pill : { openWithPill.data(), reloadPill.data(), revealPill.data() })
+        pill->setTone(tone);
     update();
 }
 
@@ -203,14 +232,41 @@ void BomCantOpenView::setRevealText(const QString &text)
     relayout();
 }
 
+void BomCantOpenView::setReloadText(const QString &text)
+{
+    if (text == reloadPill->text())
+        return;
+    reloadPill->setText(text);
+    reloadPill->setAccessibleName(text);
+    relayout();
+}
+
 QAbstractButton *BomCantOpenView::openWithButton() const
 {
     return openWithPill;
 }
 
+QAbstractButton *BomCantOpenView::reloadButton() const
+{
+    return reloadPill;
+}
+
 QAbstractButton *BomCantOpenView::revealButton() const
 {
     return revealPill;
+}
+
+BomPillButton *BomCantOpenView::firstPill() const
+{
+    switch (currentReason) {
+    case Reason::Missing:
+        // Nothing to open: Show in Finder alone
+        return nullptr;
+    case Reason::Changed:
+        return reloadPill;
+    default:
+        return openWithPill;
+    }
 }
 
 void BomCantOpenView::relayout()
@@ -230,16 +286,16 @@ void BomCantOpenView::relayout()
     const QSize reasonSize =
             wrappedSize(reasonFont(this), this, reasonText(), textWidth, reasonFlags);
 
-    // The pills side by side, else one above the other; Show in Finder alone for a file that is
-    // gone
-    const bool showsOpenWith = currentReason != Reason::Missing;
-    const QSize openWithSize = openWithPill->sizeHint();
+    // The pills side by side, else one above the other: Open in Another App (Reload File for a file
+    // that changed since) and Show in Finder, which is alone for a file that is gone
+    BomPillButton *first = firstPill();
+    const QSize firstSize = first ? first->sizeHint() : QSize();
     const QSize revealSize = revealPill->sizeHint();
-    const int sideBySideWidth = openWithSize.width() + PillSpacing + revealSize.width();
-    const bool stacked = showsOpenWith && sideBySideWidth > availableWidth;
-    const int pillsWidth = !showsOpenWith ? revealSize.width()
-            : stacked                     ? qMax(openWithSize.width(), revealSize.width())
-                                          : sideBySideWidth;
+    const int sideBySideWidth = firstSize.width() + PillSpacing + revealSize.width();
+    const bool stacked = first && sideBySideWidth > availableWidth;
+    const int pillsWidth = !first ? revealSize.width()
+            : stacked             ? qMax(firstSize.width(), revealSize.width())
+                                  : sideBySideWidth;
     const int pillsHeight = stacked ? 2 * PillHeight + PillSpacing : PillHeight;
 
     // Leave out the reason, then the title, until the block fits. The pills always stay.
@@ -290,20 +346,20 @@ void BomCantOpenView::relayout()
 
     // The pills sit in the parent, just over the view
     const QPoint pillsOrigin =
-            openWithPill->parentWidget() == this ? QPoint(0, y) : origin + QPoint(0, y);
+            revealPill->parentWidget() == this ? QPoint(0, y) : origin + QPoint(0, y);
     const auto centred = [&](const QSize &size, int top) {
         return QRect(pillsOrigin + QPoint(halfDown(contentWidth - size.width()), top), size);
     };
-    if (!showsOpenWith) {
+    if (!first) {
         revealPill->setGeometry(centred(revealSize, 0));
     } else if (stacked) {
-        openWithPill->setGeometry(centred(openWithSize, 0));
+        first->setGeometry(centred(firstSize, 0));
         revealPill->setGeometry(centred(revealSize, PillHeight + PillSpacing));
     } else {
         const QRect pills = centred(QSize(pillsWidth, PillHeight), 0);
-        openWithPill->setGeometry(QRect(pills.topLeft(), openWithSize));
+        first->setGeometry(QRect(pills.topLeft(), firstSize));
         revealPill->setGeometry(
-                QRect(pills.topLeft() + QPoint(openWithSize.width() + PillSpacing, 0), revealSize));
+                QRect(pills.topLeft() + QPoint(firstSize.width() + PillSpacing, 0), revealSize));
     }
     update();
 }
@@ -317,13 +373,15 @@ void BomCantOpenView::setVisible(bool visible)
 void BomCantOpenView::updatePills()
 {
     const bool shows = !isHidden();
-    openWithPill->setVisible(shows && currentReason != Reason::Missing);
+    BomPillButton *first = firstPill();
+    openWithPill->setVisible(shows && first == openWithPill);
+    reloadPill->setVisible(shows && first == reloadPill);
     revealPill->setVisible(shows);
 }
 
 bool BomCantOpenView::eventFilter(QObject *watched, QEvent *event)
 {
-    if (watched == openWithPill || watched == revealPill) {
+    if (watched == openWithPill || watched == reloadPill || watched == revealPill) {
         switch (event->type()) {
         case QEvent::DragEnter:
         case QEvent::DragMove: {

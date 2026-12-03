@@ -558,7 +558,10 @@ void QVGraphicsView::endTrackpadGesture()
 
 void QVGraphicsView::reloadFile()
 {
-    if (!getCurrentFileDetails().isPixmapLoaded)
+    // The photo shown, or the file that couldn't be opened (it may have been mended since)
+    const auto &fileDetails = getCurrentFileDetails();
+    if (!fileDetails.isPixmapLoaded
+        && !(fileDetails.errorData.hasError && !fileDetails.fileInfo.filePath().isEmpty()))
         return;
 
     imageCore.loadFile(getCurrentFileDetails().fileInfo.absoluteFilePath(), true);
@@ -889,6 +892,10 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
             || !QVImageCore::isSameFilePath(target.absolutePath(), listFolder))
             return;
     }
+    // The file shown isn't in the list (it is gone, or isn't a kind the folder lists): Previous
+    // and Next go to the files either side of where it would be in the list's order
+    const int insertionIndex = unlistedInsertionIndex();
+    const bool isLooping = qvGetSettingBool(LoopFoldersEnabled);
     int searchDirection = 0;
 
     switch (mode) {
@@ -902,7 +909,15 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
         break;
     }
     case GoToFileMode::previous: {
-        if (newIndex == 0) {
+        if (insertionIndex >= 0) {
+            newIndex = insertionIndex - 1;
+            if (newIndex < 0 && !isLooping) {
+                emit cancelSlideshow();
+                return;
+            }
+            if (newIndex < 0)
+                newIndex = fileList.size() - 1;
+        } else if (newIndex == 0) {
             if (qvGetSettingBool(LoopFoldersEnabled))
                 newIndex = fileList.size() - 1;
             else
@@ -913,7 +928,15 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
         break;
     }
     case GoToFileMode::next: {
-        if (fileList.size() - 1 == newIndex) {
+        if (insertionIndex >= 0) {
+            newIndex = insertionIndex;
+            if (newIndex >= fileList.size() && !isLooping) {
+                emit cancelSlideshow();
+                return;
+            }
+            if (newIndex >= fileList.size())
+                newIndex = 0;
+        } else if (fileList.size() - 1 == newIndex) {
             if (qvGetSettingBool(LoopFoldersEnabled))
                 newIndex = 0;
             else
@@ -965,6 +988,30 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
     }
 
     loadFile(nextImageFilePath);
+}
+
+int QVGraphicsView::unlistedInsertionIndex() const
+{
+    const auto &fileDetails = getCurrentFileDetails();
+    if (imageCore.isLoading() || fileDetails.fileInfo.filePath().isEmpty()
+        || fileDetails.loadedIndexInFolder != -1 || fileDetails.folderFileInfoList.isEmpty())
+        return -1;
+    return imageCore.getFolderInsertionIndex(fileDetails.fileInfo.absoluteFilePath());
+}
+
+bool QVGraphicsView::canGoToFile(GoToFileMode mode) const
+{
+    if (getCurrentFileDetails().folderFileInfoList.isEmpty())
+        return false;
+    // Only a file shown outside the list can have nothing before or after it
+    const int insertionIndex = unlistedInsertionIndex();
+    if (insertionIndex < 0 || qvGetSettingBool(LoopFoldersEnabled))
+        return true;
+    if (mode == GoToFileMode::previous)
+        return insertionIndex > 0;
+    if (mode == GoToFileMode::next)
+        return insertionIndex < getCurrentFileDetails().folderFileInfoList.size();
+    return true;
 }
 
 void QVGraphicsView::fitInViewMarginless(const QRectF &rect)

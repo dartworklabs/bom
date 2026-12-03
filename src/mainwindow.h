@@ -145,6 +145,11 @@ public:
         return graphicsView->getCurrentFileDetails();
     }
 
+    // The file that Open With, Show in Finder and the like act on: the photo shown, or for a file
+    // that couldn't be opened, the one its read tried (the path, or the file found by adding an
+    // extension to it)
+    QString getActionFilePath() const;
+
 public slots:
     void openFile(const QString &fileName);
 
@@ -228,7 +233,7 @@ private:
 
     BomEmptyView *emptyView;
 
-    BomCantOpenView *cantOpenView;
+    BomCantOpenView *cantOpenView = nullptr;
 
     BomControlBar *controlBar;
 
