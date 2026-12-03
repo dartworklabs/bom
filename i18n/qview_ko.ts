@@ -411,83 +411,83 @@
 <context>
     <name>BomInfoPanel</name>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="665"/>
+        <location filename="../src/bominfopanel.cpp" line="737"/>
         <source>Date Taken</source>
         <translation>찍은 날짜</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="667"/>
+        <location filename="../src/bominfopanel.cpp" line="739"/>
         <source>Date Modified</source>
         <translation>수정한 날짜</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="672"/>
+        <location filename="../src/bominfopanel.cpp" line="744"/>
         <source>Dimensions</source>
         <translation>크기</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="675"/>
+        <location filename="../src/bominfopanel.cpp" line="747"/>
         <source>File</source>
         <translation>파일</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="679"/>
+        <location filename="../src/bominfopanel.cpp" line="751"/>
         <source>Camera</source>
         <translation>카메라</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="683"/>
+        <location filename="../src/bominfopanel.cpp" line="755"/>
         <source>Location</source>
         <translation>장소</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="693"/>
+        <location filename="../src/bominfopanel.cpp" line="765"/>
         <source>Folder</source>
         <translation>폴더</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="851"/>
+        <location filename="../src/bominfopanel.cpp" line="956"/>
         <source>Info</source>
         <translation>정보</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="852"/>
+        <location filename="../src/bominfopanel.cpp" line="957"/>
         <source>Close</source>
         <translation>닫기</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="858"/>
+        <location filename="../src/bominfopanel.cpp" line="963"/>
         <source>Show in Maps</source>
         <translation>지도에서 보기</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="862"/>
+        <location filename="../src/bominfopanel.cpp" line="967"/>
         <source>Show in Finder</source>
         <translation>Finder에서 보기</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="864"/>
+        <location filename="../src/bominfopanel.cpp" line="969"/>
         <source>Show in Explorer</source>
         <translation>탐색기에서 보기</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="866"/>
+        <location filename="../src/bominfopanel.cpp" line="971"/>
         <source>Open Containing Folder</source>
         <translation>파일이 포함된 폴더 열기</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="868"/>
+        <location filename="../src/bominfopanel.cpp" line="973"/>
         <source>Share…</source>
         <translation>공유…</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="896"/>
+        <location filename="../src/bominfopanel.cpp" line="1001"/>
         <source>%1 at %2</source>
         <extracomment>How a date and a time of day go together, as in &quot;December 2, 2026 at 7:39 PM&quot;</extracomment>
         <translation>%1 %2</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="924"/>
+        <location filename="../src/bominfopanel.cpp" line="1029"/>
         <source>%1 MP</source>
         <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
         <translation>%1만 화소</translation>
