@@ -850,7 +850,8 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
                 fileVersion = candidateVersion;
                 break;
             }
-            if (failedCandidate.isEmpty() && QFileInfo::exists(candidate))
+            // Only a file counts (a folder named like the photo leaves the photo missing)
+            if (failedCandidate.isEmpty() && QFileInfo(candidate).isFile())
                 failedCandidate = candidate;
         }
     }
