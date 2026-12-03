@@ -89,10 +89,12 @@ public:
 
     QAbstractButton *button(Button button) const;
 
-    // Draws the button as if the mouse were on it, until the mouse says otherwise (for posed
-    // screenshots of the app)
+#ifdef QV_TEST_IDENTITY
+    // Builds for manual testing only: draws the button as if the mouse were on it, until the
+    // mouse says otherwise, for posed screenshots of the app
     void setButtonHovered(Button button, bool hovered);
     bool isButtonHovered(Button button) const;
+#endif
 
     // Where the position sits, in the bar's coordinates; empty when it doesn't show
     QRect positionRect() const { return positionArea; }

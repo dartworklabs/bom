@@ -448,6 +448,7 @@ QAbstractButton *BomControlBar::button(Button which) const
     return buttons[int(which)];
 }
 
+#ifdef QV_TEST_IDENTITY
 void BomControlBar::setButtonHovered(Button which, bool hovered)
 {
     buttons[int(which)]->setHovered(hovered);
@@ -457,6 +458,7 @@ bool BomControlBar::isButtonHovered(Button which) const
 {
     return buttons[int(which)]->isHovered();
 }
+#endif
 
 void BomControlBar::setTimings(int idleMsec, int leaveMsec, int newFadeMsec)
 {

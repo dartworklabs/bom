@@ -39,11 +39,8 @@ QVLoadingIndicator::QVLoadingIndicator(QWidget *parent) : QWidget(parent)
     showDelayTimer.setSingleShot(true);
     showDelayTimer.setInterval(SHOW_DELAY_MS);
     connect(&showDelayTimer, &QTimer::timeout, this, [this]() {
-        updatePosition();
-        show();
-        raise();
-        spinAnimation.start();
-        fadeTo(1);
+        delayPassed = true;
+        refresh();
     });
 
     fadeAnimation.setDuration(FADE_MS);
@@ -79,24 +76,36 @@ void QVLoadingIndicator::setLoading(bool loading)
 
     if (loading) {
         // Still fading out from the previous load: come straight back instead of blinking
-        if (isVisible())
+        if (!isHidden()) {
             fadeTo(1);
-        else
+        } else {
+            delayPassed = false;
             showDelayTimer.start();
+        }
     } else {
         showDelayTimer.stop();
-        if (isVisible())
+        delayPassed = false;
+        if (!isHidden())
             fadeTo(0);
     }
 }
 
 void QVLoadingIndicator::setPlacement(const QRect &area, int bottomY)
 {
-    if (area == placementArea && bottomY == placementBottom)
+    if (hasPlacement && area == placementArea && bottomY == placementBottom)
         return;
+    hasPlacement = true;
     placementArea = area;
     placementBottom = bottomY;
     updatePosition();
+}
+
+void QVLoadingIndicator::setHeldBack(bool held)
+{
+    if (held == heldBack)
+        return;
+    heldBack = held;
+    refresh();
 }
 
 void QVLoadingIndicator::updatePosition()
@@ -104,8 +113,10 @@ void QVLoadingIndicator::updatePosition()
     const QWidget *parent = parentWidget();
     if (!parent)
         return;
-    const QRect area = placementArea.isValid() ? placementArea : parent->rect();
-    const int bottom = placementBottom >= 0 ? placementBottom : parent->height() - BOTTOM_MARGIN;
+    const QRect area = hasPlacement ? placementArea : parent->rect();
+    const int bottom = hasPlacement ? placementBottom : parent->height() - BOTTOM_MARGIN;
+
+    // With its words where they fit, round with the spinner alone where they don't
     const int width =
             labelledWidth + 2 * SIDE_MARGIN <= area.width() ? labelledWidth : int(PILL_HEIGHT);
     if (width != pillWidth) {
@@ -116,6 +127,29 @@ void QVLoadingIndicator::updatePosition()
     const int spare = area.width() - pillWidth;
     const int left = area.left() + (spare >= 0 ? spare / 2 : -((1 - spare) / 2));
     move(left - SHADOW_ROOM, bottom - PILL_HEIGHT - SHADOW_ROOM);
+
+    // Where not even the round pill fits inside the area, it doesn't show
+    fitsArea = PILL_HEIGHT + 2 * SIDE_MARGIN <= area.width() && bottom - PILL_HEIGHT >= area.top()
+            && bottom <= area.top() + area.height();
+    refresh();
+}
+
+void QVLoadingIndicator::refresh()
+{
+    const bool room = !heldBack && fitsArea;
+    if (isLoading && delayPassed && room && isHidden()) {
+        opacity = 0;
+        show();
+        raise();
+        spinAnimation.start();
+        fadeTo(1);
+    } else if (!room && !isHidden()) {
+        // No room now: out of sight at once, back when there is room if it is still loading
+        fadeAnimation.stop();
+        spinAnimation.stop();
+        opacity = 0;
+        hide();
+    }
 }
 
 QRect QVLoadingIndicator::pillRect() const

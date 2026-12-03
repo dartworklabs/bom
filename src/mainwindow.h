@@ -218,6 +218,8 @@ private:
     QString requestedOpenWithPath;
     QPointer<QMenu> shareMenu;
     QString shareMenuPath;
+    // The top left of the button the share menu shows above, on the screen
+    QPoint shareMenuAnchor;
 
     bool layingOutOverlays = false;
 

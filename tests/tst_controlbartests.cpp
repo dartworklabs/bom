@@ -186,7 +186,8 @@ private slots:
     void toastPlacement();
     void toastAction();
     void toastReplacedDuringPress();
-    void overlaysStayInSmallAreas();
+    void noteFitsItsWidth();
+    void overlaysNeverOverlap();
     void contentInsetsCentreImage();
     void insetsTakingTheWholeView();
     void loadingPillPlacement();
@@ -206,6 +207,11 @@ private:
     static MainWindow *showWindow(const QSize &size);
     // Opens the photo and waits for it
     static bool openPhoto(MainWindow *window, const QString &path);
+
+    // The window's bar, note and loading pill as they are now (the pill loading, the note up):
+    // inside the photo area, apart from each other, 10 or more above the bar, and showing exactly
+    // where the rule has room for them
+    static void checkOverlays(MainWindow *window, const QString &where);
 
     // count PNGs in a folder of their own, photo-1.png on
     QStringList makeFolder(const QString &name, int count, const QSize &size = QSize(64, 48));
@@ -248,6 +254,78 @@ MainWindow *ControlBarTests::showWindow(const QSize &size)
     window->findChild<BomControlBar *>()->setTimings(10000, 10000, 0);
     window->findChild<BomToast *>()->setFadeDuration(0);
     return window;
+}
+
+void ControlBarTests::checkOverlays(MainWindow *window, const QString &where)
+{
+    auto *bar = window->findChild<BomControlBar *>();
+    auto *toast = window->findChild<BomToast *>();
+    auto *graphicsView = window->findChild<QVGraphicsView *>();
+    auto *indicator = graphicsView->findChild<QVLoadingIndicator *>();
+    const QRect area = graphicsView->contentRect();
+    const bool barShows = !bar->isHidden();
+    const bool toastShows = !toast->isHidden();
+    const bool pillShows = indicator->isVisible();
+    const QRect barRect = bar->barRect();
+    const QRect toastRect = toast->geometry();
+    const QRect pill = indicator->pillRect();
+    const QString context = QStringLiteral("%1: area %2x%3, bar %4 (%5), note %6, pill %7")
+                                    .arg(where)
+                                    .arg(area.width())
+                                    .arg(area.height())
+                                    .arg(barShows)
+                                    .arg(bar->revealAmount())
+                                    .arg(toastShows)
+                                    .arg(pillShows);
+
+    // The rule: the note 10 above the bar while it shows at all, in its place while it doesn't,
+    // the pill 10 above whatever is below it (or 24 above the bottom), all 8 or more from the top;
+    // what doesn't fit waits, the pill first
+    const int highest = area.top() + 8;
+    const int lowest = area.top() + area.height();
+    bool stacking = barShows;
+    int stackBottom = barRect.top() - 10;
+    const int toastBottom = barShows ? stackBottom : barRect.top() + (46 + toast->height()) / 2;
+    const bool toastFits =
+            toast->fitsWidth() && toastBottom - toast->height() >= highest && toastBottom <= lowest;
+    QVERIFY2(toast->isShowing(), qPrintable(context));
+    QVERIFY2(toastShows == toastFits, qPrintable(context));
+    if (toastFits) {
+        stacking = true;
+        stackBottom = toastBottom - toast->height() - 10;
+    }
+    const int pillBottom = stacking ? stackBottom : lowest - 24;
+    const bool pillFits = pillBottom - 28 >= highest && 28 + 16 <= area.width();
+    QVERIFY2(pillShows == pillFits, qPrintable(context));
+    if (pillShows && indicator->showsText())
+        QVERIFY2(pill.width() + 16 <= area.width(), qPrintable(context));
+    if (pillShows && !indicator->showsText())
+        QVERIFY2(pill.size() == QSize(28, 28), qPrintable(context));
+
+    // What shows: inside the area, over nothing else, 10 or more above what is below it
+    QList<QRect> shown;
+    if (barShows) {
+        QVERIFY2(area.contains(barRect), qPrintable(context));
+        shown.append(barRect);
+    }
+    if (toastShows) {
+        QVERIFY2(area.contains(toastRect), qPrintable(context));
+        if (barShows)
+            QVERIFY2(gapAbove(toastRect, barRect) >= 10, qPrintable(context));
+        shown.append(toastRect);
+    }
+    if (pillShows) {
+        QVERIFY2(area.contains(pill), qPrintable(context));
+        if (toastShows)
+            QVERIFY2(gapAbove(pill, toastRect) >= 10, qPrintable(context));
+        else if (barShows)
+            QVERIFY2(gapAbove(pill, barRect) >= 10, qPrintable(context));
+        shown.append(pill);
+    }
+    for (int i = 0; i < shown.size(); ++i) {
+        for (int j = i + 1; j < shown.size(); ++j)
+            QVERIFY2(!shown.at(i).intersects(shown.at(j)), qPrintable(context));
+    }
 }
 
 bool ControlBarTests::openPhoto(MainWindow *window, const QString &path)
@@ -1152,6 +1230,28 @@ void ControlBarTests::toastAction()
     QTRY_VERIFY_WITH_TIMEOUT(toast->isHidden(), 2000);
 }
 
+void ControlBarTests::noteFitsItsWidth()
+{
+    QWidget host;
+    host.resize(780, 560);
+    auto *toast = new BomToast(&host);
+    toast->setFadeDuration(0);
+    toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 0);
+    const QFontMetricsF actionMetrics(BomTheme::font(toast, 13, 600, -0.005));
+    const int actionAlone = 2 * 6 + qCeil(actionMetrics.horizontalAdvance(QStringLiteral("Undo")));
+
+    // Every widest width: never wider, and the action readable down to its own width and 6 a side
+    for (int widest = 400; widest >= 0; --widest) {
+        toast->setMaximumNoteWidth(widest);
+        const QString where = QStringLiteral("widest %1, note %2").arg(widest).arg(toast->width());
+        if (toast->fitsWidth())
+            QVERIFY2(toast->width() <= widest, qPrintable(where));
+        if (widest >= actionAlone)
+            QVERIFY2(toast->fitsWidth(), qPrintable(where));
+        QVERIFY(!toast->actionButton()->isHidden());
+    }
+}
+
 void ControlBarTests::toastReplacedDuringPress()
 {
     QWidget host;
@@ -1196,9 +1296,9 @@ void ControlBarTests::toastReplacedDuringPress()
     QCOMPARE(first, 1);
 }
 
-void ControlBarTests::overlaysStayInSmallAreas()
+void ControlBarTests::overlaysNeverOverlap()
 {
-    const QStringList photos = makeFolder("small", 2);
+    const QStringList photos = makeFolder("overlap", 2);
     MainWindow *window = showWindow(QSize(780, 560));
     QVERIFY(window);
     QVERIFY(openPhoto(window, photos.first()));
@@ -1208,42 +1308,42 @@ void ControlBarTests::overlaysStayInSmallAreas()
     auto *indicator = graphicsView->findChild<QVLoadingIndicator *>();
     indicator->setLoading(true);
     QTRY_VERIFY(indicator->isVisible());
+    window->showToast(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 0);
+    const QSize full = graphicsView->viewport()->size();
+    const auto finish = [&]() {
+        indicator->setLoading(false);
+        closeWindow(window);
+    };
 
-    // The window at its smallest, and 108 wide (where the compact bar just fits) at its lowest
-    for (const QSize &size : { QSize(1, 1), QSize(108, 1) }) {
-        window->resize(size);
-        QTRY_VERIFY(window->width() <= qMax(size.width(), 120));
-        const QRect area = graphicsView->contentRect();
-        QTest::mouseMove(window->windowHandle(), QPoint(30, 40));
-        QTest::mouseMove(window->windowHandle(), QPoint(36, 44));
-
-        // The note inside the photo area, its action showing, however short the words get
-        window->showToast(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 0);
-        const QString where = QStringLiteral("area %1x%2, note %3,%4 %5x%6")
-                                      .arg(area.width())
-                                      .arg(area.height())
-                                      .arg(toast->x())
-                                      .arg(toast->y())
-                                      .arg(toast->width())
-                                      .arg(toast->height());
-        QVERIFY2(area.contains(toast->geometry()), qPrintable(where));
-        QAbstractButton *action = toast->actionButton();
-        QVERIFY(!action->isHidden());
-        QVERIFY(action->width() > 16);
-        QVERIFY(QRect(QPoint(), toast->size()).intersects(action->geometry()));
-
-        // The loading pill inside too
-        QVERIFY2(area.contains(indicator->pillRect()),
-                 qPrintable(QStringLiteral("pill top %1").arg(indicator->pillRect().top())));
-        if (bar->layoutMode() != Layout::Hidden) {
-            QVERIFY(bar->isRevealed());
-            QVERIFY(area.contains(bar->barRect()));
+    // Every photo area from the window's down to nothing (narrowed by the info panel, or the
+    // smallest windows), with the bar hidden, just starting to fade in (it shows, at any opacity)
+    // and fully up
+    for (int width : { full.width(), 400, 200, 150, 108, 100, 88, 60, 44, 43, 30, 0 }) {
+        for (int height = full.height(); height >= 0; height -= 3) {
+            graphicsView->setContentInsets(
+                    QMargins(0, full.height() - height, full.width() - width, 0));
+            for (int state = 0; state < 3; ++state) {
+                bar->hide();
+                if (state > 0) {
+                    bar->setTimings(10000, 10000, state == 1 ? 100000 : 0);
+                    bar->reveal();
+                }
+                checkOverlays(window, QStringLiteral("state %1").arg(state));
+                if (QTest::currentTestFailed()) {
+                    finish();
+                    return;
+                }
+            }
         }
-        toast->dismiss();
     }
 
-    indicator->setLoading(false);
-    closeWindow(window);
+    // Roomy again: all of them back
+    bar->hide();
+    graphicsView->setContentInsets(QMargins());
+    QVERIFY(!toast->isHidden());
+    QVERIFY(indicator->isVisible());
+    QVERIFY(indicator->showsText());
+    finish();
 }
 
 void ControlBarTests::contentInsetsCentreImage()
@@ -1413,58 +1513,69 @@ void ControlBarTests::overlaysClearTheFadingBar()
     QVERIFY(openPhoto(window, photos.first()));
     auto *bar = window->findChild<BomControlBar *>();
     auto *toast = window->findChild<BomToast *>();
-    auto *indicator = window->findChild<QVLoadingIndicator *>();
+    auto *graphicsView = window->findChild<QVGraphicsView *>();
+    auto *indicator = graphicsView->findChild<QVLoadingIndicator *>();
     // A slow fade, to look at it part-way
     bar->setTimings(10000, 10000, 400);
     indicator->setLoading(true);
     QTRY_VERIFY(indicator->isVisible());
+    const QSize full = graphicsView->viewport()->size();
+    const auto finish = [&]() {
+        indicator->setLoading(false);
+        closeWindow(window);
+    };
 
-    // Through the bar's fade in and out, with and without a note: 10 or more between them all
-    for (bool withNote : { false, true }) {
-        if (withNote)
-            window->showToast(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 0);
-        int partWay = 0;
-        const auto check = [&]() {
-            const qreal amount = bar->revealAmount();
-            if (amount > 0 && amount < 1)
-                ++partWay;
-            if (bar->isHidden())
-                return;
-            const QRect barRect = bar->barRect();
-            const QRect pill = indicator->pillRect();
-            const QString where = QStringLiteral("amount %1").arg(amount);
-            if (withNote) {
-                QVERIFY2(gapAbove(toast->geometry(), barRect) >= 10, qPrintable(where));
-                QVERIFY2(gapAbove(pill, toast->geometry()) >= 10, qPrintable(where));
-            } else {
-                QVERIFY2(gapAbove(pill, barRect) >= 10, qPrintable(where));
+    // Through the bar's fade in and out, end to end, in the whole window and in the smallest
+    // photo area the compact bar fits (108 x 88), with and without the note
+    for (const QSize &size : { full, QSize(108, 88) }) {
+        graphicsView->setContentInsets(
+                QMargins(0, full.height() - size.height(), full.width() - size.width(), 0));
+        for (bool withNote : { true, false }) {
+            if (withNote)
+                window->showToast(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 0);
+            else
+                toast->dismiss();
+            int partWay = 0;
+            const auto sample = [&](const QString &where) {
+                const qreal amount = bar->revealAmount();
+                if (amount > 0 && amount < 1)
+                    ++partWay;
+                if (withNote) {
+                    checkOverlays(window, where);
+                } else {
+                    // Without a note: the pill 10 above the bar while it shows, if it fits
+                    const QRect pill = indicator->pillRect();
+                    if (!bar->isHidden() && indicator->isVisible())
+                        QVERIFY2(gapAbove(pill, bar->barRect()) >= 10, qPrintable(where));
+                }
+            };
+            QElapsedTimer clock;
+            bar->reveal();
+            clock.start();
+            while (bar->revealAmount() < 1.0 && clock.elapsed() < 3000) {
+                sample(QStringLiteral("fading in"));
+                if (QTest::currentTestFailed())
+                    return finish();
+                QTest::qWait(8);
             }
-        };
-        bar->reveal();
-        while (bar->revealAmount() < 1.0) {
-            check();
-            QTest::qWait(8);
-        }
-        bar->conceal();
-        while (!bar->isHidden()) {
-            check();
-            QTest::qWait(8);
-        }
-        QVERIFY2(partWay >= 4, qPrintable(QString::number(partWay)));
-
-        // Hidden: back to their own places
-        const QRect area = window->findChild<QVGraphicsView *>()->contentRect();
-        if (withNote) {
-            QCOMPARE(toast->y(), bar->barRect().top() + (46 - 34) / 2);
-            QCOMPARE(gapAbove(indicator->pillRect(), toast->geometry()), 10);
-            toast->dismiss();
-        } else {
-            QCOMPARE(indicator->pillRect().top() + 28, area.top() + area.height() - 24);
+            QCOMPARE(bar->revealAmount(), 1.0);
+            sample(QStringLiteral("up"));
+            bar->conceal();
+            clock.restart();
+            while (!bar->isHidden() && clock.elapsed() < 3000) {
+                sample(QStringLiteral("fading out"));
+                if (QTest::currentTestFailed())
+                    return finish();
+                QTest::qWait(8);
+            }
+            QVERIFY(bar->isHidden());
+            sample(QStringLiteral("hidden"));
+            if (QTest::currentTestFailed())
+                return finish();
+            QVERIFY2(partWay >= 4, qPrintable(QString::number(partWay)));
         }
     }
-
-    indicator->setLoading(false);
-    closeWindow(window);
+    finish();
 }
 
 void ControlBarTests::themeSwitchRepaints()
@@ -1529,27 +1640,36 @@ void ControlBarTests::shareFallsBackToOpenWith()
 
 void ControlBarTests::shareMenuOpensWhatItShows()
 {
-    const QStringList photos = makeFolder("sharemenu", 1);
+    const QStringList photos = makeFolder("sharemenu", 2);
     MainWindow *window = showWindow(QSize(780, 560));
     QVERIFY(window);
     QVERIFY(openPhoto(window, photos.first()));
     auto *bar = window->findChild<BomControlBar *>();
+    QWindow *handle = window->windowHandle();
     // The window's own lookup of the apps for this photo, done
     QTest::qWait(1500);
 
-    OpenWith::OpenWithItem viewer;
-    viewer.name = QStringLiteral("Viewer A");
-    viewer.exec = QStringLiteral("viewer-a");
-    viewer.isDefault = true;
-    OpenWith::OpenWithItem editor;
-    editor.name = QStringLiteral("Editor B");
-    editor.exec = QStringLiteral("editor-b");
-    window->populateOpenWithMenu({ viewer, editor });
+    // Apps that say which of them opened what: each writes its name and the file it was given
+    const QString marker = dataDir.filePath("opened-with.txt");
+    const auto app = [&](const QString &name, bool isDefault) {
+        OpenWith::OpenWithItem item;
+        item.name = name;
+        item.exec = QStringLiteral("/bin/sh");
+        item.args = { QStringLiteral("-c"),
+                      QStringLiteral("printf '%s|%s' '%1' \"$0\" > '%2'").arg(name, marker) };
+        item.isDefault = isDefault;
+        return item;
+    };
+    window->populateOpenWithMenu(
+            { app(QStringLiteral("Viewer A"), true), app(QStringLiteral("Editor B"), false) });
 
-    QTest::mouseMove(window->windowHandle(), QPoint(200, 200));
-    QTest::mouseMove(window->windowHandle(), QPoint(214, 206));
-    QTest::mouseClick(window->windowHandle(), Qt::LeftButton, Qt::NoModifier,
-                      centreInWindow(bar->button(Button::Share)));
+    const auto openShare = [&]() {
+        QTest::mouseMove(handle, QPoint(200, 200));
+        QTest::mouseMove(handle, QPoint(214, 206));
+        QTest::mouseClick(handle, Qt::LeftButton, Qt::NoModifier,
+                          centreInWindow(bar->button(Button::Share)));
+    };
+    openShare();
     QMenu *menu = nullptr;
     QTRY_VERIFY((menu = visibleMenu()) != nullptr);
 
@@ -1562,23 +1682,59 @@ void ControlBarTests::shareMenuOpensWhatItShows()
             if (action->data().userType() != qMetaTypeId<OpenWith::OpenWithItem>())
                 continue;
             const auto item = action->data().value<OpenWith::OpenWithItem>();
-            if (action->text() != item.name)
-                return QStringList{ QStringLiteral("mismatch: ") + action->text() };
-            names.append(item.exec);
+            names.append(action->text() == item.name
+                                 ? item.name
+                                 : QStringLiteral("mismatch ") + action->text());
         }
         return names;
     };
-    QCOMPARE(apps(), QStringList({ "viewer-a", "editor-b" }));
+    QCOMPARE(apps(), QStringList({ "Viewer A", "Editor B" }));
     QCOMPARE(menu->actions().constLast()->text(), other);
 
-    // The window's Open With entries taken over by another lookup for this photo while the menu
-    // is open: it shows (and would open) the new apps, never one app under another's name
-    OpenWith::OpenWithItem other1;
-    other1.name = QStringLiteral("Editor C");
-    other1.exec = QStringLiteral("editor-c");
-    window->populateOpenWithMenu({ other1 });
-    QCOMPARE(apps(), QStringList({ "editor-c" }));
-    QCOMPARE(menu->actions().constLast()->text(), other);
+    // Choosing one opens the photo with that very app
+    QAction *editor = nullptr;
+    const auto actions = menu->actions();
+    for (QAction *action : actions) {
+        if (action->text() == QLatin1String("Editor B"))
+            editor = action;
+    }
+    QVERIFY(editor);
+    QTest::mouseClick(menu, Qt::LeftButton, Qt::NoModifier, menu->actionGeometry(editor).center());
+    QTRY_VERIFY(QFile::exists(marker));
+    const auto written = [&]() {
+        QFile file(marker);
+        return file.open(QIODevice::ReadOnly) ? QString::fromLocal8Bit(file.readAll()) : QString();
+    };
+    QTRY_COMPARE(written(), QStringLiteral("Editor B|") + QDir::toNativeSeparators(photos.first()));
+    QTRY_VERIFY(!visibleMenu());
+
+    // Another photo: until its own lookup is done the menu offers no apps (not the first photo's)
+    QVERIFY(openPhoto(window, photos.at(1)));
+    openShare();
+    QTRY_VERIFY((menu = visibleMenu()) != nullptr);
+    QCOMPARE(apps(), QStringList());
+    const QPointer<QAction> otherEntry = menu->actions().constLast();
+    QCOMPARE(otherEntry->text(), other);
+
+    // "Other..." under the mouse when the apps arrive: it stays, still selected, and the menu
+    // grows upwards, still just above the button and on the screen, with no more apps than Open
+    // With lists
+    menu->setActiveAction(otherEntry);
+    const QRect before = menu->geometry();
+    QTest::qWait(1500);
+    QList<OpenWith::OpenWithItem> many;
+    for (int i = 1; i <= 12; ++i)
+        many.append(app(QStringLiteral("App %1").arg(i), i == 1));
+    window->populateOpenWithMenu(many);
+    QVERIFY(otherEntry);
+    QCOMPARE(menu->activeAction(), otherEntry.data());
+    QCOMPARE(apps().size(), qvApp->getActionManager().getOpenWithMaxLength());
+    const QRect after = menu->geometry();
+    QVERIFY2(after.height() > before.height(), qPrintable(QString::number(after.height())));
+    QCOMPARE(after.bottom(), before.bottom());
+    const QPoint shareTop = bar->button(Button::Share)->mapToGlobal(QPoint(0, 0));
+    QVERIFY(after.bottom() < shareTop.y());
+    QVERIFY(menu->screen()->availableGeometry().contains(after));
 
     // Another photo showing closes it
     window->openFile(photos.first());
@@ -1701,6 +1857,7 @@ void ControlBarTests::renderPreviews()
                 } else {
                     // Narrow: the note and the loading pill as they fit
                     window->showToast(noteText, noteAction, {}, 0);
+                    QVERIFY(!window->findChild<BomToast *>()->isHidden());
                     auto *indicator = window->findChild<QVLoadingIndicator *>();
                     indicator->setLoading(true);
                     QTRY_VERIFY(indicator->isVisible());

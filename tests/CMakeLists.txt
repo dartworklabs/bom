@@ -144,6 +144,10 @@ set_tests_properties(ControlBarTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offs
 qview_add_test(testposetests TestPoseTests tst_testposetests.cpp HEADLESS)
 target_compile_definitions(testposetests PRIVATE QV_TEST_IDENTITY)
 set_tests_properties(TestPoseTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+# The poses are read once per run: a second run with BOM_TEST_BAR=pinned alone
+add_test(NAME TestPoseTestsPinned COMMAND testposetests)
+set_tests_properties(TestPoseTestsPinned PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=pinned")
 
 # The empty window's guide, the shared glyphs and shadows, and no welcome dialog
 qview_add_test(emptyviewtests EmptyViewTests tst_emptyviewtests.cpp)

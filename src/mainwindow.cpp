@@ -652,38 +652,43 @@ void MainWindow::layoutOverlays()
         return;
     layingOutOverlays = true;
 
-    // The bar centred in the photo area, 20 above its bottom (spec §6.2). While it shows at all,
-    // fading in or out too, the note and then the "Loading..." pill stack above it, 10 apart, so
-    // nothing covers it at any point of the fade; while it is hidden the note takes its place and
-    // the pill the place #20 gave it, 24 above the bottom. In a photo area too short for the stack
-    // (it keeps 8 from the top) what doesn't fit goes to its own place, over the bar, rather than
-    // out of the area.
+    // The bar centred in the photo area, 20 above its bottom (spec §6.2), and 10 apart above it
+    // the note, then the "Loading..." pill. Nothing covers another, or the bar at any point of its
+    // fade: while the bar shows at all they stack above it; once it is hidden the note takes its
+    // place and the pill goes above the note, or without one where #20 put it, 24 above the
+    // bottom. Everything keeps 8 from the area's top. In a photo area too short for all of it,
+    // things wait out of sight rather than overlap, in this order: the pill (which goes round, with
+    // the spinner alone, where its words are too wide, and out of sight where even that is), then
+    // the note while the bar shows (it takes the bar's place once the bar hides; where even that
+    // doesn't fit, it waits until it does or its time is up). Each comes back when there is room.
     const int stackGap = 10;
     const QRect area = graphicsView->contentRect();
     controlBar->setArea(area);
     const QRect bar = controlBar->barRect();
     const int highest = area.top() + BomControlBar::TopMargin;
-    bool stacking = !controlBar->isHidden();
+    const int lowest = area.top() + area.height();
+    const bool barShows = !controlBar->isHidden();
+    // Where the next thing up has its bottom edge, while something is below it
+    bool stacking = barShows;
     int stackBottom = bar.top() - stackGap;
-    const auto fitsOnStack = [&](int height) {
-        return stacking && stackBottom - height >= highest;
-    };
 
     toast->setMaximumNoteWidth(area.width() - 2 * BomControlBar::SideMargin);
-    if (!toast->isHidden()) {
+    if (toast->isPresent()) {
         const int height = toast->height();
-        const int bottom = fitsOnStack(height) ? stackBottom
-                                               : bar.top() + (BomControlBar::Height + height) / 2;
-        toast->move(area.left() + (area.width() - toast->width()) / 2, bottom - height);
-        stacking = true;
-        stackBottom = bottom - height - stackGap;
+        const int bottom =
+                barShows ? stackBottom : bar.top() + (BomControlBar::Height + height) / 2;
+        const bool fits = toast->fitsWidth() && bottom - height >= highest && bottom <= lowest;
+        toast->setHeldBack(!fits);
+        if (fits) {
+            toast->move(area.left() + (area.width() - toast->width()) / 2, bottom - height);
+            stacking = true;
+            stackBottom = bottom - height - stackGap;
+        }
     }
 
-    const int pillHeight = QVLoadingIndicator::PILL_HEIGHT;
-    int loadingBottom = fitsOnStack(pillHeight)
-            ? stackBottom
-            : area.top() + area.height() - QVLoadingIndicator::BOTTOM_MARGIN;
-    graphicsView->setLoadingIndicatorBottom(qMax(loadingBottom, area.top() + pillHeight));
+    const int loadingBottom = stacking ? stackBottom : lowest - QVLoadingIndicator::BOTTOM_MARGIN;
+    graphicsView->setLoadingIndicatorPlacement(
+            loadingBottom, loadingBottom - QVLoadingIndicator::PILL_HEIGHT < highest);
 
     layingOutOverlays = false;
 }
@@ -1664,43 +1669,91 @@ void MainWindow::sharePhoto(QWidget *anchor)
     shareMenu = new QMenu(this);
     shareMenu->setAttribute(Qt::WA_DeleteOnClose);
     shareMenuPath = path;
+    shareMenuAnchor = anchor->mapToGlobal(QPoint(0, 0));
     fillShareMenu();
-    shareMenu->popup(anchor->mapToGlobal(QPoint(0, -shareMenu->sizeHint().height() - 6)));
+    shareMenu->popup(shareMenuAnchor - QPoint(0, shareMenu->sizeHint().height() + 6));
 }
 
 void MainWindow::fillShareMenu()
 {
     if (!shareMenu)
         return;
-    shareMenu->clear();
     const QString path = shareMenuPath;
+    const auto sameApp = [](const OpenWith::OpenWithItem &a, const OpenWith::OpenWithItem &b) {
+        return a.name == b.name && a.exec == b.exec && a.args == b.args;
+    };
 
-    // The apps found for this very file (once the lookup is done: it fills in then). Each entry
-    // keeps the app it shows and the file, so it opens what it says whatever comes later.
+    // Filled in again while open (the lookup finished): "Other..." stays the same entry, and the
+    // entry under the mouse stays selected if its app is still there
+    QAction *active = shareMenu->activeAction();
+    const bool activeIsApp =
+            active && active->data().userType() == qMetaTypeId<OpenWith::OpenWithItem>();
+    const OpenWith::OpenWithItem activeApp =
+            activeIsApp ? active->data().value<OpenWith::OpenWithItem>() : OpenWith::OpenWithItem();
+    QAction *otherEntry = nullptr;
+    const auto oldActions = shareMenu->actions();
+    for (QAction *action : oldActions) {
+        if (action->data().toString() == QLatin1String("other")) {
+            otherEntry = action;
+            continue;
+        }
+        shareMenu->removeAction(action);
+        action->deleteLater();
+    }
+
+    // Another app, for the photo still showing
+    if (!otherEntry) {
+        const QAction *other = qvApp->getActionManager().getAction("openwithother");
+        otherEntry = shareMenu->addAction(other ? other->icon() : QIcon(),
+                                          other ? other->text() : QString());
+        otherEntry->setData(QStringLiteral("other"));
+        connect(otherEntry, &QAction::triggered, this, [this, path]() {
+            if (QVImageCore::isSameFilePath(getCurrentFileDetails().fileInfo.absoluteFilePath(),
+                                            path))
+                OpenWith::showOpenWithDialog(this);
+        });
+    }
+
+    // Before it, the apps found for this very file (as many as Open With lists), once the lookup
+    // is done. Each entry keeps the app it shows and the file, so it opens what it says whatever
+    // comes later.
+    QAction *keepActive = active == otherEntry ? otherEntry : nullptr;
     if (QVImageCore::isSameFilePath(resolvedOpenWithPath, path)) {
-        const QList<OpenWith::OpenWithItem> items = resolvedOpenWithItems;
+        const QList<OpenWith::OpenWithItem> items =
+                resolvedOpenWithItems.mid(0, qvApp->getActionManager().getOpenWithMaxLength());
         for (const OpenWith::OpenWithItem &item : items) {
             const QIcon icon =
                     item.iconName.isEmpty() ? item.icon : QIcon::fromTheme(item.iconName);
-            QAction *entry = shareMenu->addAction(icon, item.name);
+            auto *entry = new QAction(icon, item.name, shareMenu);
             entry->setData(QVariant::fromValue(item));
             connect(entry, &QAction::triggered, this,
                     [path, item]() { OpenWith::openWith(path, item); });
+            shareMenu->insertAction(otherEntry, entry);
             if (item.isDefault)
-                shareMenu->addSeparator();
+                shareMenu->insertSeparator(otherEntry);
+            if (activeIsApp && sameApp(item, activeApp))
+                keepActive = entry;
         }
+        const auto actions = shareMenu->actions();
+        if (actions.size() > 1 && !actions.at(actions.size() - 2)->isSeparator())
+            shareMenu->insertSeparator(otherEntry);
     }
-    if (!shareMenu->isEmpty() && !shareMenu->actions().constLast()->isSeparator())
-        shareMenu->addSeparator();
+    if (keepActive)
+        shareMenu->setActiveAction(keepActive);
 
-    // Another app, for the photo still showing
-    const QAction *other = qvApp->getActionManager().getAction("openwithother");
-    QAction *otherEntry = shareMenu->addAction(other ? other->icon() : QIcon(),
-                                               other ? other->text() : QString());
-    connect(otherEntry, &QAction::triggered, this, [this, path]() {
-        if (QVImageCore::isSameFilePath(getCurrentFileDetails().fileInfo.absoluteFilePath(), path))
-            OpenWith::showOpenWithDialog(this);
-    });
+    // Open: keep it just above the button, on the screen, at its new size
+    if (shareMenu->isVisible()) {
+        QRect geometry(QPoint(shareMenu->x(), 0), shareMenu->sizeHint());
+        geometry.moveBottom(shareMenuAnchor.y() - 6 - 1);
+        if (const QScreen *screen = shareMenu->screen()) {
+            const QRect available = screen->availableGeometry();
+            if (geometry.bottom() > available.bottom())
+                geometry.moveBottom(available.bottom());
+            if (geometry.top() < available.top())
+                geometry.moveTop(available.top());
+        }
+        shareMenu->setGeometry(geometry);
+    }
 }
 
 void MainWindow::showToast(const QString &text, const QString &actionText,

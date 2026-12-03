@@ -43,8 +43,19 @@ public:
     QString actionText() const;
     QAbstractButton *actionButton() const;
 
-    // Up, or on its way up
+    // Up, or on its way up (also while held back)
     bool isShowing() const { return showing; }
+
+    // Showing or still fading out: it wants a place, whether or not it is held back
+    bool isPresent() const { return showing || !isHidden(); }
+
+    // Out of sight while its owner has no room for it; its time goes on, and it fades in again
+    // when let back
+    void setHeldBack(bool held);
+    bool isHeldBack() const { return heldBack; }
+
+    // Whether it fits the widest it may be with its action (or its words) readable
+    bool fitsWidth() const;
     // How much of the note shows, from 0 to 1, following the fade
     qreal revealAmount() const { return opacity; }
 
@@ -99,6 +110,8 @@ private:
     qreal opacity = 0;
     bool showing = false;
     bool hovered = false;
+    bool heldBack = false;
+    bool readable = true;
 
     // Which note this is, counting from the first, and the note the action's press began on
     quint64 note = 0;

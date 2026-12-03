@@ -771,11 +771,14 @@ QRect QVGraphicsView::contentRect() const
     return QRect(area.topLeft(), area.size().expandedTo(QSize(0, 0)));
 }
 
-void QVGraphicsView::setLoadingIndicatorBottom(int y)
+void QVGraphicsView::setLoadingIndicatorPlacement(int bottom, bool heldBack)
 {
-    if (y == loadingIndicatorBottom)
+    // Held back first, so it doesn't show for a moment where there is no room
+    loadingIndicator->setHeldBack(heldBack);
+    if (hasLoadingIndicatorBottom && bottom == loadingIndicatorBottom)
         return;
-    loadingIndicatorBottom = y;
+    hasLoadingIndicatorBottom = true;
+    loadingIndicatorBottom = bottom;
     placeLoadingIndicator();
 }
 
@@ -794,8 +797,8 @@ void QVGraphicsView::placeLoadingIndicator()
 {
     const QRect area = contentRect();
     loadingIndicator->setPlacement(area,
-                                   loadingIndicatorBottom >= 0 ? loadingIndicatorBottom
-                                                               : area.top() + area.height()
+                                   hasLoadingIndicatorBottom ? loadingIndicatorBottom
+                                                             : area.top() + area.height()
                                                    - QVLoadingIndicator::BOTTOM_MARGIN);
 }
 

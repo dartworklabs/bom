@@ -63,8 +63,9 @@ public:
     QRect contentRect() const;
 
     // Where the bottom edge of the "Loading…" pill goes, in the view's coordinates (above the bar
-    // while it shows); below 0, 24 above the bottom of the photo area
-    void setLoadingIndicatorBottom(int y);
+    // while it shows), and whether the window holds it back for want of room; until set, 24 above
+    // the bottom of the photo area
+    void setLoadingIndicatorPlacement(int bottom, bool heldBack);
 
     const QVImageCore::FileDetails &getCurrentFileDetails() const
     {
@@ -194,7 +195,8 @@ private:
     QVImageCore imageCore{ this };
 
     QVLoadingIndicator *loadingIndicator;
-    int loadingIndicatorBottom = -1;
+    bool hasLoadingIndicatorBottom = false;
+    int loadingIndicatorBottom = 0;
 
     QMargins photoInsets;
 

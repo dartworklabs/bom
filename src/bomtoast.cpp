@@ -45,6 +45,17 @@ QString dot()
     return QStringLiteral("·");
 }
 
+// Text shortened with an ellipsis to fit width whole pixels, its width rounded up
+QString elideToWhole(const QFontMetricsF &metrics, const QString &text, int width)
+{
+    for (int room = width; room > 0; --room) {
+        const QString elided = metrics.elidedText(text, Qt::ElideRight, room);
+        if (qCeil(metrics.horizontalAdvance(elided)) <= width)
+            return elided;
+    }
+    return QString();
+}
+
 qreal baselineIn(qreal top, const QFontMetricsF &metrics)
 {
     return top + BomToast::Height / 2.0 + (metrics.ascent() - metrics.descent()) / 2;
@@ -235,6 +246,28 @@ void BomToast::setMaximumNoteWidth(int width)
     relayout();
 }
 
+void BomToast::setHeldBack(bool held)
+{
+    if (held == heldBack)
+        return;
+    heldBack = held;
+    if (held) {
+        // Out of sight at once; its time goes on
+        fade.stop();
+        opacity = 0;
+        applyVisible(false);
+    } else if (showing) {
+        opacity = 0;
+        applyVisible(true);
+        fadeTo(1);
+    }
+}
+
+bool BomToast::fitsWidth() const
+{
+    return readable && width() <= maximumWidth;
+}
+
 void BomToast::setFadeDuration(int msec)
 {
     fadeMsec = msec;
@@ -273,19 +306,23 @@ void BomToast::relayout()
     if (2 * padding + textWidth + actionPart > maximumWidth) {
         const int textRoom = maximumWidth - 2 * padding - actionPart;
         if (!hasAction || textRoom >= leastText) {
-            shownMessage = metrics.elidedText(message, Qt::ElideRight, qMax(0, textRoom));
+            shownMessage = elideToWhole(metrics, message, textRoom);
         } else {
             shownMessage.clear();
             padding = qBound(int(MinimumPadding), (maximumWidth - actionWidth) / 2, int(Padding));
             if (2 * padding + actionWidth > maximumWidth) {
-                shownAction = actionMetrics.elidedText(action->text(), Qt::ElideRight,
-                                                       qMax(0, maximumWidth - 2 * padding));
+                shownAction =
+                        elideToWhole(actionMetrics, action->text(), maximumWidth - 2 * padding);
                 actionWidth = qCeil(actionMetrics.horizontalAdvance(shownAction));
             }
         }
         textWidth = qCeil(metrics.horizontalAdvance(shownMessage));
     }
     showsDot = hasAction && !shownMessage.isEmpty();
+    // Readable: the action (or, without one, the words) shows more than an ellipsis
+    const QString ellipsis(QChar(0x2026));
+    const QString &essential = hasAction ? shownAction : shownMessage;
+    readable = !essential.isEmpty() && essential != ellipsis;
 
     textLeft = padding;
     dotLeft = padding + textWidth + DotSpacing;
@@ -344,7 +381,8 @@ void BomToast::paintFace(QPainter &painter, const QRectF &pill)
 
 void BomToast::applyVisible(bool visible)
 {
-    if (isHidden() != visible)
+    // Held back, it stays out of sight
+    if (isHidden() != visible || (visible && heldBack))
         return;
     // The action is going away with the focus: give it back to the photo
     if (!visible && action->hasFocus() && parentWidget())
