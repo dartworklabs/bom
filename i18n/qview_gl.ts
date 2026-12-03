@@ -553,45 +553,83 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
 <context>
     <name>QVAboutDialog</name>
     <message>
-        <location filename="../src/qvaboutdialog.ui" line="20"/>
+        <location filename="../src/qvaboutdialog.cpp" line="504"/>
         <source>About Bom</source>
         <translation>Sobre Bom</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="44"/>
+        <location filename="../src/qvaboutdialog.cpp" line="507"/>
+        <source>GitHub</source>
+        <extracomment>A button in the About window that opens Bom&apos;s GitHub repository</extracomment>
+        <translation type="unfinished">GitHub</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="512"/>
+        <source>Open Source Notices</source>
+        <extracomment>A button in the About window, and the title of the window it opens</extracomment>
+        <translation type="unfinished">Avisos de código aberto</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="517"/>
+        <source>Based on qView by jurplel and contributors. Made by dartworklabs.</source>
+        <translation type="unfinished">Baseado en qView de jurplel e colaboradores. Feito por dartworklabs.</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="518"/>
+        <source>GPL-3.0 · © 2018–2025 jurplel and qView contributors</source>
+        <translation type="unfinished">GPL-3.0 · © 2018–2025 jurplel e colaboradores de qView</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="572"/>
+        <source>Version %1</source>
+        <extracomment>%1 is the app&apos;s version, e.g. &quot;Version 1.0&quot;</extracomment>
+        <translation type="unfinished">Versión %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="582"/>
+        <source>Couldn&apos;t check for updates</source>
+        <translation type="unfinished">Non se puideron buscar actualizacións</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="590"/>
+        <source>Version %2 is available</source>
+        <extracomment>%2 is the newer version, e.g. &quot;Version 1.1 is available&quot;</extracomment>
+        <translation type="unfinished">Está dispoñible a versión %2</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="601"/>
+        <source>Version %1 · You&apos;re up to date</source>
+        <extracomment>%1 is the app&apos;s version, e.g. &quot;Version 1.0 · You&apos;re up to date&quot;</extracomment>
+        <translation type="unfinished">Versión %1 · Está actualizado</translation>
+    </message>
+    <message>
         <source>version %1</source>
-        <translation>versión %1</translation>
+        <translation type="vanished">versión %1</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="47"/>
         <source>Nightly %1</source>
-        <translation>Nocturna %1</translation>
+        <translation type="vanished">Nocturna %1</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="62"/>
         <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>Creado con Qt %1 (%2)&lt;br&gt;O código fonte dispoñible baixo GPLv3 en &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Dereitos de autor © %3 jurplel e colaboradores de qView</translation>
+        <translation type="vanished">Creado con Qt %1 (%2)&lt;br&gt;O código fonte dispoñible baixo GPLv3 en &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Dereitos de autor © %3 jurplel e colaboradores de qView</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="93"/>
         <source>Checking for updates...</source>
-        <translation>Comprobando se hai actualizacións...</translation>
+        <translation type="vanished">Comprobando se hai actualizacións...</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="97"/>
         <source>%1 update available</source>
         <extracomment>%1 is a version number e.g. &quot;4.0 update available&quot;</extracomment>
-        <translation>Actualización %1 dispoñible</translation>
+        <translation type="vanished">Actualización %1 dispoñible</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="101"/>
         <source>No updates available</source>
-        <translation>Non hai actualizacións dispoñibles</translation>
+        <translation type="vanished">Non hai actualizacións dispoñibles</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="105"/>
         <source>Error checking for updates</source>
-        <translation>Erro ao comprobar se hai actualizacións</translation>
+        <translation type="vanished">Erro ao comprobar se hai actualizacións</translation>
     </message>
 </context>
 <context>

@@ -539,45 +539,83 @@ Puuduvad kirjutamise õigused või fail on vaid lugemisõigustega.</translation>
 <context>
     <name>QVAboutDialog</name>
     <message>
-        <location filename="../src/qvaboutdialog.ui" line="20"/>
+        <location filename="../src/qvaboutdialog.cpp" line="504"/>
         <source>About Bom</source>
         <translation>Rakenduse teave: Bom</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="44"/>
+        <location filename="../src/qvaboutdialog.cpp" line="507"/>
+        <source>GitHub</source>
+        <extracomment>A button in the About window that opens Bom&apos;s GitHub repository</extracomment>
+        <translation type="unfinished">GitHub</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="512"/>
+        <source>Open Source Notices</source>
+        <extracomment>A button in the About window, and the title of the window it opens</extracomment>
+        <translation type="unfinished">Avatud lähtekoodi teatised</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="517"/>
+        <source>Based on qView by jurplel and contributors. Made by dartworklabs.</source>
+        <translation type="unfinished">Põhineb jurpleli ja kaasautorite qView&apos;l. Valmistanud dartworklabs.</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="518"/>
+        <source>GPL-3.0 · © 2018–2025 jurplel and qView contributors</source>
+        <translation type="unfinished">GPL-3.0 · © 2018–2025 jurplel ja qView kaasautorid</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="572"/>
+        <source>Version %1</source>
+        <extracomment>%1 is the app&apos;s version, e.g. &quot;Version 1.0&quot;</extracomment>
+        <translation type="unfinished">Versioon %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="582"/>
+        <source>Couldn&apos;t check for updates</source>
+        <translation type="unfinished">Uuendusi ei õnnestunud kontrollida</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="590"/>
+        <source>Version %2 is available</source>
+        <extracomment>%2 is the newer version, e.g. &quot;Version 1.1 is available&quot;</extracomment>
+        <translation type="unfinished">Saadaval on versioon %2</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="601"/>
+        <source>Version %1 · You&apos;re up to date</source>
+        <extracomment>%1 is the app&apos;s version, e.g. &quot;Version 1.0 · You&apos;re up to date&quot;</extracomment>
+        <translation type="unfinished">Versioon %1 · Kasutate uusimat versiooni</translation>
+    </message>
+    <message>
         <source>version %1</source>
-        <translation>versioon %1</translation>
+        <translation type="vanished">versioon %1</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="47"/>
         <source>Nightly %1</source>
-        <translation>Arenduse kompileerimisjärk %1</translation>
+        <translation type="vanished">Arenduse kompileerimisjärk %1</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="62"/>
         <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>Kompileerimisel oli kasutusel Qt %1 (%2)&lt;br&gt;Lähtekood on saadaval GPLv3 alusel &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHubis&lt;/a&gt;&lt;br&gt;Autoriõigused © %3 jurplel and qView kaasautorid</translation>
+        <translation type="vanished">Kompileerimisel oli kasutusel Qt %1 (%2)&lt;br&gt;Lähtekood on saadaval GPLv3 alusel &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHubis&lt;/a&gt;&lt;br&gt;Autoriõigused © %3 jurplel and qView kaasautorid</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="93"/>
         <source>Checking for updates...</source>
-        <translation>Kontrollin uuenduse olemasolu...</translation>
+        <translation type="vanished">Kontrollin uuenduse olemasolu...</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="97"/>
         <source>%1 update available</source>
         <extracomment>%1 is a version number e.g. &quot;4.0 update available&quot;</extracomment>
-        <translation>%1 - uuendus on saadaval</translation>
+        <translation type="vanished">%1 - uuendus on saadaval</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="101"/>
         <source>No updates available</source>
-        <translation>Uuendusi pole saadaval</translation>
+        <translation type="vanished">Uuendusi pole saadaval</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="105"/>
         <source>Error checking for updates</source>
-        <translation>Viga uuenduste kontrollimisel</translation>
+        <translation type="vanished">Viga uuenduste kontrollimisel</translation>
     </message>
 </context>
 <context>

@@ -606,50 +606,87 @@ No write permission or file is read-only.</source>
 <context>
     <name>QVAboutDialog</name>
     <message>
-        <location filename="../src/qvaboutdialog.ui" line="20"/>
+        <location filename="../src/qvaboutdialog.cpp" line="504"/>
         <source>About Bom</source>
         <translation>Bom에 대해</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="44"/>
+        <location filename="../src/qvaboutdialog.cpp" line="507"/>
+        <source>GitHub</source>
+        <extracomment>A button in the About window that opens Bom&apos;s GitHub repository</extracomment>
+        <translation>GitHub 저장소</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="512"/>
+        <source>Open Source Notices</source>
+        <extracomment>A button in the About window, and the title of the window it opens</extracomment>
+        <translation>오픈소스 고지</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="517"/>
+        <source>Based on qView by jurplel and contributors. Made by dartworklabs.</source>
+        <translation>qView를 바탕으로 dartworklabs가 만듭니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="518"/>
+        <source>GPL-3.0 · © 2018–2025 jurplel and qView contributors</source>
+        <translation>GPL-3.0 · © 2018–2025 jurplel과 qView 기여자들</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="572"/>
+        <source>Version %1</source>
+        <extracomment>%1 is the app&apos;s version, e.g. &quot;Version 1.0&quot;</extracomment>
+        <translation>버전 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="582"/>
+        <source>Couldn&apos;t check for updates</source>
+        <translation>업데이트를 확인하지 못했습니다</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="590"/>
+        <source>Version %2 is available</source>
+        <extracomment>%2 is the newer version, e.g. &quot;Version 1.1 is available&quot;</extracomment>
+        <translation>새 버전 %2이(가) 있습니다</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="601"/>
+        <source>Version %1 · You&apos;re up to date</source>
+        <extracomment>%1 is the app&apos;s version, e.g. &quot;Version 1.0 · You&apos;re up to date&quot;</extracomment>
+        <translation>버전 %1 · 최신 버전입니다</translation>
+    </message>
+    <message>
         <source>version %1</source>
-        <translation>배포판 %1</translation>
+        <translation type="vanished">배포판 %1</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="47"/>
         <source>Nightly %1</source>
-        <translation>야간판 %1</translation>
+        <translation type="vanished">야간판 %1</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="62"/>
         <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>Qt %1 (%2)로 빌드됨&lt;br&gt;소스 코드는 &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;깃허브(GitHub)&lt;/a&gt;에서 GPLv3 라이선스 하에 사용 가능&lt;br&gt;© %3 jurplel과 qView 기여자들</translation>
+        <translation type="vanished">Qt %1 (%2)로 빌드됨&lt;br&gt;소스 코드는 &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;깃허브(GitHub)&lt;/a&gt;에서 GPLv3 라이선스 하에 사용 가능&lt;br&gt;© %3 jurplel과 qView 기여자들</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="67"/>
         <source>A fork of &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;qView&lt;/a&gt;, maintained by dartworklabs</source>
-        <translation>dartworklabs가 관리하는 &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;qView&lt;/a&gt; 포크</translation>
+        <translation type="vanished">dartworklabs가 관리하는 &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/jurplel/qView&quot;&gt;qView&lt;/a&gt; 포크</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="93"/>
         <source>Checking for updates...</source>
-        <translation>판올림 확인 중...</translation>
+        <translation type="vanished">판올림 확인 중...</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="97"/>
         <source>%1 update available</source>
         <extracomment>%1 is a version number e.g. &quot;4.0 update available&quot;</extracomment>
-        <translation>%1 판올림 사용 가능</translation>
+        <translation type="vanished">%1 판올림 사용 가능</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="101"/>
         <source>No updates available</source>
-        <translation>최신 버전 사용 중</translation>
+        <translation type="vanished">최신 버전 사용 중</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="105"/>
         <source>Error checking for updates</source>
-        <translation>판올림 확인 중 오류 발생</translation>
+        <translation type="vanished">판올림 확인 중 오류 발생</translation>
     </message>
 </context>
 <context>
