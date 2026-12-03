@@ -558,45 +558,83 @@ Tidak ada izin tulis atau berkas hanya dapat dibaca (read-only).</translation>
 <context>
     <name>QVAboutDialog</name>
     <message>
-        <location filename="../src/qvaboutdialog.ui" line="20"/>
+        <location filename="../src/qvaboutdialog.cpp" line="393"/>
         <source>About Bom</source>
         <translation>Tentang Bom</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="44"/>
+        <location filename="../src/qvaboutdialog.cpp" line="396"/>
+        <source>GitHub</source>
+        <extracomment>A button in the About window that opens Bom&apos;s GitHub repository</extracomment>
+        <translation type="unfinished">GitHub</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="401"/>
+        <source>Open Source Notices</source>
+        <extracomment>A button in the About window, and the title of the window it opens</extracomment>
+        <translation type="unfinished">Pemberitahuan Sumber Terbuka</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="406"/>
+        <source>Based on qView by jurplel and contributors. Made by dartworklabs.</source>
+        <translation type="unfinished">Berdasarkan qView oleh jurplel dan kontributor. Dibuat oleh dartworklabs.</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="407"/>
+        <source>GPL-3.0 · © 2018–2025 jurplel and qView contributors</source>
+        <translation type="unfinished">GPL-3.0 · © 2018–2025 jurplel dan kontributor qView</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="462"/>
+        <source>Version %1</source>
+        <extracomment>%1 is the app&apos;s version, e.g. &quot;Version 1.0&quot;</extracomment>
+        <translation type="unfinished">Versi %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="472"/>
+        <source>Couldn&apos;t check for updates</source>
+        <translation type="unfinished">Tidak dapat memeriksa pembaruan</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="480"/>
+        <source>Version %2 is available</source>
+        <extracomment>%2 is the newer version, e.g. &quot;Version 1.1 is available&quot;</extracomment>
+        <translation type="unfinished">Versi %2 tersedia</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="491"/>
+        <source>Version %1 · You&apos;re up to date</source>
+        <extracomment>%1 is the app&apos;s version, e.g. &quot;Version 1.0 · You&apos;re up to date&quot;</extracomment>
+        <translation type="unfinished">Versi %1 · Anda menggunakan versi terbaru</translation>
+    </message>
+    <message>
         <source>version %1</source>
-        <translation>versi %1</translation>
+        <translation type="vanished">versi %1</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="47"/>
         <source>Nightly %1</source>
-        <translation>NIghtly %1</translation>
+        <translation type="vanished">NIghtly %1</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="62"/>
         <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>Dibuat dengan Qt %1 (%2)&lt;br&gt;Kode sumber tersedia dengan lisensi GPLv3 via &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Hak Cipta © %3 jurplel dan kontributor qView</translation>
+        <translation type="vanished">Dibuat dengan Qt %1 (%2)&lt;br&gt;Kode sumber tersedia dengan lisensi GPLv3 via &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Hak Cipta © %3 jurplel dan kontributor qView</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="93"/>
         <source>Checking for updates...</source>
-        <translation>Memeriksa pembaharuan...</translation>
+        <translation type="vanished">Memeriksa pembaharuan...</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="97"/>
         <source>%1 update available</source>
         <extracomment>%1 is a version number e.g. &quot;4.0 update available&quot;</extracomment>
-        <translation>Pembaharuan ke v%1 tersedia</translation>
+        <translation type="vanished">Pembaharuan ke v%1 tersedia</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="101"/>
         <source>No updates available</source>
-        <translation>Tidak ada pembaharuan tersedia</translation>
+        <translation type="vanished">Tidak ada pembaharuan tersedia</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="105"/>
         <source>Error checking for updates</source>
-        <translation>Kesalahan pengecekan pembaruan</translation>
+        <translation type="vanished">Kesalahan pengecekan pembaruan</translation>
     </message>
 </context>
 <context>

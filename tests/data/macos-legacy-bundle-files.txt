@@ -1,0 +1,46 @@
+# The Mach-O files under Bom.app/Contents of the legacy macOS release (CI, Qt 5.15.2, Intel), as
+# dist/scripts/check-notices.py lists them: AboutTests and CheckNoticesTests check that the open
+# source notices of the qt5 build list each of them exactly once, and nothing more. Refresh it
+# from a new CI app (check-notices.py prints what differs) when the bundle changes.
+Frameworks/QtCore.framework/Versions/5/QtCore
+Frameworks/QtDBus.framework/Versions/5/QtDBus
+Frameworks/QtGui.framework/Versions/5/QtGui
+Frameworks/QtNetwork.framework/Versions/5/QtNetwork
+Frameworks/QtPrintSupport.framework/Versions/5/QtPrintSupport
+Frameworks/QtSvg.framework/Versions/5/QtSvg
+Frameworks/QtWidgets.framework/Versions/5/QtWidgets
+Frameworks/libKF5Archive.5.dylib
+MacOS/Bom
+PlugIns/bearer/libqgenericbearer.dylib
+PlugIns/iconengines/libqsvgicon.dylib
+PlugIns/imageformats/kimg_ani.so
+PlugIns/imageformats/kimg_avif.so
+PlugIns/imageformats/kimg_eps.so
+PlugIns/imageformats/kimg_exr.so
+PlugIns/imageformats/kimg_hdr.so
+PlugIns/imageformats/kimg_heif.so
+PlugIns/imageformats/kimg_jxl.so
+PlugIns/imageformats/kimg_kra.so
+PlugIns/imageformats/kimg_ora.so
+PlugIns/imageformats/kimg_pcx.so
+PlugIns/imageformats/kimg_pic.so
+PlugIns/imageformats/kimg_psd.so
+PlugIns/imageformats/kimg_qoi.so
+PlugIns/imageformats/kimg_ras.so
+PlugIns/imageformats/kimg_raw.so
+PlugIns/imageformats/kimg_rgb.so
+PlugIns/imageformats/kimg_tga.so
+PlugIns/imageformats/kimg_xcf.so
+PlugIns/imageformats/libqapng.dylib
+PlugIns/imageformats/libqgif.dylib
+PlugIns/imageformats/libqicns.dylib
+PlugIns/imageformats/libqico.dylib
+PlugIns/imageformats/libqjpeg.dylib
+PlugIns/imageformats/libqmacjp2.dylib
+PlugIns/imageformats/libqsvg.dylib
+PlugIns/imageformats/libqtiff.dylib
+PlugIns/imageformats/libqwbmp.dylib
+PlugIns/imageformats/libqwebp.dylib
+PlugIns/platforms/libqcocoa.dylib
+PlugIns/printsupport/libcocoaprintersupport.dylib
+PlugIns/styles/libqmacstyle.dylib
