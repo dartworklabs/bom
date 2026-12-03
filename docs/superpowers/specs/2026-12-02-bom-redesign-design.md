@@ -167,8 +167,14 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 
 ### 6.9 기본 앱 지정 (U2)
 
-- `Info.plist`의 Viewer 문서 형식(`CFBundleDocumentTypes`)에 `LSItemContentTypes`(public.jpeg, public.png, public.heic, public.heif, public.tiff, com.compuserve.gif, org.webmproject.webp, public.avif, public.jpeg-xl, com.microsoft.bmp, public.camera-raw-image, public.svg-image, com.adobe.photoshop-image 등)와 `LSHandlerRank`(Alternate)를 더한다. `LSItemContentTypes`가 있으면 같은 사전의 확장자 선언을 대신하므로, 지금 확장자로 선언된 형식이 빠지지 않게 UTI로 옮기거나 확장자만 담은 별도 사전을 남긴다. `public.image`는 넓은 선언용으로만 쓴다.
-- 설정과 빈 창에 “사진을 Bom으로 열기” — 누르면 지원하는 **구체적인** 사진 형식(위 목록, `public.image` 제외)마다 기본 앱(Viewer)을 Bom으로 바꾼다. macOS 12+는 `NSWorkspace setDefaultApplicationAtURL:toOpenContentType:completionHandler:`(비동기, 형식마다 동의·오류 처리), 그 아래는 `LSSetDefaultRoleHandlerForContentType`(kLSRolesViewer). 이미 기본 앱이면 숨긴다. 빈 창에서는 “나중에”로 닫을 수 있고 닫으면 다시 안 묻는다.
+- `Info.plist`의 Viewer 문서 형식(`CFBundleDocumentTypes`)에 `LSItemContentTypes`를 `LSHandlerRank`(Alternate)로 더한다. 사전은 넷이다.
+  1. **기본 앱 지정 대상**(사용자 결정 2026-12-03: 사진 형식 + RAW): public.jpeg, public.heic, public.heif, public.png, com.compuserve.gif, org.webmproject.webp, public.avif, public.jpeg-xl, public.tiff, com.microsoft.bmp, public.jpeg-2000, 그리고 Bom의 RAW 리더(kimg_raw·LibRaw)가 선언한 확장자마다 macOS가 정한 **카메라별** RAW 형식(com.adobe.raw-image(DNG), com.canon.cr2-raw-image, com.canon.cr3-raw-image, com.canon.crw-raw-image, com.nikon.raw-image, com.nikon.nrw-raw-image, com.sony.arw-raw-image, com.sony.sr2-raw-image, com.sony.raw-image, com.fuji.raw-image, com.olympus.raw-image, com.panasonic.rw2-raw-image, com.panasonic.raw-image, com.pentax.raw-image, com.leica.rwl-raw-image, com.samsung.raw-image, com.hasselblad.3fr-raw-image, com.hasselblad.fff-raw-image, com.phaseone.raw-image, com.leafamerica.raw-image, com.konicaminolta.raw-image, com.kodak.raw-image, com.epson.raw-image). macOS에 형식이 없는 확장자(k25·kdc·mdc·mef·x3f)와 다른 형식인 것(.sti)은 뺀다.
+  2. **“다음으로 열기”용 선언만**: public.camera-raw-image(RAW 묶음 — macOS는 기본 앱을 카메라별 형식마다 따로 두므로 읽기·지정에 쓰지 않는다), public.svg-image, com.adobe.photoshop-image, com.truevision.tga-image, com.sgi.sgi-image, com.microsoft.ico, com.apple.icns, com.ilm.openexr-image, public.radiance(HDR), com.microsoft.dds, public.pbm, public.xbitmap-image. com.apple.pict는 넣지 않는다(Bom의 .pic는 Softimage PIC).
+  3. 지금까지의 확장자 43개를 담은 확장자만의 사전 — 그대로, 순위도 예전처럼(지정 없음 = Default). `LSItemContentTypes`가 있는 사전은 확장자 선언을 무시하므로 따로 둔다(옛 macOS에 없는 AVIF·JPEG XL 형식도 이것으로 계속 열린다).
+  4. `public.image` 하나 — 넓은 선언용으로만 쓴다.
+- 설정과 빈 창에 “사진을 Bom으로 열기” — 누르면 1의 형식마다(그 macOS가 아는 것만) 기본 앱(Viewer)을 Bom으로 바꾼다. 한 번에 하나씩, 사용자가 거절하면 나머지는 묻지 않고, 끝나면 시스템 상태를 다시 읽어 남은 형식 수를 알린다(“사진 형식 N개는 아직 다른 앱에서 열려요.”). macOS 12+는 `NSWorkspace setDefaultApplicationAtURL:toOpenContentType:completionHandler:`(비동기, 형식마다 동의·오류 처리), 그 아래는 `LSSetDefaultRoleHandlerForContentType`(kLSRolesViewer). LaunchServices 읽기(기본 앱·형식·번들)와 macOS 12 미만의 지정은 작업 스레드에서 하고 GUI 스레드를 막지 않는다. 첫 확인은 빈 창이 뜬 뒤에 하고, 사진을 열며 뜬 창에서는 하지 않는다. 1의 형식이 모두 이미 Bom이면 숨긴다.
+- 빈 창(사용자 결정 2026-12-03: 시안 A): 안내 덩어리 아래 28에 조용한 한 줄 — muted 12.5pt “사진이 다른 앱에서 열려요.” · 회색 알약 “사진을 Bom으로 열기”(높이 28) · 글자 링크 “나중에”. 자리가 모자라면 줄을 알약 위로 올리고, 그래도 안 되면 보이지 않는다(안내 덩어리는 움직이지 않는다). 사용자 배경색에서는 글자가 안내의 지원 형식 줄처럼 읽히는 색을 쓴다. “나중에”로 닫으면 다시 안 묻는다(설정에 저장, 고급 설정의 기본값 복원과 무관).
+- 설정: 스위치 카드와 ‘고급 설정…’ 사이의 카드 하나(이때 카드 넷) — 왼쪽 muted “사진이 다른 앱에서 열려요.”(또는 남은 형식 수), 오른쪽 흰 칩 알약 “사진을 Bom으로 열기”(카드의 well 위라 회색 알약은 보이지 않으므로 chip). 기본 앱이 되면 카드가 사라지고 창 높이가 줄어든다.
 
 ### 6.10 단축키 (U3)
 
@@ -240,6 +246,9 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 - **P1** 시작 때 `QImageReader::supportedImageFormats()`가 모든 이미지 플러그인과 의존 라이브러리를 로드하는 것(`qvapplication.cpp:29,322`)을 없앤다 — 확장자 목록은 플러그인 메타데이터(로드 없음)나 정적 목록으로. 빠진 형식이 없는지 대조 시험.
 - **P2** 불투명한 사진은 `RGB32`로(지금은 모두 `ARGB32_Premultiplied`, `qvimagecore.cpp:513`), QPixmap 변환 때 캐시와 공유해 생기는 깊은 복사를 없앤다(`:676,702`). 워커 스레드에서.
 - **P3** 미리 읽기 상한을 압축 파일 크기가 아니라 디코드 크기(가로×세로×4)로 판정(`qvimagecore.cpp:1020`). #20 머지 뒤 별도 PR(#20 브랜치는 건드리지 않음).
+  - PR 15에서 정한 것: 미리 읽기 스레드가 파일을 열어 머리(header)의 크기만 읽고, 가로×세로×4가 캐시의 절반을 넘으면 디코드하지 않는다. 머리를 읽는 동안 클라우드 파일은 그대로 내려받는다. 그 사진을 기다리던 열기는 파일을 직접 다시 읽어 보여 준다.
+  - 머리에서 크기를 읽는 형식은 Qt 처리기가 픽셀을 디코드하지 않고 크기를 알려 준다고 소스로 확인한 것만이다: png, jpeg, bmp, tiff, pbm·pgm·ppm, gif(논리 화면 크기와 `size()` 중 큰 쪽), webp(VP8X 캔버스는 파일 앞 바이트에서 직접). 파일 앞 바이트도 그 형식이어야 한다. 그 밖의 형식(KDE heif·avif·jxl·raw 등, SVG, ico)은 크기를 묻지 않고 예전처럼 파일 크기로 판정한다. KDE HEIF는 크기를 답하려고 이미지를 디코드하기 때문이다.
+  - 보이지 않는 픽셀(미리 읽기 결과, 다른 사진으로 넘어가 버려진 열기, 다른 디스플레이용으로 다시 읽은 결과)은 캐시의 절반 이하일 때만 캐시에 넣는다. 화면에 보인 사진은 예전처럼 넣는다.
 - 기준선은 릴리스와 같은 **CI DMG(공식 Qt 6.8.3)**로 다시 잰다 — Homebrew 빌드는 ICU·glib·OpenSSL을 끌어와 수치가 다르다.
 
 각 PR은 같은 방법(`~/scratch/bom-redesign-20261202/tools/bom.sh start` 3회, 2초 뒤 RSS)으로 재고, 시작 +5% 또는 RSS +10 MB를 넘기면 원인을 찾는다. Lato·Material Icons 글꼴은 쓰는 곳이 없어지면 뺀다(DMG가 줄어든다).
@@ -296,5 +305,7 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 | 설정 | Appearance: Match System / Light / Dark | 모양: 시스템 설정 따르기 / 밝게 / 어둡게 |
 | 설정 | Photo Order: Name / Date Modified / Date Created / Size | 사진 순서: 이름 / 수정한 날짜 / 만든 날짜 / 크기 |
 | 설정 | Go back to the first photo after the last · Ask before deleting · Tell me when a new version is out · Advanced Settings… | 마지막 사진 다음에 처음으로 돌아가기 · 지우기 전에 한 번 묻기 · 새 버전이 나오면 알려 주기 · 고급 설정… |
+| 기본 앱(빈 창·설정) | Photos open in another app. · Open Photos with Bom · Not Now | 사진이 다른 앱에서 열려요. · 사진을 Bom으로 열기 · 나중에 |
+| 기본 앱(남은 형식) | 1 photo type still opens in another app. / %1 photo types still open in another app. | 사진 형식 1개는 아직 다른 앱에서 열려요. / 사진 형식 %1개는 아직 다른 앱에서 열려요. |
 
 영어 문구도 화면 PR의 캡처 승인 범위에 든다(영어 시스템 캡처를 한 장씩 붙인다).

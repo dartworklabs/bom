@@ -373,32 +373,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="254"/>
+        <location filename="../src/bomemptyview.cpp" line="261"/>
         <source>No recent photos</source>
         <translation type="unfinished">Son fotoğraf yok</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="737"/>
+        <location filename="../src/bomemptyview.cpp" line="785"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Bir fotoğrafı buraya sürükleyin.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="738"/>
+        <location filename="../src/bomemptyview.cpp" line="786"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">Ya da açmak için birini seçin.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="743"/>
+        <location filename="../src/bomemptyview.cpp" line="791"/>
         <source>Open Photo</source>
         <translation type="unfinished">Fotoğraf Aç</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="747"/>
+        <location filename="../src/bomemptyview.cpp" line="795"/>
         <source>Recent</source>
         <translation type="unfinished">Son Kullanılanlar</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="749"/>
+        <location filename="../src/bomemptyview.cpp" line="797"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Son açtığınız fotoğraflar</translation>
     </message>
@@ -406,86 +406,114 @@
 <context>
     <name>BomInfoPanel</name>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="759"/>
+        <location filename="../src/bominfopanel.cpp" line="772"/>
         <source>Date Taken</source>
         <translation type="unfinished">Çekilme tarihi</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="761"/>
+        <location filename="../src/bominfopanel.cpp" line="774"/>
         <source>Date Modified</source>
         <translation type="unfinished">Değiştirilme tarihi</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="766"/>
+        <location filename="../src/bominfopanel.cpp" line="779"/>
         <source>Dimensions</source>
         <translation type="unfinished">Boyutlar</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="769"/>
+        <location filename="../src/bominfopanel.cpp" line="782"/>
         <source>File</source>
         <translation type="unfinished">Dosya</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="773"/>
+        <location filename="../src/bominfopanel.cpp" line="786"/>
         <source>Camera</source>
         <translation type="unfinished">Kamera</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="777"/>
+        <location filename="../src/bominfopanel.cpp" line="790"/>
         <source>Location</source>
         <translation type="unfinished">Konum</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="787"/>
+        <location filename="../src/bominfopanel.cpp" line="800"/>
         <source>Folder</source>
         <translation type="unfinished">Klasör</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="998"/>
+        <location filename="../src/bominfopanel.cpp" line="1008"/>
         <source>Info</source>
         <translation type="unfinished">Bilgi</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="999"/>
+        <location filename="../src/bominfopanel.cpp" line="1009"/>
         <source>Close</source>
         <translation type="unfinished">Kapat</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1005"/>
+        <location filename="../src/bominfopanel.cpp" line="1015"/>
         <source>Show in Maps</source>
         <translation type="unfinished">Haritalar&apos;da Göster</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1009"/>
+        <location filename="../src/bominfopanel.cpp" line="1019"/>
         <source>Show in Finder</source>
         <translation type="unfinished">Finder&apos;da Göster</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1011"/>
+        <location filename="../src/bominfopanel.cpp" line="1021"/>
         <source>Show in Explorer</source>
         <translation type="unfinished">Explorer&apos;da Göster</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1013"/>
+        <location filename="../src/bominfopanel.cpp" line="1023"/>
         <source>Open Containing Folder</source>
         <translation type="unfinished">İçeren Klasörü Aç</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1015"/>
+        <location filename="../src/bominfopanel.cpp" line="1025"/>
         <source>Share…</source>
         <translation type="unfinished">Paylaş…</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1043"/>
+        <location filename="../src/bominfopanel.cpp" line="1053"/>
         <source>%1 at %2</source>
         <extracomment>How a date and a time of day go together, as in &quot;December 2, 2026 at 7:39 PM&quot;</extracomment>
         <translation type="unfinished">%1 %2</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1071"/>
+        <location filename="../src/bominfopanel.cpp" line="1081"/>
         <source>%1 MP</source>
         <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
         <translation type="unfinished">%1 MP</translation>
+    </message>
+</context>
+<context>
+    <name>DefaultAppController</name>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="411"/>
+        <source>Open Photos with Bom</source>
+        <translation type="unfinished">Fotoğrafları Bom ile aç</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="416"/>
+        <source>Photos open in another app.</source>
+        <translation type="unfinished">Fotoğraflar başka bir uygulamada açılıyor.</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="421"/>
+        <source>Not Now</source>
+        <translation type="unfinished">Şimdi değil</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="428"/>
+        <source>1 photo type still opens in another app.</source>
+        <translation type="unfinished">1 fotoğraf türü hâlâ başka bir uygulamada açılıyor.</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="429"/>
+        <source>%1 photo types still open in another app.</source>
+        <translation type="unfinished">%1 fotoğraf türü hâlâ başka bir uygulamada açılıyor.</translation>
     </message>
 </context>
 <context>
@@ -1713,83 +1741,83 @@ Seçenekler iletişim kutusunda bunları yeniden etkinleştirebilirsiniz.</trans
 <context>
     <name>BomSettingsWindow</name>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="38"/>
         <location filename="../src/bomsettingswindow.cpp" line="40"/>
         <source>Settings</source>
         <translation type="unfinished">Ayarlar</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="45"/>
+        <location filename="../src/bomsettingswindow.cpp" line="153"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation type="unfinished">Değişiklikler hemen uygulanır. Diğer her şey Gelişmiş Ayarlar&apos;da.</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="52"/>
+        <location filename="../src/bomsettingswindow.cpp" line="48"/>
         <source>Match System</source>
         <translation type="unfinished">Sisteme uy</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="53"/>
+        <location filename="../src/bomsettingswindow.cpp" line="49"/>
         <source>Light</source>
         <translation type="unfinished">Açık</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="54"/>
+        <location filename="../src/bomsettingswindow.cpp" line="50"/>
         <source>Dark</source>
         <translation type="unfinished">Koyu</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <location filename="../src/bomsettingswindow.cpp" line="59"/>
         <source>Name</source>
         <translation type="unfinished">Ad</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="63"/>
+        <location filename="../src/bomsettingswindow.cpp" line="60"/>
         <source>Date Modified</source>
         <translation type="unfinished">Değiştirilme tarihi</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <location filename="../src/bomsettingswindow.cpp" line="61"/>
         <source>Date Created</source>
         <translation type="unfinished">Oluşturulma tarihi</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="65"/>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
         <source>Size</source>
         <translation type="unfinished">Boyut</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <location filename="../src/bomsettingswindow.cpp" line="317"/>
         <source>Unknown</source>
         <translation type="unfinished">Bilinmiyor</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="81"/>
+        <location filename="../src/bomsettingswindow.cpp" line="79"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Son fotoğraftan sonra ilk fotoğrafa dön</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="83"/>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Ask before deleting</source>
         <translation type="unfinished">Silmeden önce sor</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="86"/>
+        <location filename="../src/bomsettingswindow.cpp" line="84"/>
         <source>Tell me when a new version is out</source>
         <translation type="unfinished">Yeni sürüm çıktığında bana haber ver</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="93"/>
+        <location filename="../src/bomsettingswindow.cpp" line="143"/>
         <source>Advanced Settings…</source>
         <translation type="unfinished">Gelişmiş Ayarlar…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="118"/>
+        <location filename="../src/bomsettingswindow.cpp" line="184"/>
         <source>Appearance</source>
         <translation type="unfinished">Görünüm</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="119"/>
+        <location filename="../src/bomsettingswindow.cpp" line="185"/>
         <source>Photo Order</source>
         <translation type="unfinished">Fotoğraf sırası</translation>
     </message>
