@@ -164,6 +164,11 @@
         <translation>이름 바꾸기(&amp;E)…</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="898"/>
+        <source>Re&amp;size...</source>
+        <translation>크기 조절(&amp;S)…</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="731"/>
         <source>Zoom &amp;In</source>
         <translation>확대(&amp;I)</translation>
@@ -531,6 +536,388 @@
         <source>%1 MP</source>
         <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
         <translation>%1만 화소</translation>
+    </message>
+</context>
+<context>
+    <name>BomResizeWindow</name>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="36"/>
+        <source>Long Edge 2048</source>
+        <extracomment>A size choice: the photo&apos;s long edge becomes 2048 pixels</extracomment>
+        <translation>긴 변 2048</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="39"/>
+        <source>Long Edge 1080</source>
+        <extracomment>A size choice: the photo&apos;s long edge becomes 1080 pixels</extracomment>
+        <translation>긴 변 1080</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="42"/>
+        <source>Half Size</source>
+        <extracomment>A size choice: half as wide and half as high</extracomment>
+        <translation>원본의 절반</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="45"/>
+        <source>Custom</source>
+        <extracomment>A size choice with a number field: a long edge in pixels, or a percentage</extracomment>
+        <translation>직접 입력</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="133"/>
+        <location filename="../src/bomresizewindow.cpp" line="526"/>
+        <source>Resize</source>
+        <extracomment>The Resize window&apos;s main button, making the photo smaller in place of the original</extracomment>
+        <translation>크기 조절</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="174"/>
+        <source>This Photo</source>
+        <extracomment>The Resize window&apos;s choice between the photo showing and all photos in its folder</extracomment>
+        <translation>이 사진</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="174"/>
+        <source>All %1 in Folder</source>
+        <translation>폴더의 사진 %1장</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="176"/>
+        <source>Photos</source>
+        <translation>사진</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="200"/>
+        <source>Custom Size</source>
+        <extracomment>The number field of the size typed in (accessible name)</extracomment>
+        <translation>직접 입력한 크기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="202"/>
+        <source>px</source>
+        <extracomment>Units of the custom size: pixels</extracomment>
+        <translation>px</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="205"/>
+        <source>Unit</source>
+        <extracomment>The custom size&apos;s unit, pixels or percent</extracomment>
+        <translation>단위</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="224"/>
+        <location filename="../src/bomresizewindow.cpp" line="781"/>
+        <source>Original</source>
+        <extracomment>The kind of file a smaller photo is saved as: as the photo is, or JPEG
+----------
+The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for one photo)</extracomment>
+        <translation>원래대로</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="226"/>
+        <source>File Type</source>
+        <translation>파일 형식</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>Best</source>
+        <extracomment>JPEG quality: 95, 85 and 70</extracomment>
+        <translation>최고</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>High</source>
+        <translation>높음</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>Medium</source>
+        <translation>보통</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="230"/>
+        <source>Quality</source>
+        <translation>품질</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="241"/>
+        <source>Save a Copy</source>
+        <translation>사본으로 저장</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="243"/>
+        <source>Replace the Original</source>
+        <translation>원본 바꾸기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="247"/>
+        <source>Original goes to Recycle Bin</source>
+        <extracomment>The original photo, replaced by a smaller one, goes to the Recycle Bin (Windows)</extracomment>
+        <translation>원본은 휴지통으로</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="250"/>
+        <source>Original goes to Trash</source>
+        <extracomment>The original photo, replaced by a smaller one, goes to the Trash</extracomment>
+        <translation>원본은 휴지통으로</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="260"/>
+        <source>On this system, smaller photos don&apos;t keep when and where they were taken, or the camera.</source>
+        <extracomment>Under the Save choices on Windows and Linux, whose image writer keeps no metadata</extracomment>
+        <translation>이 시스템에서는 작게 만든 사진에 찍은 날짜·장소·카메라 정보가 남지 않아요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="276"/>
+        <location filename="../src/bomresizewindow.cpp" line="810"/>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="304"/>
+        <source>Size</source>
+        <extracomment>Headings of the Resize window&apos;s sections</extracomment>
+        <translation>크기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="308"/>
+        <source>Format</source>
+        <translation>형식</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="311"/>
+        <source>Save As</source>
+        <translation>저장</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="327"/>
+        <location filename="../src/bomresizewindow.cpp" line="675"/>
+        <source>Making it smaller…</source>
+        <extracomment>The Resize window while it works on several photos: &quot;3 of 10&quot;</extracomment>
+        <translation>줄이는 중…</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="328"/>
+        <location filename="../src/bomresizewindow.cpp" line="676"/>
+        <source>%1 of %2</source>
+        <translation>%2장 중 %1장</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="396"/>
+        <source>1 photo</source>
+        <extracomment>One photo, as in &quot;1 photo in “Jeju Trip”&quot;</extracomment>
+        <translation>사진 1장</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="399"/>
+        <source>%1 photos</source>
+        <extracomment>A number of photos, as in &quot;10 photos in “Jeju Trip”&quot;</extracomment>
+        <translation>사진 %1장</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="438"/>
+        <location filename="../src/bomresizewindow.cpp" line="498"/>
+        <source>Already smaller</source>
+        <extracomment>A size choice that wouldn&apos;t make the photo smaller (it is never made larger)</extracomment>
+        <translation>이미 작아요</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="443"/>
+        <source>Up to %1</source>
+        <extracomment>The largest size a choice gives the folder&apos;s photos: &quot;Up to 2048 × 1152&quot;</extracomment>
+        <translation>최대 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="517"/>
+        <source>about %1</source>
+        <extracomment>About how big the smaller photo (or photos) will be: &quot;about 250.3 kB&quot;</extracomment>
+        <translation>약 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="529"/>
+        <source>Resize %1</source>
+        <extracomment>The main button for several photos, made smaller in place of their originals</extracomment>
+        <translation>%1장 크기 조절</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="533"/>
+        <source>Save Copy</source>
+        <extracomment>The Resize window&apos;s main button, saving a smaller copy beside the photo</extracomment>
+        <translation>사본 저장</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="536"/>
+        <source>Save %1 Copies</source>
+        <extracomment>The main button for several photos, each saved as a smaller copy beside it</extracomment>
+        <translation>사본 %1장 저장</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="709"/>
+        <source>%1 in “%2”</source>
+        <extracomment>The Resize window&apos;s header for a folder: &quot;10 photos in “Jeju Trip”&quot;</extracomment>
+        <translation>‘%2’ 폴더의 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="744"/>
+        <source>Moving pictures and drawings can&apos;t be resized.</source>
+        <extracomment>Under the sizes, for an animated image or a drawing (SVG), whose size can&apos;t change</extracomment>
+        <translation>움직이는 사진과 그림 파일은 크기를 바꿀 수 없어요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="756"/>
+        <source>%1 already small enough, left as is</source>
+        <extracomment>Under the sizes, for the folder&apos;s photos the choice wouldn&apos;t make smaller</extracomment>
+        <translation>%1장은 이미 작아서 그대로 둬요</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="760"/>
+        <source>%1 can&apos;t be resized, left as is</source>
+        <extracomment>Under the sizes, for the folder&apos;s animated images and drawings (SVG)</extracomment>
+        <translation>%1장은 크기를 바꿀 수 없어 그대로 둬요</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="782"/>
+        <source>Original (%1)</source>
+        <translation>원래대로 (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="810"/>
+        <source>Stop</source>
+        <extracomment>Stops the resizing under way, leaving every photo as it was</extracomment>
+        <translation>중단</translation>
+    </message>
+    <message>
+        <location filename="../src/photoresize.cpp" line="178"/>
+        <source>smaller</source>
+        <extracomment>Goes in the name of a smaller copy of a photo, in brackets after the photo&apos;s own name: &quot;IMG_4203 (smaller).jpg&quot;, then &quot;IMG_4203 (smaller 2).jpg&quot; if that name is taken</extracomment>
+        <translation>작게</translation>
+    </message>
+</context>
+<context>
+    <name>BomResizer</name>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="230"/>
+        <location filename="../src/qvcocoaresize.mm" line="101"/>
+        <source>This photo couldn&apos;t be read.</source>
+        <translation>이 사진을 읽을 수 없어요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="336"/>
+        <source>The copy couldn&apos;t be saved.</source>
+        <translation>사본을 저장할 수 없어요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="350"/>
+        <source>It changed while it was being made smaller, so it was left as it is.</source>
+        <translation>줄이는 동안 사진이 바뀌어서 그대로 두었어요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="357"/>
+        <location filename="../src/bomresizer.cpp" line="390"/>
+        <source>The smaller photo couldn&apos;t take its place.</source>
+        <translation>작은 사진으로 바꿀 수 없어요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="369"/>
+        <source>There is no Trash here.</source>
+        <translation>여기에는 휴지통이 없어요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="377"/>
+        <source>This location doesn&apos;t support the Trash.</source>
+        <translation>이 위치에서는 휴지통을 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="417"/>
+        <source>%1 can&apos;t be moved to the Trash.</source>
+        <translation>%1 파일을 휴지통으로 이동할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="418"/>
+        <source>Replace it with the smaller photo anyway? The original will be gone, and you can&apos;t undo this.</source>
+        <translation>그래도 작은 사진으로 바꾸시겠습니까? 원본은 사라지며 이 동작은 실행 취소할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="421"/>
+        <source>The originals can&apos;t be moved to the Trash.</source>
+        <translation>원본 파일을 휴지통으로 이동할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="422"/>
+        <source>Replace %1 originals with smaller photos anyway? They will be gone, and you can&apos;t undo this.</source>
+        <translation>그래도 원본 %1장을 작은 사진으로 바꾸시겠습니까? 원본은 사라지며 이 동작은 실행 취소할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="426"/>
+        <source>Replace the Original</source>
+        <translation>원본 바꾸기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="430"/>
+        <source>Replace Anyway</source>
+        <translation>그래도 바꾸기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="431"/>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="526"/>
+        <source>Resized</source>
+        <extracomment>The note after making a photo smaller in place of the original</extracomment>
+        <translation>크기를 줄였어요</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="529"/>
+        <source>Resized %1 Photos</source>
+        <extracomment>The note after making several photos smaller in place of their originals</extracomment>
+        <translation>사진 %1장의 크기를 줄였어요</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="533"/>
+        <source>Saved a Copy</source>
+        <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
+        <translation>사본을 저장했어요</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="536"/>
+        <source>Saved %1 Copies</source>
+        <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
+        <translation>사본 %1장을 저장했어요</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="543"/>
+        <source>Couldn&apos;t undo it</source>
+        <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
+        <translation>되돌리지 못했어요</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="546"/>
+        <source>Couldn&apos;t undo all of it</source>
+        <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
+        <translation>일부는 되돌리지 못했어요</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="552"/>
+        <source>Couldn&apos;t resize %1.</source>
+        <translation>%1의 크기를 줄이지 못했어요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="553"/>
+        <source>Couldn&apos;t resize %1 photos.</source>
+        <translation>사진 %1장의 크기를 줄이지 못했어요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="560"/>
+        <source>Resize</source>
+        <translation>크기 조절</translation>
+    </message>
+    <message>
+        <location filename="../src/qvcocoaresize.mm" line="106"/>
+        <source>The smaller photo couldn&apos;t be made.</source>
+        <translation>작은 사진을 만들 수 없어요.</translation>
     </message>
 </context>
 <context>
@@ -1753,6 +2140,11 @@ No write permission or file is read-only.</source>
         <location filename="../src/shortcutmanager.cpp" line="62"/>
         <source>Rename</source>
         <translation>이름 바꾸기</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="207"/>
+        <source>Resize</source>
+        <translation>크기 조절</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="69"/>

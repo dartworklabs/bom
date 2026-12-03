@@ -155,6 +155,11 @@
         <translation>J&amp;i nû bi nav bike...</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="898"/>
+        <source>Re&amp;size...</source>
+        <translation type="unfinished">&amp;Mezinahiyê biguherîne…</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="713"/>
         <source>Zoom &amp;In</source>
         <translation>&amp;Nêzîk bike</translation>
@@ -503,6 +508,388 @@
         <source>%1 MP</source>
         <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
         <translation type="unfinished">%1 MP</translation>
+    </message>
+</context>
+<context>
+    <name>BomResizeWindow</name>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="36"/>
+        <source>Long Edge 2048</source>
+        <extracomment>A size choice: the photo&apos;s long edge becomes 2048 pixels</extracomment>
+        <translation type="unfinished">Aliyê dirêj 2048</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="39"/>
+        <source>Long Edge 1080</source>
+        <extracomment>A size choice: the photo&apos;s long edge becomes 1080 pixels</extracomment>
+        <translation type="unfinished">Aliyê dirêj 1080</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="42"/>
+        <source>Half Size</source>
+        <extracomment>A size choice: half as wide and half as high</extracomment>
+        <translation type="unfinished">Nîvê mezinahiyê</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="45"/>
+        <source>Custom</source>
+        <extracomment>A size choice with a number field: a long edge in pixels, or a percentage</extracomment>
+        <translation type="unfinished">Taybet</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="133"/>
+        <location filename="../src/bomresizewindow.cpp" line="526"/>
+        <source>Resize</source>
+        <extracomment>The Resize window&apos;s main button, making the photo smaller in place of the original</extracomment>
+        <translation type="unfinished">Mezinahiyê biguherîne</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="174"/>
+        <source>This Photo</source>
+        <extracomment>The Resize window&apos;s choice between the photo showing and all photos in its folder</extracomment>
+        <translation type="unfinished">Ev wêne</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="174"/>
+        <source>All %1 in Folder</source>
+        <translation type="unfinished">Hemû %1 di peldankê de</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="176"/>
+        <source>Photos</source>
+        <translation type="unfinished">Wêne</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="200"/>
+        <source>Custom Size</source>
+        <extracomment>The number field of the size typed in (accessible name)</extracomment>
+        <translation type="unfinished">Mezinahiya taybet</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="202"/>
+        <source>px</source>
+        <extracomment>Units of the custom size: pixels</extracomment>
+        <translation type="unfinished">px</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="205"/>
+        <source>Unit</source>
+        <extracomment>The custom size&apos;s unit, pixels or percent</extracomment>
+        <translation type="unfinished">Yekîne</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="224"/>
+        <location filename="../src/bomresizewindow.cpp" line="781"/>
+        <source>Original</source>
+        <extracomment>The kind of file a smaller photo is saved as: as the photo is, or JPEG
+----------
+The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for one photo)</extracomment>
+        <translation type="unfinished">Wekî xwe</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="226"/>
+        <source>File Type</source>
+        <translation type="unfinished">Cureyê pelê</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>Best</source>
+        <extracomment>JPEG quality: 95, 85 and 70</extracomment>
+        <translation type="unfinished">Herî baş</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>High</source>
+        <translation type="unfinished">Bilind</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>Medium</source>
+        <translation type="unfinished">Navîn</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="230"/>
+        <source>Quality</source>
+        <translation type="unfinished">Kalîte</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="241"/>
+        <source>Save a Copy</source>
+        <translation type="unfinished">Kopiyekê tomar bike</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="243"/>
+        <source>Replace the Original</source>
+        <translation type="unfinished">Ya eslî biguherîne</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="247"/>
+        <source>Original goes to Recycle Bin</source>
+        <extracomment>The original photo, replaced by a smaller one, goes to the Recycle Bin (Windows)</extracomment>
+        <translation type="unfinished">Ya eslî diçe Sepeta Bermahiyan</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="250"/>
+        <source>Original goes to Trash</source>
+        <extracomment>The original photo, replaced by a smaller one, goes to the Trash</extracomment>
+        <translation type="unfinished">Ya eslî diçe çopê</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="260"/>
+        <source>On this system, smaller photos don&apos;t keep when and where they were taken, or the camera.</source>
+        <extracomment>Under the Save choices on Windows and Linux, whose image writer keeps no metadata</extracomment>
+        <translation type="unfinished">Li ser vê pergalê, wêneyên biçûkkirî dem û cihê kişandinê û kamerayê naparêzin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="276"/>
+        <location filename="../src/bomresizewindow.cpp" line="810"/>
+        <source>Cancel</source>
+        <translation>Têk bibe</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="304"/>
+        <source>Size</source>
+        <extracomment>Headings of the Resize window&apos;s sections</extracomment>
+        <translation type="unfinished">Mezinahî</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="308"/>
+        <source>Format</source>
+        <translation type="unfinished">Format</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="311"/>
+        <source>Save As</source>
+        <translation type="unfinished">Tomar bike wekî</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="327"/>
+        <location filename="../src/bomresizewindow.cpp" line="675"/>
+        <source>Making it smaller…</source>
+        <extracomment>The Resize window while it works on several photos: &quot;3 of 10&quot;</extracomment>
+        <translation type="unfinished">Tê biçûkkirin…</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="328"/>
+        <location filename="../src/bomresizewindow.cpp" line="676"/>
+        <source>%1 of %2</source>
+        <translation type="unfinished">%1 ji %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="396"/>
+        <source>1 photo</source>
+        <extracomment>One photo, as in &quot;1 photo in “Jeju Trip”&quot;</extracomment>
+        <translation type="unfinished">1 wêne</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="399"/>
+        <source>%1 photos</source>
+        <extracomment>A number of photos, as in &quot;10 photos in “Jeju Trip”&quot;</extracomment>
+        <translation type="unfinished">%1 wêne</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="438"/>
+        <location filename="../src/bomresizewindow.cpp" line="498"/>
+        <source>Already smaller</source>
+        <extracomment>A size choice that wouldn&apos;t make the photo smaller (it is never made larger)</extracomment>
+        <translation type="unfinished">Jixwe piçûktir e</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="443"/>
+        <source>Up to %1</source>
+        <extracomment>The largest size a choice gives the folder&apos;s photos: &quot;Up to 2048 × 1152&quot;</extracomment>
+        <translation type="unfinished">Heta %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="517"/>
+        <source>about %1</source>
+        <extracomment>About how big the smaller photo (or photos) will be: &quot;about 250.3 kB&quot;</extracomment>
+        <translation type="unfinished">nêzîkî %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="529"/>
+        <source>Resize %1</source>
+        <extracomment>The main button for several photos, made smaller in place of their originals</extracomment>
+        <translation type="unfinished">%1 biçûk bike</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="533"/>
+        <source>Save Copy</source>
+        <extracomment>The Resize window&apos;s main button, saving a smaller copy beside the photo</extracomment>
+        <translation type="unfinished">Kopiyê tomar bike</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="536"/>
+        <source>Save %1 Copies</source>
+        <extracomment>The main button for several photos, each saved as a smaller copy beside it</extracomment>
+        <translation type="unfinished">%1 kopiyan tomar bike</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="709"/>
+        <source>%1 in “%2”</source>
+        <extracomment>The Resize window&apos;s header for a folder: &quot;10 photos in “Jeju Trip”&quot;</extracomment>
+        <translation type="unfinished">%1 di “%2” de</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="744"/>
+        <source>Moving pictures and drawings can&apos;t be resized.</source>
+        <extracomment>Under the sizes, for an animated image or a drawing (SVG), whose size can&apos;t change</extracomment>
+        <translation type="unfinished">Wêneyên tevgerî û xêzkirin nayên biçûkkirin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="756"/>
+        <source>%1 already small enough, left as is</source>
+        <extracomment>Under the sizes, for the folder&apos;s photos the choice wouldn&apos;t make smaller</extracomment>
+        <translation type="unfinished">%1 jixwe têra xwe piçûk in, wekî xwe têne hiştin</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="760"/>
+        <source>%1 can&apos;t be resized, left as is</source>
+        <extracomment>Under the sizes, for the folder&apos;s animated images and drawings (SVG)</extracomment>
+        <translation type="unfinished">%1 nayên biçûkkirin, wekî xwe têne hiştin</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="782"/>
+        <source>Original (%1)</source>
+        <translation type="unfinished">Wekî xwe (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="810"/>
+        <source>Stop</source>
+        <extracomment>Stops the resizing under way, leaving every photo as it was</extracomment>
+        <translation type="unfinished">Rawestîne</translation>
+    </message>
+    <message>
+        <location filename="../src/photoresize.cpp" line="178"/>
+        <source>smaller</source>
+        <extracomment>Goes in the name of a smaller copy of a photo, in brackets after the photo&apos;s own name: &quot;IMG_4203 (smaller).jpg&quot;, then &quot;IMG_4203 (smaller 2).jpg&quot; if that name is taken</extracomment>
+        <translation type="unfinished">piçûktir</translation>
+    </message>
+</context>
+<context>
+    <name>BomResizer</name>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="230"/>
+        <location filename="../src/qvcocoaresize.mm" line="101"/>
+        <source>This photo couldn&apos;t be read.</source>
+        <translation type="unfinished">Ev wêne nehat xwendin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="336"/>
+        <source>The copy couldn&apos;t be saved.</source>
+        <translation type="unfinished">Kopî nehat tomarkirin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="350"/>
+        <source>It changed while it was being made smaller, so it was left as it is.</source>
+        <translation type="unfinished">Dema dihat biçûkkirin guherî, ji ber vê yekê wekî xwe hate hiştin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="357"/>
+        <location filename="../src/bomresizer.cpp" line="390"/>
+        <source>The smaller photo couldn&apos;t take its place.</source>
+        <translation type="unfinished">Wêneyê biçûkkirî nikarîbû cihê wê bigire.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="369"/>
+        <source>There is no Trash here.</source>
+        <translation type="unfinished">Li vir çop tune.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="377"/>
+        <source>This location doesn&apos;t support the Trash.</source>
+        <translation type="unfinished">Ev cih piştgiriya çopê nake.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="417"/>
+        <source>%1 can&apos;t be moved to the Trash.</source>
+        <translation type="unfinished">%1 nayê veguhestin bo çopê.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="418"/>
+        <source>Replace it with the smaller photo anyway? The original will be gone, and you can&apos;t undo this.</source>
+        <translation type="unfinished">Dîsa jî bi wêneyê biçûkkirî biguherîne? Ya eslî wê winda bibe û ev nayê vegerandin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="421"/>
+        <source>The originals can&apos;t be moved to the Trash.</source>
+        <translation type="unfinished">Yên eslî nayên veguhestin bo çopê.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="422"/>
+        <source>Replace %1 originals with smaller photos anyway? They will be gone, and you can&apos;t undo this.</source>
+        <translation type="unfinished">Dîsa jî %1 yên eslî bi wêneyên biçûkkirî biguherîne? Ew ê winda bibin û ev nayê vegerandin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="426"/>
+        <source>Replace the Original</source>
+        <translation type="unfinished">Ya eslî biguherîne</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="430"/>
+        <source>Replace Anyway</source>
+        <translation type="unfinished">Dîsa jî biguherîne</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="431"/>
+        <source>Cancel</source>
+        <translation>Têk bibe</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="526"/>
+        <source>Resized</source>
+        <extracomment>The note after making a photo smaller in place of the original</extracomment>
+        <translation type="unfinished">Mezinahî hate guhertin</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="529"/>
+        <source>Resized %1 Photos</source>
+        <extracomment>The note after making several photos smaller in place of their originals</extracomment>
+        <translation type="unfinished">Mezinahiya %1 wêneyan hate guhertin</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="533"/>
+        <source>Saved a Copy</source>
+        <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
+        <translation type="unfinished">Kopî hate tomarkirin</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="536"/>
+        <source>Saved %1 Copies</source>
+        <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
+        <translation type="unfinished">%1 kopî hatin tomarkirin</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="543"/>
+        <source>Couldn&apos;t undo it</source>
+        <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
+        <translation type="unfinished">Nehat vegerandin</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="546"/>
+        <source>Couldn&apos;t undo all of it</source>
+        <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
+        <translation type="unfinished">Hemû nehat vegerandin</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="552"/>
+        <source>Couldn&apos;t resize %1.</source>
+        <translation type="unfinished">Mezinahiya %1 nehat guhertin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="553"/>
+        <source>Couldn&apos;t resize %1 photos.</source>
+        <translation type="unfinished">Mezinahiya %1 wêneyan nehat guhertin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="560"/>
+        <source>Resize</source>
+        <translation type="unfinished">Mezinahiyê biguherîne</translation>
+    </message>
+    <message>
+        <location filename="../src/qvcocoaresize.mm" line="106"/>
+        <source>The smaller photo couldn&apos;t be made.</source>
+        <translation type="unfinished">Wêneyê biçûkkirî nehat çêkirin.</translation>
     </message>
 </context>
 <context>
@@ -1540,6 +1927,11 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
         <location filename="../src/shortcutmanager.cpp" line="61"/>
         <source>Rename</source>
         <translation>Navê biguherîne</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="207"/>
+        <source>Resize</source>
+        <translation type="unfinished">Mezinahiyê biguherîne</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="65"/>
