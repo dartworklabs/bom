@@ -603,7 +603,7 @@ public:
                               t.hairline);
         }
         if (list->hasThumbnails()) {
-            const QImage thumb = list->thumbnailFor(data.path);
+            const QImage thumb = list->thumbnailFor(data);
             QPainterPath clip;
             clip.addRoundedRect(layout.thumbnail, 5, 5);
             painter->setClipPath(clip);
@@ -752,18 +752,20 @@ void PreviewList::setRows(const QList<Row> &rows)
     viewport()->update();
 }
 
-QImage PreviewList::thumbnailFor(const QString &path)
+QImage PreviewList::thumbnailFor(const Row &row)
 {
-    const auto found = thumbnails.constFind(path);
+    const QString key = row.thumbnailKey;
+    const auto found = thumbnails.constFind(key);
     if (found != thumbnails.constEnd())
         return found.value();
-    if (requested.contains(path) || path.isEmpty())
+    if (key.isEmpty() || row.path.isEmpty() || requested.contains(key))
         return {};
-    requested.insert(path);
+    requested.insert(key);
     const qreal ratio = qBound<qreal>(1, devicePixelRatioF(), 3);
     const int side = qCeil(ThumbnailSize * ratio);
     const QPointer<PreviewList> guard(this);
-    workerPool()->start([guard, path, side]() {
+    const QString path = row.path;
+    workerPool()->start([guard, key, path, side]() {
         if (isQuitting())
             return;
         const QImage image = thumbnail(path, QSize(side, side), true);
@@ -771,18 +773,18 @@ QImage PreviewList::thumbnailFor(const QString &path)
             return;
         QMetaObject::invokeMethod(
                 receiver(),
-                [guard, path, image]() {
+                [guard, key, image]() {
                     if (guard)
-                        guard->thumbnailRead(path, image);
+                        guard->thumbnailRead(key, image);
                 },
                 Qt::QueuedConnection);
     });
     return {};
 }
 
-void PreviewList::thumbnailRead(const QString &path, const QImage &image)
+void PreviewList::thumbnailRead(const QString &key, const QImage &image)
 {
-    thumbnails.insert(path, image);
+    thumbnails.insert(key, image);
     viewport()->update();
 }
 

@@ -1896,19 +1896,31 @@ void MainWindow::rename()
         return;
     }
 
-    QStringList folder;
-    const auto &files = getCurrentFileDetails().folderFileInfoList;
-    for (const auto &file : files)
-        folder << file.absoluteFilePath;
-    renameWindow = new BomRenameWindow(
-            this, getCurrentFileDetails().fileInfo.absoluteFilePath(), folder,
-            [this](const QList<BomRename::Change> &changes) { return renamePhotos(changes); });
+    // The folder as it is now, not as it was listed when the photo was opened: asked when the
+    // window opens and again after a rename that didn't happen (TODO PR 14: settle the rotation
+    // saver's writes here first, so the versions the window reads are the files' last)
+    const auto listFolder = [this]() {
+        graphicsView->refreshFolder();
+        updateBarPosition();
+        QStringList folder;
+        const auto &files = getCurrentFileDetails().folderFileInfoList;
+        for (const auto &file : files)
+            folder << file.absoluteFilePath;
+        return folder;
+    };
+    renameWindow = new BomRenameWindow(this, getCurrentFileDetails().fileInfo.absoluteFilePath(),
+                                       listFolder,
+                                       [this](const QList<BomRename::Change> &changes,
+                                              const QList<BomRename::Change> &unchanged) {
+                                           return renamePhotos(changes, unchanged);
+                                       });
     renameWindow->open();
 }
 
-BomRename::Result MainWindow::renamePhotos(const QList<BomRename::Change> &changes)
+BomRename::Result MainWindow::renamePhotos(const QList<BomRename::Change> &changes,
+                                           const QList<BomRename::Change> &unchanged)
 {
-    const BomRename::Result result = renameFiles(changes);
+    const BomRename::Result result = renameFiles(changes, unchanged);
     if (result.success && !changes.isEmpty()) {
         // One note for the batch, whose Undo puts every name back (spec §6.15)
         showToast(renamedText(int(changes.size())), undoText(),
@@ -1919,7 +1931,7 @@ BomRename::Result MainWindow::renamePhotos(const QList<BomRename::Change> &chang
 
 void MainWindow::undoRename(const QList<BomRename::Change> &changes)
 {
-    const BomRename::Result result = renameFiles(BomRename::reversed(changes));
+    const BomRename::Result result = renameFiles(BomRename::reversed(changes), {});
     if (result.success)
         return;
     QString reason;
@@ -1930,17 +1942,26 @@ void MainWindow::undoRename(const QList<BomRename::Change> &changes)
     } else {
         reason = QStringLiteral("%1: %2").arg(QFileInfo(result.path).fileName(), result.error);
         if (result.incomplete) {
-            //: After Undo of a rename failed halfway and some names couldn't be put back either
+            //: After Undo of a rename failed halfway and some names couldn't be put back either.
+            //: A line for each such photo follows: the name Undo would give it → where it is now.
             reason += QStringLiteral("\n\n")
                     + tr("Some photos couldn't get their names back. Check the folder.");
+            for (const BomRename::Result::Left &left : result.left) {
+                reason += QStringLiteral("\n%1 → %2")
+                                  .arg(QFileInfo(left.original).fileName(),
+                                       QFileInfo(left.now).fileName());
+            }
         }
     }
     //: When Undo after renaming photos couldn't put their names back
     showErrorMessage(tr("Couldn't undo the rename."), reason);
 }
 
-BomRename::Result MainWindow::renameFiles(const QList<BomRename::Change> &changes)
+BomRename::Result MainWindow::renameFiles(const QList<BomRename::Change> &changes,
+                                          const QList<BomRename::Change> &unchanged)
 {
+    // TODO PR 14: settle and forget the rotation saver's writes for each change's file here
+    // before it moves (changes' from, which for Undo are the new names)
     // The photo showing goes along with its new name
     const QString shownPath = getCurrentFileDetails().fileInfo.absoluteFilePath();
     QString shownTo;
@@ -1957,11 +1978,18 @@ BomRename::Result MainWindow::renameFiles(const QList<BomRename::Change> &change
         }
     }
 
-    const BomRename::Result result = BomRename::apply(changes);
+    const BomRename::Result result = BomRename::apply(changes, unchanged);
 
+    // Where the photo showing is now: its new name, or, when a failure couldn't put it back
+    // under its own, wherever it was left
+    QString followTo = result.success ? shownTo : QString();
+    for (const BomRename::Result::Left &left : result.left) {
+        if (QVImageCore::isSameFilePath(left.original, shownPath))
+            followTo = left.now;
+    }
     graphicsView->refreshFolder();
-    if (result.success && !shownTo.isEmpty())
-        openFile(shownTo);
+    if (!followTo.isEmpty())
+        openFile(followTo);
     else if (closedMovie)
         graphicsView->reloadFile();
     updateBarPosition();

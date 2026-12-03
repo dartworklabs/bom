@@ -30,10 +30,11 @@ constexpr int VisibleRows = 6;
 
 } // namespace
 
-BomRenameWindow::BomRenameWindow(QWidget *parent, const QString &path, const QStringList &folder,
+BomRenameWindow::BomRenameWindow(QWidget *parent, const QString &path, FolderLister folder,
                                  Renamer renamer)
     : BomEdit::Window(parent),
       renamer(std::move(renamer)),
+      lister(std::move(folder)),
       photo(BomRename::photoAt(path)),
       cancelled(std::make_shared<QAtomicInt>(0))
 {
@@ -41,27 +42,7 @@ BomRenameWindow::BomRenameWindow(QWidget *parent, const QString &path, const QSt
     //: The Rename… window's title, and its main button when it renames one photo
     setWindowTitle(tr("Rename"));
 
-    // The photo showing is on screen, so its file is here: read at once
-    BomRename::readPhoto(photo, true);
-    photoOnly << photo;
-    bool listed = false;
-    for (const QString &each : folder) {
-        if (!listed
-            && QVImageCore::isSameFilePath(QFileInfo(each).absoluteFilePath(), photo.path)) {
-            listed = true;
-            folderIndex.insert(photo.path, int(folderPhotos.size()));
-            folderPhotos << photo;
-            continue;
-        }
-        Photo other = BomRename::photoAt(each);
-        folderIndex.insert(other.path, int(folderPhotos.size()));
-        folderPhotos << other;
-    }
-    // Only a folder the photo is in, with others in it
-    if (!listed || folderPhotos.size() < 2) {
-        folderPhotos.clear();
-        folderIndex.clear();
-    }
+    listFolder();
     currentRule.words = folderName();
 
     title = new QLabel(tr("Rename"));
@@ -262,7 +243,62 @@ BomRenameWindow::~BomRenameWindow()
 
 bool BomRenameWindow::offersFolder() const
 {
-    return folderPhotos.size() > 1;
+    // Others than the photo, or (once it is gone) any left
+    return folderPhotos.size() > (photoGone ? 0 : 1);
+}
+
+void BomRenameWindow::listFolder()
+{
+    // The photo showing is on screen, so its file is here: read at once. Gone, it keeps the date
+    // its styles are shown with.
+    const Photo before = photo;
+    photo = BomRename::photoAt(before.path);
+    photoGone = QVImageCore::isFileGone(photo.path);
+    if (photoGone) {
+        photo.taken = before.taken;
+        photo.takenIsModified = before.takenIsModified;
+    } else {
+        BomRename::readPhoto(photo, true);
+    }
+    photoOnly.clear();
+    if (!photoGone)
+        photoOnly << photo;
+
+    // Reads on their way back hand in nothing more
+    cancelled->storeRelaxed(1);
+    cancelled = std::make_shared<QAtomicInt>(0);
+    ++readGeneration;
+    readRunning = false;
+    photoOthersListed = false;
+    folderOthersListed = false;
+
+    // The folder as it is now, in the app's order: photos added since it was last listed too
+    folderPhotos.clear();
+    folderIndex.clear();
+    const QStringList paths = lister ? lister() : QStringList();
+    bool listed = false;
+    for (const QString &each : paths) {
+        Photo other = BomRename::photoAt(each);
+        if (!listed && !photoGone && QVImageCore::isSameFilePath(other.path, photo.path)) {
+            listed = true;
+            other = photo;
+        }
+        folderIndex.insert(other.path, int(folderPhotos.size()));
+        folderPhotos << other;
+    }
+    // Only the folder the photo is (or was) in
+    if (!listed && !photoGone) {
+        folderPhotos.clear();
+        folderIndex.clear();
+    }
+    if (!offersFolder())
+        folderScope = false;
+    if (scope) {
+        scope->setItems(
+                { tr("This Photo"), tr("All %n in Folder", nullptr, int(folderPhotos.size())) });
+        scope->setCurrent(folderScope ? 1 : 0);
+        scopeBox->setVisible(offersFolder());
+    }
 }
 
 void BomRenameWindow::setFolderScope(bool folder)
@@ -282,8 +318,8 @@ void BomRenameWindow::choosePreset(Preset preset)
     if (presetBox->currentIndex() != int(preset))
         presetBox->setCurrentIndex(int(preset));
     currentRule.preset = preset;
-    // A new choice starts without the clash fix's number for a single photo
-    currentRule.numberSinglePhoto = false;
+    // A new choice starts without the clash fix's number
+    currentRule.addNumber = false;
     // The date alone goes down to the second, so photos of one day don't clash
     if (preset == Preset::Date && currentRule.dateStyle == DateStyle::Dashes)
         currentRule.dateStyle = DateStyle::WithTime;
@@ -295,11 +331,8 @@ void BomRenameWindow::choosePreset(Preset preset)
 
 void BomRenameWindow::addNumber()
 {
-    if (!currentRule.usesNumber()) {
-        currentRule.preset = Preset::DateNumber;
-        presetBox->setCurrentIndex(int(Preset::DateNumber));
-    }
-    currentRule.numberSinglePhoto = true;
+    // A number after the names, and nothing else changed: the rule, its parts and date style stay
+    currentRule.addNumber = true;
     failure.clear();
     refresh();
 }
@@ -345,7 +378,7 @@ void BomRenameWindow::refresh()
 
     // Only the rule's fields: a number only where names get one, what goes between parts only
     // where a name has more than one
-    const bool numbered = currentRule.usesNumber() && (!single || currentRule.numberSinglePhoto);
+    const bool numbered = (currentRule.usesNumber() && !single) || currentRule.addNumber;
     wordsRow->setVisible(currentRule.usesWords());
     dateRow->setVisible(currentRule.usesDate());
     startRow->setVisible(numbered);
@@ -369,10 +402,14 @@ void BomRenameWindow::refresh()
     shown = BomRename::preview(currentRule, photos, others);
 
     QList<BomEdit::PreviewList::Row> rows;
-    const QList<BomRename::Row> &shownRows = shown.rows;
-    for (const BomRename::Row &row : shownRows) {
+    for (int i = 0; i < shown.rows.size() && i < photos.size(); ++i) {
+        const BomRename::Row &row = shown.rows.at(i);
         BomEdit::PreviewList::Row line;
         line.path = row.path;
+        // The thumbnail of the file as read: read again when the file changes
+        const QString version = BomRename::versionKey(photos.at(i).version);
+        if (photos.at(i).read && !version.isEmpty())
+            line.thumbnailKey = row.path + QLatin1Char('|') + version;
         line.oldText = row.oldName;
         line.newText = row.newName;
         line.state = row.pending ? BomEdit::PreviewList::State::Pending
@@ -543,70 +580,49 @@ void BomRenameWindow::rename()
 {
     if (shown.pending || shown.changes == 0 || shown.clashes > 0 || !renamer)
         return;
-    const BomRename::Result result = renamer(BomRename::changes(shown, scopePhotos()));
+    // Every photo the list shows is checked, those keeping their names too
+    const QList<Photo> &photos = scopePhotos();
+    const BomRename::Result result =
+            renamer(BomRename::changes(shown, photos), BomRename::unchanged(shown, photos));
     if (result.success) {
         accept();
         return;
     }
+    const QString name = QFileInfo(result.path).fileName();
     if (result.changedSince) {
         //: Under the Rename… window's list when a photo was moved, changed or replaced, or a new
         //: name was taken, after the list was made
         failure = tr("Some photos changed while this window was open, so nothing was renamed. "
                      "Check the list and try again.");
+    } else if (result.invalidName) {
+        //: Under the Rename… window's list when a new name isn't a file name in the photo's folder
+        failure = tr("“%1” can't be a file name here, so nothing was renamed.").arg(name);
     } else if (result.incomplete) {
-        //: Under the Rename… window's list: %1 is the photo's name, %2 the system's reason
+        //: Under the Rename… window's list: %1 is the photo's name, %2 the system's reason. A line
+        //: for each such photo follows: its own name → where it is now.
         failure = tr("Couldn't rename “%1” (%2), and some photos couldn't get their names back. "
                      "Check the folder.")
-                          .arg(QFileInfo(result.path).fileName(), result.error);
+                          .arg(name, result.error);
+        // Where each of those is, so none is lost (a hidden name included)
+        for (const BomRename::Result::Left &left : result.left) {
+            failure += QStringLiteral("\n%1 → %2")
+                               .arg(QFileInfo(left.original).fileName(),
+                                    QFileInfo(left.now).fileName());
+            if (!left.error.isEmpty())
+                failure += QStringLiteral(" (%1)").arg(left.error);
+        }
     } else {
         //: Under the Rename… window's list: %1 is the photo's name, %2 the system's reason
         failure = tr("Couldn't rename “%1” (%2). Every photo keeps its name.")
-                          .arg(QFileInfo(result.path).fileName(), result.error);
+                          .arg(name, result.error);
     }
     readAgain();
 }
 
 void BomRenameWindow::readAgain()
 {
-    // The photo showing gone: nothing left to rename here
-    if (!QFileInfo::exists(photo.path)) {
-        reject();
-        return;
-    }
-    photo.read = false;
-    photo.dateRead = false;
-    photoOthersListed = false;
-    folderOthersListed = false;
-    BomRename::readPhoto(photo, true);
-    photoOnly = { photo };
-
-    // The folder's photos that are still there, all read again; a read on its way back hands in
-    // nothing more
-    cancelled->storeRelaxed(1);
-    cancelled = std::make_shared<QAtomicInt>(0);
-    ++readGeneration;
-    readRunning = false;
-    QList<Photo> kept;
-    folderIndex.clear();
-    const QList<Photo> &before = folderPhotos;
-    for (const Photo &each : before) {
-        if (!QFileInfo::exists(each.path))
-            continue;
-        Photo fresh = BomRename::photoAt(each.path);
-        if (fresh.path == photo.path)
-            fresh = photo;
-        folderIndex.insert(fresh.path, int(kept.size()));
-        kept << fresh;
-    }
-    folderPhotos = kept;
-    if (!offersFolder()) {
-        folderPhotos.clear();
-        folderIndex.clear();
-        folderScope = false;
-    }
-    scope->setItems(
-            { tr("This Photo"), tr("All %n in Folder", nullptr, int(folderPhotos.size())) });
-    scope->setCurrent(folderScope ? 1 : 0);
-    scopeBox->setVisible(offersFolder());
+    // The folder as it is now, every photo read again, the reason staying under the list. The
+    // window stays open, even when the photo it was opened for is gone, so the reason is seen.
+    listFolder();
     refresh();
 }

@@ -30,9 +30,10 @@ struct Rule
     int start = 1;
     int digits = 3;
     QString separator = QStringLiteral("_");
-    // A single photo gets no number ("2026-11-28.jpg", not "2026-11-28_001.jpg") unless this is
-    // set, as "Add a Number" does when its name would clash
-    bool numberSinglePhoto = false;
+    // A number after the name whatever the rule, even for a single photo, which otherwise gets
+    // none ("2026-11-28.jpg", not "2026-11-28_001.jpg"): what "Add a Number" does when names
+    // would clash. The rule's other parts and its date style stay as they are.
+    bool addNumber = false;
 
     bool usesDate() const;
     bool usesNumber() const;
@@ -59,6 +60,8 @@ struct Photo
 
 // The photo at path, its names only
 Photo photoAt(const QString &path);
+// The version as text, to tell a file's versions apart (empty for an unknown one)
+QString versionKey(const QVImageCore::FileVersion &version);
 // Reads its version, and with dates its date taken (or modification date) unless already read.
 // Any thread.
 void readPhoto(Photo &photo, bool dates);
@@ -100,9 +103,15 @@ struct Preview
 // The date as the style writes it, from the clock time recorded (date() and time())
 QString dateText(const QDateTime &dateTime, DateStyle style);
 
-// Words made fit for a file name: "/" and ":" become "-" (one separates folders, Finder shows the
-// other as "/"), no spaces at the ends and no dots at the start (a hidden file)
-QString sanitized(QString text);
+// Words (or an original name) made fit to be part of a file name on every system: "/", "\" and
+// ":" become "-" (separators of folders; Finder shows ":" as "/"), as do the other characters
+// Windows doesn't allow there; control characters go; no spaces at the ends, no dots at the start
+// (a hidden file) and, on Windows, none at the end
+QString sanitized(const QString &text);
+
+// Whether name is one file name in a folder, as this system takes it: not empty, not "." or "..",
+// with no folder separator in it
+bool isFileName(const QString &name);
 
 // What two names are compared by: case and Unicode normalization ignored, as macOS's file systems
 // (and Windows') ignore them
@@ -112,10 +121,17 @@ QString nameKey(const QString &name);
 // with each other or with otherNames, the folder's other names
 Preview preview(const Rule &rule, const QList<Photo> &photos, const QStringList &otherNames);
 
-// The names in folder other than the photos': files, folders and hidden ones
+// The names in folder other than the photos' own entries: files, folders and hidden ones, also
+// those whose names differ from a photo's only in case (on a volume that tells case apart)
 QStringList otherNames(const QString &folder, const QList<Photo> &photos);
 
-// One file to rename, and the version it had when its new name was worked out
+// entries without each name's own entry: the one spelt the same, else (a volume that ignores
+// them) one that differs only in its Unicode form or case. Only that one: where a volume tells
+// case apart, "TRIP.JPG" stays beside a photo "trip.jpg".
+QStringList withoutEntries(QStringList entries, const QStringList &names);
+
+// One file to rename, and the version it had when its new name was worked out. A file the preview
+// showed keeping its name is one with from and to the same.
 struct Change
 {
     QString from;
@@ -125,29 +141,45 @@ struct Change
 
 // What preview's changing rows ask for
 QList<Change> changes(const Preview &preview, const QList<Photo> &photos);
+// Preview's other rows: the photos that keep their names
+QList<Change> unchanged(const Preview &preview, const QList<Photo> &photos);
 
 // The same renames the other way, to put names back
 QList<Change> reversed(const QList<Change> &changes);
 
 struct Result
 {
+    // A photo a failed rename couldn't put back under its own name, and where it is now: its new
+    // name, another visible name, or (where no name was free) a hidden temporary one
+    struct Left
+    {
+        QString original;
+        QString now;
+        QString error;
+    };
+
     bool success = false;
     // Nothing was renamed: a file was gone, or another file, or changed, or a new name was taken
     // by then
     bool changedSince = false;
-    // A rename failed and putting the names back failed too, so some keep their new or their
-    // temporary names
+    // Nothing was renamed: a new name isn't one file name in the photo's own folder
+    bool invalidName = false;
+    // A rename failed and putting the names back failed too: left says where those photos are
     bool incomplete = false;
+    QList<Left> left;
     // The file it was about and the system's words, when it failed
     QString path;
     QString error;
 };
 
-// Renames every change (all in one folder) after checking each file is still the version it was
-// and each new name is free (but for names the others give up): first each to a temporary name of
-// its own, then each to its new name, so names can swap or go round. Any failure puts back every
-// name changed so far.
-Result apply(const QList<Change> &changes);
+// Renames every change (all in one folder) after checking that each new name is a file name in
+// its photo's folder, that each file, and each one in unchanged (the photos the preview showed
+// keeping their names), is still the version it was, and that each new name is free (but for
+// names the others give up): first each to a temporary name of its own, then each to its new
+// name, so names can swap or go round. Any failure puts back every name changed so far; a photo
+// that can't go back is left under its new name or another visible one rather than a hidden
+// temporary name, and is listed in the result.
+Result apply(const QList<Change> &changes, const QList<Change> &unchanged = {});
 
 #ifdef QV_BUILDING_TESTS
 // For tests: what renaming a file does instead of QFile::rename (null for that again)

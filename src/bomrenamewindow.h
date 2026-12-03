@@ -25,18 +25,24 @@ class BomRenameWindow : public BomEdit::Window
     Q_OBJECT
 
 public:
-    // Does the renaming (MainWindow's, which also follows the photo shown and offers Undo)
-    using Renamer = std::function<BomRename::Result(const QList<BomRename::Change> &changes)>;
+    // Does the renaming of changes after checking them and the photos the preview showed keeping
+    // their names (unchanged): MainWindow's, which also follows the photo shown and offers Undo
+    using Renamer = std::function<BomRename::Result(const QList<BomRename::Change> &changes,
+                                                    const QList<BomRename::Change> &unchanged)>;
+    // The photos in the folder as it is now, in the app's order: asked when the window opens
+    // and whenever the list is made again after a rename that didn't happen
+    using FolderLister = std::function<QStringList()>;
 
-    // For the photo at path; folder is the folder's photos in the app's order, path among them
-    BomRenameWindow(QWidget *parent, const QString &path, const QStringList &folder,
-                    Renamer renamer);
+    // For the photo at path
+    BomRenameWindow(QWidget *parent, const QString &path, FolderLister folder, Renamer renamer);
     ~BomRenameWindow() override;
 
     // This photo, or all in the folder (when there are others)
     bool isFolderScope() const { return folderScope; }
     void setFolderScope(bool folder);
     bool offersFolder() const;
+    // The photo the window was opened for is gone (renamed or deleted by something else)
+    bool isPhotoGone() const { return photoGone; }
 
     void choosePreset(BomRename::Preset preset);
     const BomRename::Rule &rule() const { return currentRule; }
@@ -60,7 +66,9 @@ private:
     void startReading();
     void photosRead(const QList<BomRename::Photo> &photos, bool last);
     void rename();
-    // After a rename that didn't happen: the folder's photos read again
+    // The folder's photos as the lister says now, each to be read; the photo showing read at once
+    void listFolder();
+    // After a rename that didn't happen: everything read again
     void readAgain();
     void addNumber();
 
@@ -68,7 +76,9 @@ private:
     QStringList dateStyleItems() const;
 
     Renamer renamer;
+    FolderLister lister;
     BomRename::Photo photo;
+    bool photoGone = false;
     QList<BomRename::Photo> photoOnly;
     QList<BomRename::Photo> folderPhotos;
     QHash<QString, int> folderIndex;

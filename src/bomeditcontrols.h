@@ -185,6 +185,9 @@ public:
     struct Row
     {
         QString path;
+        // Which version of the file its thumbnail shows: another key (the file changed) reads it
+        // again; none, no thumbnail yet
+        QString thumbnailKey;
         QString oldText;
         QString newText;
         State state = State::Changes;
@@ -221,13 +224,16 @@ public:
 
     RowLayout rowLayout(const QRect &row, State state) const;
 
-    // The file's thumbnail once read; null before (and asks for it) or when it can't be read
-    QImage thumbnailFor(const QString &path);
+    // The row's thumbnail once read; null before (and asks for it, if the row has a key) or when
+    // it can't be read
+    QImage thumbnailFor(const Row &row);
+    // Whether the row's thumbnail has been asked for
+    bool isThumbnailRequested(const Row &row) const { return requested.contains(row.thumbnailKey); }
     // Thumbnails asked for and not yet read
     int thumbnailsPending() const { return int(requested.size() - thumbnails.size()); }
 
 private:
-    void thumbnailRead(const QString &path, const QImage &image);
+    void thumbnailRead(const QString &key, const QImage &image);
 
     QList<Row> listRows;
     bool withThumbnails = false;

@@ -113,9 +113,11 @@ public:
     // Rename… (spec §6.15): the photo showing, or its folder's photos, renamed by a rule
     void rename();
 
-    // Renames as the changes say (BomRename::apply), shows the photo under its new name, and
+    // Renames as the changes say (BomRename::apply, which first checks them and the photos the
+    // preview showed keeping their names, unchanged), shows the photo under its new name, and
     // offers Undo on a note, which puts every name back. What the Rename… window calls.
-    BomRename::Result renamePhotos(const QList<BomRename::Change> &changes);
+    BomRename::Result renamePhotos(const QList<BomRename::Change> &changes,
+                                   const QList<BomRename::Change> &unchanged);
     // Puts the names back, all of them or none
     void undoRename(const QList<BomRename::Change> &changes);
 
@@ -304,8 +306,9 @@ private:
     void showErrorMessage(const QString &text, const QString &informativeText = {});
 
     // Renames the files, then lists the folder again and follows the photo showing to its new
-    // name
-    BomRename::Result renameFiles(const QList<BomRename::Change> &changes);
+    // name (or, after a failure that couldn't put it back, to wherever it was left)
+    BomRename::Result renameFiles(const QList<BomRename::Change> &changes,
+                                  const QList<BomRename::Change> &unchanged);
 
     // Pause says Resume while the animation showing is paused (by the user), Pause otherwise
     void updatePauseActions();
