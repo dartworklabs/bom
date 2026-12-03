@@ -54,6 +54,8 @@ set(PROJECT_SOURCES
     src/qvgraphicsview.cpp
     src/qvoptionsdialog.cpp
     src/bomsettingswindow.cpp
+    src/bomcontrols.cpp
+    src/bomlineicons.cpp
     src/qvapplication.cpp
     src/qvaboutdialog.cpp
     src/qvrenamedialog.cpp
@@ -76,6 +78,8 @@ set(PROJECT_HEADERS
     src/qvgraphicsview.h
     src/qvoptionsdialog.h
     src/bomsettingswindow.h
+    src/bomcontrols.h
+    src/bomlineicons.h
     src/qvapplication.h
     src/qvaboutdialog.h
     src/qvrenamedialog.h
@@ -154,6 +158,8 @@ if(WIN32)
     list(APPEND PROJECT_RESOURCES "${CMAKE_CURRENT_BINARY_DIR}/Bom.rc")
 endif()
 add_executable(${PROJECT_NAME} ${EXECUTABLE_TYPE} ${PROJECT_SOURCES} ${PROJECT_HEADERS} ${PROJECT_FORMS} ${PROJECT_RESOURCES})
+# Forms with Bom's own controls include their headers from src
+target_include_directories(${PROJECT_NAME} PRIVATE src)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Svg)
 

@@ -11,6 +11,8 @@ set(TEST_SOURCES
     ../src/qvgraphicsview.cpp
     ../src/qvoptionsdialog.cpp
     ../src/bomsettingswindow.cpp
+    ../src/bomcontrols.cpp
+    ../src/bomlineicons.cpp
     ../src/qvapplication.cpp
     ../src/qvaboutdialog.cpp
     ../src/qvrenamedialog.cpp
@@ -100,8 +102,20 @@ qview_add_test(actionmanagertests ActionManagerTests tst_actionmanagertests.cpp)
 # The brand SVGs compiled into the app
 qview_add_test(brandtests BrandTests tst_brandtests.cpp)
 
-# The simple Settings window and the advanced dialog behind it
+# The simple Settings window and the advanced dialog behind it, also in Korean when lrelease can
+# compile the catalog
 qview_add_test(settingswindowtests SettingsWindowTests tst_settingswindowtests.cpp)
+if(TARGET Qt${QT_VERSION_MAJOR}::lrelease)
+    set(KO_CATALOG_QM "${CMAKE_CURRENT_BINARY_DIR}/catalogs/qview_ko.qm")
+    add_custom_command(OUTPUT "${KO_CATALOG_QM}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/catalogs"
+        COMMAND Qt${QT_VERSION_MAJOR}::lrelease -silent "${CMAKE_CURRENT_SOURCE_DIR}/../i18n/qview_ko.ts"
+            -qm "${KO_CATALOG_QM}"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../i18n/qview_ko.ts"
+        VERBATIM)
+    target_sources(settingswindowtests PRIVATE "${KO_CATALOG_QM}")
+    target_compile_definitions(settingswindowtests PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")
+endif()
 
 # Bom's palette, type and the appearance setting
 qview_add_test(themetests ThemeTests tst_themetests.cpp)

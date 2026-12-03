@@ -127,6 +127,12 @@ void ThemeTests::lightPalette()
     QCOMPARE(p.bar, QColor(255, 255, 255, 247));
     QCOMPARE(p.bar.alpha(), 247);
     QCOMPARE(p.accent, QColor("#EC6E5A"));
+    // The settings windows' tokens: black 5%, 14%, 25%
+    QCOMPARE(p.well, QColor("#F7F7F6"));
+    QCOMPARE(p.wellEdge, QColor(0, 0, 0, 13));
+    QCOMPARE(p.track, QColor(0, 0, 0, 36));
+    QCOMPARE(p.edge, QColor(0, 0, 0, 64));
+    QCOMPARE(p.chip, QColor("#FFFFFF"));
 }
 
 void ThemeTests::darkPalette()
@@ -146,6 +152,12 @@ void ThemeTests::darkPalette()
     QCOMPARE(p.hairline, QColor(255, 255, 255, 26));
     QCOMPARE(p.bar, QColor(0x22, 0x22, 0x22, 245));
     QCOMPARE(p.accent, QColor("#EC6E5A"));
+    // The settings windows' tokens: white 6%, 18%, 28%
+    QCOMPARE(p.well, QColor("#1E1E1E"));
+    QCOMPARE(p.wellEdge, QColor(255, 255, 255, 15));
+    QCOMPARE(p.track, QColor(255, 255, 255, 46));
+    QCOMPARE(p.edge, QColor(255, 255, 255, 72));
+    QCOMPARE(p.chip, QColor("#3A3A3A"));
 }
 
 void ThemeTests::customBackgroundKept()

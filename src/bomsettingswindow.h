@@ -5,14 +5,15 @@
 
 #include <QDialog>
 
-class QCheckBox;
+class BomPopup;
+class BomRowButton;
+class BomSwitch;
 class QComboBox;
 class QLabel;
-class QPushButton;
 
-// The Settings window (spec §6.6): the few settings ordinary users change, each saved the moment
-// it changes, and a button to the advanced dialog for everything else. It follows the settings
-// as they change anywhere, and Bom's light or dark palette.
+// The Settings window (spec §6.6, the owner's candidate A): the few settings ordinary users change,
+// as rows on grouped cards, each saved the moment it changes, and a row to the advanced dialog for
+// everything else. It follows the settings as they change anywhere, and Bom's light or dark look.
 class BomSettingsWindow : public QDialog
 {
     Q_OBJECT
@@ -34,15 +35,16 @@ private:
     // Saves what the user picked in a combo box, unless it is what is stored already
     static void saveChoice(SettingsManager::Setting setting, const QComboBox *comboBox, int index);
 
-    QLabel *titleLabel;
-    QLabel *subtitleLabel;
-    QComboBox *appearanceBox;
-    QComboBox *sortBox;
-    QCheckBox *loopCheckbox;
-    QCheckBox *askDeleteCheckbox;
+    QLabel *appearanceLabel;
+    QLabel *sortLabel;
+    BomPopup *appearanceBox;
+    BomPopup *sortBox;
+    BomSwitch *loopCheckbox;
+    BomSwitch *askDeleteCheckbox;
     // Not there in builds without the online version check
-    QCheckBox *updateCheckbox;
-    QPushButton *advancedButton;
+    BomSwitch *updateCheckbox;
+    BomRowButton *advancedButton;
+    QLabel *captionLabel;
 };
 
 #endif // BOMSETTINGSWINDOW_H

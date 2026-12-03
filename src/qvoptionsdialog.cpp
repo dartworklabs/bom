@@ -1,14 +1,34 @@
 #include "qvoptionsdialog.h"
 #include "ui_qvoptionsdialog.h"
+#include "bomcontrols.h"
+#include "bomtheme.h"
 #include "qvapplication.h"
 #include <QColorDialog>
-#include <QPalette>
-#include <QScreen>
+#include <QHeaderView>
+#include <QKeyEvent>
 #include <QMessageBox>
 #include <QSettings>
 #include <QKeySequence>
 
 #include <QDebug>
+
+namespace {
+
+// The window's size on the approved screen (spec §6.6, candidate A)
+const QSize defaultSize(780, 640);
+
+// A shortcut's key sequences as its key caps show them
+QStringList keyCapsOf(const QStringList &shortcuts)
+{
+    QStringList caps;
+    for (const QString &shortcut : shortcuts) {
+        if (!shortcut.isEmpty())
+            caps << QKeySequence::fromString(shortcut).toString(QKeySequence::NativeText);
+    }
+    return caps;
+}
+
+} // namespace
 
 QVOptionsDialog::QVOptionsDialog(QWidget *parent) : QDialog(parent), ui(new Ui::QVOptionsDialog)
 {
@@ -24,9 +44,9 @@ QVOptionsDialog::QVOptionsDialog(QWidget *parent) : QDialog(parent), ui(new Ui::
     setAttribute(Qt::WA_DeleteOnClose);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint | Qt::CustomizeWindowHint));
 
-    resize(640, 530);
+    resize(defaultSize);
 
-    qvApp->ensureFontLoaded(":/fonts/MaterialIconsOutlined-Regular.otf");
+    setUpLook();
 
     connect(ui->categoryList, &QListWidget::currentRowChanged, this,
             [this](int currentRow) { ui->stackedWidget->setCurrentIndex(currentRow); });
@@ -47,8 +67,11 @@ QVOptionsDialog::QVOptionsDialog(QWidget *parent) : QDialog(parent), ui(new Ui::
 #ifndef Q_OS_MACOS
     setWindowModality(Qt::WindowModal);
 #else
-    // Load window geometry
+    // Load window geometry, at least as large as the approved screen (an older version saved a
+    // smaller window)
     restoreGeometry(settings.value("optionsgeometry").toByteArray());
+    if (width() < defaultSize.width() || height() < defaultSize.height())
+        resize(size().expandedTo(defaultSize));
 #endif
 
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
@@ -72,14 +95,12 @@ QVOptionsDialog::QVOptionsDialog(QWidget *parent) : QDialog(parent), ui(new Ui::
 
 // Hide language selection below 5.12, as 5.12 does not support embedding the translations :(
 #if (QT_VERSION < QT_VERSION_CHECK(5, 12, 0))
-    ui->langComboBox->hide();
-    ui->langComboLabel->hide();
+    ui->languageCard->hide();
 #endif
 
 // Hide color space conversion below 5.14, which is when color space support was introduced
 #if (QT_VERSION < QT_VERSION_CHECK(5, 14, 0))
-    ui->colorSpaceConversionComboBox->hide();
-    ui->colorSpaceConversionLabel->hide();
+    ui->colorCard->hide();
 #endif
 
     syncSettings(false, true);
@@ -95,6 +116,9 @@ QVOptionsDialog::QVOptionsDialog(QWidget *parent) : QDialog(parent), ui(new Ui::
     // The Settings window saves as soon as something changes; show it here too
     connect(&qvApp->getSettingsManager(), &SettingsManager::settingsUpdated, this,
             &QVOptionsDialog::settingsUpdated);
+
+    connect(BomTheme::notifier(), &BomThemeNotifier::changed, this, &QVOptionsDialog::applyTheme);
+    applyTheme();
 }
 
 QVOptionsDialog::~QVOptionsDialog()
@@ -102,12 +126,81 @@ QVOptionsDialog::~QVOptionsDialog()
     delete ui;
 }
 
-void QVOptionsDialog::changeEvent(QEvent *event)
+void QVOptionsDialog::setUpLook()
 {
-    if (event->type() == QEvent::PaletteChange) {
-        populateCategories(ui->categoryList->currentRow());
+    // Rows read at 13 pt; page titles and section headings are larger and smaller
+    ui->stackedWidget->setFont(BomTheme::font(13, 400, -0.005));
+    const QFont titleFont = BomTheme::font(17, 600, -0.02);
+    ui->windowPageTitle->setText(tr("Window"));
+    ui->imagePageTitle->setText(tr("Image"));
+    ui->miscPageTitle->setText(tr("Miscellaneous"));
+    ui->shortcutsPageTitle->setText(tr("Shortcuts"));
+    for (QLabel *title :
+         { ui->windowPageTitle, ui->imagePageTitle, ui->miscPageTitle, ui->shortcutsPageTitle })
+        title->setFont(titleFont);
+    for (QLabel *heading : { ui->titlebarHeading, ui->scalingHeading })
+        heading->setFont(BomTheme::font(12, 600));
+
+    // The background colour's row: its label names the switch, and a click on the row flips it
+    ui->bgColorCheckbox->setAccessibleName(ui->bgColorLabel->text());
+    ui->bgColorRow->setClickTarget(ui->bgColorCheckbox);
+    ui->bgColorButton->setProperty("bomKind", QStringLiteral("swatch"));
+    ui->bgColorButton->setFont(BomTheme::font(12, 500));
+    BomControls::applyStyle(ui->bgColorButton);
+
+    // Number fields are white chips on their cards
+    for (QAbstractSpinBox *spinBox : std::initializer_list<QAbstractSpinBox *>{
+                 ui->minWindowResizeSpinBox, ui->maxWindowResizeSpinBox, ui->scaleFactorSpinBox,
+                 ui->slideshowTimerSpinBox })
+        BomControls::applyStyle(spinBox);
+
+    for (QAbstractScrollArea *area : std::initializer_list<QAbstractScrollArea *>{
+                 ui->windowScrollArea, ui->imageScrollArea, ui->miscScrollArea, ui->shortcutsTable,
+                 ui->categoryList })
+        BomControls::applyStyle(area);
+
+    // Shortcuts are rows on a card, each sequence a key cap
+    auto *table = ui->shortcutsTable;
+    table->setItemDelegate(new BomKeyCapDelegate(table));
+    table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
+    table->horizontalHeader()->resizeSection(1, 230);
+    table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+    table->viewport()->setAutoFillBackground(false);
+    table->setAttribute(Qt::WA_MacShowFocusRect, false);
+    // Return, Enter or Space edits the chosen shortcut, as a double click does
+    table->installEventFilter(this);
+
+    // Restore Defaults is a muted text button, Apply and Cancel soft pills, OK the ink pill
+    BomControls::applyStyle(ui->buttonBox);
+    const QFont buttonFont = BomTheme::font(13, 600, -0.005);
+    const auto buttons = ui->buttonBox->buttons();
+    for (QAbstractButton *button : buttons)
+        button->setFont(buttonFont);
+    if (QPushButton *restoreButton = ui->buttonBox->button(QDialogButtonBox::RestoreDefaults)) {
+        restoreButton->setProperty("bomKind", QStringLiteral("text"));
+        restoreButton->setFont(BomTheme::font(13, 500, -0.005));
     }
-    QDialog::changeEvent(event);
+    if (QPushButton *okButton = ui->buttonBox->button(QDialogButtonBox::Ok))
+        okButton->setProperty("bomKind", QStringLiteral("primary"));
+}
+
+void QVOptionsDialog::applyTheme()
+{
+    BomControls::themeWindow(this);
+}
+
+bool QVOptionsDialog::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == ui->shortcutsTable && event->type() == QEvent::KeyPress) {
+        const int key = static_cast<QKeyEvent *>(event)->key();
+        const int row = ui->shortcutsTable->currentRow();
+        if ((key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Space) && row >= 0) {
+            shortcutCellDoubleClicked(row, 1);
+            return true;
+        }
+    }
+    return QDialog::eventFilter(watched, event);
 }
 
 void QVOptionsDialog::done(int r)
@@ -427,8 +520,9 @@ void QVOptionsDialog::updateShortcutsTable()
 {
     for (int i = 0; i < transientShortcuts.length(); i++) {
         const QStringList &shortcuts = transientShortcuts.value(i);
-        ui->shortcutsTable->item(i, 1)->setText(
-                ShortcutManager::stringListToReadableString(shortcuts));
+        QTableWidgetItem *item = ui->shortcutsTable->item(i, 1);
+        item->setText(ShortcutManager::stringListToReadableString(shortcuts));
+        item->setData(Qt::UserRole, keyCapsOf(shortcuts));
     }
     updateButtonBox();
 }
@@ -567,35 +661,12 @@ void QVOptionsDialog::windowResizeComboBoxCurrentIndexChanged(int index)
 
 void QVOptionsDialog::populateCategories(int selectedRow)
 {
-    const int iconSize = 24;
-    const int listRightPadding = 3;
-    auto addItem = [&](const QChar &iconChar, const QString &text) {
-        ui->categoryList->addItem(
-                new QListWidgetItem(qvApp->iconFromFont("Material Icons Outlined", iconChar,
-                                                        iconSize, devicePixelRatioF()),
-                                    text));
-    };
-    ui->categoryList->setIconSize(QSize(iconSize, iconSize));
-    ui->categoryList->setFont(QApplication::font());
-    const QString currentStyle = qApp->style()->objectName();
-    if (currentStyle.compare("fusion", Qt::CaseInsensitive) == 0
-        || currentStyle.compare("macos", Qt::CaseInsensitive) == 0) {
-        const QColor textColor = QApplication::palette().color(QPalette::WindowText);
-        QPalette palette = ui->categoryList->palette();
-        palette.setColor(QPalette::HighlightedText, textColor);
-        palette.setColor(QPalette::Highlight,
-                         qvApp->getPerceivedBrightness(textColor) > 0.5 ? QColor(0, 65, 127)
-                                                                        : QColor(75, 166, 255));
-        ui->categoryList->setPalette(palette);
-    }
     ui->categoryList->clear();
-    addItem(u'\ue069', tr("Window"));
-    addItem(u'\ue3f4', tr("Image"));
-    addItem(u'\ue429', tr("Miscellaneous"));
-    addItem(u'\ue312', tr("Shortcuts"));
+    ui->categoryList->addPage(BomLineIcon::Window, tr("Window"));
+    ui->categoryList->addPage(BomLineIcon::Photo, tr("Image"));
+    ui->categoryList->addPage(BomLineIcon::Sliders, tr("Miscellaneous"));
+    ui->categoryList->addPage(BomLineIcon::Keyboard, tr("Shortcuts"));
     ui->categoryList->setCurrentRow(selectedRow);
-    ui->categoryList->setFixedWidth(ui->categoryList->sizeHintForColumn(0)
-                                    + ui->categoryList->frameWidth() + listRightPadding);
 }
 
 void QVOptionsDialog::populateLanguages()

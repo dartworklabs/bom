@@ -1,27 +1,31 @@
 #include <QtTest>
 
+#include "bomcontrols.h"
 #include "bomsettingswindow.h"
 #include "bomtheme.h"
 #include "qvapplication.h"
 #include "qvoptionsdialog.h"
 #include "qvshortcutdialog.h"
 
+#include <QAccessible>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QHeaderView>
 #include <QKeySequenceEdit>
 #include <QLabel>
 #include <QLayout>
 #include <QOperatingSystemVersion>
 #include <QPushButton>
 #include <QSettings>
+#include <QStackedWidget>
 #include <QStandardItemModel>
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTranslator>
 
-// The simple Settings window (spec §6.6): five settings that apply at once, and the advanced
-// dialog behind it
+// The simple Settings window (spec §6.6, the owner's candidate A): five settings that apply at
+// once, on grouped cards, and the advanced dialog behind it
 class SettingsWindowTests : public QObject
 {
     Q_OBJECT
@@ -50,6 +54,10 @@ private slots:
     void shortcutEditorKeepsUnchangedShortcut();
     void restoreDefaultsSeesSavedShortcut();
     void appMenuSaysSettings();
+    void popupValuesNeverElided();
+    void switchRowsToggleOnClickAndSpace();
+    void advancedSidebarKeyboard();
+    void keyCapsShowSavedShortcut();
     void renderShots();
 
 private:
@@ -90,6 +98,12 @@ private:
     }
 
     static QList<BomSettingsWindow *> settingsWindows();
+
+    // Loads Bom's Korean catalog, built with the tests or named by BOM_RENDER_QM
+    static bool loadKorean(QTranslator &translator);
+
+    // The values of a popup that wouldn't fit where it draws its value
+    static QStringList elidedValues(const BomPopup *popup);
 
     // One photo window for the actions that look for one; never shown
     MainWindow *window = nullptr;
@@ -191,6 +205,30 @@ QList<BomSettingsWindow *> SettingsWindowTests::settingsWindows()
             windows << settingsWindow;
     }
     return windows;
+}
+
+bool SettingsWindowTests::loadKorean(QTranslator &translator)
+{
+    QString catalog = qEnvironmentVariable("BOM_RENDER_QM");
+#ifdef KO_CATALOG_QM
+    if (catalog.isEmpty())
+        catalog = QStringLiteral(KO_CATALOG_QM);
+#endif
+    return !catalog.isEmpty() && translator.load(catalog);
+}
+
+QStringList SettingsWindowTests::elidedValues(const BomPopup *popup)
+{
+    // As the popup draws its value
+    QStringList elided;
+    const QFontMetrics metrics(popup->font());
+    const int width = popup->valueRect().width();
+    for (int i = 0; i < popup->count(); ++i) {
+        const QString text = popup->itemText(i);
+        if (metrics.elidedText(text, Qt::ElideRight, width) != text)
+            elided << text;
+    }
+    return elided;
 }
 
 void SettingsWindowTests::closeAll()
@@ -538,30 +576,41 @@ void SettingsWindowTests::themeSwitchRepaints()
     auto *settingsWindow = openSettings();
     QVERIFY(settingsWindow);
 
-    const auto canvasPixel = [settingsWindow] {
-        // The margin above the title is plain canvas
-        return settingsWindow->grab().toImage().pixelColor(4, 4);
+    const auto pixel = [settingsWindow](const QPoint &point) {
+        return settingsWindow->grab().toImage().pixelColor(point);
     };
-    const auto titleColor = [settingsWindow] {
-        return child<QLabel>(settingsWindow, "titleLabel")->palette().color(QPalette::WindowText);
+    // The margin around the cards is plain canvas; inside the first card, left of its label, is
+    // the card's well
+    auto *choicesCard = child<BomCard>(settingsWindow, "choicesCard");
+    QVERIFY(choicesCard);
+    const QPoint canvasPoint(4, 4);
+    const QPoint wellPoint = choicesCard->geometry().topLeft() + QPoint(6, 20);
+    const auto labelColor = [settingsWindow] {
+        return child<QLabel>(settingsWindow, "appearanceLabel")
+                ->palette()
+                .color(QPalette::WindowText);
     };
-    QCOMPARE(canvasPixel(), QColor("#FFFFFF"));
-    QCOMPARE(titleColor(), QColor("#151515"));
-    QCOMPARE(child<QLabel>(settingsWindow, "subtitleLabel")->palette().color(QPalette::WindowText),
-             QColor("#858582"));
+    const auto captionColor = [settingsWindow] {
+        return child<QLabel>(settingsWindow, "captionLabel")->palette().color(QPalette::WindowText);
+    };
+    QCOMPARE(pixel(canvasPoint), QColor("#FFFFFF"));
+    QCOMPARE(pixel(wellPoint), QColor("#F7F7F6"));
+    QCOMPARE(labelColor(), QColor("#151515"));
+    QCOMPARE(captionColor(), QColor("#858582"));
 
     // Switched in this window
     pick(child<QComboBox>(settingsWindow, "appearanceBox"), 2);
     QCoreApplication::processEvents();
-    QCOMPARE(canvasPixel(), QColor("#161616"));
-    QCOMPARE(titleColor(), QColor("#F2F2F0"));
-    QCOMPARE(child<QLabel>(settingsWindow, "subtitleLabel")->palette().color(QPalette::WindowText),
-             QColor("#9A9A96"));
+    QCOMPARE(pixel(canvasPoint), QColor("#161616"));
+    QCOMPARE(pixel(wellPoint), QColor("#1E1E1E"));
+    QCOMPARE(labelColor(), QColor("#F2F2F0"));
+    QCOMPARE(captionColor(), QColor("#9A9A96"));
 
     // Switched elsewhere
     setOption("appearance", 1);
-    QCOMPARE(canvasPixel(), QColor("#FFFFFF"));
-    QCOMPARE(titleColor(), QColor("#151515"));
+    QCOMPARE(pixel(canvasPoint), QColor("#FFFFFF"));
+    QCOMPARE(pixel(wellPoint), QColor("#F7F7F6"));
+    QCOMPARE(labelColor(), QColor("#151515"));
 }
 
 void SettingsWindowTests::actionOpensOneInstance()
@@ -670,15 +719,31 @@ void SettingsWindowTests::keyboardAndAccessibility()
     QVERIFY(!advancedButton->isDefault());
     QVERIFY(!advancedButton->autoDefault());
 
-    // The title, subtitle and size come from the approved screen
+    // The approved screen (candidate A): the title bar names the window and nothing inside repeats
+    // it; three cards of 40-high rows; the caption under them at 12 pt
     QCOMPARE(settingsWindow->windowTitle(), QString("Settings"));
-    QCOMPARE(child<QLabel>(settingsWindow, "titleLabel")->text(), QString("Settings"));
-    QCOMPARE(child<QLabel>(settingsWindow, "titleLabel")->font().pointSizeF(), 22.0);
-    QCOMPARE(child<QLabel>(settingsWindow, "subtitleLabel")->text(),
+    QVERIFY(!settingsWindow->findChild<QLabel *>("titleLabel"));
+    QCOMPARE(settingsWindow->findChildren<BomCard *>().count(), 2);
+    for (QWidget *control : order) {
+        // Popups sit in rows; switches and the advanced row are rows
+        QWidget *row = qobject_cast<BomPopup *>(control) ? control->parentWidget() : control;
+        QCOMPARE(row->height(), BomControls::RowHeight);
+    }
+    QCOMPARE(child<QLabel>(settingsWindow, "appearanceLabel")->font().pointSizeF(), 13.0);
+    auto *caption = child<QLabel>(settingsWindow, "captionLabel");
+    QCOMPARE(caption->text(),
              QString("Changes apply right away. Everything else is in Advanced Settings."));
+    QCOMPARE(caption->font().pointSizeF(), 12.0);
+    QVERIFY(caption->geometry().top() > advancedButton->geometry().bottom());
+    // The popups' values and the switches end the same distance from their cards' right edge
+    auto *appearanceBox = child<BomPopup>(settingsWindow, "appearanceBox");
+    auto *loopCheckbox = child<BomSwitch>(settingsWindow, "loopCheckbox");
+    const int popupEnd = appearanceBox->parentWidget()->width() - appearanceBox->geometry().right();
+    const int switchEnd = loopCheckbox->width() - loopCheckbox->trackRect().right();
+    QVERIFY(qAbs(popupEnd - switchEnd) <= 10);
     // 500 wide, unless the words need more (the offscreen platform has 96 dpi, macOS 72)
     QVERIFY(settingsWindow->width() >= 500);
-    if (settingsWindow->layout()->sizeHint().width() <= 500)
+    if (settingsWindow->layout()->minimumSize().width() <= 500)
         QCOMPARE(settingsWindow->width(), 500);
     QCOMPARE(settingsWindow->minimumSize(), settingsWindow->maximumSize());
 
@@ -968,18 +1033,245 @@ void SettingsWindowTests::appMenuSaysSettings()
 #endif
 }
 
-void SettingsWindowTests::renderShots()
+void SettingsWindowTests::popupValuesNeverElided()
 {
-    // For looking at the window: BOM_RENDER_DIR=<dir> BOM_RENDER_QM=<qview_ko.qm>
-    const QString outDir = qEnvironmentVariable("BOM_RENDER_DIR");
-    if (outDir.isEmpty())
-        QSKIP("Set BOM_RENDER_DIR to render the window");
-    QVERIFY(QDir().mkpath(outDir));
-
+    // Every value of every popup, in English and Korean, fits where the popup draws it at the
+    // window's size: the real-app capture of the first build cut "시스템 설정 따르기" short
     for (const QString &language : { QStringLiteral("en"), QStringLiteral("ko") }) {
         QTranslator translator;
         if (language == QLatin1String("ko")) {
-            QVERIFY(translator.load(qEnvironmentVariable("BOM_RENDER_QM")));
+            if (!loadKorean(translator)) {
+                qWarning() << "No Korean catalog; checked in English only";
+                break;
+            }
+            QCoreApplication::installTranslator(&translator);
+        }
+        // With each name a stored sort mode from elsewhere shows as, too
+        for (const QVariant &sortMode : { QVariant(), QVariant(4), QVariant(5), QVariant(9) }) {
+            setOption("sortmode", sortMode);
+            auto *settingsWindow = openSettings();
+            QVERIFY(settingsWindow);
+            settingsWindow->layout()->activate();
+            const auto popups = settingsWindow->findChildren<BomPopup *>();
+            QCOMPARE(popups.count(), 2);
+            for (const BomPopup *popup : popups) {
+                QVERIFY2(elidedValues(popup).isEmpty(),
+                         qPrintable(language + ": " + elidedValues(popup).join(", ")));
+                QVERIFY(popup->isVisibleTo(settingsWindow));
+            }
+            closeAll();
+        }
+        auto *advanced = openAdvanced(openSettings());
+        QVERIFY(advanced);
+        const auto advancedPopups = advanced->findChildren<BomPopup *>();
+        QVERIFY(advancedPopups.count() >= 8);
+        auto *pages = advanced->findChild<QStackedWidget *>("stackedWidget");
+        for (int page = 0; page < pages->count(); ++page) {
+            pages->setCurrentIndex(page);
+            QCoreApplication::processEvents();
+            for (const BomPopup *popup : advancedPopups) {
+                if (popup->isVisibleTo(advanced))
+                    QVERIFY2(elidedValues(popup).isEmpty(),
+                             qPrintable(language + ": " + elidedValues(popup).join(", ")));
+            }
+        }
+        closeAll();
+        QCoreApplication::removeTranslator(&translator);
+    }
+    setOption("sortmode", QVariant());
+}
+
+void SettingsWindowTests::switchRowsToggleOnClickAndSpace()
+{
+    auto *settingsWindow = openSettings();
+    QVERIFY(settingsWindow);
+    auto *loopCheckbox = child<BomSwitch>(settingsWindow, "loopCheckbox");
+    QVERIFY(loopCheckbox);
+    QVERIFY(loopCheckbox->isChecked());
+    // A switch is the whole row: as wide as its card
+    QCOMPARE(loopCheckbox->width(), loopCheckbox->parentWidget()->width());
+
+    // A click on the row's words, far from the switch, flips it and saves at once
+    const QPoint onWords(BomControls::RowInset + 4, loopCheckbox->height() / 2);
+    QVERIFY(!loopCheckbox->trackRect().contains(onWords));
+    QTest::mouseClick(loopCheckbox, Qt::LeftButton, Qt::NoModifier, onWords);
+    QVERIFY(!loopCheckbox->isChecked());
+    QCOMPARE(storedOption("loopfoldersenabled").toBool(), false);
+
+    // Space flips it back
+    loopCheckbox->setFocus(Qt::TabFocusReason);
+    QTest::keyClick(loopCheckbox, Qt::Key_Space);
+    QVERIFY(loopCheckbox->isChecked());
+    QCOMPARE(storedOption("loopfoldersenabled").toBool(), true);
+
+    // In Advanced Settings too
+    auto *advanced = openAdvanced(settingsWindow);
+    QVERIFY(advanced);
+    auto *sidebar = advanced->findChild<BomSidebar *>("categoryList");
+    sidebar->setCurrentRow(1);
+    auto *filtering = child<BomSwitch>(advanced, "filteringCheckbox");
+    QVERIFY(filtering->isChecked());
+    QTest::mouseClick(filtering, Qt::LeftButton, Qt::NoModifier, onWords);
+    QVERIFY(!filtering->isChecked());
+    filtering->setFocus(Qt::TabFocusReason);
+    QTest::keyClick(filtering, Qt::Key_Space);
+    QVERIFY(filtering->isChecked());
+
+    // The background colour's row has its own label and a lone switch; a click on the label
+    // flips the switch
+    sidebar->setCurrentRow(0);
+    auto *bgColorCheckbox = child<BomSwitch>(advanced, "bgColorCheckbox");
+    auto *bgColorLabel = child<QLabel>(advanced, "bgColorLabel");
+    const bool wasChecked = bgColorCheckbox->isChecked();
+    QTest::mouseClick(bgColorLabel, Qt::LeftButton, Qt::NoModifier, QPoint(2, 2));
+    QCOMPARE(bgColorCheckbox->isChecked(), !wasChecked);
+    QVERIFY(child<QPushButton>(advanced, "bgColorButton")->isEnabled() == !wasChecked);
+    QCOMPARE(bgColorCheckbox->accessibleName(), bgColorLabel->text());
+
+    // A choice row is picked by a click anywhere on it; it shows a check, not a radio dot
+    auto *minimal = child<BomChoiceRow>(advanced, "titlebarRadioButton1");
+    auto *verbose = child<BomChoiceRow>(advanced, "titlebarRadioButton3");
+    QVERIFY(minimal->isChecked());
+    QTest::mouseClick(verbose, Qt::LeftButton, Qt::NoModifier, onWords);
+    QVERIFY(verbose->isChecked());
+    QVERIFY(!minimal->isChecked());
+}
+
+void SettingsWindowTests::advancedSidebarKeyboard()
+{
+    auto *advanced = openAdvanced(openSettings());
+    QVERIFY(advanced);
+    auto *sidebar = advanced->findChild<BomSidebar *>("categoryList");
+    auto *pages = advanced->findChild<QStackedWidget *>("stackedWidget");
+    QVERIFY(sidebar);
+    QVERIFY(pages);
+    QCOMPARE(sidebar->width(), int(BomSidebar::Width));
+    QVERIFY(sidebar->focusPolicy() & Qt::TabFocus);
+
+    // Arrows move between the pages
+    sidebar->setCurrentRow(0);
+    sidebar->setFocus(Qt::TabFocusReason);
+    QCOMPARE(pages->currentIndex(), 0);
+    for (const int expected : { 1, 2, 3, 3 }) {
+        QTest::keyClick(sidebar, Qt::Key_Down);
+        QCOMPARE(sidebar->currentRow(), expected);
+        QCOMPARE(pages->currentIndex(), expected);
+    }
+    QTest::keyClick(sidebar, Qt::Key_Up);
+    QCOMPARE(pages->currentIndex(), 2);
+
+    // Screen readers find a list of named pages
+    const QStringList names = { "Window", "Image", "Miscellaneous", "Shortcuts" };
+    QAccessibleInterface *list = QAccessible::queryAccessibleInterface(sidebar);
+    QVERIFY(list);
+    QCOMPARE(list->role(), QAccessible::List);
+    QCOMPARE(list->childCount(), names.count());
+    for (int i = 0; i < names.count(); ++i) {
+        QAccessibleInterface *item = list->child(i);
+        QVERIFY(item);
+        QCOMPARE(item->role(), QAccessible::ListItem);
+        QCOMPARE(item->text(QAccessible::Name), names.at(i));
+    }
+
+    // Each page has its title; a switch is a checkable button with a name and a state; a choice
+    // is a radio button
+    QCOMPARE(child<QLabel>(advanced, "imagePageTitle")->text(), QString("Image"));
+    QCOMPARE(child<QLabel>(advanced, "imagePageTitle")->font().pointSizeF(), 17.0);
+    QCOMPARE(child<QLabel>(advanced, "scalingHeading")->text(), QString("Scaling"));
+    QCOMPARE(child<QLabel>(advanced, "scalingHeading")->font().pointSizeF(), 12.0);
+    auto *filtering = child<BomSwitch>(advanced, "filteringCheckbox");
+    QAccessibleInterface *switchInterface = QAccessible::queryAccessibleInterface(filtering);
+    QVERIFY(switchInterface);
+    QCOMPARE(switchInterface->role(), QAccessible::CheckBox);
+    QCOMPARE(switchInterface->text(QAccessible::Name), QString("Bilinear filtering"));
+    QVERIFY(switchInterface->state().checkable);
+    QCOMPARE(bool(switchInterface->state().checked), filtering->isChecked());
+    QAccessibleInterface *choice = QAccessible::queryAccessibleInterface(
+            child<BomChoiceRow>(advanced, "titlebarRadioButton0"));
+    QCOMPARE(choice->role(), QAccessible::RadioButton);
+    QCOMPARE(choice->text(QAccessible::Name), QString("Basic"));
+
+    // Labels have no colons or mnemonics
+    const auto labels = advanced->findChildren<QLabel *>();
+    for (const QLabel *label : labels) {
+        QVERIFY2(!label->text().endsWith(u':'), qPrintable(label->text()));
+        QVERIFY2(!label->text().contains(u'&'), qPrintable(label->text()));
+    }
+    const auto buttons = advanced->findChildren<QAbstractButton *>();
+    for (const QAbstractButton *button : buttons)
+        QVERIFY2(!button->text().contains(u'&'), qPrintable(button->text()));
+}
+
+void SettingsWindowTests::keyCapsShowSavedShortcut()
+{
+    auto &shortcutManager = qvApp->getShortcutManager();
+    const int openRow = shortcutRow("open");
+    const int folderRow = shortcutRow("opencontainingfolder");
+    QVERIFY(openRow >= 0);
+    QVERIFY(folderRow >= 0);
+    const QStringList saved = { QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_O).toString(),
+                                QKeySequence(Qt::Key_F7).toString() };
+    {
+        QSettings settings;
+        settings.setValue("shortcuts/open", saved);
+        settings.setValue("shortcuts/opencontainingfolder", QStringList());
+    }
+    shortcutManager.updateShortcuts();
+
+    auto *advanced = openAdvanced(openSettings());
+    QVERIFY(advanced);
+    auto *table = advanced->findChild<QTableWidget *>("shortcutsTable");
+    QVERIFY(qobject_cast<BomKeyCapDelegate *>(table->itemDelegate()));
+    QVERIFY(table->horizontalHeader()->isHidden());
+    QCOMPARE(table->rowHeight(openRow), int(BomKeyCapDelegate::RowHeight));
+
+    // One cap for each saved sequence, as the platform writes it
+    QStringList expected;
+    for (const QString &sequence : saved)
+        expected << QKeySequence::fromString(sequence).toString(QKeySequence::NativeText);
+    QCOMPARE(BomKeyCapDelegate::keyCaps(table->model()->index(openRow, 1)), expected);
+    QCOMPARE(table->item(openRow, 0)->text(),
+             shortcutManager.getShortcutsList().at(openRow).readableName);
+    // None for a shortcut without keys
+    QVERIFY(BomKeyCapDelegate::keyCaps(table->model()->index(folderRow, 1)).isEmpty());
+
+    // An edit shows at once
+    const QString edited = QKeySequence(Qt::Key_F8).toString();
+    QVERIFY(editShortcut(advanced, openRow, edited));
+    QCOMPARE(BomKeyCapDelegate::keyCaps(table->model()->index(openRow, 1)),
+             QStringList(QKeySequence::fromString(edited).toString(QKeySequence::NativeText)));
+
+    // The keyboard opens the editor too
+    table->setFocus(Qt::TabFocusReason);
+    table->setCurrentCell(openRow, 0);
+    QTest::keyClick(table, Qt::Key_Return);
+    auto *editor = advanced->findChild<QVShortcutDialog *>();
+    QVERIFY(editor);
+    editor->reject();
+}
+
+void SettingsWindowTests::renderShots()
+{
+    // For looking at the windows: BOM_RENDER_DIR=<dir> [BOM_RENDER_QM=<qview_ko.qm>]
+    const QString outDir = qEnvironmentVariable("BOM_RENDER_DIR");
+    if (outDir.isEmpty())
+        QSKIP("Set BOM_RENDER_DIR to render the windows");
+    QVERIFY(QDir().mkpath(outDir));
+
+    const qreal scale = 2;
+    const auto save = [scale](QWidget *widget, const QString &path) {
+        QCoreApplication::processEvents();
+        QImage image(widget->size() * scale, QImage::Format_ARGB32_Premultiplied);
+        image.setDevicePixelRatio(scale);
+        image.fill(Qt::transparent);
+        widget->render(&image);
+        QVERIFY(image.save(path));
+        qInfo() << "Rendered" << path << widget->size();
+    };
+    for (const QString &language : { QStringLiteral("en"), QStringLiteral("ko") }) {
+        QTranslator translator;
+        if (language == QLatin1String("ko")) {
+            QVERIFY(loadKorean(translator));
             QCoreApplication::installTranslator(&translator);
         }
         // Light and dark, and light with a stored sort mode that isn't one
@@ -988,20 +1280,32 @@ void SettingsWindowTests::renderShots()
             setOption("sortmode", shot == 2 ? QVariant(9) : QVariant());
             auto *settingsWindow = openSettings();
             QVERIFY(settingsWindow);
-            const qreal scale = 2;
-            QImage image(settingsWindow->size() * scale, QImage::Format_ARGB32_Premultiplied);
-            image.setDevicePixelRatio(scale);
-            image.fill(Qt::transparent);
-            settingsWindow->render(&image);
             const char *names[] = { "light", "dark", "light-unknown-order" };
-            const QString path =
-                    QStringLiteral("%1/settings-%2-%3.png").arg(outDir, language, names[shot]);
-            QVERIFY(image.save(path));
-            qInfo() << "Rendered" << path << settingsWindow->size();
+            save(settingsWindow,
+                 QStringLiteral("%1/settings-%2-%3.png").arg(outDir, language, names[shot]));
+            if (shot == 2) {
+                closeAll();
+                continue;
+            }
+            // Every page of the advanced dialog, a shortcut row chosen
+            auto *advanced = openAdvanced(settingsWindow);
+            QVERIFY(advanced);
+            auto *sidebar = advanced->findChild<BomSidebar *>("categoryList");
+            const char *pageNames[] = { "window", "image", "misc", "shortcuts" };
+            for (const int page : { 0, 1, 2, 3 }) {
+                sidebar->setCurrentRow(page);
+                if (page == 3)
+                    advanced->findChild<QTableWidget *>("shortcutsTable")->selectRow(1);
+                save(advanced,
+                     QStringLiteral("%1/advanced-%2-%3-%4.png")
+                             .arg(outDir, language, names[shot], pageNames[page]));
+            }
             closeAll();
         }
         QCoreApplication::removeTranslator(&translator);
     }
+    setOption("appearance", QVariant());
+    setOption("sortmode", QVariant());
 }
 
 int main(int argc, char *argv[])

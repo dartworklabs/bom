@@ -1,13 +1,11 @@
 #include "bomsettingswindow.h"
+#include "bomcontrols.h"
 #include "bomtheme.h"
 #include "qvapplication.h"
 
-#include <QCheckBox>
-#include <QComboBox>
-#include <QFormLayout>
+#include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
-#include <QPushButton>
 #include <QStandardItemModel>
 #include <QVBoxLayout>
 
@@ -35,20 +33,15 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
 {
     setAttribute(Qt::WA_DeleteOnClose);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
+    // The title bar names the window; there is no title inside it
     setWindowTitle(tr("Settings"));
 
-    titleLabel = new QLabel(tr("Settings"));
-    titleLabel->setObjectName("titleLabel");
-    titleLabel->setFont(BomTheme::font(22, 600, -0.024));
-
-    subtitleLabel =
-            new QLabel(tr("Changes apply right away. Everything else is in Advanced Settings."));
-    subtitleLabel->setObjectName("subtitleLabel");
-    subtitleLabel->setFont(BomTheme::font(12.5, 400));
+    const QFont rowFont = BomTheme::font(13, 400, -0.005);
 
     // Item data are the values of the appearance setting
-    appearanceBox = new QComboBox;
+    appearanceBox = new BomPopup;
     appearanceBox->setObjectName("appearanceBox");
+    appearanceBox->setFont(rowFont);
     appearanceBox->addItem(tr("Match System"), 0);
     appearanceBox->addItem(tr("Light"), 1);
     appearanceBox->addItem(tr("Dark"), 2);
@@ -57,41 +50,45 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
     });
 
     // Item data are the values of the sort mode setting
-    sortBox = new QComboBox;
+    sortBox = new BomPopup;
     sortBox->setObjectName("sortBox");
+    sortBox->setFont(rowFont);
     sortBox->addItem(tr("Name"), 0);
     sortBox->addItem(tr("Date Modified"), 1);
     sortBox->addItem(tr("Date Created"), 2);
     sortBox->addItem(tr("Size"), 3);
+    // Wide enough for the names a stored mode from elsewhere shows as, so it never grows
+    sortBox->setReservedTexts({ advancedSortModeName(4), advancedSortModeName(5), tr("Unknown") });
     connect(sortBox, QOverload<int>::of(&QComboBox::activated), this,
             [this](int index) { saveChoice(SettingsManager::Setting::SortMode, sortBox, index); });
 
-    const QFont checkboxFont = BomTheme::font(13.5, 400, -0.01);
-    const auto makeCheckbox = [this, &checkboxFont](const QString &text, const char *name,
-                                                    SettingsManager::Setting setting) {
-        auto *checkbox = new QCheckBox(text);
+    const auto makeSwitch = [this, &rowFont](const QString &text, const char *name,
+                                             SettingsManager::Setting setting) {
+        auto *checkbox = new BomSwitch(text);
         checkbox->setObjectName(QLatin1String(name));
-        checkbox->setFont(checkboxFont);
+        checkbox->setFont(rowFont);
         checkbox->setAccessibleName(text);
         connect(checkbox, &QCheckBox::clicked, this, [setting](bool checked) {
             qvApp->getSettingsManager().setSetting(setting, checked);
         });
         return checkbox;
     };
-    loopCheckbox = makeCheckbox(tr("Go back to the first photo after the last"), "loopCheckbox",
-                                SettingsManager::Setting::LoopFoldersEnabled);
-    askDeleteCheckbox = makeCheckbox(tr("Ask before deleting"), "askDeleteCheckbox",
-                                     SettingsManager::Setting::AskDelete);
+    loopCheckbox = makeSwitch(tr("Go back to the first photo after the last"), "loopCheckbox",
+                              SettingsManager::Setting::LoopFoldersEnabled);
+    askDeleteCheckbox = makeSwitch(tr("Ask before deleting"), "askDeleteCheckbox",
+                                   SettingsManager::Setting::AskDelete);
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    updateCheckbox = makeCheckbox(tr("Tell me when a new version is out"), "updateCheckbox",
-                                  SettingsManager::Setting::UpdateNotifications);
+    updateCheckbox = makeSwitch(tr("Tell me when a new version is out"), "updateCheckbox",
+                                SettingsManager::Setting::UpdateNotifications);
 #else
     // Without the online version check there is nothing to tell
     updateCheckbox = nullptr;
 #endif
 
-    advancedButton = new QPushButton(tr("Advanced Settings…"));
+    advancedButton = new BomRowButton;
     advancedButton->setObjectName("advancedButton");
+    advancedButton->setText(tr("Advanced Settings…"));
+    advancedButton->setFont(rowFont);
     advancedButton->setAccessibleName(advancedButton->text());
     // Return in this window shouldn't open the advanced dialog
     advancedButton->setAutoDefault(false);
@@ -99,39 +96,62 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
     // window on other platforms, and so block this one, which shares the parent
     connect(advancedButton, &QPushButton::clicked, this, [] { qvApp->openOptionsDialog(); });
 
-    // A left-aligned table of labels and controls, spaced as on the approved screen
-    auto *form = new QFormLayout;
-    form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    form->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
-    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
-    form->setRowWrapPolicy(QFormLayout::DontWrapRows);
-    form->setHorizontalSpacing(28);
-    form->setVerticalSpacing(14);
-    const QFont labelFont = BomTheme::font(13.5, 500, -0.01);
-    const auto addLabelledRow = [form, &labelFont](const QString &text, QComboBox *comboBox) {
-        auto *label = new QLabel(text);
-        label->setFont(labelFont);
-        label->setBuddy(comboBox);
-        comboBox->setAccessibleName(text);
-        form->addRow(label, comboBox);
+    captionLabel =
+            new QLabel(tr("Changes apply right away. Everything else is in Advanced Settings."));
+    captionLabel->setObjectName("captionLabel");
+    captionLabel->setFont(BomTheme::font(12, 400));
+    captionLabel->setProperty("bomMuted", true);
+    captionLabel->setWordWrap(true);
+    captionLabel->setContentsMargins(BomControls::RowInset, 0, BomControls::RowInset, 0);
+
+    // A row of the first card: the label on the left, the popup's value at the right, where the
+    // popup's chevrons end as far from the edge as a switch does
+    const auto makePopupRow = [&rowFont](const QString &text, const char *labelName,
+                                         BomPopup *popup, QLabel *&label) {
+        auto *row = new BomRow;
+        label = new QLabel(text);
+        label->setObjectName(QLatin1String(labelName));
+        label->setFont(rowFont);
+        label->setBuddy(popup);
+        popup->setAccessibleName(text);
+        auto *rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(BomControls::RowInset, 0, 5, 0);
+        rowLayout->setSpacing(10);
+        rowLayout->addWidget(label);
+        rowLayout->addStretch(1);
+        rowLayout->addWidget(popup);
+        return row;
     };
-    addLabelledRow(tr("Appearance"), appearanceBox);
-    addLabelledRow(tr("Photo Order"), sortBox);
-    for (QCheckBox *checkbox : { loopCheckbox, askDeleteCheckbox, updateCheckbox }) {
+    auto *choices = new BomCard;
+    choices->setObjectName("choicesCard");
+    auto *choicesLayout = new QVBoxLayout(choices);
+    choicesLayout->setContentsMargins(0, 0, 0, 0);
+    choicesLayout->setSpacing(1);
+    choicesLayout->addWidget(
+            makePopupRow(tr("Appearance"), "appearanceLabel", appearanceBox, appearanceLabel));
+    choicesLayout->addWidget(makePopupRow(tr("Photo Order"), "sortLabel", sortBox, sortLabel));
+
+    auto *switches = new BomCard;
+    switches->setObjectName("switchesCard");
+    auto *switchesLayout = new QVBoxLayout(switches);
+    switchesLayout->setContentsMargins(0, 0, 0, 0);
+    switchesLayout->setSpacing(1);
+    for (BomSwitch *checkbox : { loopCheckbox, askDeleteCheckbox, updateCheckbox }) {
         if (checkbox)
-            form->setWidget(form->rowCount(), QFormLayout::FieldRole, checkbox);
+            switchesLayout->addWidget(checkbox);
     }
 
+    // Three cards, then the caption under the last
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(28, 24, 28, 24);
+    layout->setContentsMargins(20, 20, 20, 16);
     layout->setSpacing(0);
-    layout->addWidget(titleLabel);
-    layout->addSpacing(6);
-    layout->addWidget(subtitleLabel);
-    layout->addSpacing(22);
-    layout->addLayout(form);
-    layout->addSpacing(26);
-    layout->addWidget(advancedButton, 0, Qt::AlignLeft);
+    layout->addWidget(choices);
+    layout->addSpacing(14);
+    layout->addWidget(switches);
+    layout->addSpacing(14);
+    layout->addWidget(advancedButton);
+    layout->addSpacing(8);
+    layout->addWidget(captionLabel);
 
     // Tab goes top to bottom
     QWidget *previous = appearanceBox;
@@ -154,9 +174,10 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
     syncFromSettings();
     applyTheme();
 
-    // One size: the approved screen's 500 wide, or wider if a translation needs it
-    const QSize hint = sizeHint();
-    setFixedSize(qMax(500, hint.width()), hint.height());
+    // One size: the approved screen's 500 wide, or wider if a translation needs it, and as high as
+    // the wrapped caption needs at that width
+    const int width = qMax(500, layout->minimumSize().width());
+    setFixedSize(width, qMax(sizeHint().height(), layout->heightForWidth(width)));
 }
 
 bool BomSettingsWindow::event(QEvent *event)
@@ -224,28 +245,7 @@ void BomSettingsWindow::syncFromSettings()
 
 void BomSettingsWindow::applyTheme()
 {
-    const BomTheme::Palette colors = BomTheme::palette();
-
-    QPalette palette = QApplication::palette();
-    const auto setRole = [&palette](QPalette::ColorRole role, const QColor &color,
-                                    const QColor &disabledColor) {
-        palette.setColor(QPalette::Active, role, color);
-        palette.setColor(QPalette::Inactive, role, color);
-        palette.setColor(QPalette::Disabled, role, disabledColor);
-    };
-    // Where the style paints with the palette (not native macOS controls), check boxes and
-    // combo boxes get the grey of Bom's soft pills
-    setRole(QPalette::Window, colors.canvas, colors.canvas);
-    setRole(QPalette::Base, colors.soft, colors.soft);
-    setRole(QPalette::Button, colors.soft, colors.soft);
-    setRole(QPalette::WindowText, colors.ink, colors.faint);
-    setRole(QPalette::Text, colors.ink, colors.faint);
-    setRole(QPalette::ButtonText, colors.ink, colors.faint);
-    setPalette(palette);
-
-    QPalette subtitlePalette = palette;
-    subtitlePalette.setColor(QPalette::WindowText, colors.muted);
-    subtitleLabel->setPalette(subtitlePalette);
+    BomControls::themeWindow(this);
 }
 
 void BomSettingsWindow::saveChoice(SettingsManager::Setting setting, const QComboBox *comboBox,

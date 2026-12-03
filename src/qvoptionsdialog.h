@@ -23,8 +23,12 @@ public:
     ~QVOptionsDialog() override;
 
 protected:
-    void changeEvent(QEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
     void done(int r) override;
+
+    // Fonts, styles and texts of the approved screen that the form can't hold
+    void setUpLook();
+    void applyTheme();
 
     void modifySetting(QString key, QVariant value);
     void saveSettings();
