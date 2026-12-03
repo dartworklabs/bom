@@ -34,6 +34,10 @@
 Q_LOGGING_CATEGORY(lcColorSpace, "qview.colorspace", QtWarningMsg)
 
 QCache<QString, QVImageCore::ReadData> QVImageCore::imageCache;
+#ifdef QV_BUILDING_TESTS
+QStringList QVImageCore::preloadDecodedFiles;
+QMutex QVImageCore::preloadDecodedFilesMutex;
+#endif
 
 #ifdef Q_OS_UNIX
 static QVImageCore::FileVersion versionFromStat(const struct stat &st)
@@ -252,6 +256,72 @@ qint64 getCacheCost(const QImage &image)
     return getCacheCost(image.width(), image.height(), image.depth());
 }
 
+// The size of the first image the reader will decode, from the file's header and without decoding
+// any pixels, for the formats whose Qt handler is known to answer that way; empty for any other.
+// From the handlers' sources in Qt 6.8:
+//  - png: the chunks before the pixels (png_read_info); an APNG's default image
+//  - jpeg: jpeg_read_header; the size before the EXIF orientation turns it
+//  - bmp: the info header, whose height is negative for rows stored top-down
+//  - tiff: the first directory's tags
+//  - pbm, pgm, ppm: the text header
+//  - gif: a scan of the blocks that skips the compressed pixels. It can give the frames' size
+//    while the decoder starts from a canvas of the logical screen (bytes 6 to 9), so the larger
+//    of the two counts.
+//  - webp: WebPGetFeatures on the first bytes. An extended file (VP8X) has its canvas there, read
+//    here directly, as Qt's handler allocates an animation's canvas to answer.
+// Other formats aren't asked, so asking can't decode them: an SVG is rendered at the screen's
+// size; ico and cur give at most 256 a side in their directory while the image read can be larger;
+// and any other plugin (KDE's heif, avif, jxl, raw, exr…, ImageIO's on macOS, unknown ones) may
+// decode the image to answer, as KDE's HEIF does. The file has to start like its format too, so a
+// misnamed file that another plugin reads isn't asked either.
+QSize getHeaderImageSize(QImageReader &imageReader)
+{
+    const QByteArray format = imageReader.format();
+    // The reader is still at the start of the file once it has picked a handler
+    QIODevice *device = imageReader.device();
+    const QByteArray start = device && device->isOpen() ? device->peek(30) : QByteArray();
+    const auto startsWith = [&start](const QByteArray &magic, int at = 0) {
+        return start.mid(at, magic.size()) == magic;
+    };
+    const auto littleEndian = [&start](int at, int bytes) {
+        quint32 value = 0;
+        for (int i = bytes - 1; i >= 0; --i)
+            value = value << 8 | quint8(start.at(at + i));
+        return int(value);
+    };
+
+    if (format == "png" && startsWith(QByteArrayLiteral("\x89PNG\r\n\x1a\n")))
+        return imageReader.size();
+    if ((format == "jpg" || format == "jpeg" || format == "jfif")
+        && startsWith(QByteArrayLiteral("\xff\xd8\xff")))
+        return imageReader.size();
+    // Classic TIFF (42) or BigTIFF (43), little- or big-endian
+    const auto isTiffVersion = [](char byte) { return byte == 0x2a || byte == 0x2b; };
+    if ((format == "tif" || format == "tiff") && start.size() >= 4
+        && ((startsWith("II") && isTiffVersion(start.at(2)) && start.at(3) == 0)
+            || (startsWith("MM") && start.at(2) == 0 && isTiffVersion(start.at(3)))))
+        return imageReader.size();
+    if ((format == "pbm" || format == "pgm" || format == "ppm") && start.size() >= 2
+        && start.at(0) == 'P' && start.at(1) >= '1' && start.at(1) <= '6')
+        return imageReader.size();
+    if ((format == "bmp" || format == "dib") && startsWith("BM")) {
+        const QSize size = imageReader.size();
+        return size == QSize() ? size : QSize(qAbs(size.width()), qAbs(size.height()));
+    }
+    if (format == "gif" && (startsWith("GIF87a") || startsWith("GIF89a")) && start.size() >= 10) {
+        const QSize screen(littleEndian(6, 2), littleEndian(8, 2));
+        const QSize size = imageReader.size();
+        return size.isValid() ? size.expandedTo(screen) : screen;
+    }
+    if (format == "webp" && startsWith("RIFF") && startsWith("WEBP", 8)) {
+        if (startsWith("VP8X", 12))
+            return start.size() >= 30 ? QSize(littleEndian(24, 3) + 1, littleEndian(27, 3) + 1)
+                                      : QSize();
+        return imageReader.size();
+    }
+    return QSize();
+}
+
 // Converts an animation frame the same way readFile converts still images
 QImage convertFrameToColorSpace(QImage frame, const QColorSpace &targetColorSpace)
 {
@@ -451,14 +521,14 @@ void QVImageCore::finishLoad(const ReadData &readData)
 
     // Another file was requested while this one loaded, or the file was closed (e.g. deleted while
     // it was being reloaded). Don't show this one, but keep it cached in case the user comes back
-    // to it, unless it was closed.
+    // to it, unless it was closed or is too large for pixels not shown.
     const QString nextFilePath = queuedFilePath;
     const bool nextIsReloading = queuedIsReloading;
     queuedFilePath.clear();
     waitingOnLoad = false;
     loadingFilePath.clear();
     if (!loadingIsClosed)
-        addToCache(std::move(readData));
+        addUnshownToCache(readData);
     emit loadingChanged();
 
     // A closed file was all that was loading: the window is empty now
@@ -681,20 +751,18 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
 
     const bool isSvg = imageReader.format() == "svg" || imageReader.format() == "svgz";
 
-    // Too large to decode within the limit, by the size in the file's header. Every image ends up
-    // with 4 bytes a pixel (prepareReadImage), and turning it by the file's orientation keeps its
-    // area. An animation decodes its first frame here, the size the header gives; the movie
-    // decodes the others as it plays. Opening the file and reading the header also has a cloud
-    // drive download it. An SVG is rendered at the screen's size whatever its own, so what grows
-    // with it is parsing the file: its file size stands for its cost.
+    // Too large to decode within the limit. Where the header gives the size of the first image
+    // decoded (getHeaderImageSize), its pixels decide: every image ends up with 4 bytes a pixel
+    // (prepareReadImage), and turning it by the file's orientation keeps its area. An animation
+    // decodes its first frame here; the movie decodes the others as it plays. Any other file is
+    // measured by its own size, as all were before: an SVG is rendered at the screen's size, so
+    // what grows with it is parsing the file. Opening the file and reading the header also has a
+    // cloud drive download it.
     if (maxCacheCost >= 0) {
-        const QSize headerSize = isSvg ? QSize() : imageReader.size();
-        // Unknown without decoding in some formats: decoded then, and held to the limit after
-        qint64 cost = 0;
-        if (isSvg)
-            cost = fileVersion.size / 1024;
-        else if (headerSize.isValid())
-            cost = getCacheCost(headerSize.width(), headerSize.height(), 32);
+        const QSize headerSize = isSvg ? QSize() : getHeaderImageSize(imageReader);
+        const qint64 cost = headerSize.isEmpty()
+                ? fileVersion.size / 1024
+                : getCacheCost(headerSize.width(), headerSize.height(), 32);
         if (cost > maxCacheCost) {
             ReadData readData = { QImage(),         fileInfo.absoluteFilePath(),
                                   fileVersion.size, headerSize,
@@ -706,6 +774,14 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
             return readData;
         }
     }
+
+#ifdef QV_BUILDING_TESTS
+    // Preloads are the reads that expect a version
+    if (expectedVersion) {
+        QMutexLocker locker(&preloadDecodedFilesMutex);
+        preloadDecodedFiles.append(fileInfo.absoluteFilePath());
+    }
+#endif
 
     QImage readImage;
     QElapsedTimer svgRenderTimer;
@@ -1289,10 +1365,10 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
     if (fileVersion.size < 0)
         return;
 
-    // A preload takes at most half the cache, so it doesn't push out the images around it. The
-    // decoded size decides, which only the file's header tells: the preload reads it, off this
+    // A preload decodes nothing that would take more of the cache than pixels not shown may. The
+    // decoded size decides where the file's header tells it: the preload reads it, off this
     // thread, as opening a file on a cloud drive can wait for it to download.
-    const qint64 maxCacheCost = QVImageCore::imageCache.maxCost() / 2;
+    const qint64 maxCacheCost = maxUnshownCacheCost();
 
     preloadFilesInProgress.append(preloadKey);
     qCDebug(lcColorSpace) << "preloading" << filePath << "for"
@@ -1300,20 +1376,14 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
 
     auto *cacheFutureWatcher = new QFutureWatcher<ReadData>();
     connect(cacheFutureWatcher, &QFutureWatcher<ReadData>::finished, this,
-            [cacheFutureWatcher, this, preloadKey, maxCacheCost]() {
+            [cacheFutureWatcher, this, preloadKey]() {
                 const ReadData readData = cacheFutureWatcher->result();
                 const QString &path = readData.absoluteFilePath;
-                // Decoded pixels are held to the limit too: those of a file whose header didn't
-                // tell their size, and an SVG's, whose file was held to it
-                const auto cachePreload = [this, maxCacheCost](const ReadData &preloadData) {
-                    if (getCacheCost(preloadData.image) <= maxCacheCost)
-                        addToCache(std::move(preloadData));
-                };
                 // Clear the bookkeeping first: finishing a load can start the next one, which may
                 // wait on another preload
                 preloadFilesInProgress.removeAll(preloadKey);
                 if (waitingOnPreloadKey != preloadKey) {
-                    cachePreload(readData);
+                    addUnshownToCache(readData);
                     cacheFutureWatcher->deleteLater();
                     return;
                 }
@@ -1337,7 +1407,7 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
                     || readData.fileVersion != fileVersion) {
                     auto *cachedData = QVImageCore::imageCache.take(
                             getPixmapCacheKey(path, fileVersion, targetColorSpace));
-                    cachePreload(readData);
+                    addUnshownToCache(readData);
                     if (cachedData) {
                         const ReadData currentData = *cachedData;
                         delete cachedData;
@@ -1379,6 +1449,19 @@ void QVImageCore::addToCache(const ReadData &&readData)
     // What a preload compares with its limit
     const qint64 cost = getCacheCost(readData.image);
     QVImageCore::imageCache.insert(cacheKey, new ReadData(std::move(readData)), cost);
+}
+
+qint64 QVImageCore::maxUnshownCacheCost()
+{
+    return QVImageCore::imageCache.maxCost() / 2;
+}
+
+void QVImageCore::addUnshownToCache(const ReadData &readData)
+{
+    // Also when a preload had to decode to know (a file measured by its size, an SVG), or a load
+    // of a large image was set aside
+    if (getCacheCost(readData.image) <= maxUnshownCacheCost())
+        addToCache(std::move(readData));
 }
 
 QString QVImageCore::getPixmapCacheKey(const QString &absoluteFilePath,
@@ -1588,9 +1671,10 @@ void QVImageCore::finishDisplayColorSpaceRefresh(const ReadData &readData)
         return;
     }
 
-    // The window moved again while the file was being read; a failed read isn't cached
+    // The window moved again while the file was being read; a failed read isn't cached, and these
+    // pixels aren't shown
     if (readData.targetColorSpace != getTargetColorSpace()) {
-        addToCache(std::move(readData));
+        addUnshownToCache(readData);
         displayChangeTimer.start();
         return;
     }

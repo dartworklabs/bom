@@ -4,6 +4,7 @@
 #include <QtTest>
 #include <QColorSpace>
 #include <QImageReader>
+#include <QImageWriter>
 #include <QPixmap>
 #include <QRandomGenerator>
 #include <QSettings>
@@ -39,11 +40,16 @@ private slots:
     void preloadSkipsLargeImagesAtTheDefaultSize();
     void loadShowsAnImageTooLargeToPreload();
     void loadWaitingOnPreloadShowsAnImageTooLargeToPreload();
+    void preloadReadsSizesOnlyFromKnownHeaders_data();
+    void preloadReadsSizesOnlyFromKnownHeaders();
+    void loadSetAsideKeepsPixelsOverTheLimitOutOfTheCache();
 
 private:
     QImage read(const QString &fileName) const;
     // Files whose pixels are in the shared cache, by name
     static QStringList cachedFileNames();
+    // Files preloads decoded since the last call, by name
+    static QStringList takePreloadDecodedFileNames();
     // Not loading, and no preload under way
     static bool isSettled(const QVImageCore &core);
 
@@ -112,6 +118,57 @@ void ImageCoreTests::initTestCase()
     overEdge.fill(Qt::darkCyan);
     QVERIFY(overEdge.save(dir.filePath("edge-over.png")));
 
+    // One image in each format a preload reads the size of, or doesn't
+    QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("formats")));
+    QVERIFY(oneColour.save(dir.filePath("formats/one-colour.png")));
+    QVERIFY(oneColour.save(dir.filePath("formats/one-colour.jpg")));
+    QVERIFY(oneColour.convertToFormat(QImage::Format_Grayscale8)
+                    .save(dir.filePath("formats/one-colour.pgm")));
+    QVERIFY(oneColour.save(dir.filePath("formats/one-colour.xpm")));
+    // With the plugins of Qt Image Formats, where they are installed
+    QImageWriter tiffWriter(dir.filePath("formats/one-colour.tif"), "tiff");
+    tiffWriter.setCompression(1);
+    tiffWriter.write(oneColour);
+    QImageWriter(dir.filePath("formats/one-colour.webp"), "webp").write(oneColour);
+    // A BMP whose rows are stored top-down, which its header tells with a negative height
+    QImage bmpImage(600, 600, QImage::Format_RGB32);
+    bmpImage.fill(QColor(200, 120, 40));
+    QVERIFY(bmpImage.save(dir.filePath("formats/top-down.bmp")));
+    QFile bmpFile(dir.filePath("formats/top-down.bmp"));
+    QVERIFY(bmpFile.open(QIODevice::ReadWrite));
+    QVERIFY(bmpFile.seek(22));
+    QCOMPARE(bmpFile.write(QByteArray::fromHex("a8fdffff")), 4); // -600, little-endian
+    bmpFile.close();
+    QCOMPARE(QImageReader(dir.filePath("formats/top-down.bmp")).size(), QSize(600, -600));
+    // A GIF whose logical screen is 2400 × 2400, with two frames of 1 × 1: Qt's size() gives the
+    // frames' size, and its decoder a first image of the logical screen
+    const QByteArray gifFrame = QByteArray::fromHex("2c0000000001000100000202440100");
+    QFile gifFile(dir.filePath("formats/canvas.gif"));
+    QVERIFY(gifFile.open(QIODevice::WriteOnly));
+    gifFile.write(QByteArray::fromHex("47494638396160096009800000000000ffffff") + gifFrame
+                  + gifFrame + ";");
+    gifFile.close();
+    QCOMPARE(QImageReader(dir.filePath("formats/canvas.gif")).size(), QSize(1, 1));
+    // The start of an animated WebP with a canvas of 8000 × 8000, without its frames: decoding it
+    // fails. RIFF, size, WEBP; VP8X, 10 bytes: flags (animation), reserved, width and height less
+    // one (7999, 24 bits each); ANIM, 6 bytes: background, loop count.
+    const QByteArray webpStart = QByteArray::fromHex("524946462800000057454250"
+                                                     "565038580a000000020000003f1f003f1f00"
+                                                     "414e494d06000000000000000000");
+    QFile webpFile(dir.filePath("formats/animation-canvas.webp"));
+    QVERIFY(webpFile.open(QIODevice::WriteOnly));
+    QCOMPARE(webpFile.write(webpStart), webpStart.size());
+    webpFile.close();
+
+    // An SVG next to a PNG, the SVG rendered as a preload for a load that is then set aside
+    QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("superseded")));
+    QFile svgFile(dir.filePath("superseded/1-square.svg"));
+    QVERIFY(svgFile.open(QIODevice::WriteOnly));
+    svgFile.write("<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'>"
+                  "<rect width='100' height='100' fill='red'/></svg>");
+    svgFile.close();
+    QVERIFY(shown.save(dir.filePath("superseded/2-next.png")));
+
     QImage color(64, 64, QImage::Format_RGB32);
     QImage alpha(64, 64, QImage::Format_ARGB32);
     for (int y = 0; y < 64; ++y) {
@@ -152,6 +209,18 @@ QStringList ImageCoreTests::cachedFileNames()
     const auto keys = QVImageCore::imageCache.keys();
     for (const QString &key : keys)
         names.append(QFileInfo(key.section(QLatin1Char('\n'), 0, 0)).fileName());
+    names.sort();
+    return names;
+}
+
+QStringList ImageCoreTests::takePreloadDecodedFileNames()
+{
+    QMutexLocker locker(&QVImageCore::preloadDecodedFilesMutex);
+    const QStringList paths = QVImageCore::preloadDecodedFiles;
+    QVImageCore::preloadDecodedFiles.clear();
+    QStringList names;
+    for (const QString &path : paths)
+        names.append(QFileInfo(path).fileName());
     names.sort();
     return names;
 }
@@ -261,6 +330,7 @@ void ImageCoreTests::preloadReadsOnlyTheHeaderOfLargeImages()
     QVERIFY(8000LL * 8000 * 4 / 1024 > limit);
 
     // Returned without decoding: the pixels in this file would fail to decode
+    takePreloadDecodedFileNames();
     const QString path = dir.filePath("header-only.png");
     const QVImageCore::FileVersion version = QVImageCore::getFileVersion(path);
     const QVImageCore::ReadData preload =
@@ -271,6 +341,7 @@ void ImageCoreTests::preloadReadsOnlyTheHeaderOfLargeImages()
     QCOMPARE(preload.imageSize, QSize(8000, 8000));
     // No pixels, so no version that a load could take as the file's
     QVERIFY(preload.fileVersion.size < 0);
+    QCOMPARE(takePreloadDecodedFileNames(), QStringList());
 
     const QVImageCore::ReadData load = QVImageCore::readFile(path, QColorSpace(), 0, 0);
     QVERIFY(!load.skippedForSize);
@@ -282,6 +353,7 @@ void ImageCoreTests::preloadLimitIsWhatTheCacheCharges()
     QWidget host;
     QVImageCore core(&host);
     QVImageCore::imageCache.clear();
+    takePreloadDecodedFileNames();
 
     // 1024 × 1024 at 4 bytes a pixel costs 4096 KiB, exactly the limit: decoded, and charged that
     const QString atPath = dir.filePath("edge-at.png");
@@ -303,6 +375,7 @@ void ImageCoreTests::preloadLimitIsWhatTheCacheCharges()
     QVERIFY(over.skippedForSize);
     QVERIFY(over.image.isNull());
     QCOMPARE(over.imageSize, QSize(1024, 1025));
+    QCOMPARE(takePreloadDecodedFileNames(), QStringList({ "edge-at.png" }));
 }
 
 void ImageCoreTests::preloadsByDecodedSize()
@@ -311,13 +384,15 @@ void ImageCoreTests::preloadsByDecodedSize()
     QVImageCore core(&host);
     QVImageCore::imageCache.clear();
     QVImageCore::imageCache.setMaxCost(smallCacheSize);
+    takePreloadDecodedFileNames();
 
     core.loadFile(dir.filePath("preload/1-shown.png"));
     QTRY_VERIFY(isSettled(core));
     QCOMPARE(core.getCurrentFileDetails().fileInfo.fileName(), QString("1-shown.png"));
 
     // The noise's file is over the limit but its pixels aren't: preloaded. The one-colour image's
-    // file is far under it but its pixels aren't: not preloaded.
+    // file is far under it but its pixels aren't: not preloaded, not even decoded.
+    QCOMPARE(takePreloadDecodedFileNames(), QStringList({ "3-noise.png" }));
     QCOMPARE(cachedFileNames(), QStringList({ "1-shown.png", "3-noise.png" }));
     // Charged what was compared: 4 bytes a pixel, in KiB
     QCOMPARE(qint64(QVImageCore::imageCache.totalCost()),
@@ -330,10 +405,12 @@ void ImageCoreTests::preloadSkipsLargeImagesAtTheDefaultSize()
     QWidget host;
     QVImageCore core(&host);
     QVImageCore::imageCache.clear();
+    takePreloadDecodedFileNames();
 
     core.loadFile(dir.filePath("default/1-shown.png"));
     QTRY_VERIFY(isSettled(core));
     QCOMPARE(core.getCurrentFileDetails().fileInfo.fileName(), QString("1-shown.png"));
+    QCOMPARE(takePreloadDecodedFileNames(), QStringList());
     QCOMPARE(cachedFileNames(), QStringList({ "1-shown.png" }));
 }
 
@@ -344,11 +421,12 @@ void ImageCoreTests::loadShowsAnImageTooLargeToPreload()
     QVImageCore::imageCache.clear();
     QVImageCore::imageCache.setMaxCost(smallCacheSize);
 
+    takePreloadDecodedFileNames();
     core.loadFile(dir.filePath("preload/1-shown.png"));
     QTRY_VERIFY(isSettled(core));
     QVERIFY(!cachedFileNames().contains("2-one-colour.png"));
 
-    // Going there reads it
+    // Going there reads it (a load, not a preload)
     core.loadFile(dir.filePath("preload/2-one-colour.png"));
     QTRY_VERIFY(isSettled(core));
     QCOMPARE(core.getCurrentFileDetails().fileInfo.fileName(), QString("2-one-colour.png"));
@@ -356,6 +434,7 @@ void ImageCoreTests::loadShowsAnImageTooLargeToPreload()
     QVERIFY(core.getCurrentFileDetails().isPixmapLoaded);
     QCOMPARE(core.getLoadedPixmap().size(), QSize(1000, 1000));
     QCOMPARE(core.getLoadedPixmap().toImage().pixelColor(500, 500), QColor(200, 120, 40));
+    QVERIFY(!takePreloadDecodedFileNames().contains("2-one-colour.png"));
 }
 
 void ImageCoreTests::loadWaitingOnPreloadShowsAnImageTooLargeToPreload()
@@ -367,6 +446,7 @@ void ImageCoreTests::loadWaitingOnPreloadShowsAnImageTooLargeToPreload()
 
     // Go to the one-colour image as soon as the first one shows, while its preload, started then,
     // is under way: the load waits on it, and the preload comes back without pixels
+    takePreloadDecodedFileNames();
     const QString oneColourPath = dir.filePath("preload/2-one-colour.png");
     bool joinedPreload = false;
     auto connection = std::make_shared<QMetaObject::Connection>();
@@ -387,6 +467,106 @@ void ImageCoreTests::loadWaitingOnPreloadShowsAnImageTooLargeToPreload()
     QVERIFY(core.getCurrentFileDetails().isPixmapLoaded);
     QCOMPARE(core.getLoadedPixmap().size(), QSize(1000, 1000));
     QCOMPARE(core.getLoadedPixmap().toImage().pixelColor(500, 500), QColor(200, 120, 40));
+    // Decoded by the load, not the preload
+    QVERIFY(!takePreloadDecodedFileNames().contains("2-one-colour.png"));
+}
+
+void ImageCoreTests::preloadReadsSizesOnlyFromKnownHeaders_data()
+{
+    QTest::addColumn<QString>("fileName");
+    QTest::addColumn<qint64>("limit");
+    QTest::addColumn<bool>("skipped");
+    // The size the header gave when skipped, invalid if the file's own size decided; otherwise the
+    // size decoded
+    QTest::addColumn<QSize>("size");
+
+    // Read from the header: each over the limit by its pixels only, its file being smaller
+    QTest::newRow("png") << "one-colour.png" << qint64(2048) << true << QSize(1000, 1000);
+    QTest::newRow("jpeg") << "one-colour.jpg" << qint64(2048) << true << QSize(1000, 1000);
+    QTest::newRow("pgm") << "one-colour.pgm" << qint64(2048) << true << QSize(1000, 1000);
+    QTest::newRow("tiff") << "one-colour.tif" << qint64(2048) << true << QSize(1000, 1000);
+    QTest::newRow("webp") << "one-colour.webp" << qint64(2048) << true << QSize(1000, 1000);
+    QTest::newRow("bmp stored top-down")
+            << "top-down.bmp" << qint64(1200) << true << QSize(600, 600);
+    // The canvas, from the file's first bytes (Qt's reader would allocate it to tell the size)
+    QTest::newRow("webp animation")
+            << "animation-canvas.webp" << qint64(204800) << true << QSize(8000, 8000);
+    // The logical screen, larger than the frames that size() gives
+    QTest::newRow("gif") << "canvas.gif" << qint64(2048) << true << QSize(2400, 2400);
+    QTest::newRow("gif within the limit")
+            << "canvas.gif" << qint64(22500) << false << QSize(2400, 2400);
+
+    // Not read from the header: the file's size decides, as for any format of another plugin
+    QTest::newRow("xpm") << "one-colour.xpm" << qint64(512) << true << QSize();
+    QTest::newRow("xpm within its file's limit")
+            << "one-colour.xpm" << qint64(2048) << false << QSize(1000, 1000);
+}
+
+void ImageCoreTests::preloadReadsSizesOnlyFromKnownHeaders()
+{
+    QFETCH(QString, fileName);
+    QFETCH(qint64, limit);
+    QFETCH(bool, skipped);
+    QFETCH(QSize, size);
+
+    const QString path = dir.filePath("formats/" + fileName);
+    if (!QFileInfo::exists(path))
+        QSKIP("Qt can't write this format here");
+    // Its file alone would be within the limit, so it is the pixels that are over it
+    if (size.isValid())
+        QVERIFY(QFileInfo(path).size() / 1024 <= limit);
+
+    takePreloadDecodedFileNames();
+    const QVImageCore::FileVersion version = QVImageCore::getFileVersion(path);
+    const QVImageCore::ReadData preload =
+            QVImageCore::readFileOfVersion(path, QColorSpace(), 0, 0, &version, limit);
+    QVERIFY2(!preload.errorData.hasError, qPrintable(preload.errorData.errorString));
+    QCOMPARE(preload.skippedForSize, skipped);
+    if (skipped) {
+        QVERIFY(preload.image.isNull());
+        QCOMPARE(preload.imageSize, size);
+        QCOMPARE(takePreloadDecodedFileNames(), QStringList());
+    } else {
+        // Charged what was compared, for the GIF
+        QCOMPARE(preload.image.size(), size);
+        QCOMPARE(takePreloadDecodedFileNames(), QStringList({ fileName }));
+    }
+}
+
+void ImageCoreTests::loadSetAsideKeepsPixelsOverTheLimitOutOfTheCache()
+{
+    QWidget host;
+    QVImageCore core(&host);
+    // The SVG renders at 1000 × 1000, 3906 KiB, over the 2048 KiB limit, from a file of a few
+    // bytes, so its preload decodes it
+    core.largestDimension = 1000;
+    QVImageCore::imageCache.clear();
+    QVImageCore::imageCache.setMaxCost(smallCacheSize);
+    const QString svgPath = dir.filePath("superseded/1-square.svg");
+    const QString nextPath = dir.filePath("superseded/2-next.png");
+    const QColorSpace targetColorSpace = core.getTargetColorSpace();
+
+    // Preloaded, it is dropped
+    core.requestCachingFile(svgPath, targetColorSpace);
+    QTRY_VERIFY(isSettled(core));
+    QCOMPARE(cachedFileNames(), QStringList());
+
+    // Asked for while it is preloaded, then left for another file before the preload is back: the
+    // load waiting on it is set aside, and doesn't cache it either
+    core.requestCachingFile(svgPath, targetColorSpace);
+    core.loadFile(svgPath);
+    QVERIFY(!core.waitingOnPreloadKey.isEmpty());
+    core.loadFile(nextPath);
+    QTRY_VERIFY(isSettled(core)
+                && core.getCurrentFileDetails().fileInfo.fileName() == "2-next.png");
+    QCOMPARE(cachedFileNames(), QStringList({ "2-next.png" }));
+
+    // Shown, it goes into the cache as any image shown does
+    core.loadFile(svgPath);
+    QTRY_VERIFY(isSettled(core)
+                && core.getCurrentFileDetails().fileInfo.fileName() == "1-square.svg");
+    QCOMPARE(core.getLoadedPixmap().size(), QSize(1000, 1000));
+    QCOMPARE(cachedFileNames(), QStringList({ "1-square.svg", "2-next.png" }));
 }
 
 int main(int argc, char *argv[])

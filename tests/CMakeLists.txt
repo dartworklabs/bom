@@ -91,8 +91,9 @@ function(qview_add_test target test_name test_source)
         target_link_libraries(${target} PRIVATE ${PLATFORM_SPECIFIC_LIBS})
     endif()
 
-    # Add compile definitions
+    # Add compile definitions; QV_BUILDING_TESTS turns on what the sources record only for tests
     target_compile_definitions(${target} PRIVATE
+        QV_BUILDING_TESTS
         "VERSION=${PROJECT_VERSION}"
         "QV_VERSION_STRING=\"${PROJECT_VERSION}\""
         "QV_GITHUB_REPO=\"${QV_GITHUB_REPO}\""
