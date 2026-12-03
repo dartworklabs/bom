@@ -73,6 +73,10 @@ set(PROJECT_SOURCES
     src/bomglyphs.cpp
     src/bompillbutton.cpp
     src/bomemptyview.cpp
+    src/bomfloatingface.cpp
+    src/bomcontrolbar.cpp
+    src/bomtoast.cpp
+    src/bomnotices.cpp
 )
 
 # Header files
@@ -101,6 +105,10 @@ set(PROJECT_HEADERS
     src/bomglyphs.h
     src/bompillbutton.h
     src/bomemptyview.h
+    src/bomfloatingface.h
+    src/bomcontrolbar.h
+    src/bomtoast.h
+    src/bomnotices.h
 )
 
 # UI form files
@@ -108,7 +116,6 @@ set(PROJECT_FORMS
     src/mainwindow.ui
     src/qvopenwithdialog.ui
     src/qvoptionsdialog.ui
-    src/qvaboutdialog.ui
     src/qvinfodialog.ui
     src/qvshortcutdialog.ui
 )

@@ -331,6 +331,46 @@
     </message>
 </context>
 <context>
+    <name>BomControlBar</name>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <source>Previous</source>
+        <translation type="unfinished">Önceki</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <source>Next</source>
+        <translation type="unfinished">Sonraki</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <source>Rotate</source>
+        <translation type="unfinished">Döndür</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <source>Share</source>
+        <translation type="unfinished">Paylaş</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <source>Delete</source>
+        <translation type="unfinished">Sil</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <source>Info</source>
+        <translation type="unfinished">Bilgi</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="725"/>
+        <location filename="../src/bomcontrolbar.cpp" line="751"/>
+        <source>%1 / %2</source>
+        <extracomment>The photo&apos;s place among the photos in its folder, as in &quot;3 / 9&quot;</extracomment>
+        <translation type="unfinished">%1 / %2</translation>
+    </message>
+</context>
+<context>
     <name>BomEmptyView</name>
     <message>
         <location filename="../src/bomemptyview.cpp" line="254"/>
@@ -556,45 +596,83 @@ Yazma izni yok veya dosya salt okunur.</translation>
 <context>
     <name>QVAboutDialog</name>
     <message>
-        <location filename="../src/qvaboutdialog.ui" line="20"/>
+        <location filename="../src/qvaboutdialog.cpp" line="393"/>
         <source>About Bom</source>
         <translation>Bom Hakkında</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="44"/>
+        <location filename="../src/qvaboutdialog.cpp" line="396"/>
+        <source>GitHub</source>
+        <extracomment>A button in the About window that opens Bom&apos;s GitHub repository</extracomment>
+        <translation type="unfinished">GitHub</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="401"/>
+        <source>Open Source Notices</source>
+        <extracomment>A button in the About window, and the title of the window it opens</extracomment>
+        <translation type="unfinished">Açık Kaynak Bildirimleri</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="406"/>
+        <source>Based on qView by jurplel and contributors. Made by dartworklabs.</source>
+        <translation type="unfinished">jurplel ve katkıda bulunanların qView&apos;u temel alınmıştır. dartworklabs tarafından yapılmıştır.</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="407"/>
+        <source>GPL-3.0 · © 2018–2025 jurplel and qView contributors</source>
+        <translation type="unfinished">GPL-3.0 · © 2018–2025 jurplel ve qView katkıda bulunanları</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="462"/>
+        <source>Version %1</source>
+        <extracomment>%1 is the app&apos;s version, e.g. &quot;Version 1.0&quot;</extracomment>
+        <translation type="unfinished">Sürüm %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="472"/>
+        <source>Couldn&apos;t check for updates</source>
+        <translation type="unfinished">Güncellemeler denetlenemedi</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="480"/>
+        <source>Version %2 is available</source>
+        <extracomment>%2 is the newer version, e.g. &quot;Version 1.1 is available&quot;</extracomment>
+        <translation type="unfinished">%2 sürümü kullanılabilir</translation>
+    </message>
+    <message>
+        <location filename="../src/qvaboutdialog.cpp" line="491"/>
+        <source>Version %1 · You&apos;re up to date</source>
+        <extracomment>%1 is the app&apos;s version, e.g. &quot;Version 1.0 · You&apos;re up to date&quot;</extracomment>
+        <translation type="unfinished">Sürüm %1 · Güncelsiniz</translation>
+    </message>
+    <message>
         <source>version %1</source>
-        <translation>sürüm %1</translation>
+        <translation type="vanished">sürüm %1</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="47"/>
         <source>Nightly %1</source>
-        <translation>Gecelik %1</translation>
+        <translation type="vanished">Gecelik %1</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="62"/>
         <source>Built with Qt %1 (%2)&lt;br&gt;Source code available under GPLv3 on &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt;&lt;br&gt;Copyright © %3 jurplel and qView contributors</source>
-        <translation>Qt %1 (%2) ile oluşturulmuştur&lt;br&gt;Kaynak kodu GPLv3 lisansı altında &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt; üstünde yayınlanmıştır&lt;br&gt;Telif Hakkı © %3 jurplel ve qView katkıcıları</translation>
+        <translation type="vanished">Qt %1 (%2) ile oluşturulmuştur&lt;br&gt;Kaynak kodu GPLv3 lisansı altında &lt;a style=&quot;color: #03A9F4; text-decoration:none;&quot; href=&quot;https://github.com/%4&quot;&gt;GitHub&lt;/a&gt; üstünde yayınlanmıştır&lt;br&gt;Telif Hakkı © %3 jurplel ve qView katkıcıları</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="93"/>
         <source>Checking for updates...</source>
-        <translation>Güncellemeler denetleniyor...</translation>
+        <translation type="vanished">Güncellemeler denetleniyor...</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="97"/>
         <source>%1 update available</source>
         <extracomment>%1 is a version number e.g. &quot;4.0 update available&quot;</extracomment>
-        <translation>%1 güncelleme var</translation>
+        <translation type="vanished">%1 güncelleme var</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="101"/>
         <source>No updates available</source>
-        <translation>Güncelleme yok</translation>
+        <translation type="vanished">Güncelleme yok</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="105"/>
         <source>Error checking for updates</source>
-        <translation>Güncellemeler denetlenirken hata</translation>
+        <translation type="vanished">Güncellemeler denetlenirken hata</translation>
     </message>
 </context>
 <context>

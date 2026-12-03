@@ -9,6 +9,7 @@ set -euo pipefail
 APP_NAME=$(grep -m1 '^CMAKE_PROJECT_NAME:' build/CMakeCache.txt | cut -d= -f2)
 VERSION=$(grep -m1 '^CMAKE_PROJECT_VERSION:' build/CMakeCache.txt | cut -d= -f2)
 APP="$APP_NAME.app"
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 # Without a Developer ID certificate (macinstallcert.ps1 sets none) sign ad hoc
 CODESIGN_CERT_NAME=${CODESIGN_CERT_NAME:--}
 
@@ -33,6 +34,19 @@ if [[ (-f "$IMF_DIR/kimg_tga.dylib" || -f "$IMF_DIR/kimg_tga.so") && -f "$IMF_DI
     # Prefer kimageformats TGA plugin which supports more formats
     echo "Removing duplicate TGA plugin"
     rm "$IMF_DIR/libqtga.dylib"
+fi
+
+# The notices have a list for each build: the release (Qt 6) and the legacy Intel one (Qt 5,
+# told by its frameworks). Each app must carry exactly the libraries and plugins its list names.
+if [[ -d "$APP/Contents/Frameworks/QtCore.framework/Versions/5" ]]; then
+    NOTICES_PROFILE=qt5
+else
+    NOTICES_PROFILE=qt6
+fi
+echo "Checking that the open source notices of the $NOTICES_PROFILE build list every library and plugin"
+if ! python3 "$SCRIPT_DIR/check-notices.py" --profile "$NOTICES_PROFILE" "$APP" "$SCRIPT_DIR/../../resources/notices/notices.json"; then
+    echo "::error::$APP doesn't match its open source notices ($NOTICES_PROFILE build): update resources/notices/notices.json, its license texts, dist/notices-upstream.json and dist/scripts/download-plugins.ps1 together (see the problems above)"
+    exit 1
 fi
 
 echo "Running codesign"

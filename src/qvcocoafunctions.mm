@@ -6,6 +6,7 @@
 #include <QFileIconProvider>
 #include <QCollator>
 #include <QHash>
+#include <QWidget>
 
 #import <Cocoa/Cocoa.h>
 #import <objc/runtime.h>
@@ -519,6 +520,64 @@ QVCocoaFunctions::TrashResult QVCocoaFunctions::moveToTrash(const QString &fileP
                              QString::fromNSString(error.domain), QString::number(error.code));
     }
     return result;
+}
+
+// Keeps the share picker showing alive until it closes: AppKit tells its delegate when the person
+// picks a service or dismisses it (with no service), and only then is it let go
+@interface BomSharePickerOwner : NSObject <NSSharingServicePickerDelegate>
+@property (nonatomic, retain) NSSharingServicePicker *picker;
+@end
+
+@implementation BomSharePickerOwner
+- (void)sharingServicePicker:(NSSharingServicePicker *)sharingServicePicker
+        didChooseSharingService:(NSSharingService *)service
+{
+    Q_UNUSED(service)
+    if (sharingServicePicker != self.picker)
+        return;
+    // Let go once AppKit is done with this call
+    [[self.picker retain] autorelease];
+    self.picker.delegate = nil;
+    self.picker = nil;
+}
+- (void)dealloc
+{
+    self.picker.delegate = nil;
+    [_picker release];
+    [super dealloc];
+}
+@end
+
+void QVCocoaFunctions::showSharePicker(const QString &path, QWidget *window, const QRect &anchor)
+{
+    if (!window || path.isEmpty())
+        return;
+    QWidget *topLevel = window->window();
+    QWindow *windowHandle = topLevel->windowHandle();
+    if (!windowHandle)
+        return;
+    auto *view = reinterpret_cast<NSView *>(windowHandle->winId());
+    if (!view)
+        return;
+
+    // The anchor in the view, whose origin is at the top left like Qt's when it is flipped (Qt's
+    // views are), else at the bottom left
+    const QPoint topLeft = window->mapTo(topLevel, anchor.topLeft());
+    NSRect rect = NSMakeRect(topLeft.x(), topLeft.y(), anchor.width(), anchor.height());
+    if (!view.isFlipped)
+        rect.origin.y = view.bounds.size.height - topLeft.y() - anchor.height();
+
+    // The picker shows above the anchor. Its owner (one for the app: one picker shows at a time)
+    // keeps it until it closes; a new one replaces any still open.
+    static BomSharePickerOwner *owner = [[BomSharePickerOwner alloc] init];
+    NSSharingServicePicker *picker = [[[NSSharingServicePicker alloc]
+            initWithItems:@[ [NSURL fileURLWithPath:path.toNSString()] ]] autorelease];
+    owner.picker.delegate = nil;
+    owner.picker = picker;
+    picker.delegate = owner;
+    [picker showRelativeToRect:rect
+                        ofView:view
+                 preferredEdge:view.isFlipped ? NSRectEdgeMinY : NSRectEdgeMaxY];
 }
 
 QByteArray QVCocoaFunctions::getIccProfileForWindow(const QWindow *window)

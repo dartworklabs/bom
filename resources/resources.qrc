@@ -1,8 +1,4 @@
 <RCC>
-    <qresource prefix="/fonts">
-        <file>Lato-Light.ttf</file>
-        <file>Lato-Regular.ttf</file>
-    </qresource>
     <qresource prefix="/images">
         <file>checkmark.png</file>
     </qresource>
@@ -10,5 +6,99 @@
         <file alias="bom-icon.svg">brand/bom-icon.svg</file>
         <file alias="bom-wordmark.svg">brand/bom-wordmark.svg</file>
         <file alias="bom-wordmark-light.svg">brand/bom-wordmark-light.svg</file>
+    </qresource>
+    <qresource prefix="/notices">
+        <file alias="notices.json">notices/notices.json</file>
+        <file alias="licenses/aom-LICENSE.txt">notices/licenses/aom-LICENSE.txt</file>
+        <file alias="licenses/aom-PATENTS.txt">notices/licenses/aom-PATENTS.txt</file>
+        <file alias="licenses/Apache-2.0.txt">notices/licenses/Apache-2.0.txt</file>
+        <file alias="licenses/brotli-LICENSE.txt">notices/licenses/brotli-LICENSE.txt</file>
+        <file alias="licenses/CC0-1.0.txt">notices/licenses/CC0-1.0.txt</file>
+        <file alias="licenses/comfortaa-OFL.txt">notices/licenses/comfortaa-OFL.txt</file>
+        <file alias="licenses/FTL.txt">notices/licenses/FTL.txt</file>
+        <file alias="licenses/GPL-2.0.txt">notices/licenses/GPL-2.0.txt</file>
+        <file alias="licenses/GPL-3.0.txt">notices/licenses/GPL-3.0.txt</file>
+        <file alias="licenses/highway-LICENSE-BSD3.txt">notices/licenses/highway-LICENSE-BSD3.txt</file>
+        <file alias="licenses/highway-LICENSE.txt">notices/licenses/highway-LICENSE.txt</file>
+        <file alias="licenses/imath-LICENSE.txt">notices/licenses/imath-LICENSE.txt</file>
+        <file alias="licenses/karchive-BSD-2-Clause.txt">notices/licenses/karchive-BSD-2-Clause.txt</file>
+        <file alias="licenses/kimageformats-BSD-2-Clause.txt">notices/licenses/kimageformats-BSD-2-Clause.txt</file>
+        <file alias="licenses/kimageformats-BSD-3-Clause.txt">notices/licenses/kimageformats-BSD-3-Clause.txt</file>
+        <file alias="licenses/kimageformats-KDE-Accepted-LGPL.txt">notices/licenses/kimageformats-KDE-Accepted-LGPL.txt</file>
+        <file alias="licenses/lcms2-LICENSE.txt">notices/licenses/lcms2-LICENSE.txt</file>
+        <file alias="licenses/LGPL-2.0.txt">notices/licenses/LGPL-2.0.txt</file>
+        <file alias="licenses/LGPL-2.1.txt">notices/licenses/LGPL-2.1.txt</file>
+        <file alias="licenses/LGPL-3.0.txt">notices/licenses/LGPL-3.0.txt</file>
+        <file alias="licenses/libavif-LICENSE.txt">notices/licenses/libavif-LICENSE.txt</file>
+        <file alias="licenses/libde265-COPYING.txt">notices/licenses/libde265-COPYING.txt</file>
+        <file alias="licenses/libdeflate-COPYING.txt">notices/licenses/libdeflate-COPYING.txt</file>
+        <file alias="licenses/libheif-COPYING.txt">notices/licenses/libheif-COPYING.txt</file>
+        <file alias="licenses/libjxl-LICENSE.txt">notices/licenses/libjxl-LICENSE.txt</file>
+        <file alias="licenses/libjxl-PATENTS.txt">notices/licenses/libjxl-PATENTS.txt</file>
+        <file alias="licenses/libraw-COPYRIGHT.txt">notices/licenses/libraw-COPYRIGHT.txt</file>
+        <file alias="licenses/libyuv-LICENSE.txt">notices/licenses/libyuv-LICENSE.txt</file>
+        <file alias="licenses/libyuv-PATENTS.txt">notices/licenses/libyuv-PATENTS.txt</file>
+        <file alias="licenses/MPL-2.0.txt">notices/licenses/MPL-2.0.txt</file>
+        <file alias="licenses/openexr-LICENSE.txt">notices/licenses/openexr-LICENSE.txt</file>
+        <file alias="licenses/qt-aglfn.txt">notices/licenses/qt-aglfn.txt</file>
+        <file alias="licenses/qt-blake2.txt">notices/licenses/qt-blake2.txt</file>
+        <file alias="licenses/qt-cocoa.txt">notices/licenses/qt-cocoa.txt</file>
+        <file alias="licenses/qt-dbus-headers.txt">notices/licenses/qt-dbus-headers.txt</file>
+        <file alias="licenses/qt-double-conversion.txt">notices/licenses/qt-double-conversion.txt</file>
+        <file alias="licenses/qt-easing.txt">notices/licenses/qt-easing.txt</file>
+        <file alias="licenses/qt-eventdispatcher-cf.txt">notices/licenses/qt-eventdispatcher-cf.txt</file>
+        <file alias="licenses/qt-forkfd.txt">notices/licenses/qt-forkfd.txt</file>
+        <file alias="licenses/qt-freetype-bdf.txt">notices/licenses/qt-freetype-bdf.txt</file>
+        <file alias="licenses/qt-freetype-pcf.txt">notices/licenses/qt-freetype-pcf.txt</file>
+        <file alias="licenses/qt-freetype-zlib.txt">notices/licenses/qt-freetype-zlib.txt</file>
+        <file alias="licenses/qt-freetype.txt">notices/licenses/qt-freetype.txt</file>
+        <file alias="licenses/qt-harfbuzz.txt">notices/licenses/qt-harfbuzz.txt</file>
+        <file alias="licenses/qt-icc.txt">notices/licenses/qt-icc.txt</file>
+        <file alias="licenses/qt-libjpeg-copyright.txt">notices/licenses/qt-libjpeg-copyright.txt</file>
+        <file alias="licenses/qt-libjpeg-ijg.txt">notices/licenses/qt-libjpeg-ijg.txt</file>
+        <file alias="licenses/qt-libjpeg.txt">notices/licenses/qt-libjpeg.txt</file>
+        <file alias="licenses/qt-libpng.txt">notices/licenses/qt-libpng.txt</file>
+        <file alias="licenses/qt-libpsl.txt">notices/licenses/qt-libpsl.txt</file>
+        <file alias="licenses/qt-libtiff.txt">notices/licenses/qt-libtiff.txt</file>
+        <file alias="licenses/qt-libwebp-patents.txt">notices/licenses/qt-libwebp-patents.txt</file>
+        <file alias="licenses/qt-libwebp.txt">notices/licenses/qt-libwebp.txt</file>
+        <file alias="licenses/qt-md4c.txt">notices/licenses/qt-md4c.txt</file>
+        <file alias="licenses/qt-pcre2-sljit.txt">notices/licenses/qt-pcre2-sljit.txt</file>
+        <file alias="licenses/qt-pcre2.txt">notices/licenses/qt-pcre2.txt</file>
+        <file alias="licenses/qt-pixman.txt">notices/licenses/qt-pixman.txt</file>
+        <file alias="licenses/qt-rfc6234.txt">notices/licenses/qt-rfc6234.txt</file>
+        <file alias="licenses/qt-sha1.txt">notices/licenses/qt-sha1.txt</file>
+        <file alias="licenses/qt-sha3-brg-endian.txt">notices/licenses/qt-sha3-brg-endian.txt</file>
+        <file alias="licenses/qt-smooth-scaling.txt">notices/licenses/qt-smooth-scaling.txt</file>
+        <file alias="licenses/qt-tinycbor.txt">notices/licenses/qt-tinycbor.txt</file>
+        <file alias="licenses/qt-webgradients.txt">notices/licenses/qt-webgradients.txt</file>
+        <file alias="licenses/qt-xserver-helper.txt">notices/licenses/qt-xserver-helper.txt</file>
+        <file alias="licenses/qt-xsvg.txt">notices/licenses/qt-xsvg.txt</file>
+        <file alias="licenses/qt5-codec-big5.txt">notices/licenses/qt5-codec-big5.txt</file>
+        <file alias="licenses/qt5-codec-eucjp.txt">notices/licenses/qt5-codec-eucjp.txt</file>
+        <file alias="licenses/qt5-codec-euckr.txt">notices/licenses/qt5-codec-euckr.txt</file>
+        <file alias="licenses/qt5-codec-gbk.txt">notices/licenses/qt5-codec-gbk.txt</file>
+        <file alias="licenses/qt5-codec-jis.txt">notices/licenses/qt5-codec-jis.txt</file>
+        <file alias="licenses/qt5-codec-sjis.txt">notices/licenses/qt5-codec-sjis.txt</file>
+        <file alias="licenses/qt5-codec-tscii.txt">notices/licenses/qt5-codec-tscii.txt</file>
+        <file alias="licenses/qt5-freebsd.txt">notices/licenses/qt5-freebsd.txt</file>
+        <file alias="licenses/qt5-freetype-pcf.txt">notices/licenses/qt5-freetype-pcf.txt</file>
+        <file alias="licenses/qt5-freetype.txt">notices/licenses/qt5-freetype.txt</file>
+        <file alias="licenses/qt5-harfbuzz-old.txt">notices/licenses/qt5-harfbuzz-old.txt</file>
+        <file alias="licenses/qt5-harfbuzz.txt">notices/licenses/qt5-harfbuzz.txt</file>
+        <file alias="licenses/qt5-libjpeg-ijg.txt">notices/licenses/qt5-libjpeg-ijg.txt</file>
+        <file alias="licenses/qt5-libjpeg.txt">notices/licenses/qt5-libjpeg.txt</file>
+        <file alias="licenses/qt5-libpng.txt">notices/licenses/qt5-libpng.txt</file>
+        <file alias="licenses/qt5-md4c.txt">notices/licenses/qt5-md4c.txt</file>
+        <file alias="licenses/qt5-pcre2-sljit.txt">notices/licenses/qt5-pcre2-sljit.txt</file>
+        <file alias="licenses/qt5-pcre2.txt">notices/licenses/qt5-pcre2.txt</file>
+        <file alias="licenses/qt5-sha3-keccak.txt">notices/licenses/qt5-sha3-keccak.txt</file>
+        <file alias="licenses/qt5-unicode.txt">notices/licenses/qt5-unicode.txt</file>
+        <file alias="licenses/qtapng-libpng-LICENSE.txt">notices/licenses/qtapng-libpng-LICENSE.txt</file>
+        <file alias="licenses/qtapng-LICENSE.txt">notices/licenses/qtapng-LICENSE.txt</file>
+        <file alias="licenses/qtapng-zlib-LICENSE.txt">notices/licenses/qtapng-zlib-LICENSE.txt</file>
+        <file alias="licenses/Unicode-3.0.txt">notices/licenses/Unicode-3.0.txt</file>
+        <file alias="licenses/x265-COPYING.txt">notices/licenses/x265-COPYING.txt</file>
+        <file alias="licenses/zlib-LICENSE.txt">notices/licenses/zlib-LICENSE.txt</file>
     </qresource>
 </RCC>

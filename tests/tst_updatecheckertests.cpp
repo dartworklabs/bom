@@ -48,6 +48,7 @@ private slots:
     void sameVersionIsNotNewer();
     void readReply_data();
     void readReply();
+    void stateFollowsReplies();
 
 private:
     QTemporaryDir settingsDir;
@@ -131,6 +132,37 @@ void UpdateCheckerTests::readReply()
     QCOMPARE(checked.count(), 1);
     QCOMPARE(checker.getLatestVersion(), latest);
     QCOMPARE(QSettings().contains("lastupdatecheck"), recordsCheck);
+}
+
+// "Never checked", "failed" and "found a release" stay apart, and a failure stays known until a
+// later check succeeds
+void UpdateCheckerTests::stateFollowsReplies()
+{
+    TestUpdateChecker checker;
+    QCOMPARE(checker.getState(), UpdateChecker::State::NotChecked);
+    QVERIFY(!checker.isChecking());
+    QCOMPARE(checker.getLatestVersion(), UpdateChecker::errorVersion());
+
+    {
+        FakeReply reply(QByteArray("<html>"));
+        checker.readReply(&reply);
+    }
+    QCOMPARE(checker.getState(), UpdateChecker::State::Failed);
+    QCOMPARE(checker.getLatestVersion(), UpdateChecker::errorVersion());
+
+    {
+        FakeReply reply(QByteArray(R"({"tag_name":"v1.10"})"));
+        checker.readReply(&reply);
+    }
+    QCOMPARE(checker.getState(), UpdateChecker::State::Checked);
+    QCOMPARE(checker.getLatestVersion(), QVersionNumber(1, 10));
+
+    {
+        FakeReply reply(QByteArray("{}"));
+        checker.readReply(&reply);
+    }
+    QCOMPARE(checker.getState(), UpdateChecker::State::Failed);
+    QVERIFY(!checker.isChecking());
 }
 
 QTEST_GUILESS_MAIN(UpdateCheckerTests)

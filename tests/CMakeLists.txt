@@ -30,6 +30,10 @@ set(TEST_SOURCES
     ../src/bomglyphs.cpp
     ../src/bompillbutton.cpp
     ../src/bomemptyview.cpp
+    ../src/bomfloatingface.cpp
+    ../src/bomcontrolbar.cpp
+    ../src/bomtoast.cpp
+    ../src/bomnotices.cpp
 )
 
 # Add platform-specific sources
@@ -159,8 +163,49 @@ endif()
 # Bom's palette, type and the appearance setting
 qview_add_test(themetests ThemeTests tst_themetests.cpp)
 
+# The bar over the photo, its notes, the photo's insets and the loading pill. It shows windows,
+# so it runs offscreen without the Cocoa functions (the share menu falls back to Open With).
+qview_add_test(controlbartests ControlBarTests tst_controlbartests.cpp HEADLESS)
+set_tests_properties(ControlBarTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+# The photo window posed for screenshots from environment variables, which only builds for manual
+# testing have: built as one (QV_TEST_IDENTITY), offscreen like the bar's tests
+qview_add_test(testposetests TestPoseTests tst_testposetests.cpp HEADLESS)
+target_compile_definitions(testposetests PRIVATE QV_TEST_IDENTITY)
+set_tests_properties(TestPoseTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+# The poses are read once per run: a second run with BOM_TEST_BAR=pinned alone
+add_test(NAME TestPoseTestsPinned COMMAND testposetests)
+set_tests_properties(TestPoseTestsPinned PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=pinned")
+
 # The empty window's guide, the shared glyphs and shadows, and no welcome dialog
 qview_add_test(emptyviewtests EmptyViewTests tst_emptyviewtests.cpp)
+
+# The About window, its update states and the open source notices; it makes windows offscreen.
+# Its main() makes points pixels, as on macOS; a second run checks every catalog at 96 DPI, and a
+# nightly build of it checks the build number in the version line. The catalogs are the app's.
+qview_add_test(abouttests AboutTests tst_abouttests.cpp HEADLESS)
+qview_add_test(aboutnightlytests AboutNightlyTests tst_abouttests.cpp HEADLESS)
+target_compile_definitions(aboutnightlytests PRIVATE "NIGHTLY=\"2026-12-03.1\"")
+add_test(NAME AboutTests96 COMMAND abouttests)
+set_tests_properties(AboutTests AboutNightlyTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+set_tests_properties(AboutTests96 PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FONT_DPI=96")
+foreach(target abouttests aboutnightlytests)
+    target_compile_definitions(${target} PRIVATE
+        "QV_TRANSLATIONS_DIR=\"${CMAKE_BINARY_DIR}\""
+        "QV_TESTS_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\"")
+    if(TARGET ${PROJECT_NAME}_lrelease)
+        add_dependencies(${target} ${PROJECT_NAME}_lrelease)
+    endif()
+endforeach()
+
+# The packaging gate for the open source notices (dist/scripts/check-notices.py), on stub apps
+# from the bundle lists in data/ and on notices wrong in one way each
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME CheckNoticesTests
+             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_check_notices.py)
+endif()
 
 # First-run import of qView's settings
 add_executable(legacysettingstests tst_legacysettingstests.cpp ../src/legacysettings.cpp)
