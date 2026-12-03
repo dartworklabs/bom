@@ -1033,6 +1033,14 @@ void MainWindow::disableActions()
             for (const auto &action : clones)
                 action->setEnabled(true);
         }
+        // and deleted while it is there, to the Trash with Undo like a photo
+        if (!QVImageCore::isFileGone(getActionFilePath())) {
+            for (const char *key : { "delete", "deletepermanent" }) {
+                const auto clones = qvApp->getActionManager().getAllClonesOfAction(key, this);
+                for (const auto &action : clones)
+                    action->setEnabled(true);
+            }
+        }
     }
     const bool canOpenWith = fileDetails.isPixmapLoaded
             || (hasFailedFile && !QVImageCore::isFileGone(getActionFilePath()));
@@ -1482,9 +1490,10 @@ void MainWindow::askDeleteFile(bool permanent)
         return;
     }
 
-    const QFileInfo &fileInfo = getCurrentFileDetails().fileInfo;
-    const QString filePath = fileInfo.absoluteFilePath();
-    const QString fileName = getCurrentFileDetails().fileInfo.fileName();
+    // The photo showing, or the one the can't-open view is about
+    const QString filePath = getActionFilePath();
+    const QFileInfo fileInfo(filePath);
+    const QString fileName = fileInfo.fileName();
 
     if (!fileInfo.isWritable()) {
         QMessageBox::critical(
@@ -1512,8 +1521,7 @@ void MainWindow::askDeleteFile(bool permanent)
 
     connect(msgBox, &QMessageBox::finished, this, [this, msgBox, permanent, filePath](int result) {
         // deleteFile acts on the image showing now; a slideshow may have moved on since asking.
-        if (result != QMessageBox::Yes
-            || getCurrentFileDetails().fileInfo.absoluteFilePath() != filePath)
+        if (result != QMessageBox::Yes || getActionFilePath() != filePath)
             return;
 
         if (!permanent) {
@@ -1530,9 +1538,9 @@ void MainWindow::askDeleteFile(bool permanent)
 
 void MainWindow::deleteFile(bool permanent)
 {
-    const QFileInfo &fileInfo = getCurrentFileDetails().fileInfo;
-    const QString filePath = fileInfo.absoluteFilePath();
-    const QString fileName = fileInfo.fileName();
+    // The photo showing, or the one the can't-open view is about
+    const QString filePath = getActionFilePath();
+    const QString fileName = QFileInfo(filePath).fileName();
 
 #if defined COCOA_LOADED || defined QV_BUILDING_TESTS
     if (!permanent) {
@@ -1719,8 +1727,7 @@ void MainWindow::askDeleteImmediately(const QString &filePath, const QString &id
             [this, msgBox, deleteButton, filePath, fileName, identity]() {
                 // The image stays open while asking; don't delete whatever else might be showing
                 // now, nor a newer file that has since replaced this one.
-                if (msgBox->clickedButton() != deleteButton
-                    || getCurrentFileDetails().fileInfo.absoluteFilePath() != filePath)
+                if (msgBox->clickedButton() != deleteButton || getActionFilePath() != filePath)
                     return;
 
                 if (fileIdentity(filePath) != identity) {

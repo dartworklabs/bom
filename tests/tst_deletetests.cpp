@@ -95,6 +95,7 @@ private slots:
     void gioTrashItemIdentity();
     void windowsTrashItemIdentity();
     void everyWayToDeleteIsTheSame();
+    void photoThatCantOpenGoesTheSameWay();
     void folderWithoutTrashAsksAndHasNoNote();
     void permanentDeleteHasNoNote();
     void testsNeverReachTheRealTrash();
@@ -825,6 +826,50 @@ void DeleteTests::gioTrashItemIdentity()
     sizeless.remove(QStringLiteral("  standard::size: 1234\n"));
     QVERIFY(MainWindow::identityFromGioInfo(sizeless).isEmpty());
     QVERIFY(MainWindow::identityFromGioInfo(QString()).isEmpty());
+}
+
+void DeleteTests::photoThatCantOpenGoesTheSameWay()
+{
+    // A file the can't-open view is about (spec §6.11) is deleted like a photo: the file actions
+    // act on (getActionFilePath), no question, to the Trash, the note; Undo brings it back to its
+    // view
+    const QStringList photos = makeFolder("cantopen", 3);
+    {
+        QFile file(photos.at(1));
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write("Not a picture, just words.\n");
+    }
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
+    window->openFile(photos.at(1));
+    QTRY_VERIFY(window->getCurrentFileDetails().errorData.hasError);
+    QCOMPARE(window->getActionFilePath(), QFileInfo(photos.at(1)).absoluteFilePath());
+    auto *bar = window->findChild<BomControlBar *>();
+    auto *toast = window->findChild<BomToast *>();
+    QTRY_VERIFY(bar->button(Button::Delete)->isEnabled());
+
+    bar->button(Button::Delete)->click();
+    QCOMPARE(trash.asked, QStringList{ QFileInfo(photos.at(1)).absoluteFilePath() });
+    QVERIFY(!visibleMessageBox(window));
+    QVERIFY(!QFile::exists(photos.at(1)));
+    QVERIFY(toast->isShowing());
+    QCOMPARE(toast->text(), MainWindow::movedToTrashText());
+    QCOMPARE(toast->actionText(), MainWindow::undoText());
+
+    // Undo: back in its folder, and the window on it again, still unable to open it
+    toast->actionButton()->click();
+    QVERIFY(QFile::exists(photos.at(1)));
+    QTRY_COMPARE(window->getActionFilePath(), QFileInfo(photos.at(1)).absoluteFilePath());
+    QTRY_VERIFY(window->getCurrentFileDetails().errorData.hasError);
+
+    // A file that is gone has nothing to delete
+    const QString gone = QDir(QFileInfo(photos.at(0)).absolutePath()).filePath("gone.png");
+    window->openFile(gone);
+    QTRY_VERIFY(window->getCurrentFileDetails().errorData.hasError);
+    QTRY_COMPARE(window->getActionFilePath(), QFileInfo(gone).absoluteFilePath());
+    QVERIFY(!bar->button(Button::Delete)->isEnabled());
+
+    closeWindow(window);
 }
 
 void DeleteTests::everyWayToDeleteIsTheSame()
