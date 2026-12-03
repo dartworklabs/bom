@@ -556,7 +556,7 @@
     </message>
     <message>
         <location filename="../src/bomresizewindow.cpp" line="133"/>
-        <location filename="../src/bomresizewindow.cpp" line="526"/>
+        <location filename="../src/bomresizewindow.cpp" line="573"/>
         <source>Resize</source>
         <extracomment>The Resize window&apos;s main button, making the photo smaller in place of the original</extracomment>
         <translation type="unfinished">Größe ändern</translation>
@@ -597,7 +597,7 @@
     </message>
     <message>
         <location filename="../src/bomresizewindow.cpp" line="224"/>
-        <location filename="../src/bomresizewindow.cpp" line="781"/>
+        <location filename="../src/bomresizewindow.cpp" line="853"/>
         <source>Original</source>
         <extracomment>The kind of file a smaller photo is saved as: as the photo is, or JPEG
 ----------
@@ -631,154 +631,184 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="unfinished">Qualität</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="241"/>
+        <location filename="../src/bomresizewindow.cpp" line="246"/>
         <source>Save a Copy</source>
         <translation type="unfinished">Als Kopie sichern</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="243"/>
+        <location filename="../src/bomresizewindow.cpp" line="248"/>
         <source>Replace the Original</source>
         <translation type="unfinished">Original ersetzen</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="247"/>
+        <location filename="../src/bomresizewindow.cpp" line="252"/>
         <source>Original goes to Recycle Bin</source>
         <extracomment>The original photo, replaced by a smaller one, goes to the Recycle Bin (Windows)</extracomment>
         <translation type="unfinished">Original in den Papierkorb</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="250"/>
+        <location filename="../src/bomresizewindow.cpp" line="255"/>
         <source>Original goes to Trash</source>
         <extracomment>The original photo, replaced by a smaller one, goes to the Trash</extracomment>
         <translation type="unfinished">Original in den Papierkorb</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="260"/>
-        <source>On this system, smaller photos don&apos;t keep when and where they were taken, or the camera.</source>
-        <extracomment>Under the Save choices on Windows and Linux, whose image writer keeps no metadata</extracomment>
-        <translation type="unfinished">Auf diesem System behalten verkleinerte Fotos weder Aufnahmedatum und -ort noch die Kamera.</translation>
+        <location filename="../src/bomresizewindow.cpp" line="266"/>
+        <source>Where the Trash can&apos;t take an original, it stays and a copy is saved instead.</source>
+        <extracomment>Under the Save choices while Replace the Original is chosen: nothing is ever replaced for good</extracomment>
+        <translation type="unfinished">Kann der Papierkorb ein Original nicht aufnehmen, bleibt es erhalten und eine Kopie wird gesichert.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="276"/>
-        <location filename="../src/bomresizewindow.cpp" line="810"/>
+        <location filename="../src/bomresizewindow.cpp" line="285"/>
+        <location filename="../src/bomresizewindow.cpp" line="927"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="304"/>
+        <location filename="../src/bomresizewindow.cpp" line="313"/>
         <source>Size</source>
         <extracomment>Headings of the Resize window&apos;s sections</extracomment>
         <translation type="unfinished">Größe</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="308"/>
+        <location filename="../src/bomresizewindow.cpp" line="317"/>
         <source>Format</source>
         <translation type="unfinished">Format</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="311"/>
+        <location filename="../src/bomresizewindow.cpp" line="321"/>
         <source>Save As</source>
         <translation type="unfinished">Sichern als</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="327"/>
-        <location filename="../src/bomresizewindow.cpp" line="675"/>
+        <location filename="../src/bomresizewindow.cpp" line="338"/>
+        <location filename="../src/bomresizewindow.cpp" line="733"/>
         <source>Making it smaller…</source>
         <extracomment>The Resize window while it works on several photos: &quot;3 of 10&quot;</extracomment>
         <translation type="unfinished">Wird verkleinert …</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="328"/>
-        <location filename="../src/bomresizewindow.cpp" line="676"/>
+        <location filename="../src/bomresizewindow.cpp" line="339"/>
+        <location filename="../src/bomresizewindow.cpp" line="734"/>
         <source>%1 of %2</source>
         <translation type="unfinished">%1 von %2</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="396"/>
+        <location filename="../src/bomresizewindow.cpp" line="440"/>
         <source>1 photo</source>
         <extracomment>One photo, as in &quot;1 photo in “Jeju Trip”&quot;</extracomment>
         <translation type="unfinished">1 Foto</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="399"/>
+        <location filename="../src/bomresizewindow.cpp" line="443"/>
         <source>%1 photos</source>
         <extracomment>A number of photos, as in &quot;10 photos in “Jeju Trip”&quot;</extracomment>
         <translation type="unfinished">%1 Fotos</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="438"/>
-        <location filename="../src/bomresizewindow.cpp" line="498"/>
+        <location filename="../src/bomresizewindow.cpp" line="482"/>
+        <location filename="../src/bomresizewindow.cpp" line="545"/>
         <source>Already smaller</source>
         <extracomment>A size choice that wouldn&apos;t make the photo smaller (it is never made larger)</extracomment>
         <translation type="unfinished">Bereits kleiner</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="443"/>
+        <location filename="../src/bomresizewindow.cpp" line="487"/>
         <source>Up to %1</source>
         <extracomment>The largest size a choice gives the folder&apos;s photos: &quot;Up to 2048 × 1152&quot;</extracomment>
         <translation type="unfinished">Bis %1</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="517"/>
+        <location filename="../src/bomresizewindow.cpp" line="564"/>
         <source>about %1</source>
         <extracomment>About how big the smaller photo (or photos) will be: &quot;about 250.3 kB&quot;</extracomment>
         <translation type="unfinished">etwa %1</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="529"/>
+        <location filename="../src/bomresizewindow.cpp" line="576"/>
         <source>Resize %1</source>
         <extracomment>The main button for several photos, made smaller in place of their originals</extracomment>
         <translation type="unfinished">%1 verkleinern</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="533"/>
+        <location filename="../src/bomresizewindow.cpp" line="580"/>
         <source>Save Copy</source>
         <extracomment>The Resize window&apos;s main button, saving a smaller copy beside the photo</extracomment>
         <translation type="unfinished">Kopie sichern</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="536"/>
+        <location filename="../src/bomresizewindow.cpp" line="583"/>
         <source>Save %1 Copies</source>
         <extracomment>The main button for several photos, each saved as a smaller copy beside it</extracomment>
         <translation type="unfinished">%1 Kopien sichern</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="709"/>
+        <location filename="../src/bomresizewindow.cpp" line="767"/>
         <source>%1 in “%2”</source>
         <extracomment>The Resize window&apos;s header for a folder: &quot;10 photos in “Jeju Trip”&quot;</extracomment>
         <translation type="unfinished">%1 in „%2“</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="744"/>
+        <location filename="../src/bomresizewindow.cpp" line="802"/>
         <source>Moving pictures and drawings can&apos;t be resized.</source>
         <extracomment>Under the sizes, for an animated image or a drawing (SVG), whose size can&apos;t change</extracomment>
         <translation type="unfinished">Bewegte Bilder und Zeichnungen können nicht verkleinert werden.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="756"/>
+        <location filename="../src/bomresizewindow.cpp" line="814"/>
         <source>%1 already small enough, left as is</source>
         <extracomment>Under the sizes, for the folder&apos;s photos the choice wouldn&apos;t make smaller</extracomment>
         <translation type="unfinished">%1 bereits klein genug, bleiben unverändert</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="760"/>
+        <location filename="../src/bomresizewindow.cpp" line="818"/>
         <source>%1 can&apos;t be resized, left as is</source>
         <extracomment>Under the sizes, for the folder&apos;s animated images and drawings (SVG)</extracomment>
         <translation type="unfinished">%1 können nicht verkleinert werden, bleiben unverändert</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="782"/>
+        <location filename="../src/bomresizewindow.cpp" line="853"/>
         <source>Original (%1)</source>
         <translation type="unfinished">Original (%1)</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="810"/>
+        <location filename="../src/bomresizewindow.cpp" line="869"/>
+        <source>Bom can&apos;t save %1 files, so it&apos;s saved as JPEG.</source>
+        <extracomment>Under the kind of file, for one photo of a kind Bom can&apos;t write (&quot;WEBP&quot;)</extracomment>
+        <translation type="unfinished">%1-Dateien kann Bom nicht sichern, daher wird es als JPEG gesichert.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="872"/>
+        <source>%1 can&apos;t be saved in their own format, so they&apos;re saved as JPEG.</source>
+        <extracomment>Under the kind of file, for the folder&apos;s photos of kinds Bom can&apos;t write</extracomment>
+        <translation type="unfinished">%1 können nicht in ihrem eigenen Format gesichert werden und werden als JPEG gesichert.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="901"/>
+        <source>On this system, smaller photos don&apos;t keep when and where they were taken, or the camera.</source>
+        <extracomment>Under the Save choices on Windows and Linux, whose image writer keeps no metadata</extracomment>
+        <translation type="unfinished">Auf diesem System behalten verkleinerte Fotos weder Aufnahmedatum und -ort noch die Kamera.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="907"/>
+        <source>%1 won&apos;t keep when and where they were taken, or the camera.</source>
+        <extracomment>Under the Save choices, for the folder&apos;s photos whose metadata ImageIO can&apos;t read (macOS)</extracomment>
+        <translation type="unfinished">%1 behalten Aufnahmedatum, -ort und Kamera nicht.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="910"/>
+        <source>This photo won&apos;t keep when and where it was taken, or the camera.</source>
+        <extracomment>The same for one photo</extracomment>
+        <translation type="unfinished">Dieses Foto behält Aufnahmedatum, -ort und Kamera nicht.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="927"/>
         <source>Stop</source>
         <extracomment>Stops the resizing under way, leaving every photo as it was</extracomment>
         <translation type="unfinished">Stopp</translation>
     </message>
     <message>
-        <location filename="../src/photoresize.cpp" line="178"/>
+        <location filename="../src/photoresize.cpp" line="184"/>
         <source>smaller</source>
         <extracomment>Goes in the name of a smaller copy of a photo, in brackets after the photo&apos;s own name: &quot;IMG_4203 (smaller).jpg&quot;, then &quot;IMG_4203 (smaller 2).jpg&quot; if that name is taken</extracomment>
         <translation type="unfinished">kleiner</translation>
@@ -787,121 +817,130 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
 <context>
     <name>BomResizer</name>
     <message>
-        <location filename="../src/bomresizer.cpp" line="230"/>
+        <location filename="../src/bomresizer.cpp" line="328"/>
+        <location filename="../src/bomresizer.cpp" line="440"/>
+        <source>It changed since Resize… read it, so it was left as it is.</source>
+        <extracomment>Why Resize… left a photo as it was: it changed after the window read it</extracomment>
+        <translation type="unfinished">Es wurde geändert, seit „Größe ändern“ es gelesen hat, und bleibt daher unverändert.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="334"/>
+        <source>It isn&apos;t larger than the size chosen, so it was left as it is.</source>
+        <translation type="unfinished">Es ist nicht größer als die gewählte Größe und bleibt daher unverändert.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="342"/>
         <location filename="../src/qvcocoaresize.mm" line="101"/>
         <source>This photo couldn&apos;t be read.</source>
         <translation type="unfinished">Dieses Foto konnte nicht gelesen werden.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="336"/>
+        <location filename="../src/bomresizer.cpp" line="374"/>
+        <source>Saved without when and where it was taken, or the camera.</source>
+        <extracomment>A note after Resize…: this photo was saved without its date, place and camera</extracomment>
+        <translation type="unfinished">Ohne Aufnahmedatum, -ort und Kamera gesichert.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="402"/>
         <source>The copy couldn&apos;t be saved.</source>
         <translation type="unfinished">Die Kopie konnte nicht gesichert werden.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="350"/>
-        <source>It changed while it was being made smaller, so it was left as it is.</source>
-        <translation type="unfinished">Es wurde während des Verkleinerns geändert und bleibt daher unverändert.</translation>
-    </message>
-    <message>
-        <location filename="../src/bomresizer.cpp" line="357"/>
-        <location filename="../src/bomresizer.cpp" line="390"/>
-        <source>The smaller photo couldn&apos;t take its place.</source>
-        <translation type="unfinished">Das verkleinerte Foto konnte nicht an seine Stelle treten.</translation>
-    </message>
-    <message>
-        <location filename="../src/bomresizer.cpp" line="369"/>
+        <location filename="../src/bomresizer.cpp" line="448"/>
         <source>There is no Trash here.</source>
         <translation type="unfinished">Hier gibt es keinen Papierkorb.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="377"/>
-        <source>This location doesn&apos;t support the Trash.</source>
-        <translation type="unfinished">Dieser Ort unterstützt den Papierkorb nicht.</translation>
+        <location filename="../src/bomresizer.cpp" line="467"/>
+        <source>The original went to the Trash, but which item it is there couldn&apos;t be told; look for it in the Trash.</source>
+        <translation type="unfinished">Das Original ist im Papierkorb, aber welches Objekt es dort ist, ließ sich nicht feststellen; suche es im Papierkorb.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="417"/>
-        <source>%1 can&apos;t be moved to the Trash.</source>
-        <translation type="unfinished">%1 kann nicht in den Papierkorb verschoben werden.</translation>
+        <location filename="../src/bomresizer.cpp" line="498"/>
+        <source>The smaller photo couldn&apos;t take its place, and the original couldn&apos;t come back from the Trash. It&apos;s at %1; Undo puts it back.</source>
+        <extracomment>Why Resize… couldn&apos;t replace a photo, and where its original is now</extracomment>
+        <translation type="unfinished">Das verkleinerte Foto konnte nicht an seine Stelle treten, und das Original konnte nicht aus dem Papierkorb zurückkommen. Es liegt unter %1; „Widerrufen“ legt es zurück.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="418"/>
-        <source>Replace it with the smaller photo anyway? The original will be gone, and you can&apos;t undo this.</source>
-        <translation type="unfinished">Trotzdem durch das verkleinerte Foto ersetzen? Das Original geht verloren, und das lässt sich nicht widerrufen.</translation>
-    </message>
-    <message>
-        <location filename="../src/bomresizer.cpp" line="421"/>
-        <source>The originals can&apos;t be moved to the Trash.</source>
-        <translation type="unfinished">Die Originale können nicht in den Papierkorb verschoben werden.</translation>
-    </message>
-    <message>
-        <location filename="../src/bomresizer.cpp" line="422"/>
-        <source>Replace %1 originals with smaller photos anyway? They will be gone, and you can&apos;t undo this.</source>
-        <translation type="unfinished">Trotzdem %1 Originale durch verkleinerte Fotos ersetzen? Sie gehen verloren, und das lässt sich nicht widerrufen.</translation>
-    </message>
-    <message>
-        <location filename="../src/bomresizer.cpp" line="426"/>
-        <source>Replace the Original</source>
-        <translation type="unfinished">Original ersetzen</translation>
-    </message>
-    <message>
-        <location filename="../src/bomresizer.cpp" line="430"/>
-        <source>Replace Anyway</source>
-        <translation type="unfinished">Trotzdem ersetzen</translation>
-    </message>
-    <message>
-        <location filename="../src/bomresizer.cpp" line="431"/>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <location filename="../src/bomresizer.cpp" line="526"/>
-        <source>Resized</source>
-        <extracomment>The note after making a photo smaller in place of the original</extracomment>
-        <translation type="unfinished">Verkleinert</translation>
-    </message>
-    <message>
-        <location filename="../src/bomresizer.cpp" line="529"/>
-        <source>Resized %1 Photos</source>
-        <extracomment>The note after making several photos smaller in place of their originals</extracomment>
-        <translation type="unfinished">%1 Fotos verkleinert</translation>
-    </message>
-    <message>
-        <location filename="../src/bomresizer.cpp" line="533"/>
+        <location filename="../src/bomresizer.cpp" line="612"/>
         <source>Saved a Copy</source>
         <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
         <translation type="unfinished">Kopie gesichert</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="536"/>
+        <location filename="../src/bomresizer.cpp" line="615"/>
         <source>Saved %1 Copies</source>
         <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
         <translation type="unfinished">%1 Kopien gesichert</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="543"/>
+        <location filename="../src/bomresizer.cpp" line="619"/>
+        <source>Couldn&apos;t resize it</source>
+        <extracomment>The note when Resize… couldn&apos;t replace a photo, whose original Undo brings back</extracomment>
+        <translation type="unfinished">Konnte nicht verkleinert werden</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="624"/>
+        <source>Resized</source>
+        <extracomment>The note after making a photo smaller in place of the original</extracomment>
+        <translation type="unfinished">Verkleinert</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="627"/>
+        <source>Resized %1 Photos</source>
+        <extracomment>The note after making several photos smaller in place of their originals</extracomment>
+        <translation type="unfinished">%1 Fotos verkleinert</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="633"/>
+        <source>Couldn&apos;t use the Trash, so saved a copy</source>
+        <extracomment>The note when the Trash couldn&apos;t take the original, so a smaller copy was saved beside it instead (nothing is replaced for good)</extracomment>
+        <translation type="unfinished">Papierkorb nicht verfügbar, daher als Kopie gesichert</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="636"/>
+        <source>Couldn&apos;t use the Trash, so saved %1 copies</source>
+        <extracomment>The same for several photos</extracomment>
+        <translation type="unfinished">Papierkorb nicht verfügbar, daher %1 Kopien gesichert</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="640"/>
+        <source>Resized %1, saved %2 as copies</source>
+        <extracomment>The note when some photos were made smaller in place of their originals and others, whose originals the Trash couldn&apos;t take, were saved as copies</extracomment>
+        <translation type="unfinished">%1 verkleinert, %2 als Kopien gesichert</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="647"/>
         <source>Couldn&apos;t undo it</source>
         <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">Konnte nicht widerrufen werden</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="546"/>
+        <location filename="../src/bomresizer.cpp" line="650"/>
         <source>Couldn&apos;t undo all of it</source>
         <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">Konnte nicht vollständig widerrufen werden</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="552"/>
+        <location filename="../src/bomresizer.cpp" line="656"/>
+        <source>Try Again</source>
+        <extracomment>The action on the note after an Undo that couldn&apos;t put an original back yet</extracomment>
+        <translation type="unfinished">Erneut versuchen</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="662"/>
         <source>Couldn&apos;t resize %1.</source>
         <translation type="unfinished">%1 konnte nicht verkleinert werden.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="553"/>
+        <location filename="../src/bomresizer.cpp" line="663"/>
         <source>Couldn&apos;t resize %1 photos.</source>
         <translation type="unfinished">%1 Fotos konnten nicht verkleinert werden.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="560"/>
+        <location filename="../src/bomresizer.cpp" line="671"/>
         <source>Resize</source>
+        <extracomment>The title of the message after Resize… with photos it couldn&apos;t do</extracomment>
         <translation type="unfinished">Größe ändern</translation>
     </message>
     <message>
