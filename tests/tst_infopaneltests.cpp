@@ -181,6 +181,40 @@ Snapshot snapshotOf(const BomInfoPanel *panel)
     return snapshot;
 }
 
+// The File menu's Show in Finder (Show in Explorer, Open Containing Folder) without its mnemonic
+QString menuFolderText()
+{
+    const QAction *action = qvApp->getActionManager().getAction("opencontainingfolder");
+    return action ? BomInfoPanel::withoutMnemonic(action->text()) : QString();
+}
+
+// The pills under the rows: 32 high, the folder pill from 24, Share… 8 after it on the same line
+// or 8 below it from 24; within the 24 padding, apart, whole inside the panel
+void checkPills(const BomInfoPanel *panel)
+{
+    const QRect folder = panel->folderButton()->geometry();
+    const QRect share = panel->shareButton()->geometry();
+    QCOMPARE(folder.height(), 32);
+    QCOMPARE(share.height(), 32);
+    QCOMPARE(folder.left(), 24);
+    const bool sideBySide = share.top() == folder.top();
+    if (sideBySide)
+        QCOMPARE(share.left(), folder.right() + 1 + 8);
+    else
+        QCOMPARE(share.topLeft(), QPoint(24, folder.bottom() + 1 + 8));
+    QVERIFY(!folder.intersects(share));
+    for (const QRect &pill : { folder, share }) {
+        QVERIFY2(pill.right() + 1 <= 300 - 24, qPrintable(QString::number(pill.right())));
+        QVERIFY(QRect(QPoint(), panel->size()).contains(pill));
+    }
+    // Their words fit them
+    for (const QAbstractButton *pill : { panel->folderButton(), panel->shareButton() }) {
+        const QFontMetricsF words(BomTheme::font(pill, 13, 600, -0.005), pill);
+        QVERIFY2(words.horizontalAdvance(pill->text()) + 2 * 15 <= pill->width() + 1,
+                 qPrintable(pill->text()));
+    }
+}
+
 QStringList labelsOf(const BomInfoPanel *panel)
 {
     QStringList labels;
@@ -254,6 +288,9 @@ private slots:
     void megapixels();
     void fileSize_data();
     void fileSize();
+    void menuWordsWithoutMnemonic_data();
+    void menuWordsWithoutMnemonic();
+    void pillsWrapWhenTheyDontFit();
     void cameraName_data();
     void cameraName();
     void coordinates_data();
@@ -568,13 +605,11 @@ void InfoPanelTests::panelGeometry()
     QCOMPARE(link->geometry().right() + 1 - 4, 276);
     QVERIFY(qAbs(link->geometry().center().y() - (labels.at(4) - 4)) <= 6);
 
-    // The pills 26 below the last value, 32 high, from 24, 8 apart
-    QAbstractButton *folder = panel->folderButton();
-    QAbstractButton *share = panel->shareButton();
-    QCOMPARE(folder->geometry().topLeft(), QPoint(24, values.last() + 26));
-    QCOMPARE(folder->height(), 32);
-    QCOMPARE(share->geometry().topLeft(), QPoint(folder->geometry().right() + 1 + 8, folder->y()));
-    QVERIFY(share->geometry().right() < 300 - 24);
+    // The pills 26 below the last value, 32 high, from 24; Share… 8 after Show in Finder on the
+    // same line, or 8 below it from 24 where the two don't fit side by side (the folder pill's
+    // words differ by system and language). Either way within the 24 padding, apart, whole.
+    checkPills(panel);
+    QCOMPARE(panel->folderButton()->geometry().topLeft(), QPoint(24, values.last() + 26));
 
     // In the window: the bar's Info is on
     QVERIFY(window->findChild<BomControlBar *>()->isInfoOpen());
@@ -596,17 +631,19 @@ void InfoPanelTests::titleElidesInTheMiddle()
     BomInfoPanel *panel = panelOf(window);
     QTRY_VERIFY(panel->isShown());
 
-    // Shortened in the middle: its start and its end show, with the room up to the close button
+    // Shortened in the middle, as the title's font shortens it in the room up to the close button
+    // (how much of each end shows depends on the system's fonts)
     const QString title = panel->titleText();
-    QVERIFY2(title.contains(QChar(0x2026)), qPrintable(title));
-    QVERIFY(title.startsWith(QStringLiteral("A very")));
-    QVERIFY(title.endsWith(QStringLiteral("2026.jpg")));
     auto *line = panel->findChild<QLabel *>(QStringLiteral("infoTitle"));
     QVERIFY(line);
+    const QFontMetricsF metrics(BomTheme::font(panel, 17, 600, -0.02), panel);
+    QCOMPARE(line->font(), BomTheme::font(panel, 17, 600, -0.02));
+    QCOMPARE(title, metrics.elidedText(name, Qt::ElideMiddle, line->width()));
+    QVERIFY2(title.contains(QChar(0x2026)), qPrintable(title));
+    QVERIFY2(title.at(0) == name.at(0) && title.endsWith(QStringLiteral("jpg")), qPrintable(title));
     QCOMPARE(line->text(), name);
     QCOMPARE(line->toolTip(), name);
     QVERIFY(line->geometry().right() < panel->closeButton()->x());
-    const QFontMetricsF metrics(BomTheme::font(panel, 17, 600, -0.02), panel);
     QVERIFY(metrics.horizontalAdvance(title) <= line->width());
 
     // A short name shows whole, without a tooltip
@@ -1077,6 +1114,67 @@ void InfoPanelTests::fileSize()
     QCOMPARE(BomInfoPanel::fileText(format, bytes, language), text);
 }
 
+void InfoPanelTests::menuWordsWithoutMnemonic_data()
+{
+    QTest::addColumn<QString>("menu");
+    QTest::addColumn<QString>("words");
+    QTest::newRow("macOS") << "Show in &Finder" << "Show in Finder";
+    QTest::newRow("Windows") << "Show in E&xplorer" << "Show in Explorer";
+    QTest::newRow("other") << "Open Containing &Folder" << "Open Containing Folder";
+    QTest::newRow("ko") << QStringLiteral("Finder에서 보기(&F)")
+                        << QStringLiteral("Finder에서 보기");
+    QTest::newRow("ko, space") << QStringLiteral("폴더 열기 (&F)") << QStringLiteral("폴더 열기");
+    QTest::newRow("ampersand") << "Copy && Paste" << "Copy & Paste";
+    QTest::newRow("none") << "Plain" << "Plain";
+}
+
+void InfoPanelTests::menuWordsWithoutMnemonic()
+{
+    QFETCH(QString, menu);
+    QFETCH(QString, words);
+    QCOMPARE(BomInfoPanel::withoutMnemonic(menu), words);
+}
+
+void InfoPanelTests::pillsWrapWhenTheyDontFit()
+{
+    // Words too long for both pills on one line (as Linux's "Open Containing Folder" in some
+    // languages): Share… goes below Show in Finder, 8 apart, both from 24, nothing cut
+    class LongWords : public QTranslator
+    {
+    public:
+        QString translate(const char *context, const char *sourceText, const char *disambiguation,
+                          int n) const override
+        {
+            Q_UNUSED(disambiguation)
+            Q_UNUSED(n)
+            if (qstrcmp(context, "BomInfoPanel") == 0 && qstrcmp(sourceText, "Share…") == 0)
+                return QStringLiteral("Share this photo…");
+            return {};
+        }
+        bool isEmpty() const override { return false; }
+    };
+    const QString photo = makePhoto("wrap", "wrap.png");
+    MainWindow *window = showWindow(QSize(1000, 700));
+    QVERIFY(window);
+    useFakes(window);
+    BomInfoPanel *panel = panelOf(window);
+    QVERIFY(openPhoto(window, photo));
+    window->setInfoPanelOpen(true);
+    QTRY_VERIFY(panel->isShown());
+    checkPills(panel);
+
+    LongWords translator;
+    QCoreApplication::installTranslator(&translator);
+    QTRY_COMPARE(panel->shareButton()->text(), QStringLiteral("Share this photo…"));
+    checkPills(panel);
+    QCOMPARE(panel->shareButton()->geometry().topLeft(),
+             QPoint(24, panel->folderButton()->geometry().bottom() + 1 + 8));
+    QCoreApplication::removeTranslator(&translator);
+    QTRY_COMPARE(panel->shareButton()->text(), QStringLiteral("Share…"));
+    checkPills(panel);
+    closeWindow(window);
+}
+
 void InfoPanelTests::cameraName_data()
 {
     QTest::addColumn<QString>("make");
@@ -1179,7 +1277,9 @@ void InfoPanelTests::panelInKorean()
     QCOMPARE(plainSpaces(valueOf(panel, "찍은 날짜")), QStringLiteral("2026년 12월 2일 오후 7:39"));
     QCOMPARE(valueOf(panel, "크기"), QStringLiteral("2976 × 1600 · 476만 화소"));
     QCOMPARE(panel->mapsLink()->text(), QStringLiteral("지도에서 보기"));
-    QCOMPARE(panel->folderButton()->text(), QStringLiteral("Finder에서 보기"));
+    // The menus' own words for it (Finder에서 보기 on macOS): the action keeps the language it was
+    // made in, so the same words as the menu, whatever the test installed since
+    QCOMPARE(panel->folderButton()->text(), menuFolderText());
     QCOMPARE(panel->shareButton()->text(), QStringLiteral("공유…"));
     QCOMPARE(panel->closeButton()->accessibleName(), QStringLiteral("닫기"));
     closeWindow(window);
@@ -1831,7 +1931,10 @@ void InfoPanelTests::namesAndKeyboard()
     QCOMPARE(panel->closeButton()->accessibleName(), QStringLiteral("Close"));
     QCOMPARE(panel->mapsLink()->accessibleName(), QStringLiteral("Show in Maps"));
 #ifdef Q_OS_MACOS
+    QCOMPARE(panel->folderButton()->text(), menuFolderText());
+#  ifdef Q_OS_MACOS
     QCOMPARE(panel->folderButton()->text(), QStringLiteral("Show in Finder"));
+#  endif
 #endif
     QCOMPARE(panel->shareButton()->text(), QStringLiteral("Share…"));
     const QList<QAbstractButton *> controls = { panel->closeButton(), panel->mapsLink(),
@@ -2214,6 +2317,12 @@ int main(int argc, char *argv[])
         return quitProbe(argc, argv);
 
     QVApplication app(argc, argv);
+    const QString family = qEnvironmentVariable("BOM_INFOPANEL_FONT");
+    if (!family.isEmpty()) {
+        QFont font = QGuiApplication::font();
+        font.setFamily(family);
+        QGuiApplication::setFont(font);
+    }
     InfoPanelTests infoPanelTests;
     return QTest::qExec(&infoPanelTests, argc, argv);
 }

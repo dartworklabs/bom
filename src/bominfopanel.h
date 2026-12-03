@@ -165,6 +165,13 @@ public:
         MinimumHeight = 2 * Padding + CloseSize
     };
 
+    // Its Show in Finder pill's words: the menus' own for it on this system (File > Show in Finder,
+    // Show in Explorer, Open Containing Folder), without the menu's keyboard mnemonic
+    static QString showInFolderText();
+    // A menu item's words without its mnemonic: "Show in &Finder" → "Show in Finder",
+    // "Finder에서 보기(&F)" → "Finder에서 보기"; "&&" stays a "&"
+    static QString withoutMnemonic(const QString &text);
+
     // A date and time, long date and short time, in a language: "December 2, 2026 at 7:39 PM",
     // "2026년 12월 2일 오후 7:39". The clock time it holds, whatever the system's region and zone.
     static QString formatDateTime(const QDateTime &dateTime, const QString &language);

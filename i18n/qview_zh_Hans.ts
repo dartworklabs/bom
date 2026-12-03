@@ -411,83 +411,68 @@
 <context>
     <name>BomInfoPanel</name>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="772"/>
+        <location filename="../src/bominfopanel.cpp" line="773"/>
         <source>Date Taken</source>
         <translation type="unfinished">拍摄日期</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="774"/>
+        <location filename="../src/bominfopanel.cpp" line="775"/>
         <source>Date Modified</source>
         <translation type="unfinished">修改日期</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="779"/>
+        <location filename="../src/bominfopanel.cpp" line="780"/>
         <source>Dimensions</source>
         <translation type="unfinished">尺寸</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="782"/>
+        <location filename="../src/bominfopanel.cpp" line="783"/>
         <source>File</source>
         <translation type="unfinished">文件</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="786"/>
+        <location filename="../src/bominfopanel.cpp" line="787"/>
         <source>Camera</source>
         <translation type="unfinished">相机</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="790"/>
+        <location filename="../src/bominfopanel.cpp" line="791"/>
         <source>Location</source>
         <translation type="unfinished">位置</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="800"/>
+        <location filename="../src/bominfopanel.cpp" line="801"/>
         <source>Folder</source>
         <translation type="unfinished">文件夹</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1008"/>
+        <location filename="../src/bominfopanel.cpp" line="1009"/>
         <source>Info</source>
         <translation type="unfinished">信息</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1009"/>
+        <location filename="../src/bominfopanel.cpp" line="1010"/>
         <source>Close</source>
         <translation type="unfinished">关闭</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1015"/>
+        <location filename="../src/bominfopanel.cpp" line="1016"/>
         <source>Show in Maps</source>
         <translation type="unfinished">在地图中显示</translation>
     </message>
     <message>
         <location filename="../src/bominfopanel.cpp" line="1019"/>
-        <source>Show in Finder</source>
-        <translation type="unfinished">在访达中显示</translation>
-    </message>
-    <message>
-        <location filename="../src/bominfopanel.cpp" line="1021"/>
-        <source>Show in Explorer</source>
-        <translation type="unfinished">在资源管理器中显示</translation>
-    </message>
-    <message>
-        <location filename="../src/bominfopanel.cpp" line="1023"/>
-        <source>Open Containing Folder</source>
-        <translation type="unfinished">打开所在文件夹</translation>
-    </message>
-    <message>
-        <location filename="../src/bominfopanel.cpp" line="1025"/>
         <source>Share…</source>
         <translation type="unfinished">共享…</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1053"/>
+        <location filename="../src/bominfopanel.cpp" line="1084"/>
         <source>%1 at %2</source>
         <extracomment>How a date and a time of day go together, as in &quot;December 2, 2026 at 7:39 PM&quot;</extracomment>
         <translation type="unfinished">%1 %2</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1081"/>
+        <location filename="../src/bominfopanel.cpp" line="1112"/>
         <source>%1 MP</source>
         <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
         <translation type="unfinished">%1万像素</translation>

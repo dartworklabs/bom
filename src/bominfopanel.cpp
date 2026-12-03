@@ -20,6 +20,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLocale>
+#include <QAction>
 #include <QAtomicInt>
 #include <QPainter>
 #include <QPointer>
@@ -1014,14 +1015,7 @@ void BomInfoPanel::retranslate()
                                          : QStringLiteral("%1 (%2)").arg(closeText, shortcut));
     link->setText(tr("Show in Maps"));
     link->setAccessibleName(link->text());
-    // The words the menus use for it on each system
-#if defined Q_OS_MACOS
-    folderPill->setText(tr("Show in Finder"));
-#elif defined Q_OS_WIN
-    folderPill->setText(tr("Show in Explorer"));
-#else
-    folderPill->setText(tr("Open Containing Folder"));
-#endif
+    folderPill->setText(showInFolderText());
     sharePill->setText(tr("Share…"));
     if (shown)
         rebuild();
@@ -1035,6 +1029,43 @@ void BomInfoPanel::repaintAll()
     const auto children = findChildren<QWidget *>();
     for (QWidget *child : children)
         child->update();
+}
+
+QString BomInfoPanel::showInFolderText()
+{
+    // The same words as the menu item, in the same language, on every system
+    if (qvApp) {
+        if (const QAction *action = qvApp->getActionManager().getAction("opencontainingfolder"))
+            return withoutMnemonic(action->text());
+    }
+#if defined Q_OS_MACOS
+    return QStringLiteral("Show in Finder");
+#elif defined Q_OS_WIN
+    return QStringLiteral("Show in Explorer");
+#else
+    return QStringLiteral("Open Containing Folder");
+#endif
+}
+
+QString BomInfoPanel::withoutMnemonic(const QString &text)
+{
+    // "(&F)" after the words, as Korean, Japanese and Chinese menus write it, then any other "&"
+    static const QRegularExpression bracketed(QStringLiteral("\\s*\\(&[^)&]\\)"));
+    QString words = text;
+    words.remove(bracketed);
+    QString plain;
+    for (int i = 0; i < words.size(); ++i) {
+        if (words.at(i) == QLatin1Char('&')) {
+            // "&&" is a "&" of its own
+            if (i + 1 < words.size() && words.at(i + 1) == QLatin1Char('&')) {
+                plain += QLatin1Char('&');
+                ++i;
+            }
+            continue;
+        }
+        plain += words.at(i);
+    }
+    return plain.trimmed();
 }
 
 QString BomInfoPanel::formatDateTime(const QDateTime &dateTime, const QString &language)
