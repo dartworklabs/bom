@@ -333,32 +333,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="260"/>
+        <location filename="../src/bomemptyview.cpp" line="261"/>
         <source>No recent photos</source>
         <translation type="unfinished">Tidak ada foto terbaru</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="784"/>
+        <location filename="../src/bomemptyview.cpp" line="785"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Seret foto ke sini.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="785"/>
+        <location filename="../src/bomemptyview.cpp" line="786"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">Atau pilih satu untuk dibuka.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="790"/>
+        <location filename="../src/bomemptyview.cpp" line="791"/>
         <source>Open Photo</source>
         <translation type="unfinished">Buka Foto</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="794"/>
+        <location filename="../src/bomemptyview.cpp" line="795"/>
         <source>Recent</source>
         <translation type="unfinished">Terbaru</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="796"/>
+        <location filename="../src/bomemptyview.cpp" line="797"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Foto yang baru-baru ini Anda buka</translation>
     </message>
@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="185"/>
+        <location filename="../src/defaultapp.cpp" line="251"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">Buka Foto dengan Bom</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="190"/>
+        <location filename="../src/defaultapp.cpp" line="256"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">Foto terbuka di aplikasi lain.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="195"/>
+        <location filename="../src/defaultapp.cpp" line="261"/>
         <source>Not Now</source>
         <translation type="unfinished">Nanti Saja</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="204"/>
+        <location filename="../src/defaultapp.cpp" line="268"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 jenis foto masih terbuka di aplikasi lain.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="205"/>
+        <location filename="../src/defaultapp.cpp" line="269"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 jenis foto masih terbuka di aplikasi lain.</translation>
     </message>
@@ -1600,83 +1600,83 @@ Anda dapat mengaktifkannya kembali dalam dialog opsi.</translation>
 <context>
     <name>BomSettingsWindow</name>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="38"/>
+        <location filename="../src/bomsettingswindow.cpp" line="40"/>
         <source>Settings</source>
         <translation type="unfinished">Pengaturan</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="120"/>
+        <location filename="../src/bomsettingswindow.cpp" line="154"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation type="unfinished">Perubahan langsung diterapkan. Selebihnya ada di Pengaturan Lanjutan.</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="46"/>
+        <location filename="../src/bomsettingswindow.cpp" line="48"/>
         <source>Match System</source>
         <translation type="unfinished">Ikuti Sistem</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="47"/>
+        <location filename="../src/bomsettingswindow.cpp" line="49"/>
         <source>Light</source>
         <translation type="unfinished">Terang</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="48"/>
+        <location filename="../src/bomsettingswindow.cpp" line="50"/>
         <source>Dark</source>
         <translation type="unfinished">Gelap</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="57"/>
+        <location filename="../src/bomsettingswindow.cpp" line="59"/>
         <source>Name</source>
         <translation type="unfinished">Nama</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="58"/>
+        <location filename="../src/bomsettingswindow.cpp" line="60"/>
         <source>Date Modified</source>
         <translation type="unfinished">Tanggal Diubah</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="59"/>
+        <location filename="../src/bomsettingswindow.cpp" line="61"/>
         <source>Date Created</source>
         <translation type="unfinished">Tanggal Dibuat</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="60"/>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
         <source>Size</source>
         <translation type="unfinished">Ukuran</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="62"/>
-        <location filename="../src/bomsettingswindow.cpp" line="282"/>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <location filename="../src/bomsettingswindow.cpp" line="316"/>
         <source>Unknown</source>
         <translation type="unfinished">Tidak diketahui</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="77"/>
+        <location filename="../src/bomsettingswindow.cpp" line="79"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Kembali ke foto pertama setelah yang terakhir</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="79"/>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Ask before deleting</source>
         <translation type="unfinished">Tanya sebelum menghapus</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="82"/>
+        <location filename="../src/bomsettingswindow.cpp" line="84"/>
         <source>Tell me when a new version is out</source>
         <translation type="unfinished">Beri tahu saya jika ada versi baru</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="110"/>
+        <location filename="../src/bomsettingswindow.cpp" line="144"/>
         <source>Advanced Settings…</source>
         <translation type="unfinished">Pengaturan Lanjutan…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="151"/>
+        <location filename="../src/bomsettingswindow.cpp" line="185"/>
         <source>Appearance</source>
         <translation type="unfinished">Tampilan</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="152"/>
+        <location filename="../src/bomsettingswindow.cpp" line="186"/>
         <source>Photo Order</source>
         <translation type="unfinished">Urutan Foto</translation>
     </message>

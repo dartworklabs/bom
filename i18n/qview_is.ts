@@ -333,32 +333,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="260"/>
+        <location filename="../src/bomemptyview.cpp" line="261"/>
         <source>No recent photos</source>
         <translation type="unfinished">Engar nýlegar myndir</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="784"/>
+        <location filename="../src/bomemptyview.cpp" line="785"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Dragðu mynd hingað.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="785"/>
+        <location filename="../src/bomemptyview.cpp" line="786"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">Eða veldu eina til að opna.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="790"/>
+        <location filename="../src/bomemptyview.cpp" line="791"/>
         <source>Open Photo</source>
         <translation type="unfinished">Opna mynd</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="794"/>
+        <location filename="../src/bomemptyview.cpp" line="795"/>
         <source>Recent</source>
         <translation type="unfinished">Nýlegt</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="796"/>
+        <location filename="../src/bomemptyview.cpp" line="797"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Myndir sem þú opnaðir nýlega</translation>
     </message>
@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="185"/>
+        <location filename="../src/defaultapp.cpp" line="251"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">Opna myndir með Bom</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="190"/>
+        <location filename="../src/defaultapp.cpp" line="256"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">Myndir opnast í öðru forriti.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="195"/>
+        <location filename="../src/defaultapp.cpp" line="261"/>
         <source>Not Now</source>
         <translation type="unfinished">Ekki núna</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="204"/>
+        <location filename="../src/defaultapp.cpp" line="268"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 myndategund opnast enn í öðru forriti.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="205"/>
+        <location filename="../src/defaultapp.cpp" line="269"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 myndategundir opnast enn í öðru forriti.</translation>
     </message>
@@ -1616,83 +1616,83 @@ Hægt er að endurnýja þær í valkostaglugganum.</translation>
 <context>
     <name>BomSettingsWindow</name>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="38"/>
+        <location filename="../src/bomsettingswindow.cpp" line="40"/>
         <source>Settings</source>
         <translation type="unfinished">Stillingar</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="120"/>
+        <location filename="../src/bomsettingswindow.cpp" line="154"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation type="unfinished">Breytingar taka gildi strax. Allt annað er í ítarlegum stillingum.</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="46"/>
+        <location filename="../src/bomsettingswindow.cpp" line="48"/>
         <source>Match System</source>
         <translation type="unfinished">Fylgja kerfinu</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="47"/>
+        <location filename="../src/bomsettingswindow.cpp" line="49"/>
         <source>Light</source>
         <translation type="unfinished">Ljóst</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="48"/>
+        <location filename="../src/bomsettingswindow.cpp" line="50"/>
         <source>Dark</source>
         <translation type="unfinished">Dökkt</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="57"/>
+        <location filename="../src/bomsettingswindow.cpp" line="59"/>
         <source>Name</source>
         <translation type="unfinished">Heiti</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="58"/>
+        <location filename="../src/bomsettingswindow.cpp" line="60"/>
         <source>Date Modified</source>
         <translation type="unfinished">Breytingardagur</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="59"/>
+        <location filename="../src/bomsettingswindow.cpp" line="61"/>
         <source>Date Created</source>
         <translation type="unfinished">Stofndagur</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="60"/>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
         <source>Size</source>
         <translation type="unfinished">Stærð</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="62"/>
-        <location filename="../src/bomsettingswindow.cpp" line="282"/>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <location filename="../src/bomsettingswindow.cpp" line="316"/>
         <source>Unknown</source>
         <translation type="unfinished">Óþekkt</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="77"/>
+        <location filename="../src/bomsettingswindow.cpp" line="79"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Fara aftur á fyrstu mynd á eftir þeirri síðustu</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="79"/>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Ask before deleting</source>
         <translation type="unfinished">Spyrja áður en eytt er</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="82"/>
+        <location filename="../src/bomsettingswindow.cpp" line="84"/>
         <source>Tell me when a new version is out</source>
         <translation type="unfinished">Láta mig vita þegar ný útgáfa kemur út</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="110"/>
+        <location filename="../src/bomsettingswindow.cpp" line="144"/>
         <source>Advanced Settings…</source>
         <translation type="unfinished">Ítarlegar stillingar…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="151"/>
+        <location filename="../src/bomsettingswindow.cpp" line="185"/>
         <source>Appearance</source>
         <translation type="unfinished">Útlit</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="152"/>
+        <location filename="../src/bomsettingswindow.cpp" line="186"/>
         <source>Photo Order</source>
         <translation type="unfinished">Röð mynda</translation>
     </message>

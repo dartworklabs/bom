@@ -315,32 +315,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="260"/>
+        <location filename="../src/bomemptyview.cpp" line="261"/>
         <source>No recent photos</source>
         <translation type="unfinished">Wêneyên dawî tune ne</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="784"/>
+        <location filename="../src/bomemptyview.cpp" line="785"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Wêneyekê bikişîne vir.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="785"/>
+        <location filename="../src/bomemptyview.cpp" line="786"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">An jî yekê hilbijêre ku vekî.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="790"/>
+        <location filename="../src/bomemptyview.cpp" line="791"/>
         <source>Open Photo</source>
         <translation type="unfinished">Wêneyê veke</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="794"/>
+        <location filename="../src/bomemptyview.cpp" line="795"/>
         <source>Recent</source>
         <translation type="unfinished">Yên dawî</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="796"/>
+        <location filename="../src/bomemptyview.cpp" line="797"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Wêneyên ku te dawiyê vekirin</translation>
     </message>
@@ -348,27 +348,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="185"/>
+        <location filename="../src/defaultapp.cpp" line="251"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">Wêneyan bi Bom veke</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="190"/>
+        <location filename="../src/defaultapp.cpp" line="256"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">Wêne di sepaneke din de vedibin.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="195"/>
+        <location filename="../src/defaultapp.cpp" line="261"/>
         <source>Not Now</source>
         <translation type="unfinished">Ne niha</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="204"/>
+        <location filename="../src/defaultapp.cpp" line="268"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 cureyê wêneyan hê jî di sepaneke din de vedibe.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="205"/>
+        <location filename="../src/defaultapp.cpp" line="269"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 cureyên wêneyan hê jî di sepaneke din de vedibin.</translation>
     </message>
@@ -1507,83 +1507,83 @@ Tu dikarî wan di gotûbêja vebijêrkan da ji nû ve çalak bikî.</translation
 <context>
     <name>BomSettingsWindow</name>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="38"/>
+        <location filename="../src/bomsettingswindow.cpp" line="40"/>
         <source>Settings</source>
         <translation type="unfinished">Mîheng</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="120"/>
+        <location filename="../src/bomsettingswindow.cpp" line="154"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation type="unfinished">Guhertin yekser derbas dibin. Hemû yên din di Mîhengên Pêşketî de ne.</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="46"/>
+        <location filename="../src/bomsettingswindow.cpp" line="48"/>
         <source>Match System</source>
         <translation type="unfinished">Wek pergalê</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="47"/>
+        <location filename="../src/bomsettingswindow.cpp" line="49"/>
         <source>Light</source>
         <translation type="unfinished">Ronî</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="48"/>
+        <location filename="../src/bomsettingswindow.cpp" line="50"/>
         <source>Dark</source>
         <translation type="unfinished">Tarî</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="57"/>
+        <location filename="../src/bomsettingswindow.cpp" line="59"/>
         <source>Name</source>
         <translation type="unfinished">Nav</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="58"/>
+        <location filename="../src/bomsettingswindow.cpp" line="60"/>
         <source>Date Modified</source>
         <translation type="unfinished">Dîroka guherandinê</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="59"/>
+        <location filename="../src/bomsettingswindow.cpp" line="61"/>
         <source>Date Created</source>
         <translation type="unfinished">Dîroka afirandinê</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="60"/>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
         <source>Size</source>
         <translation type="unfinished">Mezinahî</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="62"/>
-        <location filename="../src/bomsettingswindow.cpp" line="282"/>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <location filename="../src/bomsettingswindow.cpp" line="316"/>
         <source>Unknown</source>
         <translation type="unfinished">Nenas</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="77"/>
+        <location filename="../src/bomsettingswindow.cpp" line="79"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Piştî wêneyê dawî vegere wêneyê yekem</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="79"/>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Ask before deleting</source>
         <translation type="unfinished">Berî jêbirinê bipirse</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="82"/>
+        <location filename="../src/bomsettingswindow.cpp" line="84"/>
         <source>Tell me when a new version is out</source>
         <translation type="unfinished">Dema guhertoyeke nû derkeve min agahdar bike</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="110"/>
+        <location filename="../src/bomsettingswindow.cpp" line="144"/>
         <source>Advanced Settings…</source>
         <translation type="unfinished">Mîhengên Pêşketî…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="151"/>
+        <location filename="../src/bomsettingswindow.cpp" line="185"/>
         <source>Appearance</source>
         <translation type="unfinished">Xuyang</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="152"/>
+        <location filename="../src/bomsettingswindow.cpp" line="186"/>
         <source>Photo Order</source>
         <translation type="unfinished">Rêza wêneyan</translation>
     </message>
