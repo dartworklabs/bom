@@ -649,6 +649,17 @@ No write permission or file is read-only.</source>
         <source>Stop S&amp;lideshow</source>
         <translation>슬라이드쇼 중지(&amp;L)</translation>
     </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1304"/>
+        <source>Moved to Trash</source>
+        <translation>휴지통으로 옮겼어요</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1310"/>
+        <source>Undo</source>
+        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <translation>실행 취소</translation>
+    </message>
 </context>
 <context>
     <name>OpenWith</name>
@@ -1773,36 +1784,51 @@ No write permission or file is read-only.</source>
 <context>
     <name>UpdateChecker</name>
     <message>
-        <location filename="../src/updatechecker.cpp" line="94"/>
         <source>Download</source>
-        <translation>내려받기</translation>
+        <translation type="vanished">내려받기</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="97"/>
         <source>Bom Update Available</source>
-        <translation>Bom 업데이트 사용 가능</translation>
+        <translation type="vanished">Bom 업데이트 사용 가능</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="98"/>
         <source>Bom %1 is available to download.</source>
-        <translation>Bom %1 버전을 내려받을 수 있습니다.</translation>
+        <translation type="vanished">Bom %1 버전을 내려받을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="102"/>
         <source>&amp;Disable Update Checking</source>
-        <translation>업데이트 확인 비활성화(&amp;D)</translation>
+        <translation type="vanished">업데이트 확인 비활성화(&amp;D)</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Bom Update Checking Disabled</source>
-        <translation>Bom 업데이트 확인이 비활성화됨</translation>
+        <translation type="vanished">Bom 업데이트 확인이 비활성화됨</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
-        <translation>업데이트 알림이 비활성화됐습니다.
+        <translation type="vanished">업데이트 알림이 비활성화됐습니다.
 설정에서 다시 켤 수 있습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateNotice</name>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="83"/>
+        <source>A new version is out.</source>
+        <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
+        <translation>새 버전이 나왔어요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="89"/>
+        <source>Get Version %1</source>
+        <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
+        <translation>새 버전 %1 받기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <source>Not Now</source>
+        <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
+        <translation>나중에</translation>
     </message>
 </context>
 <context>

@@ -605,6 +605,17 @@ Keine Schreibberechtigung oder Datei ist schreibgeschützt.</translation>
         <source>Stop S&amp;lideshow</source>
         <translation>Diashow s&amp;toppen</translation>
     </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1304"/>
+        <source>Moved to Trash</source>
+        <translation type="unfinished">In den Papierkorb verschoben</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1310"/>
+        <source>Undo</source>
+        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <translation type="unfinished">Widerrufen</translation>
+    </message>
 </context>
 <context>
     <name>OpenWith</name>
@@ -1661,36 +1672,51 @@ Keine Schreibberechtigung oder Datei ist schreibgeschützt.</translation>
 <context>
     <name>UpdateChecker</name>
     <message>
-        <location filename="../src/updatechecker.cpp" line="94"/>
         <source>Download</source>
-        <translation>Herunterladen</translation>
+        <translation type="vanished">Herunterladen</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="97"/>
         <source>Bom Update Available</source>
-        <translation>Aktualisierung für Bom verfügbar</translation>
+        <translation type="vanished">Aktualisierung für Bom verfügbar</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="98"/>
         <source>Bom %1 is available to download.</source>
-        <translation>Bom %1 ist zum Herunterladen bereit.</translation>
+        <translation type="vanished">Bom %1 ist zum Herunterladen bereit.</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="102"/>
         <source>&amp;Disable Update Checking</source>
-        <translation>&amp;Prüfe nicht auf Aktualisierungen</translation>
+        <translation type="vanished">&amp;Prüfe nicht auf Aktualisierungen</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Bom Update Checking Disabled</source>
-        <translation>Prüfe nicht auf Bom-Aktualisierungen</translation>
+        <translation type="vanished">Prüfe nicht auf Bom-Aktualisierungen</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
-        <translation>Benachrichtigungen über Aktualisierungen beim Programmstart sind deaktiviert.
+        <translation type="vanished">Benachrichtigungen über Aktualisierungen beim Programmstart sind deaktiviert.
 Du kannst sie in den Einstellungen wieder aktvieren.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateNotice</name>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="83"/>
+        <source>A new version is out.</source>
+        <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
+        <translation type="unfinished">Eine neue Version ist erschienen.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="89"/>
+        <source>Get Version %1</source>
+        <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
+        <translation type="unfinished">Version %1 herunterladen</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <source>Not Now</source>
+        <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
+        <translation type="unfinished">Nicht jetzt</translation>
     </message>
 </context>
 <context>

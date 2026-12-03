@@ -577,6 +577,17 @@ Puuduvad kirjutamise õigused või fail on vaid lugemisõigustega.</translation>
         <source>Stop S&amp;lideshow</source>
         <translation>Lõpeta s&amp;laidiesitlus</translation>
     </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1304"/>
+        <source>Moved to Trash</source>
+        <translation type="unfinished">Viidud prügikasti</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1310"/>
+        <source>Undo</source>
+        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <translation type="unfinished">Võta tagasi</translation>
+    </message>
 </context>
 <context>
     <name>OpenWith</name>
@@ -1604,36 +1615,51 @@ Kas pole kirjutusõigust või fail on vaid lugemisõigustes.</translation>
 <context>
     <name>UpdateChecker</name>
     <message>
-        <location filename="../src/updatechecker.cpp" line="94"/>
         <source>Download</source>
-        <translation>Laadi alla</translation>
+        <translation type="vanished">Laadi alla</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="97"/>
         <source>Bom Update Available</source>
-        <translation>Saadaval on Bom uuendus</translation>
+        <translation type="vanished">Saadaval on Bom uuendus</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="98"/>
         <source>Bom %1 is available to download.</source>
-        <translation>Saadaval on Bom %1.</translation>
+        <translation type="vanished">Saadaval on Bom %1.</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="102"/>
         <source>&amp;Disable Update Checking</source>
-        <translation>Lülita uuen&amp;duste kontrollimine välja</translation>
+        <translation type="vanished">Lülita uuen&amp;duste kontrollimine välja</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Bom Update Checking Disabled</source>
-        <translation>Bom uuen&amp;duste kontrollimine on väljalülitatud</translation>
+        <translation type="vanished">Bom uuen&amp;duste kontrollimine on väljalülitatud</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
-        <translation>Uuenduste olemasolu kontrollimine käivitamisel on lülitatud välja.
+        <translation type="vanished">Uuenduste olemasolu kontrollimine käivitamisel on lülitatud välja.
 Seadistuste vaatest saad selle jälle sisse lülitada.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateNotice</name>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="83"/>
+        <source>A new version is out.</source>
+        <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
+        <translation type="unfinished">Uus versioon on väljas.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="89"/>
+        <source>Get Version %1</source>
+        <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
+        <translation type="unfinished">Laadi alla versioon %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <source>Not Now</source>
+        <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
+        <translation type="unfinished">Mitte praegu</translation>
     </message>
 </context>
 <context>

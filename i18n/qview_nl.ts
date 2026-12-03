@@ -591,6 +591,17 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
         <source>Stop S&amp;lideshow</source>
         <translation>Dia&apos;s sto%ppen</translation>
     </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1304"/>
+        <source>Moved to Trash</source>
+        <translation type="unfinished">Naar prullenmand verplaatst</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1310"/>
+        <source>Undo</source>
+        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <translation type="unfinished">Ongedaan maken</translation>
+    </message>
 </context>
 <context>
     <name>OpenWith</name>
@@ -1643,36 +1654,51 @@ Geen toestemming om te overschrijven of het bestand is alleen-lezen.</translatio
 <context>
     <name>UpdateChecker</name>
     <message>
-        <location filename="../src/updatechecker.cpp" line="94"/>
         <source>Download</source>
-        <translation>Opslaan</translation>
+        <translation type="vanished">Opslaan</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="97"/>
         <source>Bom Update Available</source>
-        <translation>Bom bijwerking beschikbaar</translation>
+        <translation type="vanished">Bom bijwerking beschikbaar</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="98"/>
         <source>Bom %1 is available to download.</source>
-        <translation>Bom %1 is klaar om op te slaan.</translation>
+        <translation type="vanished">Bom %1 is klaar om op te slaan.</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="102"/>
         <source>&amp;Disable Update Checking</source>
-        <translation>Speuren naar bijwerkingen %uitschakelen</translation>
+        <translation type="vanished">Speuren naar bijwerkingen %uitschakelen</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Bom Update Checking Disabled</source>
-        <translation>Bom speuren naar bijwerkingen uitgeschakeld</translation>
+        <translation type="vanished">Bom speuren naar bijwerkingen uitgeschakeld</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
-        <translation>Meldingen over bijwerkingen bij opstarten uitgeschakeld.
+        <translation type="vanished">Meldingen over bijwerkingen bij opstarten uitgeschakeld.
 U kunt dit opnieuw inschakelen onder de instellingen.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateNotice</name>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="83"/>
+        <source>A new version is out.</source>
+        <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
+        <translation type="unfinished">Er is een nieuwe versie.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="89"/>
+        <source>Get Version %1</source>
+        <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
+        <translation type="unfinished">Versie %1 downloaden</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <source>Not Now</source>
+        <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
+        <translation type="unfinished">Niet nu</translation>
     </message>
 </context>
 <context>

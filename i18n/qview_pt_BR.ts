@@ -591,6 +591,17 @@ Sem permissão de gravação ou o arquivo é de somente leitura.</translation>
         <source>Stop S&amp;lideshow</source>
         <translation>Parar &amp;Apresentação de slides</translation>
     </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1304"/>
+        <source>Moved to Trash</source>
+        <translation type="unfinished">Movido para a lixeira</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1310"/>
+        <source>Undo</source>
+        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <translation type="unfinished">Desfazer</translation>
+    </message>
 </context>
 <context>
     <name>OpenWith</name>
@@ -1643,36 +1654,51 @@ Sem permissão de gravação ou arquivo é de somente leitura.</translation>
 <context>
     <name>UpdateChecker</name>
     <message>
-        <location filename="../src/updatechecker.cpp" line="94"/>
         <source>Download</source>
-        <translation>Baixar</translation>
+        <translation type="vanished">Baixar</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="97"/>
         <source>Bom Update Available</source>
-        <translation>Atualização disponível para o Bom</translation>
+        <translation type="vanished">Atualização disponível para o Bom</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="98"/>
         <source>Bom %1 is available to download.</source>
-        <translation>Bom %1 está disponível para baixar.</translation>
+        <translation type="vanished">Bom %1 está disponível para baixar.</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="102"/>
         <source>&amp;Disable Update Checking</source>
-        <translation>&amp;Desabilitar verificação de atualizações</translation>
+        <translation type="vanished">&amp;Desabilitar verificação de atualizações</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Bom Update Checking Disabled</source>
-        <translation>Verificação de atualização do Bom desabilitada</translation>
+        <translation type="vanished">Verificação de atualização do Bom desabilitada</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
-        <translation>As notificações de atualização na inicialização foram desativadas.
+        <translation type="vanished">As notificações de atualização na inicialização foram desativadas.
 Você pode reativá-las na caixa de diálogo de opções.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateNotice</name>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="83"/>
+        <source>A new version is out.</source>
+        <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
+        <translation type="unfinished">Saiu uma nova versão.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="89"/>
+        <source>Get Version %1</source>
+        <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
+        <translation type="unfinished">Baixar a versão %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <source>Not Now</source>
+        <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
+        <translation type="unfinished">Agora não</translation>
     </message>
 </context>
 <context>

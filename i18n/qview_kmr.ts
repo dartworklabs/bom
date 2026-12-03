@@ -560,6 +560,17 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <source>Stop S&amp;lideshow</source>
         <translation>&amp;Pêşandanê rawestîne</translation>
     </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1304"/>
+        <source>Moved to Trash</source>
+        <translation type="unfinished">Bo jêberdankê hate bilivandin</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1310"/>
+        <source>Undo</source>
+        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <translation type="unfinished">Vegerîne</translation>
+    </message>
 </context>
 <context>
     <name>OpenWith</name>
@@ -1550,36 +1561,51 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
 <context>
     <name>UpdateChecker</name>
     <message>
-        <location filename="../src/updatechecker.cpp" line="69"/>
         <source>Download</source>
-        <translation>Daxe</translation>
+        <translation type="vanished">Daxe</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="72"/>
         <source>Bom Update Available</source>
-        <translation>Rojanekirina Bom heye</translation>
+        <translation type="vanished">Rojanekirina Bom heye</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="73"/>
         <source>Bom %1 is available to download.</source>
-        <translation>Bom%1 ji bo daxistinê heye.</translation>
+        <translation type="vanished">Bom%1 ji bo daxistinê heye.</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="77"/>
         <source>&amp;Disable Update Checking</source>
-        <translation>Kontrolkirina rojanekirinê &amp; neçalak bike</translation>
+        <translation type="vanished">Kontrolkirina rojanekirinê &amp; neçalak bike</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="87"/>
         <source>Bom Update Checking Disabled</source>
-        <translation>Kontrolkirina rojanekirina Bom neçalak e</translation>
+        <translation type="vanished">Kontrolkirina rojanekirina Bom neçalak e</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="87"/>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
-        <translation>Agahdariyên rojanekirinê yên di destpêkê de hatin neçalakkirin.
+        <translation type="vanished">Agahdariyên rojanekirinê yên di destpêkê de hatin neçalakkirin.
 Tu dikarî wan di gotûbêja vebijêrkan da ji nû ve çalak bikî.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateNotice</name>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="83"/>
+        <source>A new version is out.</source>
+        <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
+        <translation type="unfinished">Guhertoyeke nû derket.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="89"/>
+        <source>Get Version %1</source>
+        <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
+        <translation type="unfinished">Guhertoya %1 bistîne</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <source>Not Now</source>
+        <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
+        <translation type="unfinished">Ne niha</translation>
     </message>
 </context>
 <context>

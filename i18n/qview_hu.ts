@@ -591,6 +591,17 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
         <source>Stop S&amp;lideshow</source>
         <translation>Diavetítés megs&amp;zakítása</translation>
     </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1304"/>
+        <source>Moved to Trash</source>
+        <translation type="unfinished">Áthelyezve a Lomtárba</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1310"/>
+        <source>Undo</source>
+        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <translation type="unfinished">Visszavonás</translation>
+    </message>
 </context>
 <context>
     <name>OpenWith</name>
@@ -1643,36 +1654,51 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
 <context>
     <name>UpdateChecker</name>
     <message>
-        <location filename="../src/updatechecker.cpp" line="94"/>
         <source>Download</source>
-        <translation>Letöltés</translation>
+        <translation type="vanished">Letöltés</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="97"/>
         <source>Bom Update Available</source>
-        <translation>Elérhető egy Bom frissítés</translation>
+        <translation type="vanished">Elérhető egy Bom frissítés</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="98"/>
         <source>Bom %1 is available to download.</source>
-        <translation>A Bom %1 letöltése elérhetővé vált.</translation>
+        <translation type="vanished">A Bom %1 letöltése elérhetővé vált.</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="102"/>
         <source>&amp;Disable Update Checking</source>
-        <translation>&amp;Frissítés-ellenőrzés kikapcsolása</translation>
+        <translation type="vanished">&amp;Frissítés-ellenőrzés kikapcsolása</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Bom Update Checking Disabled</source>
-        <translation>A Bom frissítés-ellenőrzése ki van kapcsolva</translation>
+        <translation type="vanished">A Bom frissítés-ellenőrzése ki van kapcsolva</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
-        <translation>Az indításkor érkező frissítési értesítések letiltásra kerültek.
+        <translation type="vanished">Az indításkor érkező frissítési értesítések letiltásra kerültek.
 A beállításoknál újra engedélyezheted őket.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateNotice</name>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="83"/>
+        <source>A new version is out.</source>
+        <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
+        <translation type="unfinished">Megjelent egy új verzió.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="89"/>
+        <source>Get Version %1</source>
+        <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
+        <translation type="unfinished">%1 verzió letöltése</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <source>Not Now</source>
+        <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
+        <translation type="unfinished">Most nem</translation>
     </message>
 </context>
 <context>
