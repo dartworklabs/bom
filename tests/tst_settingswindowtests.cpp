@@ -840,8 +840,8 @@ void SettingsWindowTests::actionOpensOneInstance()
         }
     }
     QCOMPARE(windowMenuBarCount, 1);
-    // The context menu's Tools menu and the window's shortcut holder
-    QCOMPARE(otherCount, 2);
+    // The window's shortcut holder (the right-click menus have no Tools menu)
+    QCOMPARE(otherCount, 1);
 }
 
 void SettingsWindowTests::keyboardAndAccessibility()

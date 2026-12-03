@@ -119,6 +119,11 @@
         <translation>Näita fail&amp;iteavet</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Jaga...</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>&amp;Viska prügikasti</translation>
@@ -432,6 +437,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>Ava &amp;täisekraanivaade</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">Ava &amp;foto...</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="658"/>
@@ -1435,6 +1445,11 @@ Kas pole kirjutusõigust või fail on vaid lugemisõigustes.</translation>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>Näita failiteavet</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Jaga</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>

@@ -119,6 +119,11 @@
         <translation>Vis fil&amp;info</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Del …</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>&amp;Flytt til papirkurven</translation>
@@ -442,6 +447,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>Start f&amp;ullskjermsvisning</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">Åpne &amp;bilde …</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1486,6 +1496,11 @@ Ingen skrivetilgang, eller så er filen skrivebeskyttet.</translation>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation type="unfinished">Vis filinfo</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Del</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>

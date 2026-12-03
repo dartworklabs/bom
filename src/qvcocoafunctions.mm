@@ -21,7 +21,8 @@ static void fixNativeMenuEccentricities(QMenu *menu, NSMenu *nativeMenu)
         [item setEnabled:menu->actions().value(i)->isEnabled()];
         // Update each item so the submenus actually show up
         [nativeMenu.delegate menu:nativeMenu updateItem:item atIndex:0 shouldCancel:false];
-        // Hide shortcuts from menu as is typical for context menus
+        // Hide shortcuts from menu as is typical for context menus: macOS's own (Finder's,
+        // Preview's) show no key equivalents. Windows and Linux context menus keep showing them.
         [item setKeyEquivalent:@""];
         if (item.hasSubmenu) {
             // Stop items with submenus from being clickable

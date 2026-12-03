@@ -119,6 +119,11 @@
         <translation>Bestands&amp;eigenschappen weergeven</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Delen...</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>Verplaatsen naar %prullenbak</translation>
@@ -442,6 +447,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>&amp;Volledig scherm</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">&amp;Foto openen...</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1470,6 +1480,11 @@ Geen toestemming om te overschrijven of het bestand is alleen-lezen.</translatio
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>Bestandseigenschappen weergeven</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Delen</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>
