@@ -1492,7 +1492,8 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
         return;
 
     // Missing, or not a regular file (a named pipe would block the read); or being turned in its
-    // file, which a read meanwhile might catch halfway (it is read when it is shown)
+    // file, which a read meanwhile might catch before the turned file takes its place (it is read
+    // when it is shown)
     if (fileVersion.size < 0 || filesBeingWritten.contains(filePath))
         return;
 
@@ -2116,8 +2117,7 @@ void QVImageCore::beginFileWrite(const QString &filePath)
 void QVImageCore::endFileWrite(const QString &filePath)
 {
     filesBeingWritten.remove(filePath);
-    // Read while it was written, it may show it halfway; or the write kept its version (a JPEG's
-    // orientation changes in place, and its time is put back), so the cache can't tell
+    // Reads that started before the turned file took its place may show it as it was
     forgetFileReads(filePath);
 }
 

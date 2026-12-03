@@ -112,13 +112,24 @@ public:
     static QByteArray reorientImageData(const QByteArray &data, int quarterTurns, int orientation,
                                         int *previous, int *now, QString *error, bool *unsupported);
 
-    // Writes that into the file at path, if it is still the version expected: in place, only the
-    // bytes that change, read back to check, with its access and modification times put back (so
-    // sorting by date doesn't move it), and the file as it was if anything fails. It can wait on a
-    // cloud or network volume, so it is for a worker thread.
+    // Turns the file at path so, if it is still the version expected and the person may change it:
+    // the turned copy goes to a new file beside it, is read back and checked, and then takes the
+    // file's place in one step if the file is still the version read (NSFileManager's replace,
+    // which keeps its permissions, creation date, Finder tags and other extended attributes). Its
+    // modification date is the new one, so sync clients see the change (owner, 2026-12-04). On any
+    // failure the new file goes and the file stays as it was. It can wait on a cloud or network
+    // volume, so it is for a worker thread.
     static PhotoRotation::SaveResult saveOrientation(const QString &path,
                                                      const QVImageCore::FileVersion &expected,
                                                      int quarterTurns, int orientation);
+
+#ifdef QV_BUILDING_TESTS
+    // For tests: called with the file and its turned copy just before the copy would take the
+    // file's place; returning false stops there, as a failure. Tests change the file meanwhile, or
+    // end the process there.
+    using BeforeReplace = std::function<bool(const QString &path, const QString &copyPath)>;
+    static void setBeforeReplaceForTests(BeforeReplace beforeReplace);
+#endif
 };
 
 #endif // QVCOCOAFUNCTIONS_H

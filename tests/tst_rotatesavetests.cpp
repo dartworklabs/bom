@@ -25,6 +25,9 @@
 #ifdef BOM_TEST_IMAGEIO
 #  include "qvcocoafunctions.h"
 
+#  include <QScopeGuard>
+
+#  include <fcntl.h>
 #  include <sys/stat.h>
 
 #  include <CoreFoundation/CoreFoundation.h>
@@ -250,6 +253,13 @@ int imageIOOrientation(const QString &path)
     }
     CFRelease(source);
     return orientation;
+}
+
+// Its modification time set a while back, as a photo's
+void ageFile(const QString &path)
+{
+    const struct timespec times[2] = { { 1600000000, 0 }, { 1500000000, 987654321 } };
+    ::utimensat(AT_FDCWD, QFile::encodeName(path).constData(), times, 0);
 }
 
 qint64 modifiedNanoseconds(const QString &path)
@@ -821,10 +831,15 @@ void RotateSaveTests::fileThatCantKeepATurnSaysSo()
     auto *toast = window->findChild<BomToast *>();
     QVERIFY(openPhoto(window, photos.at(0)));
 
-    for (const Status answer : { Status::ReadOnly, Status::Unsupported, Status::Failed }) {
+    // Read-only, a kind of file that can't keep it, a failed write, and a file another program
+    // changed meanwhile; then a turn more, the photo still turned on screen
+    const QList<Status> answers = { Status::ReadOnly, Status::Unsupported, Status::Failed,
+                                    Status::Changed, Status::ReadOnly };
+    const QStringList corners = { "blue", "white", "green", "red", "blue" };
+    for (int i = 0; i < answers.size(); ++i) {
         {
             QMutexLocker locker(&fake.mutex);
-            fake.answer = answer;
+            fake.answer = answers.at(i);
         }
         toast->dismiss();
         QTRY_VERIFY(!toast->isShowing());
@@ -834,10 +849,9 @@ void RotateSaveTests::fileThatCantKeepATurnSaysSo()
         QTRY_VERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
         QVERIFY(toast->actionText().isEmpty());
         QCOMPARE(fake.callCount(), calls + 1);
+        QCOMPARE(shownCorner(window), corners.at(i));
         QCOMPARE(readFile(photos.at(0)), original);
     }
-    // Three turns right on screen, none in the file
-    QCOMPARE(shownCorner(window), QStringLiteral("green"));
     QCOMPARE(fileCorner(photos.at(0)), QStringLiteral("red"));
 
     // The turns were the screen's: gone when the photo shows again
@@ -994,8 +1008,8 @@ void RotateSaveTests::undoAfterRotateThenDelete()
     }
 
 #ifdef BOM_TEST_IMAGEIO
-    // And with ImageIO itself, on a JPEG: the orientation saved, the time it was modified kept
-    // through the turn, the Trash and the way back
+    // And with ImageIO itself, on a JPEG: the orientation saved, the file modified by the turn (so
+    // sync clients see it) and not again by the Trash and the way back
     {
         const QString folder = dataDir.filePath("deleteimageio");
         QVERIFY(QDir().mkpath(folder));
@@ -1003,6 +1017,7 @@ void RotateSaveTests::undoAfterRotateThenDelete()
         for (int i = 0; i < 3; ++i) {
             const QString path = QDir(folder).filePath(QStringLiteral("IMG_%1.jpg").arg(i + 1));
             QVERIFY(writeImageIOJpeg(path));
+            ageFile(path);
             photos.append(QFileInfo(path).absoluteFilePath());
         }
         const qint64 modified = modifiedNanoseconds(photos.at(1));
@@ -1017,7 +1032,8 @@ void RotateSaveTests::undoAfterRotateThenDelete()
         window->rotateRight();
         QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
         QCOMPARE(imageIOOrientation(photos.at(1)), 6);
-        QCOMPARE(modifiedNanoseconds(photos.at(1)), modified);
+        const qint64 turnedAt = modifiedNanoseconds(photos.at(1));
+        QVERIFY(turnedAt > modified);
         QCOMPARE(shownCorner(window), QStringLiteral("blue"));
 
         window->askDeleteFile(false);
@@ -1027,10 +1043,46 @@ void RotateSaveTests::undoAfterRotateThenDelete()
         toastOf(window)->actionButton()->click();
         QVERIFY(waitForPhoto(window, photos.at(1)));
         QCOMPARE(imageIOOrientation(photos.at(1)), 6);
-        QCOMPARE(modifiedNanoseconds(photos.at(1)), modified);
+        QCOMPARE(modifiedNanoseconds(photos.at(1)), turnedAt);
         QCOMPARE(shownCorner(window), QStringLiteral("blue"));
         QCOMPARE(shownSize(window), QSize(48, 64));
         QVERIFY(!noteIs(window, MainWindow::notInTrashText()));
+        closeWindow(window);
+    }
+
+    // Another program writes the photo while its turn is being saved: Bom leaves the file as that
+    // program wrote it, keeps the turn on screen only and says so
+    {
+        const QString folder = dataDir.filePath("externalchange");
+        QVERIFY(QDir().mkpath(folder));
+        QStringList photos;
+        for (int i = 0; i < 2; ++i) {
+            const QString path = QDir(folder).filePath(QStringLiteral("IMG_%1.jpg").arg(i + 1));
+            QVERIFY(writeImageIOJpeg(path));
+            photos.append(QFileInfo(path).absoluteFilePath());
+        }
+        // What the other program writes: another photo, at another place
+        const QString otherPath = dataDir.filePath("externalchange-other.jpg");
+        QVERIFY(writeImageIOJpeg(otherPath));
+        const QByteArray other = readFile(otherPath) + QByteArray("other program");
+        QVCocoaFunctions::setBeforeReplaceForTests([&](const QString &file, const QString &) {
+            QFile written(file);
+            return written.open(QIODevice::WriteOnly) && written.write(other) == other.size();
+        });
+        const auto noHook = qScopeGuard([]() { QVCocoaFunctions::setBeforeReplaceForTests({}); });
+
+        MainWindow *window = showWindow();
+        QVERIFY(window);
+        auto *saver = window->findChild<BomRotationSaver *>();
+        saver->setWriter(&QVCocoaFunctions::saveOrientation);
+        saver->setCoalesceMsec(50);
+        QVERIFY(openPhoto(window, photos.at(0)));
+        window->rotateRight();
+        QTRY_VERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
+        QCOMPARE(readFile(photos.at(0)), other);
+        QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+        const QStringList left = QDir(folder).entryList(QDir::Files | QDir::Hidden);
+        QCOMPARE(left, QStringList({ "IMG_1.jpg", "IMG_2.jpg" }));
         closeWindow(window);
     }
 #endif

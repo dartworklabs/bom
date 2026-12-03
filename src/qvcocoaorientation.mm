@@ -1,21 +1,25 @@
 #include "qvcocoafunctions.h"
 
 #include <QFile>
+#include <QFileInfo>
 #include <QScopeGuard>
+#include <QSize>
 
 #include <cerrno>
 #include <cstring>
 
 #include <fcntl.h>
+#include <sys/attr.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #import <CoreFoundation/CoreFoundation.h>
+#import <Foundation/Foundation.h>
 #import <ImageIO/ImageIO.h>
 
 // Turning a photo in its file (spec §6.13): ImageIO copies it with another orientation and nothing
-// else changed, and the file takes the bytes that differ. Apart from qvcocoafunctions.mm, which
-// works with windows, so a test without windows can link it.
+// else changed, into a new file beside it that then takes its place. Apart from
+// qvcocoafunctions.mm, which works with windows, so a test without windows can link it. Not ARC.
 
 namespace {
 
@@ -52,6 +56,53 @@ int orientationOf(CGImageSourceRef source)
     return PhotoRotation::isOrientation(orientation) ? orientation : 1;
 }
 
+// What ImageIO reads of a photo's bytes: its kind, how many images, the first one's orientation
+// and its size in pixels as stored
+struct ImageFacts
+{
+    bool readable = false;
+    QString type;
+    int count = 0;
+    int orientation = 0;
+    QSize pixelSize;
+
+    bool sameImageAs(const ImageFacts &other) const
+    {
+        return readable && other.readable && type == other.type && count == other.count
+                && pixelSize == other.pixelSize;
+    }
+};
+
+ImageFacts factsOf(const QByteArray &data)
+{
+    ImageFacts facts;
+    CFDataRef cfData = data.toRawCFData();
+    CGImageSourceRef source = CGImageSourceCreateWithData(cfData, nullptr);
+    CFRelease(cfData);
+    if (!source)
+        return facts;
+    if (CFStringRef type = CGImageSourceGetType(source))
+        facts.type = QString::fromCFString(type);
+    facts.count = int(CGImageSourceGetCount(source));
+    facts.orientation = orientationOf(source);
+    if (CFDictionaryRef properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nullptr)) {
+        int width = 0;
+        int height = 0;
+        const auto number = [properties](CFStringRef key, int *value) {
+            const void *item = CFDictionaryGetValue(properties, key);
+            return item && CFGetTypeID(item) == CFNumberGetTypeID()
+                    && CFNumberGetValue(static_cast<CFNumberRef>(item), kCFNumberIntType, value);
+        };
+        if (number(kCGImagePropertyPixelWidth, &width)
+            && number(kCGImagePropertyPixelHeight, &height))
+            facts.pixelSize = QSize(width, height);
+        CFRelease(properties);
+    }
+    CFRelease(source);
+    facts.readable = !facts.type.isEmpty() && facts.count > 0 && facts.pixelSize.isValid();
+    return facts;
+}
+
 QString describe(CFErrorRef error)
 {
     if (!error)
@@ -63,32 +114,30 @@ QString describe(CFErrorRef error)
     return text;
 }
 
-// Reads length bytes at offset; false when the file ends before or reading fails
-bool readAt(int fd, char *data, qint64 length, qint64 offset)
+// Reads length bytes from the start; false when the file ends before or reading fails
+bool readAll(int fd, char *data, qint64 length)
 {
-    while (length > 0) {
-        const ssize_t got = ::pread(fd, data, size_t(length), off_t(offset));
+    qint64 offset = 0;
+    while (offset < length) {
+        const ssize_t got = ::pread(fd, data + offset, size_t(length - offset), off_t(offset));
         if (got < 0 && errno == EINTR)
             continue;
         if (got <= 0)
             return false;
-        data += got;
-        length -= got;
         offset += got;
     }
     return true;
 }
 
-bool writeAt(int fd, const char *data, qint64 length, qint64 offset)
+bool writeAll(int fd, const char *data, qint64 length)
 {
-    while (length > 0) {
-        const ssize_t put = ::pwrite(fd, data, size_t(length), off_t(offset));
+    qint64 offset = 0;
+    while (offset < length) {
+        const ssize_t put = ::write(fd, data + offset, size_t(length - offset));
         if (put < 0 && errno == EINTR)
             continue;
         if (put <= 0)
             return false;
-        data += put;
-        length -= put;
         offset += put;
     }
     return true;
@@ -99,7 +148,22 @@ QString errorText(int error)
     return QString::fromLocal8Bit(std::strerror(error));
 }
 
+#ifdef QV_BUILDING_TESTS
+QVCocoaFunctions::BeforeReplace &beforeReplaceForTests()
+{
+    static QVCocoaFunctions::BeforeReplace beforeReplace;
+    return beforeReplace;
+}
+#endif
+
 } // namespace
+
+#ifdef QV_BUILDING_TESTS
+void QVCocoaFunctions::setBeforeReplaceForTests(BeforeReplace beforeReplace)
+{
+    beforeReplaceForTests() = std::move(beforeReplace);
+}
+#endif
 
 QByteArray QVCocoaFunctions::reorientImageData(const QByteArray &data, int quarterTurns,
                                                int orientation, int *previous, int *now,
@@ -174,22 +238,13 @@ QByteArray QVCocoaFunctions::reorientImageData(const QByteArray &data, int quart
     const QByteArray result(reinterpret_cast<const char *>(CFDataGetBytePtr(copied)),
                             CFDataGetLength(copied));
 
-    // Read back: the same kind of file, one image, the orientation asked for
-    CFDataRef resultData = result.toRawCFData();
-    CGImageSourceRef check = CGImageSourceCreateWithData(resultData, nullptr);
-    CFRelease(resultData);
-    if (!check) {
-        *error = QStringLiteral("The copy can't be read");
-        return {};
-    }
-    const CFStringRef checkType = CGImageSourceGetType(check);
-    const bool sameType = checkType && CFStringCompare(checkType, type, 0) == kCFCompareEqualTo;
-    const bool oneImage = CGImageSourceGetCount(check) == 1;
-    const int readBack = orientationOf(check);
-    CFRelease(check);
-    if (!sameType || !oneImage || readBack != target) {
-        *error = QStringLiteral("The copy reads back with orientation %1, not %2")
-                         .arg(readBack)
+    // Read back: the same kind of file and image, the orientation asked for
+    const ImageFacts was = factsOf(data);
+    const ImageFacts is = factsOf(result);
+    if (!is.sameImageAs(was) || is.count != 1 || is.orientation != target) {
+        *error = QStringLiteral("The copy reads back as another image, or with orientation %1, "
+                                "not %2")
+                         .arg(is.orientation)
                          .arg(target);
         return {};
     }
@@ -203,13 +258,12 @@ QVCocoaFunctions::saveOrientation(const QString &path, const QVImageCore::FileVe
                                   int quarterTurns, int orientation)
 {
     SaveResult result;
-    const int fd = ::open(QFile::encodeName(path).constData(), O_RDWR | O_CLOEXEC);
+    const QByteArray nativePath = QFile::encodeName(path);
+    const int fd = ::open(nativePath.constData(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
         const int openError = errno;
         if (openError == ENOENT || openError == ENOTDIR)
             result.status = SaveResult::Status::Changed;
-        else if (openError == EACCES || openError == EPERM || openError == EROFS)
-            result.status = SaveResult::Status::ReadOnly;
         result.detail = errorText(openError);
         return result;
     }
@@ -227,6 +281,14 @@ QVCocoaFunctions::saveOrientation(const QString &path, const QVImageCore::FileVe
         result.detail = QStringLiteral("Not the version shown any more");
         return result;
     }
+    // Only a file the person may change: not one that is read-only, locked in Finder, or on a
+    // read-only volume (replacing it would only need its folder to be writable)
+    if ((before.st_flags & (UF_IMMUTABLE | SF_IMMUTABLE | UF_APPEND | SF_APPEND))
+        || ::access(nativePath.constData(), W_OK) != 0) {
+        result.status = SaveResult::Status::ReadOnly;
+        result.detail = QStringLiteral("Not writable");
+        return result;
+    }
 
     // Photos are far smaller; this is what Qt 5's byte arrays hold
     constexpr qint64 maxSize = 1024 * 1024 * 1024;
@@ -236,7 +298,7 @@ QVCocoaFunctions::saveOrientation(const QString &path, const QVImageCore::FileVe
         return result;
     }
     QByteArray original(static_cast<int>(before.st_size), Qt::Uninitialized);
-    if (!readAt(fd, original.data(), original.size(), 0)) {
+    if (!readAll(fd, original.data(), original.size())) {
         result.detail = QStringLiteral("Couldn't read it: %1").arg(errorText(errno));
         return result;
     }
@@ -268,53 +330,101 @@ QVCocoaFunctions::saveOrientation(const QString &path, const QVImageCore::FileVe
         return result;
     }
 
-    // Only the bytes that change: for a JPEG that is the Orientation tag, so the rest of the file
-    // isn't written at all (and a reader at the same moment sees one version or the other). When
-    // the size changes, everything from the first change on.
-    const char *originalBytes = original.constData();
-    const char *changedBytes = changed.constData();
-    const qint64 originalSize = original.size();
-    const qint64 changedSize = changed.size();
-    qint64 first = 0;
-    while (first < qMin(originalSize, changedSize) && originalBytes[first] == changedBytes[first])
-        ++first;
-    qint64 end = changedSize;
-    if (changedSize == originalSize) {
-        while (end > first && originalBytes[end - 1] == changedBytes[end - 1])
-            --end;
+    // The turned copy in a new file beside it, hidden, named after it; never over another file
+    const QFileInfo info(path);
+    QByteArray copyPath =
+            QFile::encodeName(info.absolutePath() + QStringLiteral("/.") + info.fileName().left(40)
+                              + QStringLiteral(".bom-rotate-XXXXXX"));
+    const int copyFd = ::mkstemp(copyPath.data());
+    if (copyFd < 0) {
+        const int createError = errno;
+        // A folder the person can't change
+        if (createError == EACCES || createError == EPERM || createError == EROFS)
+            result.status = SaveResult::Status::ReadOnly;
+        result.detail = QStringLiteral("Couldn't make the copy: %1").arg(errorText(createError));
+        return result;
+    }
+    // Removed on every way out, unless it took the file's place (or a failed replace might have
+    // left the original under its name)
+    bool keepCopy = false;
+    const auto removeCopy = qScopeGuard([&copyPath, &keepCopy]() {
+        if (!keepCopy)
+            ::unlink(copyPath.constData());
+    });
+    const bool written =
+            writeAll(copyFd, changed.constData(), changed.size()) && ::fsync(copyFd) == 0;
+    const int writeError = errno;
+    ::close(copyFd);
+    if (!written) {
+        result.detail = QStringLiteral("Couldn't write the copy: %1").arg(errorText(writeError));
+        return result;
     }
 
-    const struct timespec times[2] = { before.st_atimespec, before.st_mtimespec };
-    const auto putBack = [&](const QString &why) {
-        // The original bytes from the first change to its end, its size and its times
-        const bool restored = writeAt(fd, originalBytes + first, originalSize - first, first)
-                && ::ftruncate(fd, off_t(originalSize)) == 0 && ::futimens(fd, times) == 0;
-        result.status = SaveResult::Status::Failed;
-        result.detail = restored ? why : why + QStringLiteral("; putting it back failed too");
+    // The copy as it is on disk: the bytes checked, the same kind of file and image, turned so
+    QFile copy(QFile::decodeName(copyPath));
+    const QByteArray onDisk = copy.open(QIODevice::ReadOnly) ? copy.readAll() : QByteArray();
+    copy.close();
+    const ImageFacts copyFacts = factsOf(onDisk);
+    if (onDisk != changed || !copyFacts.sameImageAs(factsOf(original))
+        || copyFacts.orientation != now) {
+        result.detail = QStringLiteral("The copy didn't read back as written");
         return result;
-    };
+    }
 
-    if (!writeAt(fd, changedBytes + first, end - first, first))
-        return putBack(QStringLiteral("Couldn't write it: %1").arg(errorText(errno)));
-    if (changedSize < originalSize && ::ftruncate(fd, off_t(changedSize)) != 0)
-        return putBack(QStringLiteral("Couldn't shorten it: %1").arg(errorText(errno)));
-    if (::fsync(fd) != 0)
-        return putBack(QStringLiteral("Couldn't save it: %1").arg(errorText(errno)));
+#ifdef QV_BUILDING_TESTS
+    if (const BeforeReplace &beforeReplace = beforeReplaceForTests()) {
+        if (!beforeReplace(path, QFile::decodeName(copyPath))) {
+            result.detail = QStringLiteral("Stopped before replacing it");
+            return result;
+        }
+    }
+#endif
 
-    // What the file holds now is what was checked
-    struct stat after;
-    QByteArray written(static_cast<int>(changedSize), Qt::Uninitialized);
-    if (::fstat(fd, &after) != 0 || after.st_size != changedSize
-        || !readAt(fd, written.data(), changedSize, 0) || written != changed)
-        return putBack(QStringLiteral("It didn't read back as written"));
+    // Still the version read, or something else wrote it meanwhile: then it stays as that wrote it
+    if (QVImageCore::getFileVersion(path) != version) {
+        result.status = SaveResult::Status::Changed;
+        result.detail = QStringLiteral("Changed while it was being turned");
+        return result;
+    }
 
-    // Its modification time as it was, so sorting by date leaves it where it was (and the time
-    // it was last opened too, which reading it moved)
-    if (::futimens(fd, times) != 0)
-        result.detail = QStringLiteral("Its times stay changed: %1").arg(errorText(errno));
+    @autoreleasepool {
+        NSURL *fileUrl = [NSURL fileURLWithPath:path.toNSString()];
+        NSURL *copyUrl = [NSURL fileURLWithPath:QFile::decodeName(copyPath).toNSString()];
+        NSURL *resultUrl = nil;
+        NSError *replaceError = nil;
+        // In one step, keeping the file's permissions, creation date, Finder tags and other
+        // extended attributes; the copy is gone afterwards
+        const bool replaced = [[NSFileManager defaultManager] replaceItemAtURL:fileUrl
+                                                                 withItemAtURL:copyUrl
+                                                                backupItemName:nil
+                                                                       options:0
+                                                              resultingItemURL:&resultUrl
+                                                                         error:&replaceError];
+        // Took the file's place: nothing is left under the copy's name
+        keepCopy = replaced;
+        if (!replaced) {
+            result.detail = QStringLiteral("Couldn't replace it: %1")
+                                    .arg(QString::fromNSString(replaceError.localizedDescription));
+            // The copy goes only while the file is still there as it was: should a failed replace
+            // ever leave the original elsewhere (at the copy's name), nothing is deleted
+            if (QVImageCore::getFileVersion(path) != version) {
+                keepCopy = true;
+                result.detail += QStringLiteral("; the file isn't where it was, nothing removed");
+            }
+            return result;
+        }
+    }
+
+    // Its creation date to the nanosecond (the replace keeps whole seconds), so sorting by it
+    // leaves it where it was
+    struct attrlist attributes = {};
+    attributes.bitmapcount = ATTR_BIT_MAP_COUNT;
+    attributes.commonattr = ATTR_CMN_CRTIME;
+    struct timespec created = before.st_birthtimespec;
+    ::setattrlist(nativePath.constData(), &attributes, &created, sizeof(created), 0);
 
     result.status = SaveResult::Status::Saved;
     result.orientation = now;
-    result.version = QVImageCore::getOpenFileVersion(fd);
+    result.version = QVImageCore::getFileVersion(path);
     return result;
 }

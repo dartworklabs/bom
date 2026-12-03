@@ -246,7 +246,7 @@ public:
 
     // A file's orientation is being written (spec §6.13): until endFileWrite it isn't preloaded,
     // and the photo shown isn't read again for another display. What is cached of it, or being
-    // read, is dropped at both ends, as Reload File drops it: the write may keep its version.
+    // read, is dropped at both ends, as Reload File drops it.
     static void beginFileWrite(const QString &filePath);
     static void endFileWrite(const QString &filePath);
     static bool isFileBeingWritten(const QString &filePath);
