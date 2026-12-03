@@ -297,9 +297,8 @@
         <translation>&amp;O aplikaci Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>&amp;Vítejte</translation>
+        <translation type="vanished">&amp;Vítejte</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -324,6 +323,39 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Ostatní…</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="254"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Žádné nedávné fotky</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="737"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Přetáhněte sem fotku.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="738"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Nebo nějakou vyberte a otevřete.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="743"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Otevřít fotku</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="747"/>
+        <source>Recent</source>
+        <translation type="unfinished">Nedávné</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="749"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Nedávno otevřené fotky</translation>
     </message>
 </context>
 <context>
@@ -1262,25 +1294,20 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Vítejte</translation>
+        <translation type="vanished">Vítejte</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>&amp;Povolit oznámení o aktualizacích při spuštění</translation>
+        <translation type="vanished">&amp;Povolit oznámení o aktualizacích při spuštění</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Děkujeme, že jste si stáhli Bom.&lt;br&gt;Zde je několik tipů, jak začít:</translation>
+        <translation type="vanished">Děkujeme, že jste si stáhli Bom.&lt;br&gt;Zde je několik tipů, jak začít:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;Kliknutím pravým tlačítkem myši přejdete do hlavní nabídky&lt;/li&gt;&lt;li&gt;Přetažením obrázku změníte jeho polohu&lt;/li&gt;&lt;li&gt;Posouváním můžete obrázek zvětšovat a zmenšovat&lt;/li&gt;&lt;li&gt;Pomocí kláves se šipkami můžete přepínat soubory&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;Kliknutím pravým tlačítkem myši přejdete do hlavní nabídky&lt;/li&gt;&lt;li&gt;Přetažením obrázku změníte jeho polohu&lt;/li&gt;&lt;li&gt;Posouváním můžete obrázek zvětšovat a zmenšovat&lt;/li&gt;&lt;li&gt;Pomocí kláves se šipkami můžete přepínat soubory&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>

@@ -3,6 +3,7 @@
 #include "qvcocoafunctions.h"
 
 #include <QGuiApplication>
+#include <QPaintDevice>
 #include <QPalette>
 #include <QPointer>
 #include <QScreen>
@@ -86,10 +87,15 @@ bool BomTheme::isDark()
 
 BomTheme::Palette BomTheme::palette()
 {
+    return paletteFor(isDark());
+}
+
+BomTheme::Palette BomTheme::paletteFor(bool dark)
+{
     // Spec §6.1. Percentages there are alpha: 5% = 13, 6% = 15, 8% = 20, 10% = 26, 14% = 36,
     // 18% = 46, 25% = 64, 28% = 72, 96% = 245, 97% = 247.
     Palette p;
-    if (isDark()) {
+    if (dark) {
         p.canvas = QColor(0x16, 0x16, 0x16);
         p.ink = QColor(0xF2, 0xF2, 0xF0);
         p.muted = QColor(0x9A, 0x9A, 0x96);
@@ -155,6 +161,17 @@ QFont BomTheme::font(qreal pointSize, int weight, qreal trackingEm, bool tabular
     Q_UNUSED(tabularDigits)
 #endif
     return font;
+}
+
+QFont BomTheme::font(const QPaintDevice *device, qreal pointSize, int weight, qreal trackingEm,
+                     bool tabularDigits)
+{
+    QFont deviceFont = font(pointSize, weight, trackingEm, tabularDigits);
+    if (device) {
+        deviceFont.setLetterSpacing(QFont::AbsoluteSpacing,
+                                    trackingEm * pointSize * device->logicalDpiY() / 72.0);
+    }
+    return deviceFont;
 }
 
 BomThemeNotifier *BomTheme::notifier()

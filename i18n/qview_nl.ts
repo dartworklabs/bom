@@ -297,9 +297,8 @@
         <translation>&amp;Over Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>&amp;Welkom</translation>
+        <translation type="vanished">&amp;Welkom</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -324,6 +323,39 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Andere...</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="254"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Geen recente foto&apos;s</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="737"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Sleep een foto hierheen.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="738"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Of kies er een om te openen.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="743"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Foto openen</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="747"/>
+        <source>Recent</source>
+        <translation type="unfinished">Recent</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="749"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Foto&apos;s die je onlangs hebt geopend</translation>
     </message>
 </context>
 <context>
@@ -1264,25 +1296,20 @@ Geen toestemming om te overschrijven of het bestand is alleen-lezen.</translatio
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Welkom</translation>
+        <translation type="vanished">Welkom</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>Schakel %meldingen over bijwerkingen in tijdens opstarten</translation>
+        <translation type="vanished">Schakel %meldingen over bijwerkingen in tijdens opstarten</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Bedankt voor het installeren van qVeiw.&lt;br&gt;Hier zijn enkele tips om te beginnen:</translation>
+        <translation type="vanished">Bedankt voor het installeren van qVeiw.&lt;br&gt;Hier zijn enkele tips om te beginnen:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;Klik rechts om het hoofdmenu te bereiken&lt;/li&gt;&lt;li&gt;Sleep de afbeelding om het te verplaatsen&lt;/li&gt;&lt;li&gt;Draai het muiswiel om in- of uit te zoemen&lt;/li&gt;&lt;li&gt;Gebruik de pijltoetsen om van bestand te wisselen&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;Klik rechts om het hoofdmenu te bereiken&lt;/li&gt;&lt;li&gt;Sleep de afbeelding om het te verplaatsen&lt;/li&gt;&lt;li&gt;Draai het muiswiel om in- of uit te zoemen&lt;/li&gt;&lt;li&gt;Gebruik de pijltoetsen om van bestand te wisselen&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>

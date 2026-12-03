@@ -59,8 +59,6 @@ void ThemeTests::initTestCase()
     QCOMPARE(settings.format(), QSettings::IniFormat);
     QVERIFY(!settings.fileName().contains("Library/Preferences"));
 
-    // Keep MainWindow from opening the welcome dialog
-    settings.setValue("firstlaunch", true);
     window = new MainWindow;
 }
 

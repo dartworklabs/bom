@@ -297,9 +297,8 @@
         <translation>O &amp;Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>P&amp;rzywitanie</translation>
+        <translation type="vanished">P&amp;rzywitanie</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -324,6 +323,39 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Inna...</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="254"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Brak ostatnich zdjęć</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="737"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Przeciągnij tutaj zdjęcie.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="738"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Albo wybierz jedno do otwarcia.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="743"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Otwórz zdjęcie</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="747"/>
+        <source>Recent</source>
+        <translation type="unfinished">Ostatnie</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="749"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Ostatnio otwierane zdjęcia</translation>
     </message>
 </context>
 <context>
@@ -1286,25 +1318,20 @@ Brak uprawnień do zapisu lub plik jest tylko do odczytu.</translation>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Witaj</translation>
+        <translation type="vanished">Witaj</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>&amp;Włącz powiadomienia o aktualizacji przy starcie</translation>
+        <translation type="vanished">&amp;Włącz powiadomienia o aktualizacji przy starcie</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Dziękujemy za pobranie Bom.&lt;br&gt;Oto kilka porad na początek:</translation>
+        <translation type="vanished">Dziękujemy za pobranie Bom.&lt;br&gt;Oto kilka porad na początek:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;Kliknij prawym przyciskiem myszy, aby otworzyć główne menu&lt;/li&gt;&lt;li&gt;Przeciągnij obraz, żeby go przesunąć&lt;/li&gt;&lt;li&gt;Kontroluj przybliżenie kółkiem myszki&lt;/li&gt;&lt;li&gt;Użyj strzałek, aby zmienić pliki&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;Kliknij prawym przyciskiem myszy, aby otworzyć główne menu&lt;/li&gt;&lt;li&gt;Przeciągnij obraz, żeby go przesunąć&lt;/li&gt;&lt;li&gt;Kontroluj przybliżenie kółkiem myszki&lt;/li&gt;&lt;li&gt;Użyj strzałek, aby zmienić pliki&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>

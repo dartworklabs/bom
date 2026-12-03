@@ -2,10 +2,13 @@
 #include "qvapplication.h"
 #include "qvcocoafunctions.h"
 #include "openwith.h"
+#include "imageformats.h"
 
 #include <QSettings>
 #include <QMimeDatabase>
 #include <QFileIconProvider>
+
+#include <utility>
 
 ActionManager::ActionManager(QObject *parent) : QObject(parent)
 {
@@ -153,10 +156,31 @@ void ActionManager::hideAllInstancesOfAction(const QString &key)
     }
 }
 
+// Qt reads a PNG as it makes a menu bar, the style's icon for the button that shows the menus that
+// don't fit, and before Qt 6.9 that loads every image format plugin (see
+// ImageFormats::QtReadsWithoutPlugins). On macOS the first menu bar, the app's, which QVApplication
+// makes before any window and before anything else uses plugins, is made with the plugin paths
+// empty, so no plugin loads at startup. macOS's style keeps the icon in Qt's pixmap cache, so later
+// menu bars read nothing while it stays there; Qt trims unused entries from that cache when the
+// app is idle, and the menu bar made after that loads every plugin. Later menu bars leave the paths
+// alone, since a window can be made while other work looks up plugins. Other platforms' styles
+// read the icon again for each menu bar, so the first window loads the plugins anyway.
+static QMenuBar *newMenuBar(QWidget *parent)
+{
+#ifdef Q_OS_MACOS
+    static bool isFirst = true;
+    if (std::exchange(isFirst, false)) {
+        const ImageFormats::QtReadsWithoutPlugins withoutPlugins;
+        return new QMenuBar(parent);
+    }
+#endif
+    return new QMenuBar(parent);
+}
+
 QMenuBar *ActionManager::buildMenuBar(QWidget *parent)
 {
     // Global menubar
-    auto *menuBar = new QMenuBar(parent);
+    auto *menuBar = newMenuBar(parent);
 
     // Beginning of file menu
     auto *fileMenu = new QMenu(tr("&File"), menuBar);
@@ -297,7 +321,6 @@ QMenu *ActionManager::buildHelpMenu(bool addIcon, QWidget *parent)
         helpMenu->setIcon(QIcon::fromTheme("help-about"));
 
     addCloneOfAction(helpMenu, "about");
-    addCloneOfAction(helpMenu, "welcome");
 
     menuCloneLibrary.insert(helpMenu->menuAction()->data().toString(), helpMenu);
     return helpMenu;
@@ -375,22 +398,20 @@ void ActionManager::auditRecentsList()
         recentsList.clear();
     }
 
-    for (int i = 0; i < recentsList.length(); i++) {
-        // Ensure each file exists
-        auto recent = recentsList.value(i);
+    // Keep the first entry of each file that still exists. Only move on after keeping one, so an
+    // entry that slides into the place of a removed one is checked too.
+    int i = 0;
+    while (i < recentsList.length()) {
+        const SRecent recent = recentsList.at(i);
         if (!QFileInfo::exists(recent.filePath)) {
             recentsList.removeAt(i);
+            continue;
         }
-
-        // Check for duplicates
-        for (int i2 = 0; i2 < recentsList.length(); i2++) {
-            if (i == i2)
-                continue;
-
-            if (recent == recentsList.value(i2)) {
-                recentsList.removeAt(i2);
-            }
+        for (int later = recentsList.length() - 1; later > i; --later) {
+            if (recentsList.at(later) == recent)
+                recentsList.removeAt(later);
         }
+        ++i;
     }
 
     while (recentsList.size() > recentsListMaxLength) {
@@ -496,7 +517,7 @@ void ActionManager::actionTriggered(QAction *triggeredAction)
     // For some actions, do not look for a relevant window
     QStringList windowlessActions = { "newwindow", "quit", "clearrecents", "open" };
 #ifdef Q_OS_MACOS
-    windowlessActions << "about" << "welcome" << "options";
+    windowlessActions << "about" << "options";
 #endif
     for (const auto &actionName : qAsConst(windowlessActions)) {
         if (key == actionName) {
@@ -552,8 +573,6 @@ void ActionManager::actionTriggered(QAction *triggeredAction, MainWindow *releva
         qvApp->openSettingsWindow(relevantWindow);
     } else if (key == "about") {
         qvApp->openAboutDialog(relevantWindow);
-    } else if (key == "welcome") {
-        qvApp->openWelcomeDialog(relevantWindow);
     } else if (key == "clearrecents") {
         qvApp->getActionManager().clearRecentsList();
     }
@@ -835,10 +854,6 @@ void ActionManager::initializeActionLibrary()
     aboutAction->setText(tr("&About Bom"));
 #endif
     actionLibrary.insert("about", aboutAction);
-
-    auto *welcomeAction = new QAction(QIcon::fromTheme("help-faq", QIcon::fromTheme("help-about")),
-                                      tr("&Welcome"));
-    actionLibrary.insert("welcome", welcomeAction);
 
     //: This is for clearing the recents menu
     auto *clearRecentsAction = new QAction(QIcon::fromTheme("edit-delete"), tr("Clear &Menu"));

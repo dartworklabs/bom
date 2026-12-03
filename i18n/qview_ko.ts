@@ -302,9 +302,8 @@
         <translation>Bom에 대해(&amp;A)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>환영문구(&amp;W)</translation>
+        <translation type="vanished">환영문구(&amp;W)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -329,6 +328,39 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>그 외...</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="254"/>
+        <source>No recent photos</source>
+        <translation>최근에 본 사진이 없습니다</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="737"/>
+        <source>Drag a photo here.</source>
+        <translation>사진을 여기로 끌어 오세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="738"/>
+        <source>Or pick one to open.</source>
+        <translation>아니면 하나 골라 여세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="743"/>
+        <source>Open Photo</source>
+        <translation>사진 열기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="747"/>
+        <source>Recent</source>
+        <translation>최근 항목</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="749"/>
+        <source>Photos you opened recently</source>
+        <translation>최근에 연 사진</translation>
     </message>
 </context>
 <context>
@@ -1390,25 +1422,20 @@ No write permission or file is read-only.</source>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>환영문구</translation>
+        <translation type="vanished">환영문구</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>시작할 때 판올림 알림 활성화(&amp;E)</translation>
+        <translation type="vanished">시작할 때 판올림 알림 활성화(&amp;E)</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Bom을 사용해주셔서 감사합니다.&lt;br&gt;다음은 시작하는 데 도움이 되는 몇 가지 팁입니다:</translation>
+        <translation type="vanished">Bom을 사용해주셔서 감사합니다.&lt;br&gt;다음은 시작하는 데 도움이 되는 몇 가지 팁입니다:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;우클릭으로 메인 메뉴 진입&lt;/li&gt;&lt;li&gt;이미지를 드래그해 위치 변경&lt;/li&gt;&lt;li&gt;스크롤로 확대/축소&lt;/li&gt;&lt;li&gt;화살표 키를 이용해 파일 전환&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;우클릭으로 메인 메뉴 진입&lt;/li&gt;&lt;li&gt;이미지를 드래그해 위치 변경&lt;/li&gt;&lt;li&gt;스크롤로 확대/축소&lt;/li&gt;&lt;li&gt;화살표 키를 이용해 파일 전환&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>

@@ -59,16 +59,20 @@ set(PROJECT_SOURCES
     src/qvapplication.cpp
     src/qvaboutdialog.cpp
     src/qvrenamedialog.cpp
-    src/qvwelcomedialog.cpp
     src/qvinfodialog.cpp
     src/qvloadingindicator.cpp
     src/qvimagecore.cpp
+    src/imageformats.cpp
     src/qvshortcutdialog.cpp
     src/actionmanager.cpp
     src/settingsmanager.cpp
     src/shortcutmanager.cpp
     src/legacysettings.cpp
     src/bomtheme.cpp
+    src/bomshadow.cpp
+    src/bomglyphs.cpp
+    src/bompillbutton.cpp
+    src/bomemptyview.cpp
 )
 
 # Header files
@@ -83,16 +87,20 @@ set(PROJECT_HEADERS
     src/qvapplication.h
     src/qvaboutdialog.h
     src/qvrenamedialog.h
-    src/qvwelcomedialog.h
     src/qvinfodialog.h
     src/qvloadingindicator.h
     src/qvimagecore.h
+    src/imageformats.h
     src/qvshortcutdialog.h
     src/actionmanager.h
     src/settingsmanager.h
     src/shortcutmanager.h
     src/legacysettings.h
     src/bomtheme.h
+    src/bomshadow.h
+    src/bomglyphs.h
+    src/bompillbutton.h
+    src/bomemptyview.h
 )
 
 # UI form files
@@ -101,7 +109,6 @@ set(PROJECT_FORMS
     src/qvopenwithdialog.ui
     src/qvoptionsdialog.ui
     src/qvaboutdialog.ui
-    src/qvwelcomedialog.ui
     src/qvinfodialog.ui
     src/qvshortcutdialog.ui
 )

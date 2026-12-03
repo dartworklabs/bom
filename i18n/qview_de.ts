@@ -297,9 +297,8 @@
         <translation>&amp;Über Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="830"/>
         <source>&amp;Welcome</source>
-        <translation>&amp;Willkommen</translation>
+        <translation type="vanished">&amp;Willkommen</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="834"/>
@@ -324,6 +323,39 @@
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Andere...</translation>
+    </message>
+</context>
+<context>
+    <name>BomEmptyView</name>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="254"/>
+        <source>No recent photos</source>
+        <translation type="unfinished">Keine zuletzt geöffneten Fotos</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="737"/>
+        <source>Drag a photo here.</source>
+        <translation type="unfinished">Foto hierher ziehen.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="738"/>
+        <source>Or pick one to open.</source>
+        <translation type="unfinished">Oder eines zum Öffnen auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="743"/>
+        <source>Open Photo</source>
+        <translation type="unfinished">Foto öffnen</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="747"/>
+        <source>Recent</source>
+        <translation type="unfinished">Zuletzt geöffnet</translation>
+    </message>
+    <message>
+        <location filename="../src/bomemptyview.cpp" line="749"/>
+        <source>Photos you opened recently</source>
+        <translation type="unfinished">Zuletzt geöffnete Fotos</translation>
     </message>
 </context>
 <context>
@@ -1282,25 +1314,20 @@ Keine Schreibberechtigung oder Datei ist schreibgeschützt.</translation>
 <context>
     <name>QVWelcomeDialog</name>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="14"/>
-        <location filename="../src/qvwelcomedialog.ui" line="155"/>
         <source>Welcome</source>
-        <translation>Willkommen</translation>
+        <translation type="vanished">Willkommen</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.ui" line="472"/>
         <source>&amp;Enable update notifications on startup</source>
-        <translation>Benachrichtigungen über verfügbare Aktualisierungen beim Programmstart &amp;zulassen</translation>
+        <translation type="vanished">Benachrichtigungen über verfügbare Aktualisierungen beim Programmstart &amp;zulassen</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="42"/>
         <source>Thank you for downloading Bom.&lt;br&gt;Here&apos;s a few tips to get you started:</source>
-        <translation>Danke, dass du Bom heruntergeladen hast.&lt;br&gt; Hier ein paar Tipps für den Anfang:</translation>
+        <translation type="vanished">Danke, dass du Bom heruntergeladen hast.&lt;br&gt; Hier ein paar Tipps für den Anfang:</translation>
     </message>
     <message>
-        <location filename="../src/qvwelcomedialog.cpp" line="49"/>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;ul&gt;&lt;li&gt;Rechtsklick, um das Hauptmenü zu öffnen&lt;/li&gt;&lt;li&gt;Ziehe das Bild, um es neu zu positionieren&lt;/li&gt;&lt;li&gt;Scrolle das Mausrad, um hinein- und herauszuzoomen&lt;/li&gt;&lt;li&gt;Benutze die Pfeiltasten, um zwischen den Dateien zu wechseln&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation type="vanished">&lt;ul&gt;&lt;li&gt;Rechtsklick, um das Hauptmenü zu öffnen&lt;/li&gt;&lt;li&gt;Ziehe das Bild, um es neu zu positionieren&lt;/li&gt;&lt;li&gt;Scrolle das Mausrad, um hinein- und herauszuzoomen&lt;/li&gt;&lt;li&gt;Benutze die Pfeiltasten, um zwischen den Dateien zu wechseln&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
 </context>
 <context>
