@@ -454,6 +454,76 @@
     </message>
 </context>
 <context>
+    <name>BomInfoPanel</name>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="810"/>
+        <source>Date Taken</source>
+        <translation type="unfinished">Datum snimanja</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="812"/>
+        <source>Date Modified</source>
+        <translation type="unfinished">Datum izmjene</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="817"/>
+        <source>Dimensions</source>
+        <translation type="unfinished">Dimenzije</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="820"/>
+        <source>File</source>
+        <translation type="unfinished">Datoteka</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="824"/>
+        <source>Camera</source>
+        <translation type="unfinished">Fotoaparat</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="828"/>
+        <source>Location</source>
+        <translation type="unfinished">Mjesto</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="838"/>
+        <source>Folder</source>
+        <translation type="unfinished">Mapa</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1076"/>
+        <source>Info</source>
+        <translation type="unfinished">Informacije</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1077"/>
+        <source>Close</source>
+        <translation type="unfinished">Zatvori</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1083"/>
+        <source>Show in Maps</source>
+        <translation type="unfinished">Prikaži u Kartama</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1086"/>
+        <source>Share…</source>
+        <translation type="unfinished">Dijeli…</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1151"/>
+        <source>%1 at %2</source>
+        <extracomment>How a date and a time of day go together, as in &quot;December 2, 2026 at 7:39 PM&quot;</extracomment>
+        <translation type="unfinished">%1 u %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1179"/>
+        <source>%1 MP</source>
+        <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
+        <translation type="unfinished">%1 MP</translation>
+    </message>
+</context>
+<context>
     <name>DefaultAppController</name>
     <message>
         <location filename="../src/defaultapp.cpp" line="411"/>
@@ -818,76 +888,56 @@ Nedostaje dozvola za pisanje ili je datoteka samo-za-čitanje.</translation>
 <context>
     <name>QVInfoDialog</name>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="20"/>
         <source>File Info</source>
-        <translation>Podaci datoteke</translation>
+        <translation type="vanished">Podaci datoteke</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="26"/>
         <source>Name:</source>
-        <translation>Ime:</translation>
+        <translation type="vanished">Ime:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="36"/>
-        <location filename="../src/qvinfodialog.ui" line="65"/>
-        <location filename="../src/qvinfodialog.ui" line="85"/>
-        <location filename="../src/qvinfodialog.ui" line="114"/>
-        <location filename="../src/qvinfodialog.ui" line="143"/>
-        <location filename="../src/qvinfodialog.ui" line="163"/>
-        <location filename="../src/qvinfodialog.ui" line="183"/>
-        <location filename="../src/qvinfodialog.ui" line="203"/>
         <source>error</source>
-        <translation>greška</translation>
+        <translation type="vanished">greška</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="52"/>
         <source>Type:</source>
-        <translation>Vrsta:</translation>
+        <translation type="vanished">Vrsta:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="75"/>
         <source>Location:</source>
-        <translation>Mjesto:</translation>
+        <translation type="vanished">Mjesto:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="101"/>
         <source>Size:</source>
-        <translation>Veličina:</translation>
+        <translation type="vanished">Veličina:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="130"/>
         <source>Modified:</source>
-        <translation>Promijenjeno:</translation>
+        <translation type="vanished">Promijenjeno:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="153"/>
         <source>Dimensions:</source>
-        <translation>Dimenzije:</translation>
+        <translation type="vanished">Dimenzije:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="173"/>
         <source>Aspect Ratio:</source>
-        <translation>Omjer:</translation>
+        <translation type="vanished">Omjer:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="193"/>
         <source>Frames:</source>
-        <translation>Kadrovi:</translation>
+        <translation type="vanished">Kadrovi:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="213"/>
         <source>Refresh</source>
-        <translation>Osvježi</translation>
+        <translation type="vanished">Osvježi</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.cpp" line="62"/>
         <source>%1 (%2 bytes)</source>
-        <translation>%1 (%2 bajta)</translation>
+        <translation type="vanished">%1 (%2 bajta)</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.cpp" line="64"/>
         <source>%1 x %2 (%3 MP)</source>
-        <translation>%1 x %2 (%3 MP)</translation>
+        <translation type="vanished">%1 x %2 (%3 MP)</translation>
     </message>
 </context>
 <context>

@@ -142,7 +142,32 @@ QList<OpenWith::OpenWithItem> OpenWith::getOpenWithItemsFromDesktopFiles(const Q
 void OpenWith::showOpenWithDialog(QWidget *parent)
 {
     auto mainWindow = reinterpret_cast<MainWindow *>(parent);
-    QString filePath = mainWindow->getActionFilePath();
+    // The photo shown, or for a file that couldn't be opened, the one its read tried
+    showOpenWithDialog(parent, mainWindow->getActionFilePath());
+}
+
+namespace {
+
+OpenWith::Chooser &chooserForTesting()
+{
+    static OpenWith::Chooser chooser;
+    return chooser;
+}
+
+} // namespace
+
+void OpenWith::setChooserForTesting(Chooser chooser)
+{
+    chooserForTesting() = std::move(chooser);
+}
+
+void OpenWith::showOpenWithDialog(QWidget *parent, const QString &filePath)
+{
+    if (const Chooser &chooser = chooserForTesting()) {
+        chooser(parent, filePath);
+        return;
+    }
+
 #ifdef Q_OS_MACOS
     auto openWithDialog = new QFileDialog(parent);
     openWithDialog->setNameFilters({ QT_TR_NOOP("All Applications (*.app)") });
@@ -153,7 +178,7 @@ void OpenWith::showOpenWithDialog(QWidget *parent)
     });
 #elif defined Q_OS_WIN
 #  ifdef WIN32_LOADED
-    QVWin32Functions::showOpenWithDialog(filePath, mainWindow->windowHandle());
+    QVWin32Functions::showOpenWithDialog(filePath, parent->window()->windowHandle());
 #  else
     auto openWithDialog = new QFileDialog(parent);
     openWithDialog->setWindowTitle("Open with...");

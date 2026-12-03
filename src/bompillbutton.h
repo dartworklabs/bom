@@ -59,8 +59,13 @@ public:
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override { return sizeHint(); }
 
-    // The size with its words, whether or not it shows them now
+    // The size with its words, whether or not it shows them now: measured in the font its words are
+    // painted in, on this widget's screen
     QSize labelledSizeHint() const;
+
+    // The font its words are painted in (600, -0.005em, at the label's point size, for this
+    // widget's screen)
+    QFont labelFont() const;
 
     // Default pill height, glyph size and the space between glyph and text (an enum, so Qt 5's
     // C++14 build needs no out-of-line definitions)
@@ -74,8 +79,6 @@ protected:
     bool hitButton(const QPoint &pos) const override;
 
 private:
-    QFont labelFont() const;
-
     Style style;
     Tone tone = Tone::Theme;
     bool hasLeadingGlyph = false;

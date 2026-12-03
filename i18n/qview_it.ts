@@ -454,6 +454,76 @@
     </message>
 </context>
 <context>
+    <name>BomInfoPanel</name>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="810"/>
+        <source>Date Taken</source>
+        <translation type="unfinished">Data di scatto</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="812"/>
+        <source>Date Modified</source>
+        <translation type="unfinished">Data di modifica</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="817"/>
+        <source>Dimensions</source>
+        <translation type="unfinished">Dimensioni</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="820"/>
+        <source>File</source>
+        <translation type="unfinished">File</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="824"/>
+        <source>Camera</source>
+        <translation type="unfinished">Fotocamera</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="828"/>
+        <source>Location</source>
+        <translation type="unfinished">Luogo</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="838"/>
+        <source>Folder</source>
+        <translation type="unfinished">Cartella</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1076"/>
+        <source>Info</source>
+        <translation type="unfinished">Info</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1077"/>
+        <source>Close</source>
+        <translation type="unfinished">Chiudi</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1083"/>
+        <source>Show in Maps</source>
+        <translation type="unfinished">Mostra in Mappe</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1086"/>
+        <source>Share…</source>
+        <translation type="unfinished">Condividi…</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1151"/>
+        <source>%1 at %2</source>
+        <extracomment>How a date and a time of day go together, as in &quot;December 2, 2026 at 7:39 PM&quot;</extracomment>
+        <translation type="unfinished">%1 alle %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1179"/>
+        <source>%1 MP</source>
+        <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
+        <translation type="unfinished">%1 MP</translation>
+    </message>
+</context>
+<context>
     <name>DefaultAppController</name>
     <message>
         <location filename="../src/defaultapp.cpp" line="411"/>
@@ -802,76 +872,56 @@ Nessun permesso di scrittura o il file è di sola lettura.</translation>
 <context>
     <name>QVInfoDialog</name>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="20"/>
         <source>File Info</source>
-        <translation>Informazione sul file</translation>
+        <translation type="vanished">Informazione sul file</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="26"/>
         <source>Name:</source>
-        <translation>Nome:</translation>
+        <translation type="vanished">Nome:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="36"/>
-        <location filename="../src/qvinfodialog.ui" line="65"/>
-        <location filename="../src/qvinfodialog.ui" line="85"/>
-        <location filename="../src/qvinfodialog.ui" line="114"/>
-        <location filename="../src/qvinfodialog.ui" line="143"/>
-        <location filename="../src/qvinfodialog.ui" line="163"/>
-        <location filename="../src/qvinfodialog.ui" line="183"/>
-        <location filename="../src/qvinfodialog.ui" line="203"/>
         <source>error</source>
-        <translation>errore</translation>
+        <translation type="vanished">errore</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="52"/>
         <source>Type:</source>
-        <translation>Tipo:</translation>
+        <translation type="vanished">Tipo:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="75"/>
         <source>Location:</source>
-        <translation>Posizione:</translation>
+        <translation type="vanished">Posizione:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="101"/>
         <source>Size:</source>
-        <translation>Dimensione:</translation>
+        <translation type="vanished">Dimensione:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="130"/>
         <source>Modified:</source>
-        <translation>Modificato:</translation>
+        <translation type="vanished">Modificato:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="153"/>
         <source>Dimensions:</source>
-        <translation>Dimensioni:</translation>
+        <translation type="vanished">Dimensioni:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="173"/>
         <source>Aspect Ratio:</source>
-        <translation>Proporzioni:</translation>
+        <translation type="vanished">Proporzioni:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="193"/>
         <source>Frames:</source>
-        <translation>Fotogrammi:</translation>
+        <translation type="vanished">Fotogrammi:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="213"/>
         <source>Refresh</source>
-        <translation>Aggiorna</translation>
+        <translation type="vanished">Aggiorna</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.cpp" line="62"/>
         <source>%1 (%2 bytes)</source>
-        <translation>%1 (%2 byte)</translation>
+        <translation type="vanished">%1 (%2 byte)</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.cpp" line="64"/>
         <source>%1 x %2 (%3 MP)</source>
-        <translation>%1 x %2 (%3 MP)</translation>
+        <translation type="vanished">%1 x %2 (%3 MP)</translation>
     </message>
 </context>
 <context>

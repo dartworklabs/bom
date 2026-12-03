@@ -1,7 +1,6 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
-#include "qvinfodialog.h"
 #include "qvimagecore.h"
 #include "qvgraphicsview.h"
 #include "openwith.h"
@@ -17,6 +16,7 @@
 class BomCantOpenView;
 class BomControlBar;
 class BomEmptyView;
+class BomInfoPanel;
 class BomToast;
 
 namespace Ui {
@@ -41,8 +41,6 @@ public:
 
     void populateOpenWithMenu(const QList<OpenWith::OpenWithItem> openWithItems);
 
-    void refreshProperties();
-
     void updateWindowTitle();
 
     void updateWindowFilePath();
@@ -65,9 +63,16 @@ public:
 
     void openContainingFolder();
 
+    // That file in the Finder (Explorer, the file manager)
+    void showInFolder(const QString &path);
+
     void openWith(const OpenWith::OpenWithItem &exec);
 
-    void showFileInfo();
+    // The info panel on the right of the photo (spec §6.3), for this window until it closes: the
+    // bar's Info, the File menu's item and its shortcut open and close it
+    void toggleInfoPanel();
+    void setInfoPanelOpen(bool open);
+    bool isInfoPanelOpen() const;
 
     void askDeleteFile(bool permanent);
 
@@ -126,6 +131,8 @@ public:
     // Share: macOS's share menu pointing at anchorRect in anchor (the whole of the bar's Share
     // button by default), elsewhere the Open With menu above it
     void sharePhoto(QWidget *anchor = nullptr, const QRect &anchorRect = QRect());
+    // The same for a file of its own (the info panel's photo)
+    void shareFile(const QString &path, QWidget *anchor, const QRect &anchorRect = QRect());
 
     // A note over the photo, 10 above the bar (or in its place while it is hidden), with an action
     // such as "Undo" after it. A new note replaces the one showing.
@@ -199,15 +206,21 @@ private:
     // Centres that view in the photo area below the titlebar, above the bar
     void placeCantOpenView();
 
-    // The apps that open the file shown (or that couldn't be opened), then "Other...", as a menu
-    // next to anchor: Share's menu where there is no share menu, and Open in Another App's
-    void showOpenWithMenu(QWidget *anchor, const QRect &anchorRect = QRect());
+    // The apps that open a file, then "Other...", as a menu next to anchor (or the place in it):
+    // Share's menu where there is no share menu, and Open in Another App's
+    void showOpenWithMenu(const QString &path, QWidget *anchor, const QRect &anchorRect = QRect());
 
     // Places the bar in the photo area, the note above it and the "Loading…" pill above both
     void layoutOverlays();
 
     // The bar's "3 / 9": the place of the photo showing
     void updateBarPosition();
+
+    // Tells the info panel about the photo showing (or the file that couldn't be opened)
+    void updateInfoPanel();
+
+    // The bar's Info: "on" while the panel is open where it has room, and usable where it has room
+    void updateInfoButton();
 
     // The share menu's apps for its file, then "Other..."
     void fillShareMenu();
@@ -242,6 +255,8 @@ private:
 
     BomToast *toast;
 
+    BomInfoPanel *infoPanel;
+
     // Where there is no share menu, Share shows the apps that open the photo: the last ones found
     // (and the file they are for, and the file a lookup is under way for), and the menu showing
     // them for a file
@@ -269,8 +284,6 @@ private:
     QTimer *slideshowTimer;
 
     QShortcut *escShortcut;
-
-    QVInfoDialog *info;
 
     QColor customBackgroundColor;
 

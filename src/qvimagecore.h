@@ -113,6 +113,10 @@ public:
         QSize loadedPixmapSize;
         QElapsedTimer timeSinceLoaded;
         ErrorData errorData;
+        // The format the image reader decoded it as ("jpeg", "png"), and whether the photo's own
+        // orientation turns it a quarter turn, so it shows baseImageSize transposed
+        QByteArray format;
+        bool orientationSwapsSize = false;
 
         void updateLoadedIndexInFolder();
         int indexInFolder(const QFileInfo &file) const;
@@ -157,6 +161,9 @@ public:
         FileVersion svgRenderVersion;
         // An SVG rendered at one window's raster size, which other windows' loads can't use
         bool isRenderedForWindow = false;
+        // What the reader said the file is, and whether its orientation turns it a quarter turn
+        QByteArray format;
+        bool orientationSwapsSize = false;
         // A preload that decoded nothing, as the image would take more of the cache than a preload
         // may, by the size in its header or else by its file's size. It has no pixels, and so no
         // version.

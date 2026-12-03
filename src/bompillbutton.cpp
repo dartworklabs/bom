@@ -111,7 +111,8 @@ QSize BomPillButton::sizeHint() const
 
 QSize BomPillButton::labelledSizeHint() const
 {
-    const QFontMetricsF metrics(labelFont());
+    // The font it paints with, measured for this widget's screen as the painter will draw it
+    const QFontMetricsF metrics(labelFont(), this);
     qreal width = metrics.horizontalAdvance(text());
     width += hasLeadingGlyph ? LeadingGlyphPadding + GlyphSize + GlyphGap : textPadding;
     width += hasTrailingGlyph ? GlyphGap + GlyphSize + TrailingGlyphPadding : textPadding;
@@ -234,7 +235,7 @@ void BomPillButton::paintEvent(QPaintEvent *event)
 
     // The content as sizeHint() measures it, centred if the pill is wider
     const QFont font = labelFont();
-    const QFontMetricsF metrics(font);
+    const QFontMetricsF metrics(font, this);
     qreal x = qMax(0, width() - sizeHint().width()) / 2.0;
     if (hasLeadingGlyph) {
         x += LeadingGlyphPadding;
