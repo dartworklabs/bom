@@ -120,6 +120,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     auto &actionManager = qvApp->getActionManager();
 
     contextMenu = new QMenu(this);
+    contextMenu->setObjectName("contextMenu");
 
     actionManager.addCloneOfAction(contextMenu, "open");
     actionManager.addCloneOfAction(contextMenu, "openurl");
@@ -141,6 +142,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(contextMenu, &QMenu::triggered, this, [this](QAction *triggeredAction) {
         ActionManager::actionTriggered(triggeredAction, this);
     });
+    // Its SF Symbols on macOS, also in its submenus as they open; they go on as it pops up
+    ActionManager::keepMenuSymbols(contextMenu, false);
 
     // Initialize menubar
     setMenuBar(actionManager.buildMenuBar(this));

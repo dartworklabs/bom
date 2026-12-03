@@ -1104,15 +1104,16 @@ void AboutTests::noticesListWhatIsBundled()
     QVERIFY(replacing.contains(
             QStringLiteral("8f54ef5453e7e76ff01e15988bf243e7247c5eb5/ports/x265")));
 
-    // The Material Icons font is listed exactly while the app carries it (PR 7 removes it; the
-    // notices entry goes with it)
-    const bool carriesMaterialIcons =
-            QFile::exists(QStringLiteral(":/fonts/MaterialIconsOutlined-Regular.otf"));
-    QCOMPARE(names.contains(QStringLiteral("Material Icons Outlined")), carriesMaterialIcons);
-    // Bom carries no Comfortaa font file, only the wordmark drawn from it
+    // Bom carries no font file (the Material Icons font went with the new settings, and its
+    // entry with it; a font added later needs one), and no Comfortaa, only the wordmark drawn
+    // from it
+    QVERIFY(!names.contains(QStringLiteral("Material Icons Outlined")));
     QDirIterator resources(QStringLiteral(":/"), QDirIterator::Subdirectories);
     while (resources.hasNext()) {
         const QString path = resources.next();
+        QVERIFY2(!path.endsWith(QStringLiteral(".otf"), Qt::CaseInsensitive)
+                         && !path.endsWith(QStringLiteral(".ttf"), Qt::CaseInsensitive),
+                 qPrintable(path));
         QVERIFY2(!path.contains(QStringLiteral("Comfortaa"), Qt::CaseInsensitive)
                          || path.startsWith(QStringLiteral(":/notices/")),
                  qPrintable(path));
@@ -1269,7 +1270,7 @@ void AboutTests::noticesTextsAreComplete()
 void AboutTests::noticesOutsideMacOS()
 {
     // Bom releases only the macOS builds. A build for another system shows Bom's own notice, the
-    // credit to qView, Qt's (and the font and wordmark in Bom itself), and says where the macOS
+    // credit to qView, Qt's (and the wordmark's, drawn in Bom itself), and says where the macOS
     // builds' lists are; no macOS list of files, archives or instructions as its own.
     const BomNotices::Notices notices = BomNotices::load(QStringLiteral("other"));
     QVERIFY(!notices.profile.inventory);
@@ -1280,7 +1281,7 @@ void AboutTests::noticesOutsideMacOS()
         for (const BomNotices::Component &component : group.components)
             names.append(component.name);
     }
-    QCOMPARE(names, QStringList({ "Bom", "qView", "Qt", "Material Icons Outlined", "Comfortaa" }));
+    QCOMPARE(names, QStringList({ "Bom", "qView", "Qt", "Comfortaa" }));
     const BomNotices::Component qt = component(notices, QStringLiteral("Qt"));
     QCOMPARE(qt.license, QStringLiteral("LGPL-3.0-only"));
     QVERIFY(qt.texts.contains(QStringLiteral("LGPL-3.0")));

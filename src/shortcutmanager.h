@@ -14,6 +14,11 @@ public:
         QString name;
         QStringList defaultShortcuts;
         QStringList shortcuts;
+        // False for a shortcut the platform fixes: it always has its default, which no other
+        // shortcut may take
+        bool editable = true;
+        // What the settings hold (or the default): shortcuts in use can leave out a fixed key
+        QStringList savedShortcuts;
     };
 
     static QStringList keyBindingsToStringList(QKeySequence::StandardKey sequence)

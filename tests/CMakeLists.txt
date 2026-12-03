@@ -10,6 +10,8 @@ set(TEST_SOURCES
     ../src/openwith.cpp
     ../src/qvgraphicsview.cpp
     ../src/qvoptionsdialog.cpp
+    ../src/bomsettingswindow.cpp
+    ../src/bomcontrols.cpp
     ../src/qvapplication.cpp
     ../src/qvaboutdialog.cpp
     ../src/qvrenamedialog.cpp
@@ -19,6 +21,7 @@ set(TEST_SOURCES
     ../src/imageformats.cpp
     ../src/qvshortcutdialog.cpp
     ../src/actionmanager.cpp
+    ../src/menusymbols.cpp
     ../src/settingsmanager.cpp
     ../src/shortcutmanager.cpp
     ../src/legacysettings.cpp
@@ -129,6 +132,28 @@ set_tests_properties(StartupTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscre
 # The brand SVGs compiled into the app
 qview_add_test(brandtests BrandTests tst_brandtests.cpp)
 
+# The simple Settings window and the advanced dialog behind it
+qview_add_test(settingswindowtests SettingsWindowTests tst_settingswindowtests.cpp)
+
+# The menus' icons, order and wording
+qview_add_test(menutests MenuTests tst_menutests.cpp)
+
+# Both also look at Bom's Korean, when lrelease can compile the catalog
+if(TARGET Qt${QT_VERSION_MAJOR}::lrelease)
+    set(KO_CATALOG_QM "${CMAKE_CURRENT_BINARY_DIR}/catalogs/qview_ko.qm")
+    add_custom_command(OUTPUT "${KO_CATALOG_QM}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/catalogs"
+        COMMAND Qt${QT_VERSION_MAJOR}::lrelease -silent "${CMAKE_CURRENT_SOURCE_DIR}/../i18n/qview_ko.ts"
+            -qm "${KO_CATALOG_QM}"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../i18n/qview_ko.ts"
+        VERBATIM)
+    add_custom_target(kocatalog DEPENDS "${KO_CATALOG_QM}")
+    foreach(KO_TEST settingswindowtests menutests)
+        add_dependencies(${KO_TEST} kocatalog)
+        target_compile_definitions(${KO_TEST} PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")
+    endforeach()
+endif()
+
 # Bom's palette, type and the appearance setting
 qview_add_test(themetests ThemeTests tst_themetests.cpp)
 
@@ -166,6 +191,29 @@ add_executable(legacysettingstests tst_legacysettingstests.cpp ../src/legacysett
 target_include_directories(legacysettingstests PRIVATE ../src)
 target_link_libraries(legacysettingstests PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test)
 add_test(NAME LegacySettingsTests COMMAND legacysettingstests)
+
+# Which of Qt's own catalogs the app loads, against small stand-ins of them built with lrelease
+add_executable(translationtests tst_translationtests.cpp ../src/settingsmanager.cpp)
+target_include_directories(translationtests PRIVATE ../src)
+target_link_libraries(translationtests PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test)
+add_test(NAME TranslationTests COMMAND translationtests)
+if(TARGET Qt${QT_VERSION_MAJOR}::lrelease)
+    set(QT_CATALOGS_DIR "${CMAKE_CURRENT_BINARY_DIR}/qtcatalogs")
+    set(QT_CATALOGS "")
+    foreach(QT_CATALOG qtbase/qtbase_ko aggregate/qt_ko single/qt_ko)
+        set(QT_CATALOG_TS "${CMAKE_CURRENT_SOURCE_DIR}/data/qtcatalogs/${QT_CATALOG}.ts")
+        set(QT_CATALOG_QM "${QT_CATALOGS_DIR}/${QT_CATALOG}.qm")
+        get_filename_component(QT_CATALOG_QM_DIR "${QT_CATALOG_QM}" DIRECTORY)
+        add_custom_command(OUTPUT "${QT_CATALOG_QM}"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${QT_CATALOG_QM_DIR}"
+            COMMAND Qt${QT_VERSION_MAJOR}::lrelease -silent "${QT_CATALOG_TS}" -qm "${QT_CATALOG_QM}"
+            DEPENDS "${QT_CATALOG_TS}"
+            VERBATIM)
+        list(APPEND QT_CATALOGS "${QT_CATALOG_QM}")
+    endforeach()
+    target_sources(translationtests PRIVATE ${QT_CATALOGS})
+    target_compile_definitions(translationtests PRIVATE "QT_CATALOGS_DIR=\"${QT_CATALOGS_DIR}\"")
+endif()
 
 # How release tags read as versions for the update check, and how a reply to it is handled
 if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)

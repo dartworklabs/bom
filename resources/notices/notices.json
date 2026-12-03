@@ -45,7 +45,7 @@
             "title": "a build for a system other than macOS",
             "inventory": false,
             "intro": [
-                "Bom is released for macOS only, and the lists of the libraries and plugins each Bom release carries, with their licenses and sources, are those of the macOS builds. This build was made for another system, so below are only Bom itself, with the icon font and logo it carries, the work it is based on, and Qt."
+                "Bom is released for macOS only, and the lists of the libraries and plugins each Bom release carries, with their licenses and sources, are those of the macOS builds. This build was made for another system, so below are only Bom itself, with the wordmark it carries, the work it is based on, and Qt."
             ],
             "sourceNote": "The open source notices of the macOS builds, with every library and plugin they carry and where its source is, are in Bom's source, in [resources/notices](https://github.com/{repo}/tree/v{bomVersion}/resources/notices)."
         }
@@ -831,17 +831,8 @@
             ]
         },
         {
-            "title": "Fonts and logo",
+            "title": "Logo",
             "components": [
-                {
-                    "name": "Material Icons Outlined",
-                    "about": "the icon font of the advanced settings, in the app itself",
-                    "license": "Apache-2.0",
-                    "copyright": "© 2019 Google LLC",
-                    "texts": ["Apache-2.0"],
-                    "inside": ["MacOS/Bom"],
-                    "builds": ["qt6", "qt5", "other"]
-                },
                 {
                     "name": "Comfortaa",
                     "about": "the “bom” wordmark is drawn from the outlines of Comfortaa Bold; no Comfortaa font file is shipped",

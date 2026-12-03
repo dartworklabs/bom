@@ -1,8 +1,4 @@
 <RCC>
-    <qresource prefix="/fonts">
-        <!-- Listed in notices/notices.json under "Fonts and logo": remove that entry with this file -->
-        <file>MaterialIconsOutlined-Regular.otf</file>
-    </qresource>
     <qresource prefix="/images">
         <file>checkmark.png</file>
     </qresource>
