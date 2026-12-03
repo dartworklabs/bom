@@ -328,38 +328,38 @@
 <context>
     <name>BomControlBar</name>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="707"/>
+        <location filename="../src/bomcontrolbar.cpp" line="709"/>
         <source>Previous</source>
         <translation type="unfinished">Anterior</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="707"/>
+        <location filename="../src/bomcontrolbar.cpp" line="709"/>
         <source>Next</source>
         <translation type="unfinished">Seguinte</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="707"/>
+        <location filename="../src/bomcontrolbar.cpp" line="709"/>
         <source>Rotate</source>
         <translation type="unfinished">Rotar</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="708"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Share</source>
         <translation type="unfinished">Compartir</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="708"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Delete</source>
         <translation type="unfinished">Eliminar</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="708"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Info</source>
         <translation type="unfinished">Información</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="723"/>
-        <location filename="../src/bomcontrolbar.cpp" line="749"/>
+        <location filename="../src/bomcontrolbar.cpp" line="725"/>
+        <location filename="../src/bomcontrolbar.cpp" line="751"/>
         <source>%1 / %2</source>
         <extracomment>The photo&apos;s place among the photos in its folder, as in &quot;3 / 9&quot;</extracomment>
         <translation type="unfinished">%1 / %2</translation>
