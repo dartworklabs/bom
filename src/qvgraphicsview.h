@@ -54,6 +54,19 @@ public:
     // Call when the window moved to another display or the display's color profile changed
     void handleDisplayChange();
 
+    // Margins inside the view that the photo keeps clear of, such as the info panel's: the photo
+    // fits and centres in what is left. Things floating over the photo, like the bar, don't count.
+    void setContentInsets(const QMargins &insets);
+    QMargins contentInsets() const { return photoInsets; }
+
+    // The view less its content insets, in the view's coordinates: the photo area
+    QRect contentRect() const;
+
+    // Where the bottom edge of the "Loading…" pill goes, in the view's coordinates (above the bar
+    // while it shows), and whether the window holds it back for want of room; until set, 24 above
+    // the bottom of the photo area
+    void setLoadingIndicatorPlacement(int bottom, bool heldBack);
+
     const QVImageCore::FileDetails &getCurrentFileDetails() const
     {
         return imageCore.getCurrentFileDetails();
@@ -70,6 +83,12 @@ signals:
     void fileChanged();
 
     void updatedLoadedPixmapItem();
+
+    // The photo area moved or changed size: the view was resized or its insets changed
+    void contentRectChanged();
+
+    // A file started or stopped loading, or the file navigation continues from changed
+    void navigationTargetChanged();
 
 protected:
     void wheelEvent(QWheelEvent *event) override;
@@ -125,6 +144,11 @@ private:
     bool imageFitsViewHorizontally() const;
     void endTrackpadGesture();
     void smartZoom(const QPoint &pos);
+    void placeLoadingIndicator();
+    // Whether the photo area, less the titlebar over its top, has room to fit the photo in (at
+    // least a pixel each way). Without it the view leaves its scale and scroll as they are and
+    // fits again once there is room.
+    bool hasPhotoArea() const;
 
     QGraphicsPixmapItem *loadedPixmapItem;
 
@@ -171,6 +195,10 @@ private:
     QVImageCore imageCore{ this };
 
     QVLoadingIndicator *loadingIndicator;
+    bool hasLoadingIndicatorBottom = false;
+    int loadingIndicatorBottom = 0;
+
+    QMargins photoInsets;
 
     QTimer *expensiveScaleTimerNew;
     QPointF centerPoint;
