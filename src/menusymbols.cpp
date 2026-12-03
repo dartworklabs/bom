@@ -4,48 +4,28 @@
 
 namespace {
 
-bool isOpening(QChar c)
+// The parentheses of a "(&X)" mnemonic: ASCII ones, and full-width ones where fullWidth
+bool isOpening(QChar c, bool fullWidth)
 {
-    return c == u'(' || c == QChar(0xFF08);
+    return c == u'(' || (fullWidth && c == QChar(0xFF08));
 }
 
-bool isClosing(QChar c)
+bool isClosing(QChar c, bool fullWidth)
 {
-    return c == u')' || c == QChar(0xFF09);
-}
-
-// A title as pairing compares it: without a full-width "（X）", which Qt 6 takes out with its
-// mnemonic and Qt 5 leaves in without the "&"
-QString comparable(const QString &title)
-{
-    QString result;
-    result.reserve(title.size());
-    for (int i = 0; i < title.size(); ++i) {
-        const QChar c = title.at(i);
-        if (c == QChar(0xFF08) && i + 2 < title.size() && title.at(i + 2) == QChar(0xFF09)) {
-            while (!result.isEmpty() && result.at(result.size() - 1).isSpace())
-                result.chop(1);
-            i += 2;
-            continue;
-        }
-        result += c;
-    }
-    return result;
+    return c == u')' || (fullWidth && c == QChar(0xFF09));
 }
 
 // Qt shows a key sequence of several strokes after the title, in parentheses
 bool titleMatches(const QString &actionTitle, const QString &itemTitle)
 {
-    const QString action = comparable(actionTitle);
-    const QString item = comparable(itemTitle);
-    return item == action || item.startsWith(action + QLatin1String(" ("));
+    return itemTitle == actionTitle || itemTitle.startsWith(actionTitle + QLatin1String(" ("));
 }
 
-} // namespace
-
-QString MenuSymbols::nativeTitle(const QString &text)
+// The title Qt gives an action's native item: the text up to a tab, without "&" and without a
+// "(&X)" mnemonic, also a full-width one where fullWidth (Qt 6's QPlatformTheme::removeMnemonics;
+// Qt 5.15's handles only "(&X)")
+QString withoutMnemonics(const QString &text, bool fullWidth)
 {
-    // As QPlatformTheme::removeMnemonics, after Qt drops what follows a tab
     const QString original = text.section(u'\t', 0, 0);
     QString title;
     title.reserve(original.size());
@@ -57,8 +37,8 @@ QString MenuSymbols::nativeTitle(const QString &text)
                 title += original.at(i);
             continue;
         }
-        if (isOpening(c) && i + 3 < original.size() && original.at(i + 1) == u'&'
-            && original.at(i + 2) != u'&' && isClosing(original.at(i + 3))) {
+        if (isOpening(c, fullWidth) && i + 3 < original.size() && original.at(i + 1) == u'&'
+            && original.at(i + 2) != u'&' && isClosing(original.at(i + 3), fullWidth)) {
             // "(&X)" as CJK translations write it, with the spaces before it
             while (!title.isEmpty() && title.at(title.size() - 1).isSpace())
                 title.chop(1);
@@ -70,58 +50,41 @@ QString MenuSymbols::nativeTitle(const QString &text)
     return title;
 }
 
-MenuSymbols::Entry MenuSymbols::describe(const QAction *action)
+} // namespace
+
+QString MenuSymbols::nativeTitle(const QString &text)
+{
+    return withoutMnemonics(text, true);
+}
+
+QString MenuSymbols::qt5NativeTitle(const QString &text)
+{
+    return withoutMnemonics(text, false);
+}
+
+MenuSymbols::Entry MenuSymbols::titled(const QString &text)
 {
     Entry entry;
-    entry.separator = action->isSeparator();
-    entry.visible = action->isVisible();
-    if (!entry.separator)
-        entry.title = nativeTitle(action->text());
+    entry.title = nativeTitle(text);
+    const QString qt5Title = qt5NativeTitle(text);
+    if (qt5Title != entry.title)
+        entry.qt5Title = qt5Title;
     return entry;
 }
 
-bool MenuSymbols::appKitHasImage(const QString &selector)
+MenuSymbols::Entry MenuSymbols::describe(const QAction *action)
 {
-    static const QStringList selectors = {
-        // The application menu
-        QStringLiteral("orderFrontStandardAboutPanel:"),
-        QStringLiteral("orderFrontPreferencesPanel:"),
-        QStringLiteral("hide:"),
-        QStringLiteral("hideOtherApplications:"),
-        QStringLiteral("unhideAllApplications:"),
-        QStringLiteral("terminate:"),
-        // Edit
-        QStringLiteral("undo:"),
-        QStringLiteral("redo:"),
-        QStringLiteral("cut:"),
-        QStringLiteral("copy:"),
-        QStringLiteral("paste:"),
-        QStringLiteral("pasteAndMatchStyle:"),
-        QStringLiteral("delete:"),
-        QStringLiteral("startDictation:"),
-        QStringLiteral("orderFrontCharacterPalette:"),
-        // View and Window
-        QStringLiteral("toggleFullScreen:"),
-        QStringLiteral("performMiniaturize:"),
-        QStringLiteral("performZoom:"),
-        QStringLiteral("arrangeInFront:"),
-    };
-    return selectors.contains(selector);
+    Entry entry = action->isSeparator() ? Entry() : titled(action->text());
+    entry.separator = action->isSeparator();
+    entry.visible = action->isVisible();
+    return entry;
 }
 
-bool MenuSymbols::appKitDrawsImage(const QString &selector, const Versions &versions)
+bool MenuSymbols::writesSymbol(bool hasImage, ImageOwner &owner)
 {
-    // From macOS 26, for apps linked against its SDK
-    return versions.system >= 26 && versions.sdk >= 26 && appKitHasImage(selector);
-}
-
-bool MenuSymbols::writesSymbol(const QString &selector, bool hasImage, ImageOwner &owner,
-                               const Versions &versions)
-{
-    // AppKit's own image for a standard command isn't one somebody put there
-    if (owner == ImageOwner::Unknown)
-        owner = hasImage && !appKitHasImage(selector) ? ImageOwner::System : ImageOwner::Bom;
-    return owner == ImageOwner::Bom && !appKitDrawsImage(selector, versions);
+    if (owner == ImageOwner::Unknown && hasImage)
+        owner = ImageOwner::System;
+    return owner != ImageOwner::System;
 }
 
 QVector<int> MenuSymbols::match(const QVector<Entry> &actions, const QVector<Entry> &items)
@@ -137,7 +100,9 @@ QVector<int> MenuSymbols::match(const QVector<Entry> &actions, const QVector<Ent
             // Qt hides separators it collapses, whatever their actions say
             if (!native.separator
                 && (candidate.visible != native.visible
-                    || !titleMatches(candidate.title, native.title)))
+                    || !(titleMatches(candidate.title, native.title)
+                         || (!candidate.qt5Title.isEmpty()
+                             && titleMatches(candidate.qt5Title, native.title)))))
                 continue;
             matches[item] = action;
             next = action + 1;

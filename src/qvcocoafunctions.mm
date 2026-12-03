@@ -38,39 +38,31 @@ static NSImage *systemSymbol(NSString *name) API_AVAILABLE(macos(11.0))
     return [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil];
 }
 
-// The macOS the app runs on and the SDK it was linked against, for MenuSymbols::appKitDrawsImage
-static MenuSymbols::Versions menuImageVersions()
-{
-    MenuSymbols::Versions versions;
-    versions.system = int(NSProcessInfo.processInfo.operatingSystemVersion.majorVersion);
-    // The SDK the app is built with (and so linked against): 150400 for macOS 15.4, 101500 for
-    // 10.15
-    versions.sdk =
-            __MAC_OS_X_VERSION_MAX_ALLOWED >= 110000 ? __MAC_OS_X_VERSION_MAX_ALLOWED / 10000 : 10;
-    return versions;
-}
-
 static char menuImageOwnerKey;
 
-// Puts an SF Symbol on a native item unless MenuSymbols::writesSymbol says the item's image is the
-// system's: one of its own the item had before Bom's first write (remembered on the item), or the
-// one AppKit draws for a standard command. True if it did.
+static void setImageOwner(NSMenuItem *item, MenuSymbols::ImageOwner owner)
+{
+    objc_setAssociatedObject(item, &menuImageOwnerKey, @(int(owner)),
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+// Puts the first of these SF Symbols that this macOS has on a native item, unless the item had an
+// image before Bom's first write (MenuSymbols::writesSymbol: such an item, AppKit's default image
+// for a standard command included, is never written to). What Bom found is remembered on the item,
+// and that Bom wrote only once it has. True if it wrote.
 static bool writeSymbol(NSMenuItem *item, const QStringList &names) API_AVAILABLE(macos(11.0))
 {
     NSNumber *recorded = objc_getAssociatedObject(item, &menuImageOwnerKey);
     auto owner = recorded ? MenuSymbols::ImageOwner(recorded.intValue)
                           : MenuSymbols::ImageOwner::Unknown;
-    const QString selector =
-            item.action ? QString::fromNSString(NSStringFromSelector(item.action)) : QString();
-    const bool writes =
-            MenuSymbols::writesSymbol(selector, item.image != nil, owner, menuImageVersions());
-    objc_setAssociatedObject(item, &menuImageOwnerKey, @(int(owner)),
-                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if (!writes)
+    if (!MenuSymbols::writesSymbol(item.image != nil, owner)) {
+        setImageOwner(item, owner);
         return false;
+    }
     for (const QString &name : names) {
         if (NSImage *image = systemSymbol(name.toNSString())) {
             item.image = image;
+            setImageOwner(item, MenuSymbols::ImageOwner::Bom);
             return true;
         }
     }
@@ -82,8 +74,9 @@ static bool writeSymbol(NSMenuItem *item, const QStringList &names) API_AVAILABL
 // Services gets none: macOS 26's own apps (Finder, Preview) show none there, and AppKit's own table
 // of images for standard actions has none for it. The Window menu's rows for open windows are left
 // exactly as AppKit draws them (a check for the key window, a diamond for a minimized one): they
-// are the window list, not commands, and their marks carry state. On macOS 26 with its SDK, AppKit
-// draws its own images for these standard commands, and they are left to it (writeSymbol).
+// are the window list, not commands, and their marks carry state. Where AppKit gives these
+// commands an image of its own (macOS 26), it stays (writeSymbol); these symbols fill the rows that
+// have none, Qt's About, Settings and Quit among them.
 static void setStandardMenuSymbols(NSMenu *mainMenu) API_AVAILABLE(macos(11.0))
 {
     if (!mainMenu || mainMenu.numberOfItems == 0)
@@ -162,7 +155,10 @@ void QVCocoaFunctions::watchStandardMenuSymbols()
         if (!watching) {
             watching = true;
             // Qt may update its items in the application menu at any time, and the menu bar
-            // changes with the active window, so again whenever the menu bar is used
+            // changes with the active window, so whenever the menu bar is used. Not before: Bom
+            // looks at an item first when it is about to show, by when Qt has taken over the
+            // application menu's About, Settings and Quit (until then Quit is AppKit's terminate:
+            // row, whose default image on macOS 26 would have Bom leave the row alone for good).
             [[NSNotificationCenter defaultCenter]
                     addObserverForName:NSMenuDidBeginTrackingNotification
                                 object:nil
@@ -173,7 +169,6 @@ void QVCocoaFunctions::watchStandardMenuSymbols()
                                     setStandardMenuSymbols(mainMenu);
                             }];
         }
-        setStandardMenuSymbols(NSApp.mainMenu);
     }
 }
 

@@ -510,6 +510,13 @@ void MenuTests::nativeTitles()
     QCOMPARE(MenuSymbols::nativeTitle("Save Frame &As..."), QString("Save Frame As..."));
     QCOMPARE(MenuSymbols::nativeTitle("Copy && Paste"), QString("Copy & Paste"));
     QCOMPARE(MenuSymbols::nativeTitle("Open\tCtrl+O"), QString("Open"));
+    QCOMPARE(MenuSymbols::nativeTitle(QString::fromUtf8("Open（甲）")),
+             QString::fromUtf8("Open（甲）"));
+    // and Qt 5's, which keeps a full-width mnemonic's letter
+    QCOMPARE(MenuSymbols::qt5NativeTitle(QString::fromUtf8("開く（&O）…")),
+             QString::fromUtf8("開く（O）…"));
+    QCOMPARE(MenuSymbols::qt5NativeTitle("가로로 뒤집기(&H)"), QString("가로로 뒤집기"));
+    QCOMPARE(MenuSymbols::qt5NativeTitle("Flip &Horizontal"), QString("Flip Horizontal"));
 }
 
 void MenuTests::nativeItemsPairWithTheirActions()
@@ -544,11 +551,23 @@ void MenuTests::nativeItemsPairWithTheirActions()
     QCOMPARE(match(actions, { item("Undo"), separator(), collapsed, item("Copy") }),
              QVector<int>({ 0, 1, 2, 3 }));
 
-    // Qt 5 leaves a full-width "（O）" in the title, Qt 6 takes it out: either pairs
-    const MenuSymbols::Entry open =
-            item(MenuSymbols::nativeTitle(QString::fromUtf8("開く（&O）…")));
+    // Qt 5 leaves a full-width mnemonic's "（O）" in the title, Qt 6 takes it out: either pairs
+    const MenuSymbols::Entry open = MenuSymbols::titled(QString::fromUtf8("開く（&O）…"));
     QCOMPARE(match({ open }, { item(QString::fromUtf8("開く（O）…")) }), QVector<int>({ 0 }));
     QCOMPARE(match({ open }, { item(QString::fromUtf8("開く…")) }), QVector<int>({ 0 }));
+    // but full-width parentheses that aren't a mnemonic are the title's own, in both
+    const MenuSymbols::Entry first = MenuSymbols::titled(QString::fromUtf8("Open（甲）"));
+    const MenuSymbols::Entry second = MenuSymbols::titled(QString::fromUtf8("Open（乙）"));
+    QVERIFY(first.qt5Title.isEmpty());
+    QCOMPARE(match({ first, second }, { item(QString::fromUtf8("Open（乙）")) }),
+             QVector<int>({ 1 }));
+    QCOMPARE(match({ first, second }, { item(QString::fromUtf8("Open（甲）")) }),
+             QVector<int>({ 0 }));
+    QCOMPARE(match({ first }, { item("Open") }), QVector<int>({ -1 }));
+    // nor does a mnemonic's form without its "&"
+    QCOMPARE(match({ MenuSymbols::titled(QString::fromUtf8("開く（O）…")) },
+                   { item(QString::fromUtf8("開く…")) }),
+             QVector<int>({ -1 }));
 
     // A shortcut of several strokes follows the title in the native item
     QCOMPARE(match({ item("Save") }, { item("Save (⌘K, ⌘S)") }), QVector<int>({ 0 }));
@@ -681,61 +700,57 @@ void MenuTests::symbolsComeBackAfterChanges()
 
 void MenuTests::systemImagesStay()
 {
+    // One native item over the passes Bom makes, as QVCocoaFunctions' writer goes: it asks
+    // MenuSymbols::writesSymbol, and when that says yes puts the symbol on and notes it as Bom's.
+    // The decision has no selector or version to go by: an image there before Bom's first write
+    // stays, whatever the command, macOS or SDK (AppKit's default for Hide or Quit included).
     using MenuSymbols::ImageOwner;
-    using MenuSymbols::Versions;
-    const Versions tahoe26 = { 26, 26 };
-    const Versions tahoeOldSdk = { 26, 15 };
-    const Versions sequoia = { 15, 26 };
-    const auto decide = [](const QString &selector, bool hasImage, ImageOwner owner,
-                           const Versions &versions) {
-        const bool writes = MenuSymbols::writesSymbol(selector, hasImage, owner, versions);
-        return qMakePair(writes, owner);
+    struct NativeItem
+    {
+        bool hasImage = false;
+        ImageOwner owner = ImageOwner::Unknown;
+        int writes = 0;
+        void pass()
+        {
+            if (MenuSymbols::writesSymbol(hasImage, owner)) {
+                hasImage = true;
+                owner = ImageOwner::Bom;
+                ++writes;
+            }
+        }
     };
 
-    // Bom's own item (Qt's dispatching selector), no image: Bom's symbol, again after Qt clears it
-    QCOMPARE(decide("itemFired:", false, ImageOwner::Unknown, tahoe26),
-             qMakePair(true, ImageOwner::Bom));
-    QCOMPARE(decide("itemFired:", false, ImageOwner::Bom, tahoe26),
-             qMakePair(true, ImageOwner::Bom));
-    // and also with Bom's symbol on it from before
-    QCOMPARE(decide("itemFired:", true, ImageOwner::Bom, tahoe26),
-             qMakePair(true, ImageOwner::Bom));
+    // An empty row (Bom's own, or Qt's About, Settings or Quit) gets Bom's symbol, and again after
+    // Qt clears it
+    NativeItem empty;
+    empty.pass();
+    QCOMPARE(empty.writes, 1);
+    QCOMPARE(empty.owner, ImageOwner::Bom);
+    empty.hasImage = false;
+    empty.pass();
+    QCOMPARE(empty.writes, 2);
+    QVERIFY(empty.hasImage);
 
-    // An item with an image before Bom's first write keeps it, then and on every later pass
-    QCOMPARE(decide("itemFired:", true, ImageOwner::Unknown, sequoia),
-             qMakePair(false, ImageOwner::System));
-    QCOMPARE(decide("itemFired:", false, ImageOwner::System, sequoia),
-             qMakePair(false, ImageOwner::System));
+    // A row with an image before Bom's first write (Qt's, an app's, AppKit's default) is never
+    // written to, also once that image is gone
+    NativeItem kept;
+    kept.hasImage = true;
+    kept.pass();
+    QCOMPARE(kept.writes, 0);
+    QCOMPARE(kept.owner, ImageOwner::System);
+    kept.hasImage = false;
+    kept.pass();
+    kept.pass();
+    QCOMPARE(kept.writes, 0);
+    QVERIFY(!kept.hasImage);
 
-    // A standard command: AppKit's image on macOS 26 with its SDK, even before it appears...
-    for (const char *selector :
-         { "hide:", "hideOtherApplications:", "unhideAllApplications:", "terminate:",
-           "performMiniaturize:", "performZoom:", "arrangeInFront:", "toggleFullScreen:", "copy:",
-           "paste:", "orderFrontStandardAboutPanel:", "orderFrontPreferencesPanel:",
-           "orderFrontCharacterPalette:", "startDictation:" }) {
-        QCOMPARE(decide(selector, false, ImageOwner::Unknown, tahoe26),
-                 qMakePair(false, ImageOwner::Bom));
-        // (macOS 26 hands AppKit's image out through NSMenuItem.image)
-        QCOMPARE(decide(selector, true, ImageOwner::Unknown, tahoe26),
-                 qMakePair(false, ImageOwner::Bom));
-        // ... and Bom's fallback on older systems, or with an older SDK even where macOS 26 hands
-        // its image out
-        QCOMPARE(decide(selector, false, ImageOwner::Unknown, sequoia),
-                 qMakePair(true, ImageOwner::Bom));
-        QCOMPARE(decide(selector, true, ImageOwner::Unknown, tahoeOldSdk),
-                 qMakePair(true, ImageOwner::Bom));
-    }
-    // Quit before and after Qt pairs it with Bom's action (terminate:, then Qt's selector, which
-    // AppKit has no image for)
-    ImageOwner quit = ImageOwner::Unknown;
-    QVERIFY(!MenuSymbols::writesSymbol("terminate:", true, quit, tahoe26));
-    QVERIFY(MenuSymbols::writesSymbol("qt_itemFired:", false, quit, tahoe26));
-    QVERIFY(MenuSymbols::writesSymbol("qt_itemFired:", true, quit, tahoe26));
-
-    // Not for Services (it has no action), a window's row or Qt's selector
-    QCOMPARE(MenuSymbols::appKitDrawsImage(QString(), tahoe26), false);
-    QCOMPARE(MenuSymbols::appKitDrawsImage("makeKeyAndOrderFront:", tahoe26), false);
-    QCOMPARE(MenuSymbols::appKitDrawsImage("qt_itemFired:", tahoe26), false);
+    // Finding no image without writing (no symbol this macOS has) decides nothing yet: an image
+    // put on later is kept
+    ImageOwner owner = ImageOwner::Unknown;
+    QVERIFY(MenuSymbols::writesSymbol(false, owner));
+    QCOMPARE(owner, ImageOwner::Unknown);
+    QVERIFY(!MenuSymbols::writesSymbol(true, owner));
+    QCOMPARE(owner, ImageOwner::System);
 }
 
 void MenuTests::renderShots()
