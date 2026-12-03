@@ -1346,6 +1346,36 @@ void ControlBarTests::noteTimeCountsOnScreen()
     QCoreApplication::processEvents();
     QVERIFY(toast->isHidden());
 
+    // Held back (no room) when its time on screen ran out unnoticed: out of sight at once, not
+    // left to fade over whatever needs the room, and not back once the events run
+    toast->setFadeDuration(160);
+    toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 30);
+    QVERIFY(!toast->isHidden());
+    now += 80;
+    toast->setHeldBack(true);
+    QVERIFY(toast->isHidden());
+    QVERIFY(!toast->isShowing());
+    QTest::qWait(50);
+    QVERIFY(toast->isHidden());
+    toast->setHeldBack(false);
+    QVERIFY(toast->isHidden());
+
+    // The same when it is already fading out on its own
+    toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 30);
+    QTest::qWait(250);
+    QVERIFY(!toast->isHidden());
+    now += 31;
+    toast->checkTime();
+    QVERIFY(!toast->isShowing());
+    QVERIFY(!toast->isHidden());
+    toast->setHeldBack(true);
+    QVERIFY(toast->isHidden());
+    QTest::qWait(50);
+    QVERIFY(toast->isHidden());
+    toast->setHeldBack(false);
+    QVERIFY(toast->isHidden());
+    toast->setFadeDuration(0);
+
     // The pointer or the focus coming in after its time on screen is up doesn't hold it
     toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 100);
     QVERIFY(!toast->isHidden());
@@ -1957,8 +1987,13 @@ void ControlBarTests::shareMenuStaysOnScreen()
         QTRY_VERIFY(!visibleMenu());
     }
 
-    // Too big for every side (a large font, long names, the button above the screen or in its
-    // middle): inside the screen's area, off the button, with "Other..." last and inside it
+    // Too big for every side (long names, and a font a twelfth of this screen's height, so that
+    // eleven rows are taller than half the screen whatever its size), the button above the screen
+    // or in its middle: inside the screen's area, off the button, with "Other..." last and inside
+    // it, every name shortened. In the middle neither side has room for every row, so some apps
+    // are left out; below a button above the screen the menu has the whole height, where Qt sets
+    // rows that are taller than the screen in columns, so all of them can stay.
+    const int rowFont = qMax(12, screen.height() / 12);
     QList<OpenWith::OpenWithItem> many;
     for (int i = 1; i <= 30; ++i) {
         OpenWith::OpenWithItem item;
@@ -1978,7 +2013,7 @@ void ControlBarTests::shareMenuStaysOnScreen()
         QPointer<QMenu> menu = visibleMenu();
         QVERIFY(menu);
         QFont large = menu->font();
-        large.setPixelSize(48);
+        large.setPixelSize(rowFont);
         menu->setFont(large);
         window->populateOpenWithMenu(many);
         QVERIFY(menu);
@@ -1997,8 +2032,6 @@ void ControlBarTests::shareMenuStaysOnScreen()
         QVERIFY2(!geometry.intersects(anchor), qPrintable(where));
         QCOMPARE(last->text(), other);
         QVERIFY2(menu->rect().contains(menu->actionGeometry(last)), qPrintable(where));
-        // The names shortened to fit; in the middle of the screen, where neither side has room for
-        // ten large rows, some apps left out too
         int appEntries = 0;
         int shortened = 0;
         const auto entries = menu->actions();

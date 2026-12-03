@@ -272,21 +272,24 @@ void BomToast::setHeldBack(bool held)
 {
     if (held == heldBack)
         return;
-    // A note whose time ran out meanwhile is gone, and doesn't come (back) out
+    // Settled first: a note whose time ran out meanwhile is gone, and doesn't come (back) out
     const bool on = settle();
     heldBack = held;
-    if (!on)
-        return;
     if (held) {
-        // Out of sight at once; it waits, its time on screen kept for when it shows
+        // No room: out of sight at once, whatever it was doing, fading out included. Still on,
+        // it waits, its time on screen kept for when it shows.
         fade.stop();
         opacity = 0;
         applyVisible(false);
-    } else {
-        opacity = 0;
-        applyVisible(true);
-        fadeTo(1);
+        if (on && settle())
+            arm();
+        return;
     }
+    if (!on)
+        return;
+    opacity = 0;
+    applyVisible(true);
+    fadeTo(1);
     arm();
 }
 
