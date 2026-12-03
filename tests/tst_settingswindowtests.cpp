@@ -859,8 +859,11 @@ void SettingsWindowTests::keyboardAndAccessibility()
         QVERIFY(order.at(i));
         QVERIFY(order.at(i)->focusPolicy() & Qt::TabFocus);
         if (i + 1 < order.count()) {
+            // As Tab does, past what doesn't take it and what the window doesn't show (the default
+            // app row where Bom can't be or already is the default app)
             QWidget *next = order.at(i)->nextInFocusChain();
-            while (next && !(next->focusPolicy() & Qt::TabFocus))
+            while (next
+                   && (!(next->focusPolicy() & Qt::TabFocus) || !next->isVisibleTo(settingsWindow)))
                 next = next->nextInFocusChain();
             QCOMPARE(next, order.at(i + 1));
         }
@@ -887,7 +890,11 @@ void SettingsWindowTests::keyboardAndAccessibility()
     // it; three cards of 40-high rows; the caption under them at 12 pt
     QCOMPARE(settingsWindow->windowTitle(), QString("Settings"));
     QVERIFY(!settingsWindow->findChild<QLabel *>("titleLabel"));
-    QCOMPARE(settingsWindow->findChildren<BomCard *>().count(), 2);
+    // (the default app card shows only where Bom can be and isn't the default photo viewer)
+    int cards = 0;
+    for (const BomCard *card : settingsWindow->findChildren<BomCard *>())
+        cards += card->isVisibleTo(settingsWindow) ? 1 : 0;
+    QCOMPARE(cards, 2);
     for (QWidget *control : order) {
         // Popups sit in rows; switches and the advanced row are rows
         QWidget *row = qobject_cast<BomPopup *>(control) ? control->parentWidget() : control;

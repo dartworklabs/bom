@@ -378,34 +378,62 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="254"/>
+        <location filename="../src/bomemptyview.cpp" line="261"/>
         <source>No recent photos</source>
         <translation type="unfinished">没有最近的照片</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="737"/>
+        <location filename="../src/bomemptyview.cpp" line="785"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">将照片拖到这里。</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="738"/>
+        <location filename="../src/bomemptyview.cpp" line="786"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">或者选择一张来打开。</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="743"/>
+        <location filename="../src/bomemptyview.cpp" line="791"/>
         <source>Open Photo</source>
         <translation type="unfinished">打开照片</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="747"/>
+        <location filename="../src/bomemptyview.cpp" line="795"/>
         <source>Recent</source>
         <translation type="unfinished">最近项目</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="749"/>
+        <location filename="../src/bomemptyview.cpp" line="797"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">最近打开的照片</translation>
+    </message>
+</context>
+<context>
+    <name>DefaultAppController</name>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="411"/>
+        <source>Open Photos with Bom</source>
+        <translation type="unfinished">用 Bom 打开照片</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="416"/>
+        <source>Photos open in another app.</source>
+        <translation type="unfinished">照片会在其他应用中打开。</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="421"/>
+        <source>Not Now</source>
+        <translation type="unfinished">以后再说</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="428"/>
+        <source>1 photo type still opens in another app.</source>
+        <translation type="unfinished">1 种照片格式仍在其他应用中打开。</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="429"/>
+        <source>%1 photo types still open in another app.</source>
+        <translation type="unfinished">%1 种照片格式仍在其他应用中打开。</translation>
     </message>
 </context>
 <context>
@@ -1687,83 +1715,83 @@ You can reenable them in the options dialog.</source>
 <context>
     <name>BomSettingsWindow</name>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="38"/>
         <location filename="../src/bomsettingswindow.cpp" line="40"/>
         <source>Settings</source>
         <translation type="unfinished">设置</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="45"/>
+        <location filename="../src/bomsettingswindow.cpp" line="153"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation type="unfinished">更改会立即生效。其他选项都在“高级设置”中。</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="52"/>
+        <location filename="../src/bomsettingswindow.cpp" line="48"/>
         <source>Match System</source>
         <translation type="unfinished">跟随系统</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="53"/>
+        <location filename="../src/bomsettingswindow.cpp" line="49"/>
         <source>Light</source>
         <translation type="unfinished">浅色</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="54"/>
+        <location filename="../src/bomsettingswindow.cpp" line="50"/>
         <source>Dark</source>
         <translation type="unfinished">深色</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <location filename="../src/bomsettingswindow.cpp" line="59"/>
         <source>Name</source>
         <translation type="unfinished">名称</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="63"/>
+        <location filename="../src/bomsettingswindow.cpp" line="60"/>
         <source>Date Modified</source>
         <translation type="unfinished">修改日期</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <location filename="../src/bomsettingswindow.cpp" line="61"/>
         <source>Date Created</source>
         <translation type="unfinished">创建日期</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="65"/>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
         <source>Size</source>
         <translation type="unfinished">大小</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <location filename="../src/bomsettingswindow.cpp" line="317"/>
         <source>Unknown</source>
         <translation type="unfinished">未知</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="81"/>
+        <location filename="../src/bomsettingswindow.cpp" line="79"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">最后一张照片之后回到第一张</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="83"/>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Ask before deleting</source>
         <translation type="unfinished">删除前询问</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="86"/>
+        <location filename="../src/bomsettingswindow.cpp" line="84"/>
         <source>Tell me when a new version is out</source>
         <translation type="unfinished">有新版本时通知我</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="93"/>
+        <location filename="../src/bomsettingswindow.cpp" line="143"/>
         <source>Advanced Settings…</source>
         <translation type="unfinished">高级设置…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="118"/>
+        <location filename="../src/bomsettingswindow.cpp" line="184"/>
         <source>Appearance</source>
         <translation type="unfinished">外观</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="119"/>
+        <location filename="../src/bomsettingswindow.cpp" line="185"/>
         <source>Photo Order</source>
         <translation type="unfinished">照片顺序</translation>
     </message>

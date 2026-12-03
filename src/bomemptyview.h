@@ -8,6 +8,7 @@
 #include <QPointer>
 #include <QWidget>
 
+class BomDefaultAppPrompt;
 class BomPillButton;
 class QAbstractButton;
 class QDropEvent;
@@ -27,7 +28,8 @@ class QWindow;
 // centred in its parent. When the parent is too small, the pills go side by side, else one above
 // the other, else as round icon-only buttons side by side, and the guide leaves out the formats
 // line, then the icon, then the sentence's second and first lines. The canvas behind it is the
-// parent's to paint.
+// parent's to paint. Under or below the block, the offer to open photos with Bom
+// (BomDefaultAppPrompt) shows where there is room; its buttons are treated like the pills.
 class BomEmptyView : public QWidget
 {
     Q_OBJECT
@@ -55,6 +57,16 @@ public:
 
     QAbstractButton *openButton() const;
     QAbstractButton *recentButton() const;
+
+    // The offer to open photos with Bom
+    BomDefaultAppPrompt *defaultAppPrompt() const;
+
+    // Dark words on a light background, or light words on a dark one
+    bool usesDarkPalette() const;
+
+    // The colour of the quiet small text (the formats line): muted, or what reads on the user's
+    // background colour
+    QColor quietColor() const;
 
     // The Recent pill's menu: the most recent photos, or one disabled "No recent photos". It is
     // filled again from the recents list each time the pill opens it.
@@ -104,8 +116,10 @@ protected:
     void changeEvent(QEvent *event) override;
 
 private:
-    // Dark words on a light background, or light words on a dark one
-    bool usesDarkPalette() const;
+    // The pills and the prompt's buttons
+    QList<BomPillButton *> buttons() const;
+    // Places the prompt under the block as last laid out
+    void placePrompt();
     // The visible pill whose rounded shape is at this point on the screen, if any
     BomPillButton *pillAt(const QPointF &globalPos) const;
     // Takes the canvas's events that belong to a pill
@@ -127,6 +141,7 @@ private:
     // Children of the parent, deleted with the guide
     QPointer<BomPillButton> openPill;
     QPointer<BomPillButton> recentPill;
+    QPointer<BomDefaultAppPrompt> prompt;
     QMenu *menu;
     QPointer<QWidget> canvas;
     QPointer<QWindow> watchedWindow;
@@ -150,6 +165,8 @@ private:
     QRect iconArea;
     QRect sentenceArea;
     QRect formatsArea;
+    // The block without its shadow room, in the parent's coordinates
+    QRect blockInParent;
 
     QPixmap iconCache;
 };

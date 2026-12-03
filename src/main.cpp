@@ -1,3 +1,4 @@
+#include "defaultapp.h"
 #include "mainwindow.h"
 #include "qvapplication.h"
 #include "qvwin32functions.h"
@@ -46,6 +47,9 @@ int main(int argc, char *argv[])
     auto *window = QVApplication::newWindow();
     if (!parser.positionalArguments().isEmpty())
         QVApplication::openFile(window, parser.positionalArguments().constFirst(), true);
+    // Whether Bom opens photos, asked in the background once the first window is up, so Settings
+    // opens knowing
+    DefaultAppController::checkAfterFirstPaint(window);
 
     const int ret = QApplication::exec();
     // Background tasks create QPixmaps; they must finish while the application object still exists.

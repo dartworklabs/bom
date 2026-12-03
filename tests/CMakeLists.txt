@@ -25,6 +25,8 @@ set(TEST_SOURCES
     ../src/settingsmanager.cpp
     ../src/shortcutmanager.cpp
     ../src/legacysettings.cpp
+    ../src/defaultapp.cpp
+    ../src/bomdefaultappprompt.cpp
     ../src/bomtheme.cpp
     ../src/bomshadow.cpp
     ../src/bomglyphs.cpp
@@ -43,7 +45,7 @@ if(WIN32)
     endif()
 elseif(APPLE)
     if(NOT NO_COCOA)
-        list(APPEND TEST_SOURCES ../src/qvcocoafunctions.mm)
+        list(APPEND TEST_SOURCES ../src/qvcocoafunctions.mm ../src/defaultappmac.mm)
     endif()
 elseif(UNIX AND NOT APPLE)
     if(NOT NO_X11)
@@ -63,7 +65,7 @@ function(qview_add_test target test_name test_source)
     cmake_parse_arguments(PARSE_ARGV 3 ARG "HEADLESS" "" "")
     set(sources ${TEST_SOURCES})
     if(ARG_HEADLESS)
-        list(REMOVE_ITEM sources ../src/qvcocoafunctions.mm)
+        list(REMOVE_ITEM sources ../src/qvcocoafunctions.mm ../src/defaultappmac.mm)
     endif()
     add_executable(${target} ${test_source} ${sources})
 
@@ -95,8 +97,9 @@ function(qview_add_test target test_name test_source)
         target_link_libraries(${target} PRIVATE ${PLATFORM_SPECIFIC_LIBS})
     endif()
 
-    # Add compile definitions
+    # Add compile definitions; QV_BUILDING_TESTS turns on what the sources record only for tests
     target_compile_definitions(${target} PRIVATE
+        QV_BUILDING_TESTS
         "VERSION=${PROJECT_VERSION}"
         "QV_VERSION_STRING=\"${PROJECT_VERSION}\""
         "QV_GITHUB_REPO=\"${QV_GITHUB_REPO}\""
@@ -123,8 +126,10 @@ add_dependencies(imageformatstests fakeheifplugin)
 target_compile_definitions(imageformatstests PRIVATE
     "FAKE_HEIF_PLUGIN=\"$<TARGET_FILE:fakeheifplugin>\"")
 
-# How decoded images are prepared for the cache and the window's pixmap; needs no screen
-qview_add_test(imagecoretests ImageCoreTests tst_imagecoretests.cpp)
+# How decoded images are prepared for the cache and the window's pixmap, and which images are
+# preloaded; needs no screen. It starts the app, whose Cocoa functions would write its macOS
+# defaults.
+qview_add_test(imagecoretests ImageCoreTests tst_imagecoretests.cpp HEADLESS)
 set_tests_properties(ImageCoreTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # Starting the app and opening its first window load no image format plugin on macOS; needs no
@@ -254,4 +259,34 @@ endif()
 # gesture event constructor the tests use arrived in Qt 6.2
 if(APPLE AND QT_VERSION_MAJOR GREATER_EQUAL 6 AND Qt6_VERSION VERSION_GREATER_EQUAL 6.2)
     qview_add_test(graphicsviewtests GraphicsViewTests tst_graphicsviewtests.cpp)
+endif()
+
+# "Open Photos with Bom": the controller against a stand-in for LaunchServices, the Settings row
+# and the empty window's prompt. It shows windows, so it runs offscreen without the Cocoa
+# functions, built as a build for manual testing (QV_TEST_IDENTITY) to check what those may do.
+qview_add_test(defaultapptests DefaultAppTests tst_defaultapptests.cpp HEADLESS)
+target_compile_definitions(defaultapptests PRIVATE QV_TEST_IDENTITY)
+set_tests_properties(DefaultAppTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+if(TARGET kocatalog)
+    add_dependencies(defaultapptests kocatalog)
+    target_compile_definitions(defaultapptests PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")
+endif()
+
+# The Info.plist macOS reads: the document types Bom is a viewer of. The build's own on macOS;
+# elsewhere the same template filled in here.
+if(APPLE)
+    set(INFO_PLIST "${CMAKE_BINARY_DIR}/Info.plist")
+else()
+    set(INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/Info.plist")
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../dist/mac/Info.plist.in" "${INFO_PLIST}" @ONLY)
+endif()
+add_executable(infoplisttests tst_infoplisttests.cpp ../src/defaultapp.cpp)
+target_include_directories(infoplisttests PRIVATE ../src)
+target_link_libraries(infoplisttests PRIVATE
+    Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui Qt${QT_VERSION_MAJOR}::Test)
+target_compile_definitions(infoplisttests PRIVATE "INFO_PLIST=\"${INFO_PLIST}\"")
+add_test(NAME InfoPlistTests COMMAND infoplisttests)
+find_program(PLUTIL plutil)
+if(PLUTIL)
+    add_test(NAME InfoPlistLint COMMAND ${PLUTIL} -lint "${INFO_PLIST}")
 endif()
