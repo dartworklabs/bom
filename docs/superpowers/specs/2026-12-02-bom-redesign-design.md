@@ -213,6 +213,7 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 사용자 요청(2026-12-02)으로 1.0에 넣는다. 화면은 새로 만들어 **시안(PoC)을 따로 보이고 고르게 한 뒤** 구현한다. 지금 정한 원칙:
 - **크기 조절…**: 지금 사진(또는 폴더의 모든 사진)을 긴 변 픽셀·비율 프리셋(예: 원본의 50%, 긴 변 2048/1080)이나 직접 입력으로 줄인다. 형식은 원래 형식 또는 JPEG(품질 프리셋). **기본은 복사본 저장**(“IMG_4203 (작게).jpg” 같은 이름, 같은 폴더) — 덮어쓰기는 명시적으로 고를 때만, 그때도 실행 취소 가능(원본을 휴지통으로). EXIF(찍은 날짜·방향) 유지. macOS는 ImageIO로(새 라이브러리 없음), 다른 플랫폼은 Qt로.
 - **이름 바꾸기…(규칙)**: 지금 사진 하나 또는 폴더의 사진들을 규칙으로 바꾼다 — 토큰: 찍은 날짜(형식 선택), 번호(자릿수·시작값), 원래 이름, 직접 쓴 글자. 적용 전에 “지금 → 바뀔 이름” 목록 미리보기, 이름이 겹치면 막음, 적용 뒤 “이름을 바꿨어요 · 실행 취소”(한 번에 되돌림). 지금의 한 파일 이름 바꾸기 창(`QVRenameDialog`)을 대신한다.
+  - 고른 시안(2026-12-03): **A**(방식 팝업 + 그 방식의 칸만 + “지금 → 바뀔 이름” 목록)에 B의 28pt 썸네일을 줄마다(줄 높이 40, 6줄까지 보이고 화면이 낮으면 3줄까지 줄임). 방식: 찍은 날짜 + 번호 / 찍은 날짜(시각까지) / 글자 + 번호 / 찍은 날짜 + 원래 이름. **사진 한 장이면 번호를 붙이지 않는다**(“2026-11-28.jpg”) — 이름이 겹칠 때 “번호 붙이기”를 누르면 붙인다. 이름이 한 조각뿐이면 ‘사이 글자’ 줄을 숨긴다(빌더 판단). 찍은 날짜가 없으면 수정한 날짜. 확장자는 그대로, “/”·“:”는 “-”. 겹침은 대소문자·유니코드 정규화를 무시하고, 다른 새 이름과 폴더에 남는 파일·폴더 이름 모두와 비교한다. 적용은 두 단계(모두 임시 이름으로, 그다음 새 이름으로)라 맞바꾸기·돌려 바꾸기도 되고, 하나라도 실패하면 바꾼 것을 모두 되돌린다. 적용 직전에 각 파일이 미리보기 때의 그 파일인지(같은 파일·크기·수정 시각)와 새 이름이 비었는지 다시 보고, 아니면 아무것도 바꾸지 않고 창 안에 알린다. 폴더의 날짜·썸네일은 GUI 밖에서 읽는다.
 - 둘 다 휴지통·클라우드 폴더 규칙(§6.8)을 따르고, 시험은 복사본으로만.
 
 ### 6.16 메뉴 아이콘 · 순서 · 낱말 (사용자 결정 2026-12-03)
@@ -316,5 +317,13 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 | 실행 취소 실패 알림(macOS·Linux) — 휴지통에 그 사진이 없거나 다른 파일로 바뀜 | Couldn't find it in the Trash | 휴지통에서 찾을 수 없어요 |
 | 실행 취소 실패 알림(Windows) | Couldn't find it in the Recycle Bin | 휴지통에서 찾을 수 없어요 |
 | 빈 창 업데이트 알림(§6.14, 사용자 승인 2026-12-03) | A new version is out. · Get Version %1 · Not Now | 새 버전이 나왔어요. · 새 버전 %1 받기 · 나중에 |
+| 이름 바꾸기 창(§6.15) | Rename · This Photo · All %n in Folder · %n photos in “%1” (부제) | 이름 바꾸기 · 이 사진 · 폴더의 사진 %n장 · ‘%1’ 폴더의 사진 %n장 |
+| 이름 바꾸기 창(규칙) | Name Pattern · Rule: Date Taken + Number / Date Taken / Words + Number / Date Taken + Original Name · Words · Date Style · Start At · Digits · Between: Underscore / Hyphen / Space / None | 이름 규칙 · 방식: 찍은 날짜 + 번호 / 찍은 날짜 / 글자 + 번호 / 찍은 날짜 + 원래 이름 · 글자 · 날짜 모양 · 번호 시작 · 자릿수 · 사이 글자: 밑줄 / 하이픈 / 띄어쓰기 / 없음 |
+| 이름 바꾸기 창(미리보기) | Preview · %n will change · No change · Reading photos… · Same name (겹침 꼬리표) · Unchanged (그대로인 줄) | 미리보기 · %n장이 바뀌어요 · 바뀌는 이름이 없어요 · 사진을 읽고 있어요… · 같은 이름 · 그대로 |
+| 이름 바꾸기 창(목록 아래) | %n photos would get the same name. · Add a Number · Photos without a date taken use the date they were changed. · Numbers follow the photo order. | 이름이 겹치는 사진이 %n장 있어요. · 번호 붙이기 · 찍은 날짜가 없는 사진은 수정한 날짜를 써요. · 번호는 지금 사진 순서대로 붙어요. |
+| 이름 바꾸기 창(단추) | Cancel · Rename / Rename %n | 취소 · 이름 바꾸기 / %n장 이름 바꾸기 |
+| 이름 바꾸기 창(못 바꿈, 목록 아래) | Some photos changed while this window was open, so nothing was renamed. Check the list and try again. · Couldn't rename “%1” (%2). Every photo keeps its name. · Couldn't rename “%1” (%2), and some photos couldn't get their names back. Check the folder. | 창을 연 사이에 사진이 바뀌어서 이름을 바꾸지 않았어요. 목록을 확인하고 다시 해 보세요. · ‘%1’의 이름을 바꾸지 못했어요(%2). 모든 사진이 원래 이름 그대로예요. · ‘%1’의 이름을 바꾸지 못했고(%2), 일부 사진은 원래 이름으로 돌려놓지 못했어요. 폴더를 확인해 주세요. |
+| 이름 바꾸기 알림 | Renamed · Undo / Renamed %n Photos · Undo | 이름을 바꿨어요 · 실행 취소 / 사진 %n장의 이름을 바꿨어요 · 실행 취소 |
+| 이름 바꾸기 실행 취소 실패(창) | Couldn't undo the rename. · A photo was changed, moved or renamed again since, so every name stays as it is. · Some photos couldn't get their names back. Check the folder. | 이름 바꾸기를 되돌리지 못했어요. · 그 사이에 사진이 바뀌거나 옮겨지거나 이름이 다시 바뀌어서 지금 이름 그대로 뒀어요. · 일부 사진은 원래 이름으로 돌려놓지 못했어요. 폴더를 확인해 주세요. |
 
 영어 문구도 화면 PR의 캡처 승인 범위에 든다(영어 시스템 캡처를 한 장씩 붙인다).

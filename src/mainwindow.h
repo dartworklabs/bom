@@ -4,6 +4,7 @@
 #include "qvimagecore.h"
 #include "qvgraphicsview.h"
 #include "openwith.h"
+#include "bomrename.h"
 #ifdef QV_BUILDING_TESTS
 #  include "qvcocoafunctions.h"
 #endif
@@ -20,6 +21,7 @@ class BomCantOpenView;
 class BomControlBar;
 class BomEmptyView;
 class BomInfoPanel;
+class BomRenameWindow;
 class BomToast;
 
 namespace Ui {
@@ -108,7 +110,17 @@ public:
 
     void paste();
 
+    // Rename… (spec §6.15): the photo showing, or its folder's photos, renamed by a rule
     void rename();
+
+    // Renames as the changes say (BomRename::apply), shows the photo under its new name, and
+    // offers Undo on a note, which puts every name back. What the Rename… window calls.
+    BomRename::Result renamePhotos(const QList<BomRename::Change> &changes);
+    // Puts the names back, all of them or none
+    void undoRename(const QList<BomRename::Change> &changes);
+
+    // The note after renaming: "Renamed", or "Renamed %n Photos" for more than one
+    static QString renamedText(int count);
 
     void zoomIn();
 
@@ -291,6 +303,10 @@ private:
 
     void showErrorMessage(const QString &text, const QString &informativeText = {});
 
+    // Renames the files, then lists the folder again and follows the photo showing to its new
+    // name
+    BomRename::Result renameFiles(const QList<BomRename::Change> &changes);
+
     // Pause says Resume while the animation showing is paused (by the user), Pause otherwise
     void updatePauseActions();
 
@@ -311,6 +327,9 @@ private:
     BomToast *toast;
 
     BomInfoPanel *infoPanel;
+
+    // The Rename… window while it is open
+    QPointer<BomRenameWindow> renameWindow;
 
     // Where there is no share menu, Share shows the apps that open the photo: the last ones found
     // (and the file they are for, and the file a lookup is under way for), and the menu showing

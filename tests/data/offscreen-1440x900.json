@@ -1,0 +1,13 @@
+{
+    "screens": [
+        {
+            "name": "Laptop",
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 900,
+            "logicalDpi": 96,
+            "dpr": 1
+        }
+    ]
+}

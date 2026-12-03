@@ -4,12 +4,12 @@
 #include "bomcontrolbar.h"
 #include "bomemptyview.h"
 #include "bominfopanel.h"
+#include "bomrenamewindow.h"
 #include "bomtheme.h"
 #include "bomtoast.h"
 #include "menusymbols.h"
 #include "qvapplication.h"
 #include "qvcocoafunctions.h"
-#include "qvrenamedialog.h"
 
 #include <QFileDialog>
 #include <QMessageBox>
@@ -1890,16 +1890,93 @@ void MainWindow::rename()
 {
     if (!getCurrentFileDetails().isPixmapLoaded)
         return;
+    // One at a time: a menu or a key may still ask while the sheet is open
+    if (renameWindow) {
+        renameWindow->raise();
+        return;
+    }
 
-    auto *renameDialog = new QVRenameDialog(this, getCurrentFileDetails().fileInfo);
-    connect(renameDialog, &QVRenameDialog::newFileToOpen, this, &MainWindow::openFile);
-    connect(renameDialog, &QVRenameDialog::readyToRenameFile, this, [this]() {
-        if (auto device = graphicsView->getLoadedMovie().device()) {
+    QStringList folder;
+    const auto &files = getCurrentFileDetails().folderFileInfoList;
+    for (const auto &file : files)
+        folder << file.absoluteFilePath;
+    renameWindow = new BomRenameWindow(
+            this, getCurrentFileDetails().fileInfo.absoluteFilePath(), folder,
+            [this](const QList<BomRename::Change> &changes) { return renamePhotos(changes); });
+    renameWindow->open();
+}
+
+BomRename::Result MainWindow::renamePhotos(const QList<BomRename::Change> &changes)
+{
+    const BomRename::Result result = renameFiles(changes);
+    if (result.success && !changes.isEmpty()) {
+        // One note for the batch, whose Undo puts every name back (spec §6.15)
+        showToast(renamedText(int(changes.size())), undoText(),
+                  [this, changes]() { undoRename(changes); });
+    }
+    return result;
+}
+
+void MainWindow::undoRename(const QList<BomRename::Change> &changes)
+{
+    const BomRename::Result result = renameFiles(BomRename::reversed(changes));
+    if (result.success)
+        return;
+    QString reason;
+    if (result.changedSince) {
+        //: Why Undo after renaming photos didn't put their names back
+        reason = tr("A photo was changed, moved or renamed again since, so every name stays as "
+                    "it is.");
+    } else {
+        reason = QStringLiteral("%1: %2").arg(QFileInfo(result.path).fileName(), result.error);
+        if (result.incomplete) {
+            //: After Undo of a rename failed halfway and some names couldn't be put back either
+            reason += QStringLiteral("\n\n")
+                    + tr("Some photos couldn't get their names back. Check the folder.");
+        }
+    }
+    //: When Undo after renaming photos couldn't put their names back
+    showErrorMessage(tr("Couldn't undo the rename."), reason);
+}
+
+BomRename::Result MainWindow::renameFiles(const QList<BomRename::Change> &changes)
+{
+    // The photo showing goes along with its new name
+    const QString shownPath = getCurrentFileDetails().fileInfo.absoluteFilePath();
+    QString shownTo;
+    for (const BomRename::Change &change : changes) {
+        if (QVImageCore::isSameFilePath(change.from, shownPath))
+            shownTo = change.to;
+    }
+    // An animation reads its file as it plays; let go of it while the file is renamed
+    bool closedMovie = false;
+    if (!shownTo.isEmpty()) {
+        if (QIODevice *device = graphicsView->getLoadedMovie().device()) {
+            closedMovie = device->isOpen();
             device->close();
         }
-    });
+    }
 
-    renameDialog->open();
+    const BomRename::Result result = BomRename::apply(changes);
+
+    graphicsView->refreshFolder();
+    if (result.success && !shownTo.isEmpty())
+        openFile(shownTo);
+    else if (closedMovie)
+        graphicsView->reloadFile();
+    updateBarPosition();
+    disableActions();
+    return result;
+}
+
+QString MainWindow::renamedText(int count)
+{
+    if (count == 1) {
+        //: The note after renaming one photo
+        return tr("Renamed");
+    }
+    //: The note after renaming several photos at once
+    return tr("Renamed %n Photos", nullptr, count);
 }
 
 void MainWindow::zoomIn()

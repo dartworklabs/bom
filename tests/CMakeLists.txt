@@ -14,7 +14,6 @@ set(TEST_SOURCES
     ../src/bomcontrols.cpp
     ../src/qvapplication.cpp
     ../src/qvaboutdialog.cpp
-    ../src/qvrenamedialog.cpp
     ../src/qvloadingindicator.cpp
     ../src/qvimagecore.cpp
     ../src/imageformats.cpp
@@ -40,6 +39,9 @@ set(TEST_SOURCES
     ../src/bomnotices.cpp
     ../src/bominfopanel.cpp
     ../src/photometadata.cpp
+    ../src/bomeditcontrols.cpp
+    ../src/bomrename.cpp
+    ../src/bomrenamewindow.cpp
 )
 
 # Add platform-specific sources (qvcocoaphotoinfo.mm needs no window, so HEADLESS tests keep it)
@@ -318,8 +320,21 @@ if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
     set_tests_properties(UpdateNoticeTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 endif()
 
+# Rename… by a rule: the names, clashes, renaming all or nothing and Undo, and the window over a
+# photo window. Only on files it writes itself, with a stand-in for the dates photos say they were
+# taken; offscreen without the Cocoa functions.
+qview_add_test(renametests RenameTests tst_renametests.cpp HEADLESS)
+set_tests_properties(RenameTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+# On a 1440×900 screen (Qt 6's offscreen screens can be set from a file), where the list shows six
+# lines; the default offscreen screen is shorter than a laptop's
+if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+    add_test(NAME RenameTestsTallScreen COMMAND renametests windowGeometry windowReadsThumbnails)
+    set_tests_properties(RenameTestsTallScreen PROPERTIES ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/data/offscreen-1440x900.json;BOM_RENAME_TALL_SCREEN=1")
+endif()
+
 if(TARGET kocatalog)
-    foreach(KO_TEST deletetests updatenoticetests)
+    foreach(KO_TEST deletetests updatenoticetests renametests)
         if(TARGET ${KO_TEST})
             add_dependencies(${KO_TEST} kocatalog)
             target_compile_definitions(${KO_TEST} PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")

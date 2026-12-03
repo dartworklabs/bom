@@ -1,0 +1,1250 @@
+#include <QtTest>
+
+#include "bomcontrolbar.h"
+#include "bomcontrols.h"
+#include "bomeditcontrols.h"
+#include "bomrename.h"
+#include "bomrenamewindow.h"
+#include "bomtheme.h"
+#include "bomtoast.h"
+#include "mainwindow.h"
+#include "qvapplication.h"
+
+#include <QAbstractButton>
+#include <QComboBox>
+#include <QDir>
+#include <QLabel>
+#include <QLayout>
+#include <QLineEdit>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMutex>
+#include <QPainter>
+#include <QPointer>
+#include <QPushButton>
+#include <QSettings>
+#include <QSpinBox>
+#include <QTemporaryDir>
+#include <QTimeZone>
+#include <QTranslator>
+
+#include <algorithm>
+
+using BomRename::DateStyle;
+using BomRename::Photo;
+using BomRename::Preset;
+using BomRename::Rule;
+
+// Rename… (spec §6.15): the names a rule gives, clashes, renaming all or nothing (swaps and
+// cycles, a failure halfway put back, Undo), and the window over a photo window. Only on copies
+// the tests write in folders of their own, offscreen, settings in a temporary INI file.
+class RenameTests : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void init();
+    void cleanup();
+    void cleanupTestCase();
+
+    void eachRulesNames();
+    void dateStyles();
+    void numbers();
+    void separatorsAndSanitising();
+    void clashes();
+    void singlePhoto();
+    void swapAndCycle();
+    void failureInFirstPhasePutsBack();
+    void failureInSecondPhasePutsBack();
+    void failureWhilePuttingBack();
+    void checksBeforeRenaming();
+    void undoRestoresAll();
+
+    void windowRenamesThisPhoto();
+    void windowRenamesTheFolder();
+    void windowBlocksClashes();
+    void windowSaysWhatChangedSince();
+    void windowKeepsNamesOnFailure();
+    void windowReadsThumbnails();
+    void windowGeometry_data();
+    void windowGeometry();
+    void koreanWords();
+    void renderPreviews();
+
+private:
+    static void setOption(const QString &key, const QVariant &value);
+    static void closeWindow(MainWindow *window);
+    static MainWindow *showWindow(const QSize &size = QSize(900, 640));
+    static QString shownPath(MainWindow *window);
+    static bool waitForPhoto(MainWindow *window, const QString &path);
+    static BomRenameWindow *renameWindow(MainWindow *window);
+    static void checkListLines(BomRenameWindow *rename);
+    static bool loadKorean(QTranslator &translator);
+    static Photo photo(const QString &name, const QDateTime &taken, bool modified = false);
+    static QStringList names(const BomRename::Preview &preview);
+    static QStringList entries(const QString &folder);
+
+    // count PNGs named name-1.png on in a folder of their own, each a different size and colour
+    QStringList makeFolder(const QString &name, int count, const QString &stem = "photo");
+    // The day each test photo was taken, by file name
+    void setTaken(const QString &name, const QDateTime &when);
+    // Read by the windows' reads, off the GUI thread
+    QHash<QString, QDateTime> taken;
+    QMutex takenLock;
+    QTemporaryDir dataDir;
+    int folders = 0;
+};
+
+void RenameTests::setOption(const QString &key, const QVariant &value)
+{
+    {
+        QSettings settings;
+        settings.beginGroup("options");
+        if (value.isValid())
+            settings.setValue(key, value);
+        else
+            settings.remove(key);
+    }
+    qvApp->getSettingsManager().loadSettings();
+    QCoreApplication::processEvents();
+}
+
+void RenameTests::closeWindow(MainWindow *window)
+{
+    auto &actionManager = qvApp->getActionManager();
+    const auto menus = window->findChildren<QMenu *>();
+    for (const QMenu *menu : menus)
+        actionManager.untrackClonedActions(menu);
+    actionManager.untrackClonedActions(window->menuBar());
+    qvApp->deleteFromLastActiveWindows(window);
+    delete window;
+}
+
+MainWindow *RenameTests::showWindow(const QSize &size)
+{
+    auto *window = new MainWindow;
+    window->resize(size);
+    window->show();
+    if (!QTest::qWaitForWindowExposed(window))
+        return nullptr;
+    window->findChild<BomControlBar *>()->setTimings(10000, 10000, 0);
+    window->findChild<BomToast *>()->setFadeDuration(0);
+    return window;
+}
+
+QString RenameTests::shownPath(MainWindow *window)
+{
+    return window->getCurrentFileDetails().fileInfo.absoluteFilePath();
+}
+
+bool RenameTests::waitForPhoto(MainWindow *window, const QString &path)
+{
+    return QTest::qWaitFor(
+            [&]() {
+                return window->getIsPixmapLoaded()
+                        && shownPath(window) == QFileInfo(path).absoluteFilePath();
+            },
+            5000);
+}
+
+void RenameTests::checkListLines(BomRenameWindow *rename)
+{
+    // Six lines (or all, if fewer), or where the screen is short, as many from three up as fit;
+    // and the window as high as what it shows needs, its wrapped notes too
+    auto *list = rename->findChild<BomEdit::PreviewList *>("previewList");
+    const int rows = int(list->rows().size());
+    const int most = qMin(6, rows);
+    QCOMPARE(list->height() % list->rowHeight(), 0);
+    const int shown = list->height() / list->rowHeight();
+    QVERIFY(shown <= most);
+    QVERIFY(shown >= qMin(3, rows));
+    const int room = rename->screen()->availableGeometry().height() - 80;
+    if (shown < most)
+        QVERIFY(rename->height() + list->rowHeight() > room);
+    // A screen of 900 (BOM_RENAME_TALL_SCREEN, a ctest run of its own) has room for six
+    if (qEnvironmentVariableIsSet("BOM_RENAME_TALL_SCREEN")) {
+        QCOMPARE(rename->screen()->geometry().height(), 900);
+        QCOMPARE(shown, most);
+    }
+    QLayout *layout = rename->layout();
+    QCOMPARE(rename->height(),
+             layout->hasHeightForWidth() ? layout->totalHeightForWidth(rename->width())
+                                         : layout->totalSizeHint().height());
+}
+
+BomRenameWindow *RenameTests::renameWindow(MainWindow *window)
+{
+    (void)QTest::qWaitFor(
+            [&]() {
+                auto *found = window->findChild<BomRenameWindow *>();
+                return found && found->isVisible();
+            },
+            2000);
+    return window->findChild<BomRenameWindow *>();
+}
+
+bool RenameTests::loadKorean(QTranslator &translator)
+{
+    QString catalog = qEnvironmentVariable("BOM_RENDER_QM");
+#ifdef KO_CATALOG_QM
+    if (catalog.isEmpty())
+        catalog = QStringLiteral(KO_CATALOG_QM);
+#endif
+    return !catalog.isEmpty() && translator.load(catalog);
+}
+
+Photo RenameTests::photo(const QString &name, const QDateTime &when, bool modified)
+{
+    Photo made = BomRename::photoAt(QStringLiteral("/nowhere/") + name);
+    made.taken = when;
+    made.takenIsModified = modified;
+    made.read = true;
+    made.dateRead = true;
+    return made;
+}
+
+QStringList RenameTests::names(const BomRename::Preview &preview)
+{
+    QStringList list;
+    for (const BomRename::Row &row : preview.rows)
+        list << row.newName;
+    return list;
+}
+
+QStringList RenameTests::entries(const QString &folder)
+{
+    return QDir(folder).entryList(
+            QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDir::Name);
+}
+
+QStringList RenameTests::makeFolder(const QString &name, int count, const QString &stem)
+{
+    const QString folder = dataDir.filePath(QStringLiteral("%1-%2").arg(name).arg(++folders));
+    QDir().mkpath(folder);
+    QStringList paths;
+    for (int i = 0; i < count; ++i) {
+        // Sizes of their own, so the files' contents tell them apart after renaming
+        QImage image(QSize(64 + i, 48), QImage::Format_RGB32);
+        image.fill(QColor::fromHsv((i * 67) % 360, 120, 210));
+        const QString path =
+                QDir(folder).filePath(QStringLiteral("%1-%2.png").arg(stem).arg(i + 1));
+        if (!image.save(path))
+            return {};
+        paths << path;
+    }
+    return paths;
+}
+
+void RenameTests::initTestCase()
+{
+    // main() points QSettings at a temporary INI file before the application reads any settings
+    QCOMPARE(QSettings::defaultFormat(), QSettings::IniFormat);
+    QSettings settings;
+    QVERIFY(!settings.fileName().contains("Library/Preferences"));
+    QVERIFY(dataDir.isValid());
+    // The photos' dates taken: what ImageIO would read on macOS
+    BomRename::setDateReaderForTests([this](const QString &path) {
+        QMutexLocker locker(&takenLock);
+        return taken.value(QFileInfo(path).fileName());
+    });
+}
+
+void RenameTests::setTaken(const QString &name, const QDateTime &when)
+{
+    QMutexLocker locker(&takenLock);
+    taken.insert(name, when);
+}
+
+void RenameTests::init()
+{
+    {
+        QSettings settings;
+        settings.remove("options");
+    }
+    // There is no display to ask for a color space
+    setOption("colorspaceconversion", 2);
+    BomRename::setRenameFunctionForTests(nullptr);
+}
+
+void RenameTests::cleanup()
+{
+    BomRename::setRenameFunctionForTests(nullptr);
+    QList<QPointer<QWidget>> left;
+    const auto widgets = QApplication::topLevelWidgets();
+    for (QWidget *widget : widgets)
+        left.append(widget);
+    for (const QPointer<QWidget> &widget : left) {
+        if (auto *window = qobject_cast<MainWindow *>(widget.data()))
+            closeWindow(window);
+    }
+}
+
+void RenameTests::cleanupTestCase()
+{
+    BomRename::setDateReaderForTests(nullptr);
+}
+
+void RenameTests::eachRulesNames()
+{
+    const QList<Photo> photos = {
+        photo("IMG_4201.jpg", QDateTime(QDate(2026, 11, 28), QTime(9, 12, 4))),
+        photo("IMG_4202.JPG", QDateTime(QDate(2026, 11, 29), QTime(10, 3, 55))),
+        photo("Shot.2.png", QDateTime(QDate(2026, 11, 30), QTime(8, 47, 2))),
+    };
+    Rule rule;
+    rule.words = QStringLiteral("제주 여행");
+
+    rule.preset = Preset::DateNumber;
+    BomRename::Preview preview = BomRename::preview(rule, photos, {});
+    // The extension stays as it was, case and all; numbers in the photos' order
+    QCOMPARE(names(preview),
+             QStringList({ "2026-11-28_001.jpg", "2026-11-29_002.JPG", "2026-11-30_003.png" }));
+    QCOMPARE(preview.changes, 3);
+    QCOMPARE(preview.clashes, 0);
+    QVERIFY(preview.numbered);
+
+    rule.preset = Preset::Date;
+    rule.dateStyle = DateStyle::WithTime;
+    QCOMPARE(names(BomRename::preview(rule, photos, {})),
+             QStringList({ "2026-11-28 09.12.04.jpg", "2026-11-29 10.03.55.JPG",
+                           "2026-11-30 08.47.02.png" }));
+
+    rule.preset = Preset::WordsNumber;
+    QCOMPARE(names(BomRename::preview(rule, photos, {})),
+             QStringList({ "제주 여행_001.jpg", "제주 여행_002.JPG", "제주 여행_003.png" }));
+
+    rule.preset = Preset::DateName;
+    rule.dateStyle = DateStyle::Compact;
+    // The original name without its extension, dots inside it kept
+    QCOMPARE(names(BomRename::preview(rule, photos, {})),
+             QStringList(
+                     { "20261128_IMG_4201.jpg", "20261129_IMG_4202.JPG", "20261130_Shot.2.png" }));
+
+    // A photo without a date taken goes by its modification date, and says so
+    QList<Photo> undated = photos;
+    undated[1].takenIsModified = true;
+    rule.preset = Preset::DateNumber;
+    rule.dateStyle = DateStyle::Dashes;
+    preview = BomRename::preview(rule, undated, {});
+    QVERIFY(preview.usesModified);
+    QVERIFY(preview.rows.at(1).usesModified);
+    QVERIFY(!preview.rows.at(0).usesModified);
+    // Words and a number use no date, so none is from a modification date
+    rule.preset = Preset::WordsNumber;
+    QVERIFY(!BomRename::preview(rule, undated, {}).usesModified);
+}
+
+void RenameTests::dateStyles()
+{
+    const QDateTime local(QDate(2026, 3, 7), QTime(15, 42, 10));
+    QCOMPARE(BomRename::dateText(local, DateStyle::Dashes), QStringLiteral("2026-03-07"));
+    QCOMPARE(BomRename::dateText(local, DateStyle::Compact), QStringLiteral("20260307"));
+    QCOMPARE(BomRename::dateText(local, DateStyle::WithTime),
+             QStringLiteral("2026-03-07 15.42.10"));
+    QCOMPARE(BomRename::dateText(local, DateStyle::Short), QStringLiteral("260307"));
+
+    // The clock time the camera recorded, whatever its offset or this computer's time zone: just
+    // before midnight at +09:00 is still that day
+    const QDateTime withOffset(QDate(2026, 11, 28), QTime(23, 30, 0), QTimeZone(9 * 3600));
+    QCOMPARE(BomRename::dateText(withOffset, DateStyle::WithTime),
+             QStringLiteral("2026-11-28 23.30.00"));
+    const QDateTime floating(QDate(2026, 11, 28), QTime(0, 15, 0), QTimeZone::utc());
+    QCOMPARE(BomRename::dateText(floating, DateStyle::Dashes), QStringLiteral("2026-11-28"));
+}
+
+void RenameTests::numbers()
+{
+    QList<Photo> photos;
+    for (int i = 0; i < 12; ++i)
+        photos << photo(QStringLiteral("P%1.jpg").arg(i),
+                        QDateTime(QDate(2026, 1, 1), QTime(12, 0)));
+    Rule rule;
+    rule.preset = Preset::WordsNumber;
+    rule.words = QStringLiteral("Trip");
+    rule.start = 7;
+    rule.digits = 2;
+    QStringList list = names(BomRename::preview(rule, photos, {}));
+    QCOMPARE(list.first(), QStringLiteral("Trip_07.jpg"));
+    QCOMPARE(list.at(2), QStringLiteral("Trip_09.jpg"));
+    QCOMPARE(list.at(3), QStringLiteral("Trip_10.jpg"));
+    QCOMPARE(list.last(), QStringLiteral("Trip_18.jpg"));
+
+    // One digit runs past 9; four pad with zeros; 0 can start
+    rule.digits = 1;
+    rule.start = 0;
+    list = names(BomRename::preview(rule, photos, {}));
+    QCOMPARE(list.first(), QStringLiteral("Trip_0.jpg"));
+    QCOMPARE(list.last(), QStringLiteral("Trip_11.jpg"));
+    rule.digits = 4;
+    rule.start = 998;
+    list = names(BomRename::preview(rule, photos, {}));
+    QCOMPARE(list.first(), QStringLiteral("Trip_0998.jpg"));
+    QCOMPARE(list.last(), QStringLiteral("Trip_1009.jpg"));
+}
+
+void RenameTests::separatorsAndSanitising()
+{
+    const QList<Photo> photos = {
+        photo("a.jpg", QDateTime(QDate(2026, 11, 28), QTime(9, 0))),
+        photo("b.jpg", QDateTime(QDate(2026, 11, 28), QTime(10, 0))),
+    };
+    Rule rule;
+    rule.preset = Preset::WordsNumber;
+    rule.words = QStringLiteral("Jeju");
+    const QList<QPair<QString, QString>> separators = { { "_", "Jeju_001.jpg" },
+                                                        { "-", "Jeju-001.jpg" },
+                                                        { " ", "Jeju 001.jpg" },
+                                                        { "", "Jeju001.jpg" } };
+    for (const auto &separator : separators) {
+        rule.separator = separator.first;
+        QCOMPARE(BomRename::preview(rule, photos, {}).rows.first().newName, separator.second);
+    }
+
+    // "/" separates folders and ":" shows as "/" in Finder: both become "-"; no spaces at the ends
+    // and no dots at the start (a hidden file)
+    rule.separator = QStringLiteral("_");
+    rule.words = QStringLiteral("  ..제주/여행: 첫날  ");
+    QCOMPARE(BomRename::preview(rule, photos, {}).rows.first().newName,
+             QStringLiteral("제주-여행- 첫날_001.jpg"));
+    QCOMPARE(BomRename::sanitized(QStringLiteral(". . x")), QStringLiteral("x"));
+
+    // No words: the number alone, and no separator before it
+    rule.words = QStringLiteral("  ");
+    QCOMPARE(BomRename::preview(rule, photos, {}).rows.first().newName, QStringLiteral("001.jpg"));
+}
+
+void RenameTests::clashes()
+{
+    const QDateTime day(QDate(2026, 11, 28), QTime(9, 0));
+    const QList<Photo> photos = {
+        photo("IMG_1.jpg", day),
+        photo("IMG_2.jpg", day.addSecs(60)),
+        photo("IMG_3.jpg", day.addDays(1)),
+    };
+    Rule rule;
+    rule.preset = Preset::Date;
+    rule.dateStyle = DateStyle::Dashes;
+    BomRename::Preview preview = BomRename::preview(rule, photos, {});
+    // Two the same day clash; the third doesn't
+    QCOMPARE(preview.clashes, 2);
+    QVERIFY(preview.rows.at(0).clashes && preview.rows.at(1).clashes);
+    QVERIFY(!preview.rows.at(2).clashes);
+    QVERIFY(!preview.numbered);
+    // A number takes them apart
+    rule.preset = Preset::DateNumber;
+    QCOMPARE(BomRename::preview(rule, photos, {}).clashes, 0);
+
+    // A file staying in the folder, in other letters' case, or a folder of that name
+    rule.preset = Preset::Date;
+    preview = BomRename::preview(rule, photos, { QStringLiteral("2026-11-29.JPG") });
+    QCOMPARE(preview.clashes, 3);
+    QVERIFY(preview.rows.at(2).clashes);
+    preview = BomRename::preview(rule, { photos.at(2) }, { QStringLiteral("2026-11-29.jpg") });
+    QCOMPARE(preview.clashes, 1);
+
+    // Unicode forms are one name: a decomposed staying name clashes with a composed new one
+    rule.preset = Preset::WordsNumber;
+    rule.words = QString::fromUtf8("제주").normalized(QString::NormalizationForm_C);
+    const QString decomposed =
+            QString::fromUtf8("제주_001.jpg").normalized(QString::NormalizationForm_D);
+    QVERIFY(decomposed != QString::fromUtf8("제주_001.jpg"));
+    preview = BomRename::preview(rule, photos, { decomposed });
+    QVERIFY(preview.rows.at(0).clashes);
+    QCOMPARE(preview.clashes, 1);
+
+    // A photo keeping its name, which another would take, clashes with it
+    const QList<Photo> keeping = { photo("2026-11-28.jpg", day), photo("x.jpg", day) };
+    rule.preset = Preset::Date;
+    preview = BomRename::preview(rule, keeping, {});
+    QVERIFY(!preview.rows.at(0).changes);
+    QCOMPARE(preview.clashes, 2);
+
+    // Taking another photo's name, which it gives up, is no clash (they swap), nor is a name the
+    // same as its own but for case
+    const QList<Photo> swapping = { photo("2.jpg", day), photo("1.jpg", day) };
+    rule.preset = Preset::WordsNumber;
+    rule.words = QString();
+    rule.digits = 1;
+    preview = BomRename::preview(rule, swapping, {});
+    QCOMPARE(names(preview), QStringList({ "1.jpg", "2.jpg" }));
+    QCOMPARE(preview.changes, 2);
+    QCOMPARE(preview.clashes, 0);
+    const QList<Photo> cased = { photo("Trip_001.jpg", day), photo("Trip_002.jpg", day) };
+    rule.words = QStringLiteral("trip");
+    rule.digits = 3;
+    preview = BomRename::preview(rule, cased, {});
+    QCOMPARE(preview.changes, 2);
+    QCOMPARE(preview.clashes, 0);
+
+    // A photo not read yet has no name to clash with
+    QList<Photo> unread = photos;
+    unread[1].dateRead = false;
+    rule.preset = Preset::Date;
+    preview = BomRename::preview(rule, unread, {});
+    QVERIFY(preview.pending);
+    QVERIFY(preview.rows.at(1).pending);
+    QCOMPARE(preview.clashes, 0);
+    QCOMPARE(preview.changes, 2);
+    // Words don't need the date, only which file it is
+    rule.preset = Preset::WordsNumber;
+    QVERIFY(!BomRename::preview(rule, unread, {}).pending);
+    unread[1].read = false;
+    QVERIFY(BomRename::preview(rule, unread, {}).pending);
+}
+
+void RenameTests::singlePhoto()
+{
+    const QList<Photo> one = { photo("IMG_4203.jpg",
+                                     QDateTime(QDate(2026, 11, 28), QTime(15, 42, 10))) };
+    Rule rule;
+    // One photo gets no number: the date alone
+    BomRename::Preview preview = BomRename::preview(rule, one, {});
+    QCOMPARE(names(preview), QStringList({ "2026-11-28.jpg" }));
+    QVERIFY(!preview.numbered);
+    rule.preset = Preset::WordsNumber;
+    rule.words = QStringLiteral("Jeju");
+    QCOMPARE(names(BomRename::preview(rule, one, {})), QStringList({ "Jeju.jpg" }));
+    // unless asked for (the clash fix), then from the start number
+    rule.numberSinglePhoto = true;
+    rule.start = 5;
+    preview = BomRename::preview(rule, one, {});
+    QCOMPARE(names(preview), QStringList({ "Jeju_005.jpg" }));
+    QVERIFY(preview.numbered);
+    // Nothing to name it with: it stays
+    rule.numberSinglePhoto = false;
+    rule.words = QString();
+    preview = BomRename::preview(rule, one, {});
+    QCOMPARE(names(preview), QStringList({ "IMG_4203.jpg" }));
+    QCOMPARE(preview.changes, 0);
+}
+
+void RenameTests::swapAndCycle()
+{
+    // Two that swap names, and three that go round: each file keeps its contents under its new name
+    const QStringList paths = makeFolder("cycle", 3, "c");
+    QHash<QString, QByteArray> contents;
+    for (const QString &path : paths) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        contents.insert(path, file.readAll());
+    }
+    const auto changeOf = [](const QString &from, const QString &to) {
+        return BomRename::Change{ from, to, QVImageCore::getFileVersion(from) };
+    };
+    const QString folder = QFileInfo(paths.first()).absolutePath();
+    BomRename::Result result = BomRename::apply(
+            { changeOf(paths.at(0), paths.at(1)), changeOf(paths.at(1), paths.at(0)) });
+    QVERIFY(result.success);
+    const auto contentAt = [](const QString &path) {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    QCOMPARE(contentAt(paths.at(1)), contents.value(paths.at(0)));
+    QCOMPARE(contentAt(paths.at(0)), contents.value(paths.at(1)));
+    QCOMPARE(entries(folder), QStringList({ "c-1.png", "c-2.png", "c-3.png" }));
+
+    // 1 → 2 → 3 → 1 (from the state after the swap)
+    const QByteArray at1 = contentAt(paths.at(0));
+    const QByteArray at2 = contentAt(paths.at(1));
+    const QByteArray at3 = contentAt(paths.at(2));
+    result = BomRename::apply({ changeOf(paths.at(0), paths.at(1)),
+                                changeOf(paths.at(1), paths.at(2)),
+                                changeOf(paths.at(2), paths.at(0)) });
+    QVERIFY(result.success);
+    QCOMPARE(contentAt(paths.at(1)), at1);
+    QCOMPARE(contentAt(paths.at(2)), at2);
+    QCOMPARE(contentAt(paths.at(0)), at3);
+    // No temporary name left behind
+    QCOMPARE(entries(folder), QStringList({ "c-1.png", "c-2.png", "c-3.png" }));
+
+    // A name changed only in case, which on macOS is the same name
+    const QString upper = QDir(folder).filePath("C-3.png");
+    result = BomRename::apply({ changeOf(paths.at(2), upper) });
+    QVERIFY(result.success);
+    QCOMPARE(entries(folder), QStringList({ "C-3.png", "c-1.png", "c-2.png" }));
+    QCOMPARE(contentAt(upper), at2);
+}
+
+void RenameTests::failureInFirstPhasePutsBack()
+{
+    const QStringList paths = makeFolder("first", 4);
+    const QString folder = QFileInfo(paths.first()).absolutePath();
+    const QStringList before = entries(folder);
+    QList<BomRename::Change> changes;
+    for (int i = 0; i < paths.size(); ++i)
+        changes << BomRename::Change{ paths.at(i),
+                                      QDir(folder).filePath(QStringLiteral("n%1.png").arg(i)),
+                                      QVImageCore::getFileVersion(paths.at(i)) };
+    // The third file can't be moved out of the way
+    int calls = 0;
+    BomRename::setRenameFunctionForTests(
+            [&](const QString &from, const QString &to, QString *error) {
+                ++calls;
+                if (from == paths.at(2)) {
+                    if (error)
+                        *error = QStringLiteral("Operation not permitted");
+                    return false;
+                }
+                return QFile::rename(from, to);
+            });
+    const BomRename::Result result = BomRename::apply(changes);
+    QVERIFY(!result.success);
+    QVERIFY(!result.changedSince);
+    QVERIFY(!result.incomplete);
+    QCOMPARE(result.path, paths.at(2));
+    QCOMPARE(result.error, QStringLiteral("Operation not permitted"));
+    // Two out of the way, the third refused, the two back
+    QCOMPARE(calls, 5);
+    QCOMPARE(entries(folder), before);
+}
+
+void RenameTests::failureInSecondPhasePutsBack()
+{
+    const QStringList paths = makeFolder("second", 4);
+    const QString folder = QFileInfo(paths.first()).absolutePath();
+    const QStringList before = entries(folder);
+    QHash<QString, QByteArray> contents;
+    for (const QString &path : paths) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        contents.insert(path, file.readAll());
+    }
+    // A swap and two new names; the last new name can't be taken
+    QList<BomRename::Change> changes = {
+        { paths.at(0), paths.at(1), QVImageCore::getFileVersion(paths.at(0)) },
+        { paths.at(1), paths.at(0), QVImageCore::getFileVersion(paths.at(1)) },
+        { paths.at(2), QDir(folder).filePath("x.png"), QVImageCore::getFileVersion(paths.at(2)) },
+        { paths.at(3), QDir(folder).filePath("y.png"), QVImageCore::getFileVersion(paths.at(3)) },
+    };
+    BomRename::setRenameFunctionForTests(
+            [&](const QString &from, const QString &to, QString *error) {
+                Q_UNUSED(from)
+                if (QFileInfo(to).fileName() == QLatin1String("y.png")) {
+                    if (error)
+                        *error = QStringLiteral("File name too long");
+                    return false;
+                }
+                return QFile::rename(from, to);
+            });
+    const BomRename::Result result = BomRename::apply(changes);
+    QVERIFY(!result.success);
+    QVERIFY(!result.incomplete);
+    QCOMPARE(result.path, paths.at(3));
+    // Every file back under its own name, with its own contents
+    QCOMPARE(entries(folder), before);
+    for (const QString &path : paths) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), contents.value(path));
+    }
+}
+
+void RenameTests::failureWhilePuttingBack()
+{
+    const QStringList paths = makeFolder("stuck", 2);
+    const QString folder = QFileInfo(paths.first()).absolutePath();
+    QList<BomRename::Change> changes = {
+        { paths.at(0), QDir(folder).filePath("x.png"), QVImageCore::getFileVersion(paths.at(0)) },
+        { paths.at(1), QDir(folder).filePath("y.png"), QVImageCore::getFileVersion(paths.at(1)) },
+    };
+    // The second new name fails, and so does putting the first back
+    BomRename::setRenameFunctionForTests(
+            [&](const QString &from, const QString &to, QString *error) {
+                const QString target = QFileInfo(to).fileName();
+                if (target == QLatin1String("y.png")
+                    || QFileInfo(from).fileName() == QLatin1String("x.png")) {
+                    if (error)
+                        *error = QStringLiteral("Input/output error");
+                    return false;
+                }
+                return QFile::rename(from, to);
+            });
+    const BomRename::Result result = BomRename::apply(changes);
+    QVERIFY(!result.success);
+    QVERIFY(result.incomplete);
+    // The one that could go back did
+    QVERIFY(QFileInfo::exists(paths.at(1)));
+    QVERIFY(QFileInfo::exists(QDir(folder).filePath("x.png")));
+}
+
+void RenameTests::checksBeforeRenaming()
+{
+    // Gone
+    QStringList paths = makeFolder("gone", 2);
+    QString folder = QFileInfo(paths.first()).absolutePath();
+    QList<BomRename::Change> changes = {
+        { paths.at(0), QDir(folder).filePath("x.png"), QVImageCore::getFileVersion(paths.at(0)) },
+        { paths.at(1), QDir(folder).filePath("y.png"), QVImageCore::getFileVersion(paths.at(1)) },
+    };
+    QVERIFY(QFile::remove(paths.at(1)));
+    BomRename::Result result = BomRename::apply(changes);
+    QVERIFY(!result.success);
+    QVERIFY(result.changedSince);
+    QCOMPARE(result.path, paths.at(1));
+    QCOMPARE(entries(folder), QStringList({ "photo-1.png" }));
+
+    // Changed since: written again
+    paths = makeFolder("changed", 2);
+    folder = QFileInfo(paths.first()).absolutePath();
+    changes = {
+        { paths.at(0), QDir(folder).filePath("x.png"), QVImageCore::getFileVersion(paths.at(0)) },
+        { paths.at(1), QDir(folder).filePath("y.png"), QVImageCore::getFileVersion(paths.at(1)) },
+    };
+    {
+        QFile file(paths.at(0));
+        QVERIFY(file.open(QIODevice::Append));
+        file.write("more");
+    }
+    result = BomRename::apply(changes);
+    QVERIFY(result.changedSince);
+    QCOMPARE(result.path, paths.at(0));
+    QCOMPARE(entries(folder), QStringList({ "photo-1.png", "photo-2.png" }));
+
+    // A new name taken since by another file (in other letters' case)
+    changes[0].version = QVImageCore::getFileVersion(paths.at(0));
+    {
+        QFile file(QDir(folder).filePath("Y.PNG"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+    }
+    result = BomRename::apply(changes);
+    QVERIFY(result.changedSince);
+    QCOMPARE(QFileInfo(result.path).fileName(), QStringLiteral("y.png"));
+    QCOMPARE(entries(folder), QStringList({ "Y.PNG", "photo-1.png", "photo-2.png" }));
+}
+
+void RenameTests::undoRestoresAll()
+{
+    const QStringList paths = makeFolder("undo", 3);
+    const QString folder = QFileInfo(paths.first()).absolutePath();
+    QList<BomRename::Change> changes = {
+        { paths.at(0), paths.at(1), QVImageCore::getFileVersion(paths.at(0)) },
+        { paths.at(1), QDir(folder).filePath("b.png"), QVImageCore::getFileVersion(paths.at(1)) },
+        { paths.at(2), paths.at(0), QVImageCore::getFileVersion(paths.at(2)) },
+    };
+    const qint64 size0 = QFileInfo(paths.at(0)).size();
+    const qint64 size1 = QFileInfo(paths.at(1)).size();
+    const qint64 size2 = QFileInfo(paths.at(2)).size();
+    QVERIFY(BomRename::apply(changes).success);
+    QCOMPARE(entries(folder), QStringList({ "b.png", "photo-1.png", "photo-2.png" }));
+    QVERIFY(BomRename::apply(BomRename::reversed(changes)).success);
+    QCOMPARE(entries(folder), QStringList({ "photo-1.png", "photo-2.png", "photo-3.png" }));
+    QCOMPARE(QFileInfo(paths.at(0)).size(), size0);
+    QCOMPARE(QFileInfo(paths.at(1)).size(), size1);
+    QCOMPARE(QFileInfo(paths.at(2)).size(), size2);
+}
+
+void RenameTests::windowRenamesThisPhoto()
+{
+    const QStringList paths = makeFolder("this", 3);
+    setTaken("photo-2.png", QDateTime(QDate(2026, 11, 28), QTime(9, 14, 31)));
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    window->openFile(paths.at(1));
+    QVERIFY(waitForPhoto(window, paths.at(1)));
+
+    window->rename();
+    BomRenameWindow *rename = renameWindow(window);
+    QVERIFY(rename);
+    // This photo, the date taken without a number
+    QVERIFY(!rename->isFolderScope());
+    QVERIFY(rename->offersFolder());
+    QCOMPARE(rename->preview().rows.size(), 1);
+    QCOMPARE(rename->preview().rows.first().newName, QStringLiteral("2026-11-28.png"));
+    auto *mainButton = rename->findChild<QPushButton *>("renameButton");
+    QVERIFY(mainButton->isEnabled());
+    QCOMPARE(mainButton->text(), QStringLiteral("Rename"));
+    // The number rows aren't there for one photo
+    QVERIFY(!rename->findChild<QSpinBox *>("start")->isVisibleTo(rename));
+    mainButton->click();
+
+    // Renamed; the window follows the photo to its new name, the folder lists it, the note offers
+    // Undo
+    const QString renamed = QFileInfo(paths.at(1)).absoluteDir().filePath("2026-11-28.png");
+    QTRY_VERIFY(!window->findChild<BomRenameWindow *>());
+    QVERIFY(QFileInfo::exists(renamed));
+    QVERIFY(!QFileInfo::exists(paths.at(1)));
+    QVERIFY(waitForPhoto(window, renamed));
+    QCOMPARE(window->getCurrentFileDetails().folderFileInfoList.size(), 3);
+    QCOMPARE(window->getCurrentFileDetails().loadedIndexInFolder, 0);
+    auto *toast = window->findChild<BomToast *>();
+    QTRY_VERIFY(toast->isShowing());
+    QCOMPARE(toast->text(), QStringLiteral("Renamed"));
+    QCOMPARE(toast->actionText(), QStringLiteral("Undo"));
+
+    toast->actionButton()->click();
+    QTRY_VERIFY(QFileInfo::exists(paths.at(1)));
+    QVERIFY(!QFileInfo::exists(renamed));
+    QVERIFY(waitForPhoto(window, paths.at(1)));
+    QCOMPARE(window->getCurrentFileDetails().loadedIndexInFolder, 1);
+    closeWindow(window);
+}
+
+void RenameTests::windowRenamesTheFolder()
+{
+    const QStringList paths = makeFolder("folder", 4, "IMG");
+    const QString folder = QFileInfo(paths.first()).absolutePath();
+    setTaken("IMG-1.png", QDateTime(QDate(2026, 11, 28), QTime(9, 12, 4)));
+    setTaken("IMG-2.png", QDateTime(QDate(2026, 11, 28), QTime(9, 14, 31)));
+    // IMG-3 says nothing: its modification date
+    setTaken("IMG-4.png", QDateTime(QDate(2026, 11, 30), QTime(8, 47, 2)));
+    const QDate modified = QFileInfo(paths.at(2)).lastModified().date();
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    window->openFile(paths.at(2));
+    QVERIFY(waitForPhoto(window, paths.at(2)));
+
+    window->rename();
+    BomRenameWindow *rename = renameWindow(window);
+    QVERIFY(rename);
+    rename->setFolderScope(true);
+    QTRY_VERIFY(!rename->isReading());
+    QTRY_VERIFY(!rename->preview().pending);
+    const QStringList expected = { "2026-11-28_001.png", "2026-11-28_002.png",
+                                   modified.toString("yyyy-MM-dd") + "_003.png",
+                                   "2026-11-30_004.png" };
+    QCOMPARE(names(rename->preview()), expected);
+    QVERIFY(rename->preview().usesModified);
+    auto *notes = rename->findChild<QLabel *>("notes");
+    QVERIFY(notes->isVisibleTo(rename));
+    QVERIFY(notes->text().contains(QStringLiteral("date they were changed")));
+    QVERIFY(notes->text().contains(QStringLiteral("photo order")));
+    auto *mainButton = rename->findChild<QPushButton *>("renameButton");
+    QCOMPARE(mainButton->text(), QStringLiteral("Rename 4"));
+    QCOMPARE(rename->findChild<QLabel *>("count")->text(), QStringLiteral("4 will change"));
+    mainButton->click();
+
+    QTRY_VERIFY(!window->findChild<BomRenameWindow *>());
+    QStringList sorted = expected;
+    sorted.sort();
+    QCOMPARE(entries(folder), sorted);
+    // The photo showing followed (the third), and the folder lists the new names
+    QVERIFY(waitForPhoto(window, QDir(folder).filePath(expected.at(2))));
+    QStringList listed;
+    for (const auto &file : window->getCurrentFileDetails().folderFileInfoList)
+        listed << file.fileName;
+    QCOMPARE(listed, sorted);
+    auto *toast = window->findChild<BomToast *>();
+    QTRY_VERIFY(toast->isShowing());
+    QCOMPARE(toast->text(), QStringLiteral("Renamed 4 Photos"));
+
+    // Undo puts every name back and follows the photo
+    toast->actionButton()->click();
+    QTRY_COMPARE(entries(folder),
+                 QStringList({ "IMG-1.png", "IMG-2.png", "IMG-3.png", "IMG-4.png" }));
+    QVERIFY(waitForPhoto(window, paths.at(2)));
+    closeWindow(window);
+}
+
+void RenameTests::windowBlocksClashes()
+{
+    const QStringList paths = makeFolder("clash", 3);
+    const QString folder = QFileInfo(paths.first()).absolutePath();
+    for (const QString &name : { "photo-1.png", "photo-2.png", "photo-3.png" })
+        setTaken(name, QDateTime(QDate(2026, 11, 28), QTime(9, 0)));
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    window->openFile(paths.at(0));
+    QVERIFY(waitForPhoto(window, paths.at(0)));
+    window->rename();
+    BomRenameWindow *rename = renameWindow(window);
+    QVERIFY(rename);
+    rename->setFolderScope(true);
+    rename->choosePreset(Preset::Date);
+    QTRY_VERIFY(!rename->preview().pending);
+    // The time to the second is the same too: all three clash
+    QCOMPARE(rename->preview().clashes, 3);
+    auto *mainButton = rename->findChild<QPushButton *>("renameButton");
+    QVERIFY(!mainButton->isEnabled());
+    auto *problem = rename->findChild<QLabel *>("problem");
+    QVERIFY(problem->isVisibleTo(rename));
+    QCOMPARE(problem->text(), QStringLiteral("3 photos would get the same name."));
+    auto *addNumber = rename->findChild<QPushButton *>("addNumber");
+    QVERIFY(addNumber->isVisibleTo(rename));
+    auto *list = rename->findChild<BomEdit::PreviewList *>("previewList");
+    QVERIFY(list->rows().first().state == BomEdit::PreviewList::State::Clashes);
+
+    // The fix adds a number, and the rename can go
+    addNumber->click();
+    QVERIFY(rename->rule().preset == Preset::DateNumber);
+    QCOMPARE(rename->preview().clashes, 0);
+    QVERIFY(mainButton->isEnabled());
+    QVERIFY(!problem->isVisibleTo(rename));
+
+    // A single photo whose name is taken: the fix numbers it
+    rename->setFolderScope(false);
+    rename->choosePreset(Preset::DateNumber);
+    {
+        QFile file(QDir(folder).filePath("2026-11-28.png"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+    }
+    rename->reject();
+    QTRY_VERIFY(!window->findChild<BomRenameWindow *>());
+    window->rename();
+    rename = renameWindow(window);
+    QCOMPARE(rename->preview().rows.first().newName, QStringLiteral("2026-11-28.png"));
+    QCOMPARE(rename->preview().clashes, 1);
+    addNumber = rename->findChild<QPushButton *>("addNumber");
+    QVERIFY(addNumber->isVisibleTo(rename));
+    addNumber->click();
+    QCOMPARE(rename->preview().rows.first().newName, QStringLiteral("2026-11-28_001.png"));
+    QCOMPARE(rename->preview().clashes, 0);
+    QVERIFY(rename->findChild<QSpinBox *>("start")->isVisibleTo(rename));
+    closeWindow(window);
+}
+
+void RenameTests::windowSaysWhatChangedSince()
+{
+    const QStringList paths = makeFolder("since", 3);
+    const QString folder = QFileInfo(paths.first()).absolutePath();
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    window->openFile(paths.at(0));
+    QVERIFY(waitForPhoto(window, paths.at(0)));
+    window->rename();
+    BomRenameWindow *rename = renameWindow(window);
+    rename->setFolderScope(true);
+    rename->choosePreset(Preset::WordsNumber);
+    QTRY_VERIFY(!rename->preview().pending);
+    // Another app writes one of them again meanwhile
+    {
+        QFile file(paths.at(2));
+        QVERIFY(file.open(QIODevice::Append));
+        file.write("more");
+    }
+    rename->findChild<QPushButton *>("renameButton")->click();
+    // Nothing renamed; the window says so and reads the folder again
+    QCOMPARE(entries(folder), QStringList({ "photo-1.png", "photo-2.png", "photo-3.png" }));
+    QVERIFY(window->findChild<BomRenameWindow *>());
+    auto *problem = rename->findChild<QLabel *>("problem");
+    QVERIFY(problem->isVisibleTo(rename));
+    QVERIFY(problem->text().contains(QStringLiteral("nothing was renamed")));
+    QVERIFY(!window->findChild<BomToast *>()->isShowing());
+    // Read again, it renames
+    QTRY_VERIFY(!rename->preview().pending);
+    rename->findChild<QPushButton *>("renameButton")->click();
+    QTRY_VERIFY(!window->findChild<BomRenameWindow *>());
+    QCOMPARE(entries(folder).size(), 3);
+    QVERIFY(entries(folder).first().endsWith(QStringLiteral("_001.png")));
+    closeWindow(window);
+}
+
+void RenameTests::windowKeepsNamesOnFailure()
+{
+    const QStringList paths = makeFolder("refused", 3);
+    const QString folder = QFileInfo(paths.first()).absolutePath();
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    window->openFile(paths.at(1));
+    QVERIFY(waitForPhoto(window, paths.at(1)));
+    window->rename();
+    BomRenameWindow *rename = renameWindow(window);
+    rename->setFolderScope(true);
+    rename->choosePreset(Preset::WordsNumber);
+    QTRY_VERIFY(!rename->preview().pending);
+    // The last photo can't take its new name
+    BomRename::setRenameFunctionForTests(
+            [](const QString &from, const QString &to, QString *error) {
+                if (QFileInfo(to).fileName().endsWith(QLatin1String("_003.png"))) {
+                    if (error)
+                        *error = QStringLiteral("Permission denied");
+                    return false;
+                }
+                return QFile::rename(from, to);
+            });
+    rename->findChild<QPushButton *>("renameButton")->click();
+    QCOMPARE(entries(folder), QStringList({ "photo-1.png", "photo-2.png", "photo-3.png" }));
+    auto *problem = rename->findChild<QLabel *>("problem");
+    QVERIFY(problem->isVisibleTo(rename));
+    QCOMPARE(problem->text(),
+             QStringLiteral("Couldn't rename “photo-3.png” (Permission denied). Every photo keeps "
+                            "its name."));
+    // The photo stays shown under its name
+    QVERIFY(waitForPhoto(window, paths.at(1)));
+    QVERIFY(!window->findChild<BomToast *>()->isShowing());
+    // Changing the rule clears what went wrong
+    rename->findChild<BomEdit::TextField *>("words")->edit()->setText(QStringLiteral("Jeju"));
+    QVERIFY(!problem->isVisibleTo(rename));
+    closeWindow(window);
+}
+
+void RenameTests::windowReadsThumbnails()
+{
+    const QStringList paths = makeFolder("thumbs", 8);
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    window->openFile(paths.at(0));
+    QVERIFY(waitForPhoto(window, paths.at(0)));
+    window->rename();
+    BomRenameWindow *rename = renameWindow(window);
+    rename->setFolderScope(true);
+    QTRY_VERIFY(!rename->preview().pending);
+    auto *list = rename->findChild<BomEdit::PreviewList *>("previewList");
+    QVERIFY(list->hasThumbnails());
+    QCOMPARE(list->rowHeight(), 40);
+    checkListLines(rename);
+    // The lines showing ask for their thumbnails, which come back off the GUI thread
+    QTRY_VERIFY(!list->thumbnailFor(paths.at(0)).isNull());
+    QTRY_COMPARE(list->thumbnailsPending(), 0);
+    const QImage thumb = list->thumbnailFor(paths.at(0));
+    QCOMPARE(thumb.width(), thumb.height());
+    QVERIFY(thumb.width() >= 28);
+    // Lines further down aren't read until they show
+    QVERIFY(list->thumbnailFor(paths.at(7)).isNull());
+    closeWindow(window);
+}
+
+void RenameTests::windowGeometry_data()
+{
+    QTest::addColumn<QString>("language");
+    QTest::addColumn<int>("appearance");
+    for (const QString &language : { QStringLiteral("en"), QStringLiteral("ko") }) {
+        for (const int appearance : { 1, 2 })
+            QTest::addRow("%s-%s", qPrintable(language), appearance == 1 ? "light" : "dark")
+                    << language << appearance;
+    }
+}
+
+void RenameTests::windowGeometry()
+{
+    QFETCH(QString, language);
+    QFETCH(int, appearance);
+    QTranslator translator;
+    if (language == QLatin1String("ko")) {
+        if (!loadKorean(translator))
+            QSKIP("No Korean catalog in this build");
+        QCoreApplication::installTranslator(&translator);
+    }
+    setOption("appearance", appearance);
+    const QStringList paths = makeFolder("geometry", 9, "IMG_42");
+    for (int i = 0; i < paths.size(); ++i)
+        setTaken(QFileInfo(paths.at(i)).fileName(), QDateTime(QDate(2026, 11, 28), QTime(9, i, 0)));
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    window->openFile(paths.at(3));
+    QVERIFY(waitForPhoto(window, paths.at(3)));
+    window->rename();
+    BomRenameWindow *rename = renameWindow(window);
+    QVERIFY(rename);
+
+    const auto check = [&]() {
+        QCoreApplication::processEvents();
+        QCOMPARE(rename->width(), 520);
+        // Every control shown lies inside the window, and labels have room for their words
+        const auto widgets = rename->findChildren<QWidget *>();
+        for (QWidget *widget : widgets) {
+            if (!widget->isVisibleTo(rename) || widget->parentWidget() == nullptr)
+                continue;
+            const QRect area(widget->mapTo(rename, QPoint(0, 0)), widget->size());
+            QVERIFY2(rename->rect().contains(area),
+                     qPrintable(widget->objectName() + " " + widget->metaObject()->className()));
+            if (auto *label = qobject_cast<QLabel *>(widget)) {
+                if (!label->wordWrap() && !label->text().isEmpty())
+                    QVERIFY2(label->width() >= label->sizeHint().width(),
+                             qPrintable(label->text()));
+            }
+            if (auto *button = qobject_cast<QPushButton *>(widget))
+                QVERIFY2(button->width() >= button->sizeHint().width(), qPrintable(button->text()));
+        }
+        auto *scope = rename->findChild<BomEdit::Segmented *>("scope");
+        QVERIFY(scope->width() >= scope->sizeHint().width());
+        // Thumbnail lines: 40 high, the 28 thumbnail centred in each, the names after it
+        auto *list = rename->findChild<BomEdit::PreviewList *>("previewList");
+        QCOMPARE(list->rowHeight(), 40);
+        const QRect row(0, 0, list->viewport()->width(), list->rowHeight());
+        for (const auto state :
+             { BomEdit::PreviewList::State::Changes, BomEdit::PreviewList::State::Clashes }) {
+            const BomEdit::PreviewList::RowLayout layout = list->rowLayout(row, state);
+            QCOMPARE(layout.thumbnail.size(), QSizeF(28, 28));
+            QCOMPARE(layout.thumbnail.top(), 6.0);
+            QVERIFY(layout.oldText.left() >= layout.thumbnail.right() + 8);
+            QVERIFY(layout.arrow.left() >= layout.oldText.right());
+            QVERIFY(layout.newText.left() >= layout.arrow.right());
+            QVERIFY(layout.newText.width() >= 120);
+            QVERIFY(QRectF(row).contains(layout.newText));
+            if (state == BomEdit::PreviewList::State::Clashes) {
+                QVERIFY(QRectF(row).contains(layout.tag));
+                QVERIFY(layout.tag.left() >= layout.newText.right());
+                QVERIFY(layout.tag.width() >= QFontMetricsF(BomTheme::font(list, 11, 600))
+                                                      .horizontalAdvance(list->clashTag()));
+            }
+        }
+    };
+    check();
+    QCOMPARE(rename->findChild<BomEdit::PreviewList *>("previewList")->height(), 40);
+    checkListLines(rename);
+    rename->setFolderScope(true);
+    QTRY_VERIFY(!rename->preview().pending);
+    check();
+    checkListLines(rename);
+    rename->choosePreset(Preset::WordsNumber);
+    check();
+    checkListLines(rename);
+    rename->choosePreset(Preset::Date);
+    QMetaObject::invokeMethod(rename->findChild<QComboBox *>("dateStyle"), "activated",
+                              Q_ARG(int, 0));
+    QCOMPARE(rename->preview().clashes, 9);
+    check();
+    checkListLines(rename);
+    if (language == QLatin1String("ko")) {
+        QCOMPARE(rename->windowTitle(), QString::fromUtf8("이름 바꾸기"));
+        QCOMPARE(rename->findChild<QLabel *>("problem")->text(),
+                 QString::fromUtf8("이름이 겹치는 사진이 9장 있어요."));
+    }
+    closeWindow(window);
+    setOption("appearance", QVariant());
+    if (language == QLatin1String("ko"))
+        QCoreApplication::removeTranslator(&translator);
+}
+
+void RenameTests::koreanWords()
+{
+    QTranslator translator;
+    if (!loadKorean(translator))
+        QSKIP("No Korean catalog in this build");
+    QCoreApplication::installTranslator(&translator);
+    const QString renamed = MainWindow::renamedText(1);
+    const QString renamedMany = MainWindow::renamedText(10);
+    const QString undo = MainWindow::undoText();
+    const QString rename = QCoreApplication::translate("BomRenameWindow", "Rename");
+    const QString renameMany =
+            QCoreApplication::translate("BomRenameWindow", "Rename %n", nullptr, 10);
+    const QString scope =
+            QCoreApplication::translate("BomRenameWindow", "All %n in Folder", nullptr, 10);
+    const QString willChange =
+            QCoreApplication::translate("BomRenameWindow", "%n will change", nullptr, 10);
+    const QString sameName = QCoreApplication::translate("BomRenameWindow", "Same name");
+    const QString addNumber = QCoreApplication::translate("BomRenameWindow", "Add a Number");
+    const QString cancel = QCoreApplication::translate("BomRenameWindow", "Cancel");
+    QCoreApplication::removeTranslator(&translator);
+    // Appendix A
+    QCOMPARE(renamed, QString::fromUtf8("이름을 바꿨어요"));
+    QCOMPARE(renamedMany, QString::fromUtf8("사진 10장의 이름을 바꿨어요"));
+    QCOMPARE(undo, QString::fromUtf8("실행 취소"));
+    QCOMPARE(rename, QString::fromUtf8("이름 바꾸기"));
+    QCOMPARE(renameMany, QString::fromUtf8("10장 이름 바꾸기"));
+    QCOMPARE(scope, QString::fromUtf8("폴더의 사진 10장"));
+    QCOMPARE(willChange, QString::fromUtf8("10장이 바뀌어요"));
+    QCOMPARE(sameName, QString::fromUtf8("같은 이름"));
+    QCOMPARE(addNumber, QString::fromUtf8("번호 붙이기"));
+    QCOMPARE(cancel, QString::fromUtf8("취소"));
+}
+
+void RenameTests::renderPreviews()
+{
+    // Off by default: BOM_RENAME_RENDER_DIR=<folder> writes the window for one photo, the folder,
+    // a clash and words, in English and Korean, light and dark, at 2x. Run with QT_FONT_DPI=72, as
+    // the design's points are pixels on macOS. The photos are drawn here, never real ones.
+    const QString outputDir = qEnvironmentVariable("BOM_RENAME_RENDER_DIR");
+    if (outputDir.isEmpty())
+        QSKIP("Set BOM_RENAME_RENDER_DIR to write preview images");
+    QVERIFY(QDir().mkpath(outputDir));
+
+    const QString folder = dataDir.filePath(QStringLiteral("제주 여행"));
+    QVERIFY(QDir().mkpath(folder));
+    // Made-up scenes: sky, sea, hills and a sun in colours of their own
+    const QList<QPair<QString, QString>> scenes = {
+        { "IMG_4201.jpg", "2026-11-28 09:12:04" },
+        { "IMG_4202.jpg", "2026-11-28 09:14:31" },
+        { "IMG_4203.jpg", "2026-11-28 15:42:10" },
+        { "IMG_4204.jpg", "2026-11-29 10:03:55" },
+        { "IMG_4205.jpg", "2026-11-29 10:05:12" },
+        { "IMG_4206.jpg", "2026-11-29 18:21:40" },
+        { "IMG_4207.jpg", "2026-11-30 08:47:02" },
+        { "IMG_4208.jpg", "2026-11-30 12:30:18" },
+        { "IMG_4209.jpg", QString() },
+        { QString::fromUtf8("스크린샷 2026-11-30 오후 3.05.12.png"), QString() },
+    };
+    QStringList paths;
+    for (int i = 0; i < scenes.size(); ++i) {
+        QImage image(1200, 800, QImage::Format_RGB32);
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing);
+        QLinearGradient sky(0, 0, 0, 800);
+        sky.setColorAt(0, QColor::fromHsv((200 + i * 23) % 360, 90, 230));
+        sky.setColorAt(0.6, QColor::fromHsv((20 + i * 31) % 360, 60, 245));
+        painter.fillRect(image.rect(), sky);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor::fromHsv((40 + i * 17) % 360, 90, 250));
+        painter.drawEllipse(QPointF(300 + i * 70, 260), 90, 90);
+        painter.setBrush(QColor::fromHsv((110 + i * 19) % 360, 110, 140));
+        painter.drawEllipse(QRectF(-300 + i * 40, 520, 1400, 700));
+        painter.end();
+        const QString path = QDir(folder).filePath(scenes.at(i).first);
+        QVERIFY(image.save(path));
+        paths << path;
+        if (!scenes.at(i).second.isEmpty())
+            setTaken(scenes.at(i).first,
+                     QDateTime::fromString(scenes.at(i).second, "yyyy-MM-dd HH:mm:ss"));
+    }
+    std::sort(paths.begin(), paths.end());
+
+    const auto save = [&](QWidget *widget, const QString &name) {
+        QCoreApplication::processEvents();
+        QImage image(widget->size() * 2, QImage::Format_ARGB32_Premultiplied);
+        image.setDevicePixelRatio(2);
+        image.fill(Qt::transparent);
+        widget->render(&image);
+        QVERIFY(image.save(QDir(outputDir).filePath(name + QStringLiteral(".png"))));
+    };
+
+    for (const QString &language : { QStringLiteral("ko"), QStringLiteral("en") }) {
+        QTranslator translator;
+        if (language == QLatin1String("ko")) {
+            if (!loadKorean(translator))
+                continue;
+            QCoreApplication::installTranslator(&translator);
+        }
+        for (const int appearance : { 1, 2 }) {
+            setOption("appearance", appearance);
+            const QString stem = QStringLiteral("rename-%1-%2-")
+                                         .arg(language, appearance == 1 ? "light" : "dark");
+            const auto open = [&]() {
+                auto *made = new BomRenameWindow(nullptr, QDir(folder).filePath("IMG_4203.jpg"),
+                                                 paths, {});
+                made->show();
+                return made;
+            };
+            const auto waitAndSave = [&](BomRenameWindow *made, const QString &state) {
+                QTRY_VERIFY(!made->preview().pending);
+                auto *list = made->findChild<BomEdit::PreviewList *>("previewList");
+                QCoreApplication::processEvents();
+                QTRY_VERIFY(list->thumbnailsPending() == 0);
+                save(made, stem + state);
+            };
+            BomRenameWindow *made = open();
+            waitAndSave(made, "photo");
+            made->setFolderScope(true);
+            waitAndSave(made, "folder");
+            made->choosePreset(Preset::Date);
+            QMetaObject::invokeMethod(made->findChild<QComboBox *>("dateStyle"), "activated",
+                                      Q_ARG(int, 0));
+            made->findChild<QComboBox *>("dateStyle")->setCurrentIndex(0);
+            waitAndSave(made, "collision");
+            if (appearance == 1) {
+                made->choosePreset(Preset::WordsNumber);
+                waitAndSave(made, "text");
+            }
+            made->close();
+            QCoreApplication::processEvents();
+        }
+        if (language == QLatin1String("ko"))
+            QCoreApplication::removeTranslator(&translator);
+    }
+    setOption("appearance", QVariant());
+}
+
+int main(int argc, char *argv[])
+{
+    // Settings go to a temporary INI file, never to the app's real settings
+    QTemporaryDir settingsDir;
+    if (!settingsDir.isValid())
+        return 1;
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QVApplication app(argc, argv);
+    RenameTests renameTests;
+    return QTest::qExec(&renameTests, argc, argv);
+}
+
+#include "tst_renametests.moc"

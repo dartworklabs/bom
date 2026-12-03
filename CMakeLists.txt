@@ -57,7 +57,6 @@ set(PROJECT_SOURCES
     src/bomcontrols.cpp
     src/qvapplication.cpp
     src/qvaboutdialog.cpp
-    src/qvrenamedialog.cpp
     src/qvloadingindicator.cpp
     src/qvimagecore.cpp
     src/imageformats.cpp
@@ -83,6 +82,9 @@ set(PROJECT_SOURCES
     src/bomnotices.cpp
     src/bominfopanel.cpp
     src/photometadata.cpp
+    src/bomeditcontrols.cpp
+    src/bomrename.cpp
+    src/bomrenamewindow.cpp
 )
 
 # Header files
@@ -95,7 +97,6 @@ set(PROJECT_HEADERS
     src/bomcontrols.h
     src/qvapplication.h
     src/qvaboutdialog.h
-    src/qvrenamedialog.h
     src/qvloadingindicator.h
     src/qvimagecore.h
     src/imageformats.h
@@ -121,6 +122,9 @@ set(PROJECT_HEADERS
     src/bomnotices.h
     src/bominfopanel.h
     src/photometadata.h
+    src/bomeditcontrols.h
+    src/bomrename.h
+    src/bomrenamewindow.h
 )
 
 # UI form files
