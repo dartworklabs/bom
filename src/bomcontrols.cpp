@@ -337,10 +337,10 @@ public:
         const QColor downColor = enabled && (spin->stepEnabled & QAbstractSpinBox::StepDownEnabled)
                 ? t.ink
                 : t.faint;
-        BomLineIcons::draw(*painter, BomLineIcon::ChevronUp,
-                           QRectF(up.center().x() - 5, up.bottom() - 9, 10, 10), upColor, 1.5);
-        BomLineIcons::draw(*painter, BomLineIcon::ChevronDown,
-                           QRectF(down.center().x() - 5, down.top(), 10, 10), downColor, 1.5);
+        drawGlyph(*painter, BomGlyph::ChevronUp,
+                  QRectF(up.center().x() - 5, up.bottom() - 9, 10, 10), upColor, 1.5);
+        drawGlyph(*painter, BomGlyph::ChevronDown,
+                  QRectF(down.center().x() - 5, down.top(), 10, 10), downColor, 1.5);
         painter->restore();
         // Typing goes there, so the ring shows for any focus
         if (option->state & State_HasFocus)
@@ -410,9 +410,9 @@ public:
             painter->setBrush(t.hover);
             painter->drawRoundedRect(r, 7, 7);
         }
-        const auto icon = static_cast<BomLineIcon>(index.data(Qt::UserRole).toInt());
-        BomLineIcons::draw(*painter, icon, QRectF(r.left() + 9, r.center().y() - 8, 16, 16),
-                           selected ? t.ink : t.muted, 1.5);
+        const auto glyph = static_cast<BomGlyph>(index.data(Qt::UserRole).toInt());
+        drawGlyph(*painter, glyph, QRectF(r.left() + 9, r.center().y() - 8, 16, 16),
+                  selected ? t.ink : t.muted, 1.5);
         painter->setPen(t.ink);
         painter->setFont(BomTheme::font(13, 500, -0.005));
         const QRectF textRect = r.adjusted(34, 0, -8, 0);
@@ -728,7 +728,7 @@ void BomChoiceRow::paintEvent(QPaintEvent *event)
                      painter.fontMetrics().elidedText(withoutMnemonic(text()), Qt::ElideRight,
                                                       textRect.width()));
     if (isChecked()) {
-        BomLineIcons::draw(painter, BomLineIcon::Check, check, enabled ? t.ink : t.faint, 1.8);
+        drawGlyph(painter, BomGlyph::Check, check, enabled ? t.ink : t.faint, 1.8);
     }
     if (BomControls::hasKeyboardFocus(this))
         BomControls::paintFocusRing(&painter, QRectF(rect()).adjusted(4, 4, -4, -4), 7);
@@ -806,10 +806,9 @@ void BomPopup::paintEvent(QPaintEvent *event)
     painter.drawText(
             value, Qt::AlignRight | Qt::AlignVCenter,
             painter.fontMetrics().elidedText(currentText(), Qt::ElideRight, value.width()));
-    BomLineIcons::draw(
-            painter, BomLineIcon::ChevronUpDown,
-            QRectF(width() - PopupChevronArea / 2.0 - 1 - 6.5, height() / 2.0 - 6.5, 13, 13), color,
-            1.5);
+    drawGlyph(painter, BomGlyph::ChevronUpDown,
+              QRectF(width() - PopupChevronArea / 2.0 - 1 - 6.5, height() / 2.0 - 6.5, 13, 13),
+              color, 1.5);
     if (BomControls::hasKeyboardFocus(this))
         BomControls::paintFocusRing(&painter, QRectF(rect()), 7);
 }
@@ -870,9 +869,9 @@ void BomRowButton::paintEvent(QPaintEvent *event)
     painter.drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter,
                      painter.fontMetrics().elidedText(withoutMnemonic(text()), Qt::ElideRight,
                                                       textRect.width()));
-    BomLineIcons::draw(painter, BomLineIcon::ChevronRight,
-                       QRectF(width() - BomControls::RowInset - 12, height() / 2.0 - 6, 12, 12),
-                       enabled ? t.muted : t.faint, 1.6);
+    drawGlyph(painter, BomGlyph::ChevronRight,
+              QRectF(width() - BomControls::RowInset - 12, height() / 2.0 - 6, 12, 12),
+              enabled ? t.muted : t.faint, 1.6);
     if (BomControls::hasKeyboardFocus(this))
         BomControls::paintFocusRing(&painter, r, BomControls::CardRadius);
 }
@@ -894,10 +893,10 @@ BomSidebar::BomSidebar(QWidget *parent) : QListWidget(parent)
     setItemDelegate(new SidebarDelegate(this));
 }
 
-void BomSidebar::addPage(BomLineIcon icon, const QString &text)
+void BomSidebar::addPage(BomGlyph glyph, const QString &text)
 {
     auto *item = new QListWidgetItem(text, this);
-    item->setData(Qt::UserRole, static_cast<int>(icon));
+    item->setData(Qt::UserRole, static_cast<int>(glyph));
 }
 
 // BomKeyCapDelegate

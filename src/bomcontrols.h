@@ -1,7 +1,7 @@
 #ifndef BOMCONTROLS_H
 #define BOMCONTROLS_H
 
-#include "bomlineicons.h"
+#include "bomglyphs.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -180,8 +180,8 @@ public:
 
     explicit BomSidebar(QWidget *parent = nullptr);
 
-    // Adds a page called text, with an icon
-    void addPage(BomLineIcon icon, const QString &text);
+    // Adds a page called text, with a glyph
+    void addPage(BomGlyph glyph, const QString &text);
 };
 
 // Draws a table of shortcuts as rows on a card: the action's name, and each of its key sequences

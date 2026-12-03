@@ -662,10 +662,10 @@ void QVOptionsDialog::windowResizeComboBoxCurrentIndexChanged(int index)
 void QVOptionsDialog::populateCategories(int selectedRow)
 {
     ui->categoryList->clear();
-    ui->categoryList->addPage(BomLineIcon::Window, tr("Window"));
-    ui->categoryList->addPage(BomLineIcon::Photo, tr("Image"));
-    ui->categoryList->addPage(BomLineIcon::Sliders, tr("Miscellaneous"));
-    ui->categoryList->addPage(BomLineIcon::Keyboard, tr("Shortcuts"));
+    ui->categoryList->addPage(BomGlyph::Window, tr("Window"));
+    ui->categoryList->addPage(BomGlyph::Photo, tr("Image"));
+    ui->categoryList->addPage(BomGlyph::Sliders, tr("Miscellaneous"));
+    ui->categoryList->addPage(BomGlyph::Keyboard, tr("Shortcuts"));
     ui->categoryList->setCurrentRow(selectedRow);
 }
 

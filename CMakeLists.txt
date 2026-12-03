@@ -55,7 +55,6 @@ set(PROJECT_SOURCES
     src/qvoptionsdialog.cpp
     src/bomsettingswindow.cpp
     src/bomcontrols.cpp
-    src/bomlineicons.cpp
     src/qvapplication.cpp
     src/qvaboutdialog.cpp
     src/qvrenamedialog.cpp
@@ -83,7 +82,6 @@ set(PROJECT_HEADERS
     src/qvoptionsdialog.h
     src/bomsettingswindow.h
     src/bomcontrols.h
-    src/bomlineicons.h
     src/qvapplication.h
     src/qvaboutdialog.h
     src/qvrenamedialog.h

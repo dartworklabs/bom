@@ -12,7 +12,6 @@ set(TEST_SOURCES
     ../src/qvoptionsdialog.cpp
     ../src/bomsettingswindow.cpp
     ../src/bomcontrols.cpp
-    ../src/bomlineicons.cpp
     ../src/qvapplication.cpp
     ../src/qvaboutdialog.cpp
     ../src/qvrenamedialog.cpp

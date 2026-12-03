@@ -6,8 +6,28 @@
 
 class QPainter;
 
-// Bom's line icons (spec §11): drawn with QPainterPath, no icon font
-enum class BomGlyph { Previous, Next, Rotate, Share, Trash, Info, Photo, Close, ChevronDown };
+// Bom's line icons (spec §11): drawn with QPainterPath, no icon font. The photo bar and the empty
+// window use the first nine; the settings windows (§6.6) the rest.
+enum class BomGlyph {
+    Previous,
+    Next,
+    Rotate,
+    Share,
+    Trash,
+    Info,
+    Photo,
+    Close,
+    ChevronDown,
+    // Advanced Settings' sidebar
+    Window,
+    Sliders,
+    Keyboard,
+    // The settings windows' controls
+    ChevronUpDown,
+    ChevronRight,
+    ChevronUp,
+    Check,
+};
 
 // Draws the glyph, designed in an 18 x 18 box, scaled to fill box. The stroke has round caps and
 // joins and is strokeWidth wide in the painter's units, whatever the size of the box. The glyph
