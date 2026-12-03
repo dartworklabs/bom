@@ -333,37 +333,43 @@
 <context>
     <name>BomCantOpenView</name>
     <message>
-        <location filename="../src/bomcantopenview.cpp" line="158"/>
+        <location filename="../src/bomcantopenview.cpp" line="183"/>
         <source>The file can&apos;t be found.</source>
         <extracomment>Why a photo can&apos;t be opened: the file was deleted or moved</extracomment>
         <translation type="unfinished">Impossibile trovare il file.</translation>
     </message>
     <message>
-        <location filename="../src/bomcantopenview.cpp" line="161"/>
+        <location filename="../src/bomcantopenview.cpp" line="186"/>
         <source>It&apos;s in a format Bom can&apos;t read.</source>
         <extracomment>Why a photo can&apos;t be opened: Bom doesn&apos;t read files of its kind</extracomment>
         <translation type="unfinished">È in un formato che Bom non può leggere.</translation>
     </message>
     <message>
-        <location filename="../src/bomcantopenview.cpp" line="164"/>
+        <location filename="../src/bomcantopenview.cpp" line="189"/>
         <source>The file seems to be damaged.</source>
         <extracomment>Why a photo can&apos;t be opened: its data is broken or cut short</extracomment>
         <translation type="unfinished">Il file sembra danneggiato.</translation>
     </message>
     <message>
-        <location filename="../src/bomcantopenview.cpp" line="168"/>
+        <location filename="../src/bomcantopenview.cpp" line="193"/>
         <source>The file can&apos;t be read.</source>
         <extracomment>Why a photo can&apos;t be opened: the file is there, but opening it failed (e.g. no permission)</extracomment>
         <translation type="unfinished">Impossibile leggere il file.</translation>
     </message>
     <message>
-        <location filename="../src/bomcantopenview.cpp" line="405"/>
+        <location filename="../src/bomcantopenview.cpp" line="197"/>
+        <source>The file has changed since. Reload it to try again.</source>
+        <extracomment>In place of why a photo couldn&apos;t be opened: the file changed after that. A &quot;Reload File&quot; button follows.</extracomment>
+        <translation type="unfinished">Il file è cambiato nel frattempo. Ricaricalo per riprovare.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcantopenview.cpp" line="463"/>
         <source>Can&apos;t Open This Photo</source>
         <extracomment>Shown in place of a photo that can&apos;t be opened, above the reason why</extracomment>
         <translation type="unfinished">Impossibile aprire questa foto</translation>
     </message>
     <message>
-        <location filename="../src/bomcantopenview.cpp" line="411"/>
+        <location filename="../src/bomcantopenview.cpp" line="469"/>
         <source>Open in Another App</source>
         <extracomment>A button under &quot;Can&apos;t Open This Photo&quot;: the apps that open the file, as in Open With</extracomment>
         <translation type="unfinished">Apri in un&apos;altra app</translation>
