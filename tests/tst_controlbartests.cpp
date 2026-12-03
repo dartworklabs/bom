@@ -1,6 +1,7 @@
 #include <QtTest>
 
 #include "bomcontrolbar.h"
+#include "bominfopanel.h"
 #include "bomtheme.h"
 #include "bomtoast.h"
 #include "mainwindow.h"
@@ -1026,8 +1027,9 @@ void ControlBarTests::buttonsDoTheWindowsActions()
 {
     setOption("askdelete", true);
     const QStringList photos = makeFolder("actions", 3);
-    auto *window = new MainWindow;
-    window->resize(780, 560);
+    // Shown and laid out: Info needs a window with room for the info panel
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
     QVERIFY(openPhoto(window, photos.at(1)));
     auto *bar = window->findChild<BomControlBar *>();
     QTRY_COMPARE(bar->positionText(), QStringLiteral("2 / 3"));
@@ -1049,18 +1051,20 @@ void ControlBarTests::buttonsDoTheWindowsActions()
     bar->button(Button::Rotate)->click();
     QTRY_COMPARE(graphicsView->getLoadedPixmap().size(), QSize(48, 64));
 
-    // Info: the file info dialog until the panel comes, on and off, and the button follows it
-    auto *info = window->findChild<QVInfoDialog *>();
+    // Info: the info panel, on and off, and the button follows it (InfoPanelTests has the rest)
+    auto *info = window->findChild<BomInfoPanel *>();
     bar->button(Button::Info)->click();
-    QTRY_VERIFY(info->isVisible());
+    QTRY_VERIFY(info->isShown());
     QVERIFY(bar->isInfoOpen());
     bar->button(Button::Info)->click();
-    QTRY_VERIFY(!info->isVisible());
+    QTRY_VERIFY(!info->isShown());
     QVERIFY(!bar->isInfoOpen());
-    window->showFileInfo();
-    QTRY_VERIFY(bar->isInfoOpen());
-    info->close();
-    QTRY_VERIFY(!bar->isInfoOpen());
+    window->toggleInfoPanel();
+    QTRY_VERIFY(info->isShown());
+    QVERIFY(bar->isInfoOpen());
+    info->closeButton()->click();
+    QTRY_VERIFY(!info->isShown());
+    QVERIFY(!bar->isInfoOpen());
 
     // Delete: the window's delete, which asks first when the user wants it to, about the photo
     // showing

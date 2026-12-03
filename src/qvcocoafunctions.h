@@ -2,6 +2,7 @@
 #define QVCOCOAFUNCTIONS_H
 
 #include "openwith.h"
+#include "photometadata.h"
 
 #include <QWindow>
 #include <QMenu>
@@ -80,6 +81,25 @@ public:
     // Calls callback when the color profile of the display showing the window changes, until the
     // window is destroyed
     static void observeColorProfileChanges(QWindow *window, const std::function<void()> &callback);
+
+    // The info panel's (spec §6.3, in qvcocoaphotoinfo.mm). What the photo's metadata says: when
+    // it was taken, the camera and where. Reads the file's properties with ImageIO, no pixels and
+    // nothing cached. It can wait while a cloud drive downloads the file, so it is for a worker
+    // thread, never the GUI's.
+    static PhotoMetadata readPhotoMetadata(const QString &path);
+
+    // A date and time as the language writes them, long date and short time ("December 2, 2026
+    // at 7:39 PM"; "2026년 12월 2일 오후 7:39"): the clock time the QDateTime holds, in its own
+    // zone or offset, whatever this Mac's time zone and region
+    static QString formatDateTime(const QDateTime &dateTime, const QString &language);
+
+    // Looks up the name of the place at a point (its city and country, in the language) and calls
+    // done with it on the GUI thread, or with nothing when there is none or the lookup fails.
+    // MapKit on macOS 26 and later, Core Location before; both are loaded on first use. Returns
+    // what cancels the request (on the GUI thread; done may still come after it, with nothing).
+    static std::function<void()> reverseGeocode(double latitude, double longitude,
+                                                const QString &language,
+                                                const std::function<void(const QString &)> &done);
 };
 
 #endif // QVCOCOAFUNCTIONS_H

@@ -409,6 +409,76 @@
     </message>
 </context>
 <context>
+    <name>BomInfoPanel</name>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="810"/>
+        <source>Date Taken</source>
+        <translation type="unfinished">撮影日</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="812"/>
+        <source>Date Modified</source>
+        <translation type="unfinished">変更日</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="817"/>
+        <source>Dimensions</source>
+        <translation type="unfinished">寸法</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="820"/>
+        <source>File</source>
+        <translation type="unfinished">ファイル</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="824"/>
+        <source>Camera</source>
+        <translation type="unfinished">カメラ</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="828"/>
+        <source>Location</source>
+        <translation type="unfinished">場所</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="838"/>
+        <source>Folder</source>
+        <translation type="unfinished">フォルダ</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1076"/>
+        <source>Info</source>
+        <translation type="unfinished">情報</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1077"/>
+        <source>Close</source>
+        <translation type="unfinished">閉じる</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1083"/>
+        <source>Show in Maps</source>
+        <translation type="unfinished">マップで表示</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1086"/>
+        <source>Share…</source>
+        <translation type="unfinished">共有…</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1151"/>
+        <source>%1 at %2</source>
+        <extracomment>How a date and a time of day go together, as in &quot;December 2, 2026 at 7:39 PM&quot;</extracomment>
+        <translation type="unfinished">%1 %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="1179"/>
+        <source>%1 MP</source>
+        <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
+        <translation type="unfinished">%1万画素</translation>
+    </message>
+</context>
+<context>
     <name>DefaultAppController</name>
     <message>
         <location filename="../src/defaultapp.cpp" line="411"/>
@@ -768,76 +838,56 @@ No write permission or file is read-only.</source>
 <context>
     <name>QVInfoDialog</name>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="20"/>
         <source>File Info</source>
-        <translation>ファイル情報</translation>
+        <translation type="vanished">ファイル情報</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="26"/>
         <source>Name:</source>
-        <translation>名前:</translation>
+        <translation type="vanished">名前:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="36"/>
-        <location filename="../src/qvinfodialog.ui" line="65"/>
-        <location filename="../src/qvinfodialog.ui" line="85"/>
-        <location filename="../src/qvinfodialog.ui" line="114"/>
-        <location filename="../src/qvinfodialog.ui" line="143"/>
-        <location filename="../src/qvinfodialog.ui" line="163"/>
-        <location filename="../src/qvinfodialog.ui" line="183"/>
-        <location filename="../src/qvinfodialog.ui" line="203"/>
         <source>error</source>
-        <translation>エラー</translation>
+        <translation type="vanished">エラー</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="52"/>
         <source>Type:</source>
-        <translation>種類:</translation>
+        <translation type="vanished">種類:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="75"/>
         <source>Location:</source>
-        <translation>場所:</translation>
+        <translation type="vanished">場所:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="101"/>
         <source>Size:</source>
-        <translation>サイズ:</translation>
+        <translation type="vanished">サイズ:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="130"/>
         <source>Modified:</source>
-        <translation>変更:</translation>
+        <translation type="vanished">変更:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="153"/>
         <source>Dimensions:</source>
-        <translation>寸法:</translation>
+        <translation type="vanished">寸法:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="173"/>
         <source>Aspect Ratio:</source>
-        <translation>アスペクト比:</translation>
+        <translation type="vanished">アスペクト比:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="193"/>
         <source>Frames:</source>
-        <translation>フレーム:</translation>
+        <translation type="vanished">フレーム:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="213"/>
         <source>Refresh</source>
-        <translation>リフレッシュ</translation>
+        <translation type="vanished">リフレッシュ</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.cpp" line="62"/>
         <source>%1 (%2 bytes)</source>
-        <translation>%1 (%2 バイト)</translation>
+        <translation type="vanished">%1 (%2 バイト)</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.cpp" line="64"/>
         <source>%1 x %2 (%3 MP)</source>
-        <translation>%1 x %2 (%3 MP)</translation>
+        <translation type="vanished">%1 x %2 (%3 MP)</translation>
     </message>
 </context>
 <context>

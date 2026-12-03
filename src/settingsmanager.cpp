@@ -110,6 +110,7 @@ bool SettingsManager::loadTranslation() const
     if (success) {
         qInfo() << "Loaded translation" << lang;
         QCoreApplication::installTranslator(translator);
+        loadedLanguage = lang;
     }
 
     // Qt's own words (standard dialog buttons, Qt's file and colour dialogs) come from Qt's

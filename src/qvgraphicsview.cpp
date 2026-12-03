@@ -1,6 +1,5 @@
 #include "qvgraphicsview.h"
 #include "qvapplication.h"
-#include "qvinfodialog.h"
 #include "qvcocoafunctions.h"
 #include "settingsmanager.h"
 #include <QRandomGenerator>
