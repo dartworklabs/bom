@@ -131,6 +131,9 @@ public:
     void showToast(const QString &text, const QString &actionText, std::function<void()> onAction,
                    int msec = 4000);
 
+    // Whether the apps that open the photo showing are still being looked up (Open With, Share)
+    bool isOpenWithLookupPending() const;
+
     int getTitlebarOverlap() const;
 
     // The user's own background colour, or else the theme's canvas
@@ -194,6 +197,10 @@ private:
     // The share menu's apps for its file, then "Other..."
     void fillShareMenu();
 
+    // Where the share menu goes for its size: next to its button (above it when there is room),
+    // wholly on the screen and never over the button
+    QRect shareMenuGeometry() const;
+
     void showErrorMessage(const QString &text, const QString &informativeText = {});
 
 #ifdef COCOA_LOADED
@@ -218,8 +225,10 @@ private:
     QString requestedOpenWithPath;
     QPointer<QMenu> shareMenu;
     QString shareMenuPath;
-    // The top left of the button the share menu shows above, on the screen
-    QPoint shareMenuAnchor;
+    // The button the share menu shows next to, on the screen
+    QRect shareMenuAnchor;
+    // A lookup of the apps that open the photo is under way
+    bool openWithLookupRunning = false;
 
     bool layingOutOverlays = false;
 

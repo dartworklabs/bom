@@ -1,6 +1,7 @@
 #ifndef BOMTOAST_H
 #define BOMTOAST_H
 
+#include <QElapsedTimer>
 #include <QPointer>
 #include <QTimer>
 #include <QVariantAnimation>
@@ -31,8 +32,10 @@ public:
     ~BomToast() override;
 
     // Shows text and, unless actionText is empty, the action after it, in place of any note
-    // showing. After msec (counted while the pointer is off the note and its action doesn't have
-    // the focus) it fades out; with msec 0 or less it stays until dismissed.
+    // showing. After msec on screen (counted only while it shows and neither the pointer nor the
+    // focus is on it; the pointer leaving gives it its whole time again) it fades out, so an
+    // action is never lost unseen for want of room. Held back for longer than msec in all, it is
+    // stale and dropped without showing. With msec 0 or less it stays until dismissed.
     void showMessage(const QString &text, const QString &actionText, std::function<void()> onAction,
                      int msec = 4000);
 
@@ -89,8 +92,11 @@ private:
     void hideNow();
     void fadeTo(qreal target);
     void repaintAll();
-    // Starts the countdown unless the pointer or the focus holds the note
-    void restartCountdown();
+    // Counts the stretch just ended toward the time shown or waited, and times the next: the note's
+    // time counts only while it is on screen and neither the pointer nor the focus holds it; held
+    // back, it waits, and once it has waited longer than its own time it is dropped unseen
+    void updateClock();
+    void timeUp();
     void triggerAction();
     // Lets a press on the action come up without clicking
     void cancelPress();
@@ -105,6 +111,11 @@ private:
     int maximumWidth = QWIDGETSIZE_MAX;
 
     QTimer dismissTimer;
+    enum class Clock { Stopped, Showing, Held, Waiting };
+    Clock clock = Clock::Stopped;
+    QElapsedTimer stretch;
+    qint64 shownLeft = 0;
+    qint64 waited = 0;
     QVariantAnimation fade;
     int fadeMsec = FadeMsec;
     qreal opacity = 0;

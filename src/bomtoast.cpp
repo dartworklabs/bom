@@ -9,6 +9,7 @@
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QTextBoundaryFinder>
 #include <QtMath>
 
 namespace {
@@ -45,15 +46,29 @@ QString dot()
     return QStringLiteral("·");
 }
 
-// Text shortened with an ellipsis to fit width whole pixels, its width rounded up
+// The text, or its longest start (whole characters, no space before the ellipsis) with an
+// ellipsis, that fits width whole pixels as measured, its width rounded up; empty if not even the
+// ellipsis fits. Measured here rather than by QFontMetricsF::elidedText, which gives up sooner than
+// the measured widths say (it gives "..." where "U..." fits).
 QString elideToWhole(const QFontMetricsF &metrics, const QString &text, int width)
 {
-    for (int room = width; room > 0; --room) {
-        const QString elided = metrics.elidedText(text, Qt::ElideRight, room);
-        if (qCeil(metrics.horizontalAdvance(elided)) <= width)
-            return elided;
+    const auto fits = [&](const QString &candidate) {
+        return qCeil(metrics.horizontalAdvance(candidate)) <= width;
+    };
+    if (fits(text))
+        return text;
+
+    const QString ellipsis(QChar(0x2026));
+    QTextBoundaryFinder graphemes(QTextBoundaryFinder::Grapheme, text);
+    graphemes.toEnd();
+    while (graphemes.toPreviousBoundary() > 0) {
+        QString start = text.left(graphemes.position());
+        while (!start.isEmpty() && start.at(start.size() - 1).isSpace())
+            start.chop(1);
+        if (!start.isEmpty() && fits(start + ellipsis))
+            return start + ellipsis;
     }
-    return QString();
+    return fits(ellipsis) ? ellipsis : QString();
 }
 
 qreal baselineIn(qreal top, const QFontMetricsF &metrics)
@@ -173,7 +188,8 @@ BomToast::BomToast(QWidget *parent) : QWidget(parent)
             this, [this](QPainter &painter, const QRectF &pill) { paintFace(painter, pill); });
 
     dismissTimer.setSingleShot(true);
-    connect(&dismissTimer, &QTimer::timeout, this, &BomToast::dismiss);
+    dismissTimer.setTimerType(Qt::PreciseTimer);
+    connect(&dismissTimer, &QTimer::timeout, this, &BomToast::timeUp);
 
     connect(&fade, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
         opacity = value.toReal();
@@ -211,20 +227,23 @@ void BomToast::showMessage(const QString &text, const QString &actionText,
     setAccessibleName(text);
     relayout();
 
-    dismissTimer.stop();
+    // Its own time, from nothing yet shown or waited
+    clock = Clock::Stopped;
+    shownLeft = duration;
+    waited = 0;
     showing = true;
+    updateClock();
     applyVisible(true);
     fadeTo(1);
-    restartCountdown();
 }
 
 void BomToast::dismiss()
 {
-    dismissTimer.stop();
     if (!showing)
         return;
     showing = false;
     callback = nullptr;
+    updateClock();
     fadeTo(0);
 }
 
@@ -252,7 +271,7 @@ void BomToast::setHeldBack(bool held)
         return;
     heldBack = held;
     if (held) {
-        // Out of sight at once; its time goes on
+        // Out of sight at once; it waits, its own time kept for when it shows
         fade.stop();
         opacity = 0;
         applyVisible(false);
@@ -261,6 +280,7 @@ void BomToast::setHeldBack(bool held)
         applyVisible(true);
         fadeTo(1);
     }
+    updateClock();
 }
 
 bool BomToast::fitsWidth() const
@@ -280,9 +300,9 @@ void BomToast::setVisible(bool visible)
         return;
     }
     showing = true;
+    updateClock();
     applyVisible(true);
     fadeTo(1);
-    restartCountdown();
 }
 
 void BomToast::relayout()
@@ -395,10 +415,10 @@ void BomToast::applyVisible(bool visible)
 
 void BomToast::hideNow()
 {
-    dismissTimer.stop();
     fade.stop();
     showing = false;
     callback = nullptr;
+    updateClock();
     opacity = 0;
     applyVisible(false);
 }
@@ -428,11 +448,43 @@ void BomToast::repaintAll()
         face->update();
 }
 
-void BomToast::restartCountdown()
+void BomToast::updateClock()
 {
-    if (!showing || hovered || action->hasFocus() || duration <= 0)
-        return;
-    dismissTimer.start(duration);
+    // The stretch that just ended counts toward the time shown or the time waited
+    const qint64 elapsed = stretch.isValid() ? stretch.elapsed() : 0;
+    if (clock == Clock::Showing)
+        shownLeft -= elapsed;
+    else if (clock == Clock::Waiting)
+        waited += elapsed;
+    stretch.restart();
+
+    if (!showing || duration <= 0)
+        clock = Clock::Stopped;
+    else if (heldBack)
+        clock = Clock::Waiting;
+    else if (hovered || action->hasFocus())
+        clock = Clock::Held;
+    else
+        clock = Clock::Showing;
+
+    dismissTimer.stop();
+    if (clock == Clock::Showing)
+        dismissTimer.start(static_cast<int>(qMax<qint64>(0, shownLeft)));
+    else if (clock == Clock::Waiting)
+        dismissTimer.start(static_cast<int>(qMax<qint64>(0, duration - waited)));
+}
+
+void BomToast::timeUp()
+{
+    const Clock ended = clock;
+    updateClock();
+    if (ended == Clock::Showing && shownLeft <= 0) {
+        dismiss();
+    } else if (ended == Clock::Waiting && waited >= duration) {
+        // Waited out of sight longer than it would have shown: stale, so it never shows
+        hideNow();
+        emit placementChanged();
+    }
 }
 
 void BomToast::cancelPress()
@@ -467,15 +519,18 @@ bool BomToast::event(QEvent *event)
     case QEvent::Enter:
         // The pointer on the note holds it
         hovered = true;
-        dismissTimer.stop();
+        updateClock();
         break;
     case QEvent::Leave:
+        // and when it leaves, the note has its whole time again
         hovered = false;
-        restartCountdown();
+        shownLeft = duration;
+        updateClock();
         break;
     case QEvent::Hide:
-        // Gone from under the pointer, which may not say so
+        // Gone from under the pointer, which may not say so: no time back for that
         hovered = false;
+        updateClock();
         break;
     default:
         break;
@@ -487,10 +542,13 @@ bool BomToast::eventFilter(QObject *watched, QEvent *event)
 {
     // So does the keyboard focus on its action
     if (watched == action) {
-        if (event->type() == QEvent::FocusIn)
-            dismissTimer.stop();
-        else if (event->type() == QEvent::FocusOut)
-            restartCountdown();
+        if (event->type() == QEvent::FocusIn) {
+            updateClock();
+        } else if (event->type() == QEvent::FocusOut) {
+            if (!isHidden())
+                shownLeft = duration;
+            updateClock();
+        }
     }
     return QWidget::eventFilter(watched, event);
 }

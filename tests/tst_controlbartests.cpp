@@ -187,6 +187,7 @@ private slots:
     void toastAction();
     void toastReplacedDuringPress();
     void noteFitsItsWidth();
+    void noteTimeCountsOnScreen();
     void overlaysNeverOverlap();
     void contentInsetsCentreImage();
     void insetsTakingTheWholeView();
@@ -195,6 +196,7 @@ private slots:
     void themeSwitchRepaints();
     void shareFallsBackToOpenWith();
     void shareMenuOpensWhatItShows();
+    void shareMenuStaysOnScreen();
     void noTestPoseInOrdinaryBuilds();
     void renderPreviews();
 
@@ -212,6 +214,10 @@ private:
     // inside the photo area, apart from each other, 10 or more above the bar, and showing exactly
     // where the rule has room for them
     static void checkOverlays(MainWindow *window, const QString &where);
+
+    // The narrowest a note with "Undo" may be and keep its action readable, from the fonts: 6
+    // at each end and "U" with an ellipsis
+    static int narrowestNote(const QWidget *toast);
 
     // count PNGs in a folder of their own, photo-1.png on
     QStringList makeFolder(const QString &name, int count, const QSize &size = QSize(64, 48));
@@ -264,35 +270,37 @@ void ControlBarTests::checkOverlays(MainWindow *window, const QString &where)
     auto *indicator = graphicsView->findChild<QVLoadingIndicator *>();
     const QRect area = graphicsView->contentRect();
     const bool barShows = !bar->isHidden();
+    const bool notePresent = toast->isShowing();
     const bool toastShows = !toast->isHidden();
     const bool pillShows = indicator->isVisible();
     const QRect barRect = bar->barRect();
     const QRect toastRect = toast->geometry();
     const QRect pill = indicator->pillRect();
-    const QString context = QStringLiteral("%1: area %2x%3, bar %4 (%5), note %6, pill %7")
+    const QString context = QStringLiteral("%1: area %2x%3, bar %4 (%5), note %6/%7, pill %8")
                                     .arg(where)
                                     .arg(area.width())
                                     .arg(area.height())
                                     .arg(barShows)
                                     .arg(bar->revealAmount())
+                                    .arg(notePresent)
                                     .arg(toastShows)
                                     .arg(pillShows);
 
     // The rule: the note 10 above the bar while it shows at all, in its place while it doesn't,
-    // the pill 10 above whatever is below it (or 24 above the bottom), all 8 or more from the top;
-    // what doesn't fit waits, the pill first
+    // as wide as it may be (the area less 16 a side) with its action readable; the pill 10 above
+    // whatever is below it (or 24 above the bottom), 8 + 28 + 8 wide at least; all 8 or more from
+    // the top. What doesn't fit waits, the pill first.
     const int highest = area.top() + 8;
     const int lowest = area.top() + area.height();
     bool stacking = barShows;
     int stackBottom = barRect.top() - 10;
-    const int toastBottom = barShows ? stackBottom : barRect.top() + (46 + toast->height()) / 2;
-    const bool toastFits =
-            toast->fitsWidth() && toastBottom - toast->height() >= highest && toastBottom <= lowest;
-    QVERIFY2(toast->isShowing(), qPrintable(context));
+    const int toastBottom = barShows ? stackBottom : barRect.top() + (46 + 34) / 2;
+    const bool toastFits = notePresent && area.width() - 32 >= narrowestNote(toast)
+            && toastBottom - 34 >= highest && toastBottom <= lowest;
     QVERIFY2(toastShows == toastFits, qPrintable(context));
     if (toastFits) {
         stacking = true;
-        stackBottom = toastBottom - toast->height() - 10;
+        stackBottom = toastBottom - 34 - 10;
     }
     const int pillBottom = stacking ? stackBottom : lowest - 24;
     const bool pillFits = pillBottom - 28 >= highest && 28 + 16 <= area.width();
@@ -309,6 +317,8 @@ void ControlBarTests::checkOverlays(MainWindow *window, const QString &where)
         shown.append(barRect);
     }
     if (toastShows) {
+        QVERIFY2(toastRect.height() == 34, qPrintable(context));
+        QVERIFY2(toastRect.width() <= area.width() - 32, qPrintable(context));
         QVERIFY2(area.contains(toastRect), qPrintable(context));
         if (barShows)
             QVERIFY2(gapAbove(toastRect, barRect) >= 10, qPrintable(context));
@@ -326,6 +336,12 @@ void ControlBarTests::checkOverlays(MainWindow *window, const QString &where)
         for (int j = i + 1; j < shown.size(); ++j)
             QVERIFY2(!shown.at(i).intersects(shown.at(j)), qPrintable(context));
     }
+}
+
+int ControlBarTests::narrowestNote(const QWidget *toast)
+{
+    const QFontMetricsF action(BomTheme::font(toast, 13, 600, -0.005));
+    return 2 * 6 + qCeil(action.horizontalAdvance(QStringLiteral("U") + QChar(0x2026)));
 }
 
 bool ControlBarTests::openPhoto(MainWindow *window, const QString &path)
@@ -1237,19 +1253,92 @@ void ControlBarTests::noteFitsItsWidth()
     auto *toast = new BomToast(&host);
     toast->setFadeDuration(0);
     toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 0);
-    const QFontMetricsF actionMetrics(BomTheme::font(toast, 13, 600, -0.005));
-    const int actionAlone = 2 * 6 + qCeil(actionMetrics.horizontalAdvance(QStringLiteral("Undo")));
 
-    // Every widest width: never wider, and the action readable down to its own width and 6 a side
+    // The parts, measured here: 16 at the ends, the words (13pt/500), 10, the dot, 10, the action
+    // (13pt/600)
+    const QFontMetricsF words(BomTheme::font(toast, 13, 500));
+    const QFontMetricsF action(BomTheme::font(toast, 13, 600, -0.005));
+    const int message = qCeil(words.horizontalAdvance(QStringLiteral("Moved to Trash")));
+    const int dot = qCeil(words.horizontalAdvance(QString(QChar(0x00B7))));
+    const int undo = qCeil(action.horizontalAdvance(QStringLiteral("Undo")));
+    const int ellipsis = qCeil(words.horizontalAdvance(QString(QChar(0x2026))));
+    const int whole = 2 * 16 + message + 2 * 10 + dot + undo;
+    const int besideAction = 2 * 16 + 2 * 10 + dot + undo;
+
     for (int widest = 400; widest >= 0; --widest) {
         toast->setMaximumNoteWidth(widest);
-        const QString where = QStringLiteral("widest %1, note %2").arg(widest).arg(toast->width());
-        if (toast->fitsWidth())
-            QVERIFY2(toast->width() <= widest, qPrintable(where));
-        if (widest >= actionAlone)
+        const int width = toast->width();
+        const QString where = QStringLiteral("widest %1, note %2").arg(widest).arg(width);
+        if (widest >= whole) {
+            // All of it
+            QVERIFY2(toast->fitsWidth() && width == whole, qPrintable(where));
+        } else if (widest - besideAction >= 3 * ellipsis) {
+            // The words shortened, beside the whole action
             QVERIFY2(toast->fitsWidth(), qPrintable(where));
-        QVERIFY(!toast->actionButton()->isHidden());
+            QVERIFY2(width <= widest && width > besideAction, qPrintable(where));
+        } else if (widest >= 2 * 6 + undo) {
+            // The action alone, with 6 to 16 at the ends
+            const int padding = qBound(6, (widest - undo) / 2, 16);
+            QVERIFY2(toast->fitsWidth() && width == 2 * padding + undo, qPrintable(where));
+        } else if (widest >= narrowestNote(toast)) {
+            // The action shortened, still more than an ellipsis
+            QVERIFY2(toast->fitsWidth() && width <= widest, qPrintable(where));
+        } else {
+            // No readable action: it doesn't fit, and waits
+            QVERIFY2(!toast->fitsWidth(), qPrintable(where));
+        }
     }
+}
+
+void ControlBarTests::noteTimeCountsOnScreen()
+{
+    QWidget host;
+    host.resize(780, 560);
+    auto *toast = new BomToast(&host);
+    toast->setFadeDuration(0);
+    toast->move(100, 100);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    QWindow *handle = host.windowHandle();
+    QTest::mouseMove(handle, QPoint(600, 410));
+    QTest::mouseMove(handle, QPoint(600, 400));
+
+    // Held back from the start, then let out before its time: it gets its whole time on screen
+    toast->setHeldBack(true);
+    toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 400);
+    QVERIFY(toast->isShowing());
+    QVERIFY(toast->isHidden());
+    QTest::qWait(250);
+    QVERIFY(toast->isShowing());
+    toast->setHeldBack(false);
+    QVERIFY(!toast->isHidden());
+    const qint64 onScreen = timeUntil([&]() { return toast->isHidden(); }, 3000);
+    QVERIFY2(onScreen >= 380 && onScreen <= 900, qPrintable(QString::number(onScreen)));
+
+    // Held back longer than its time: stale, dropped unseen, and gone for good
+    toast->setHeldBack(true);
+    toast->showMessage(QStringLiteral("Rotated"), QStringLiteral("Undo"), {}, 200);
+    const qint64 dropped = timeUntil([&]() { return !toast->isShowing(); }, 3000);
+    QVERIFY2(dropped >= 180 && dropped <= 700, qPrintable(QString::number(dropped)));
+    QVERIFY(toast->isHidden());
+    toast->setHeldBack(false);
+    QVERIFY(toast->isHidden());
+    QVERIFY(!toast->isPresent());
+
+    // Held back while the pointer rested on it: hiding gives it no time back, and once it has
+    // waited its time it is gone, even when there is room again
+    toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 300);
+    QTest::mouseMove(handle, QPoint(105, 117));
+    QTest::mouseMove(handle, QPoint(110, 117));
+    QVERIFY(toast->underMouse());
+    QTest::qWait(450);
+    QVERIFY(!toast->isHidden());
+    toast->setHeldBack(true);
+    QVERIFY(toast->isHidden());
+    QVERIFY(timeUntil([&]() { return !toast->isShowing(); }, 3000) >= 0);
+    toast->setHeldBack(false);
+    QTest::qWait(50);
+    QVERIFY(toast->isHidden());
 }
 
 void ControlBarTests::toastReplacedDuringPress()
@@ -1540,14 +1629,7 @@ void ControlBarTests::overlaysClearTheFadingBar()
                 const qreal amount = bar->revealAmount();
                 if (amount > 0 && amount < 1)
                     ++partWay;
-                if (withNote) {
-                    checkOverlays(window, where);
-                } else {
-                    // Without a note: the pill 10 above the bar while it shows, if it fits
-                    const QRect pill = indicator->pillRect();
-                    if (!bar->isHidden() && indicator->isVisible())
-                        QVERIFY2(gapAbove(pill, bar->barRect()) >= 10, qPrintable(where));
-                }
+                checkOverlays(window, where);
             };
             QElapsedTimer clock;
             bar->reveal();
@@ -1643,35 +1725,31 @@ void ControlBarTests::shareMenuOpensWhatItShows()
     const QStringList photos = makeFolder("sharemenu", 2);
     MainWindow *window = showWindow(QSize(780, 560));
     QVERIFY(window);
+    // The second photo first, so it is in the cache and opens at once later
+    QVERIFY(openPhoto(window, photos.at(1)));
     QVERIFY(openPhoto(window, photos.first()));
-    auto *bar = window->findChild<BomControlBar *>();
-    QWindow *handle = window->windowHandle();
-    // The window's own lookup of the apps for this photo, done
-    QTest::qWait(1500);
+    QTRY_VERIFY(!window->isOpenWithLookupPending());
 
     // Apps that say which of them opened what: each writes its name and the file it was given
+    // (the script gets its name as $0, the marker as $1 and the photo, appended, as $2)
     const QString marker = dataDir.filePath("opened-with.txt");
     const auto app = [&](const QString &name, bool isDefault) {
         OpenWith::OpenWithItem item;
         item.name = name;
         item.exec = QStringLiteral("/bin/sh");
-        item.args = { QStringLiteral("-c"),
-                      QStringLiteral("printf '%s|%s' '%1' \"$0\" > '%2'").arg(name, marker) };
+        item.args = QStringList{ QStringLiteral("-c"),
+                                 QStringLiteral("printf '%s|%s' \"$0\" \"$2\" > \"$1\""), name,
+                                 marker };
         item.isDefault = isDefault;
         return item;
     };
     window->populateOpenWithMenu(
             { app(QStringLiteral("Viewer A"), true), app(QStringLiteral("Editor B"), false) });
 
-    const auto openShare = [&]() {
-        QTest::mouseMove(handle, QPoint(200, 200));
-        QTest::mouseMove(handle, QPoint(214, 206));
-        QTest::mouseClick(handle, Qt::LeftButton, Qt::NoModifier,
-                          centreInWindow(bar->button(Button::Share)));
-    };
-    openShare();
-    QMenu *menu = nullptr;
-    QTRY_VERIFY((menu = visibleMenu()) != nullptr);
+    window->sharePhoto();
+    // Closing it deletes it
+    QPointer<QMenu> menu = visibleMenu();
+    QVERIFY(menu);
 
     // Each app entry shows the app it opens (the one it carries), then "Other..."
     const QString other = qvApp->getActionManager().getAction("openwithother")->text();
@@ -1691,6 +1769,7 @@ void ControlBarTests::shareMenuOpensWhatItShows()
     QCOMPARE(apps(), QStringList({ "Viewer A", "Editor B" }));
     QCOMPARE(menu->actions().constLast()->text(), other);
 
+#ifdef Q_OS_UNIX
     // Choosing one opens the photo with that very app
     QAction *editor = nullptr;
     const auto actions = menu->actions();
@@ -1700,45 +1779,126 @@ void ControlBarTests::shareMenuOpensWhatItShows()
     }
     QVERIFY(editor);
     QTest::mouseClick(menu, Qt::LeftButton, Qt::NoModifier, menu->actionGeometry(editor).center());
-    QTRY_VERIFY(QFile::exists(marker));
     const auto written = [&]() {
         QFile file(marker);
         return file.open(QIODevice::ReadOnly) ? QString::fromLocal8Bit(file.readAll()) : QString();
     };
     QTRY_COMPARE(written(), QStringLiteral("Editor B|") + QDir::toNativeSeparators(photos.first()));
+#endif
+    if (menu)
+        menu->close();
     QTRY_VERIFY(!visibleMenu());
 
-    // Another photo: until its own lookup is done the menu offers no apps (not the first photo's)
-    QVERIFY(openPhoto(window, photos.at(1)));
-    openShare();
-    QTRY_VERIFY((menu = visibleMenu()) != nullptr);
+    // The second photo, shown at once from the cache: while its own lookup is under way the menu
+    // offers no apps (the first photo's are not its), and once it is done, only its own
+    window->openFile(photos.at(1));
+    QCOMPARE(window->getCurrentFileDetails().fileInfo.fileName(), QStringLiteral("photo-2.png"));
+    QVERIFY(window->isOpenWithLookupPending());
+    window->sharePhoto();
+    menu = visibleMenu();
+    QVERIFY(menu);
     QCOMPARE(apps(), QStringList());
+    QTRY_VERIFY(!window->isOpenWithLookupPending());
+    const QStringList found = apps();
+    QVERIFY2(!found.contains(QStringLiteral("Viewer A")) && !found.contains("Editor B"),
+             qPrintable(found.join(QLatin1String(", "))));
+    QVERIFY(!found.join(QString()).contains(QLatin1String("mismatch")));
+
+    // "Other..." under the mouse when apps arrive: the same entry, still selected; no more apps
+    // than Open With lists
     const QPointer<QAction> otherEntry = menu->actions().constLast();
     QCOMPARE(otherEntry->text(), other);
-
-    // "Other..." under the mouse when the apps arrive: it stays, still selected, and the menu
-    // grows upwards, still just above the button and on the screen, with no more apps than Open
-    // With lists
     menu->setActiveAction(otherEntry);
-    const QRect before = menu->geometry();
-    QTest::qWait(1500);
     QList<OpenWith::OpenWithItem> many;
     for (int i = 1; i <= 12; ++i)
         many.append(app(QStringLiteral("App %1").arg(i), i == 1));
     window->populateOpenWithMenu(many);
     QVERIFY(otherEntry);
+    QCOMPARE(menu->actions().constLast(), otherEntry.data());
     QCOMPARE(menu->activeAction(), otherEntry.data());
-    QCOMPARE(apps().size(), qvApp->getActionManager().getOpenWithMaxLength());
-    const QRect after = menu->geometry();
-    QVERIFY2(after.height() > before.height(), qPrintable(QString::number(after.height())));
-    QCOMPARE(after.bottom(), before.bottom());
-    const QPoint shareTop = bar->button(Button::Share)->mapToGlobal(QPoint(0, 0));
-    QVERIFY(after.bottom() < shareTop.y());
-    QVERIFY(menu->screen()->availableGeometry().contains(after));
+    QCOMPARE(apps().size(), 10);
+    QCOMPARE(apps().constFirst(), QStringLiteral("App 1"));
 
     // Another photo showing closes it
     window->openFile(photos.first());
     QTRY_VERIFY(!visibleMenu());
+
+    closeWindow(window);
+}
+
+void ControlBarTests::shareMenuStaysOnScreen()
+{
+    const QStringList photos = makeFolder("shareedges", 1);
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
+    QVERIFY(openPhoto(window, photos.first()));
+    QTRY_VERIFY(!window->isOpenWithLookupPending());
+    auto *bar = window->findChild<BomControlBar *>();
+    QAbstractButton *share = bar->button(Button::Share);
+    const QRect screen = window->screen()->availableGeometry();
+
+    // Ten apps with long names, for a menu both tall and wide
+    QList<OpenWith::OpenWithItem> apps;
+    for (int i = 1; i <= 10; ++i) {
+        OpenWith::OpenWithItem item;
+        item.name = QStringLiteral("An application with a rather long name, number %1").arg(i);
+        item.exec = QStringLiteral("app-%1").arg(i);
+        apps.append(item);
+    }
+
+    // The Share button near each edge and corner of the screen (the window moved partly off it)
+    struct Edge
+    {
+        const char *name;
+        QPoint shareAt;
+    };
+    const int middleX = screen.center().x();
+    const int middleY = screen.center().y();
+    const Edge edges[] = {
+        { "top", QPoint(middleX, screen.top() + 4) },
+        { "bottom", QPoint(middleX, screen.bottom() - 40) },
+        { "left", QPoint(screen.left() + 4, middleY) },
+        { "right", QPoint(screen.right() - 40, middleY) },
+        { "top left", QPoint(screen.left() + 4, screen.top() + 4) },
+        { "top right", QPoint(screen.right() - 40, screen.top() + 4) },
+        { "bottom left", QPoint(screen.left() + 4, screen.bottom() - 40) },
+        { "bottom right", QPoint(screen.right() - 40, screen.bottom() - 40) },
+    };
+    for (const Edge &edge : edges) {
+        const QPoint shift = edge.shareAt - share->mapToGlobal(QPoint(0, 0));
+        const QPoint target = window->pos() + shift;
+        window->move(target);
+        QTRY_COMPARE(window->pos(), target);
+        const QRect anchor(share->mapToGlobal(QPoint(0, 0)), share->size());
+
+        // As it opens with "Other..." alone, and once the apps fill it in
+        window->populateOpenWithMenu({});
+        window->sharePhoto();
+        QMenu *menu = visibleMenu();
+        QVERIFY(menu);
+        for (int step = 0; step < 2; ++step) {
+            if (step == 1) {
+                menu->setActiveAction(menu->actions().constLast());
+                window->populateOpenWithMenu(apps);
+            }
+            const QRect geometry = menu->geometry();
+            const QString where = QStringLiteral("%1, step %2: menu %3,%4 %5x%6, share %7,%8")
+                                          .arg(QLatin1String(edge.name))
+                                          .arg(step)
+                                          .arg(geometry.x())
+                                          .arg(geometry.y())
+                                          .arg(geometry.width())
+                                          .arg(geometry.height())
+                                          .arg(anchor.x())
+                                          .arg(anchor.y());
+            QVERIFY2(screen.contains(geometry), qPrintable(where));
+            QVERIFY2(!geometry.intersects(anchor), qPrintable(where));
+            if (step == 1)
+                QVERIFY2(geometry.height() >= 11 * 10, qPrintable(where));
+        }
+        menu->close();
+        QTRY_VERIFY(!visibleMenu());
+    }
 
     closeWindow(window);
 }

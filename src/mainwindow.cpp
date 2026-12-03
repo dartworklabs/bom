@@ -273,7 +273,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     // Connection for open with menu population futurewatcher
     connect(&openWithFutureWatcher, &QFutureWatcher<QList<OpenWith::OpenWithItem>>::finished, this,
-            [this]() { populateOpenWithMenu(openWithFutureWatcher.result()); });
+            [this]() {
+                openWithLookupRunning = false;
+                populateOpenWithMenu(openWithFutureWatcher.result());
+            });
 
     // Load window geometry
     QSettings settings;
@@ -759,6 +762,7 @@ void MainWindow::requestPopulateOpenWithMenu()
 {
     const QString curFilePath = getCurrentFileDetails().fileInfo.absoluteFilePath();
     requestedOpenWithPath = curFilePath;
+    openWithLookupRunning = true;
     openWithFutureWatcher.setFuture(
             QtConcurrent::run([curFilePath] { return OpenWith::getOpenWithItems(curFilePath); }));
 }
@@ -1672,9 +1676,69 @@ void MainWindow::sharePhoto(QWidget *anchor)
     shareMenu = new QMenu(this);
     shareMenu->setAttribute(Qt::WA_DeleteOnClose);
     shareMenuPath = path;
-    shareMenuAnchor = anchor->mapToGlobal(QPoint(0, 0));
+    shareMenuAnchor = QRect(anchor->mapToGlobal(QPoint(0, 0)), anchor->size());
     fillShareMenu();
-    shareMenu->popup(shareMenuAnchor - QPoint(0, shareMenu->sizeHint().height() + 6));
+    const QRect geometry = shareMenuGeometry();
+    shareMenu->popup(geometry.topLeft());
+    shareMenu->setGeometry(geometry);
+}
+
+bool MainWindow::isOpenWithLookupPending() const
+{
+    return populateOpenWithTimer->isActive() || openWithLookupRunning;
+}
+
+QRect MainWindow::shareMenuGeometry() const
+{
+    // On the screen the button is on (the window's if the button is off every screen)
+    const QScreen *screen = QGuiApplication::screenAt(shareMenuAnchor.center());
+    if (!screen)
+        screen = shareMenu->screen();
+    const QRect available = screen ? screen->availableGeometry() : QRect(QPoint(), QSize(1, 1));
+    const QRect &anchor = shareMenuAnchor;
+    const int gap = 6;
+    const QSize size = shareMenu->sizeHint().boundedTo(available.size());
+    const auto intoWidth = [&](QRect rect) {
+        if (rect.right() > available.right())
+            rect.moveRight(available.right());
+        if (rect.left() < available.left())
+            rect.moveLeft(available.left());
+        return rect;
+    };
+    const auto intoHeight = [&](QRect rect) {
+        if (rect.bottom() > available.bottom())
+            rect.moveBottom(available.bottom());
+        if (rect.top() < available.top())
+            rect.moveTop(available.top());
+        return rect;
+    };
+
+    // Above the button, as the share menu would be; then below it; then beside it, on the right
+    // or the left. The first that lies wholly on the screen and off the button.
+    QRect above(QPoint(anchor.left(), 0), size);
+    above.moveBottom(anchor.top() - gap - 1);
+    QRect below(QPoint(anchor.left(), anchor.bottom() + 1 + gap), size);
+    QRect right(QPoint(anchor.right() + 1 + gap, 0), size);
+    right.moveBottom(anchor.bottom());
+    QRect left(QPoint(0, 0), size);
+    left.moveRight(anchor.left() - gap - 1);
+    left.moveBottom(anchor.bottom());
+    for (const QRect &candidate :
+         { intoWidth(above), intoWidth(below), intoHeight(right), intoHeight(left) }) {
+        if (available.contains(candidate) && !candidate.intersects(anchor))
+            return candidate;
+    }
+
+    // Too big for any side whole: on the side with more room, cut to it (the menu scrolls or
+    // shows what fits), still off the button
+    const int roomAbove = anchor.top() - gap - available.top();
+    const int roomBelow = available.bottom() - (anchor.bottom() + gap);
+    QRect cut(QPoint(anchor.left(), 0), QSize(size.width(), qMax(1, qMax(roomAbove, roomBelow))));
+    if (roomAbove >= roomBelow)
+        cut.moveBottom(anchor.top() - gap - 1);
+    else
+        cut.moveTop(anchor.bottom() + 1 + gap);
+    return intoWidth(cut);
 }
 
 void MainWindow::fillShareMenu()
@@ -1744,19 +1808,9 @@ void MainWindow::fillShareMenu()
     if (keepActive)
         shareMenu->setActiveAction(keepActive);
 
-    // Open: keep it just above the button, on the screen, at its new size
-    if (shareMenu->isVisible()) {
-        QRect geometry(QPoint(shareMenu->x(), 0), shareMenu->sizeHint());
-        geometry.moveBottom(shareMenuAnchor.y() - 6 - 1);
-        if (const QScreen *screen = shareMenu->screen()) {
-            const QRect available = screen->availableGeometry();
-            if (geometry.bottom() > available.bottom())
-                geometry.moveBottom(available.bottom());
-            if (geometry.top() < available.top())
-                geometry.moveTop(available.top());
-        }
-        shareMenu->setGeometry(geometry);
-    }
+    // Open: placed again for its new size, on the screen and off the button
+    if (shareMenu->isVisible())
+        shareMenu->setGeometry(shareMenuGeometry());
 }
 
 void MainWindow::showToast(const QString &text, const QString &actionText,
