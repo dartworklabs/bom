@@ -15,9 +15,11 @@ Either way the notices are checked first against the upstream facts, kept in one
   there, and is the whole text of each license it says it is;
 - each component's source and version are the ones pinned there for its build, and each
   component under the GPL or LGPL gives one;
-- each macOS build is the one .github/workflows/build.yml makes (its Qt), and no other macOS
-  build is made, with the plugin archives download-plugins.ps1 names for that Qt, from the
-  pinned release, pinned to the same SHA-256 (each one a SHA-256);
+- each macOS build is the one .github/workflows/build.yml makes (its Qt; every matrix row is
+  read, plain or quoted, and a row that can't be read fails), and no other macOS build is made;
+- its plugin archives are the ones download-plugins.ps1 names for that Qt, at the release and
+  SHA-256 pinned in notices-upstream.json, the only place they are: the downloader must read
+  them from there and download <release><archive name>, with no address or checksum of its own;
 - each component has the texts of the licenses it is used under.
 
 Exit status: 0 when everything is listed, 1 when something isn't (each problem is printed),
@@ -194,23 +196,144 @@ def check_texts(notices, upstream, licenses_dir):
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
+def yaml_scalar(text):
+    """A YAML scalar as a value: plain, 'single-quoted' or "double-quoted" (without escapes),
+    with any comment after it; None when it is anything else (an alias, a list, a block)."""
+    text = re.sub(r"\s+#.*$", "", text.strip())
+    if len(text) >= 2 and text[0] == text[-1] == "'":
+        inner = text[1:-1]
+        if "'" in inner.replace("''", ""):
+            return None
+        return inner.replace("''", "'")
+    if len(text) >= 2 and text[0] == text[-1] == '"':
+        inner = text[1:-1]
+        return None if '"' in inner or "\\" in inner else inner
+    return text if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", text) else None
+
+
+def matrix_rows(workflow):
+    """The rows of the workflow's matrix (include): each row's runner and Qt, and the problems with
+    rows the check can't read (it fails closed on them)."""
+    rows, problems = [], []
+    lines = workflow.splitlines()
+    for index, line in enumerate(lines):
+        if re.match(r"\s*include:\s*$", line):
+            indent = len(line) - len(line.lstrip())
+            item = None
+            for row in lines[index + 1:]:
+                if not row.strip() or row.lstrip().startswith("#"):
+                    continue
+                if len(row) - len(row.lstrip()) <= indent:
+                    break
+                start = re.match(r"(\s*)- (.*)$", row)
+                if start and (item is None or len(start.group(1)) == item["indent"]):
+                    item = {"indent": len(start.group(1)), "lines": [start.group(2)]}
+                    rows.append(item)
+                elif item is not None:
+                    item["lines"].append(row.strip())
+    parsed = []
+    runners_seen = 0
+    for item in rows:
+        values = {}
+        for line in item["lines"]:
+            pair = re.match(r"([A-Za-z_][\w-]*):(.*)$", line)
+            if not pair:
+                problems.append("build.yml has a matrix row line check-notices.py can't read: %s"
+                                % line)
+                continue
+            values[pair.group(1)] = pair.group(2)
+        if "runner" not in values:
+            problems.append("build.yml has a matrix row without a runner: %s"
+                            % "; ".join(item["lines"]))
+            continue
+        runners_seen += 1
+        runner = yaml_scalar(values["runner"])
+        qt = yaml_scalar(values["qtVersion"]) if "qtVersion" in values else None
+        if runner is None or ("qtVersion" in values and qt is None):
+            problems.append("build.yml has a matrix row check-notices.py can't read: %s"
+                            % "; ".join(item["lines"]))
+            continue
+        parsed.append((runner, qt))
+    # Every runner the workflow names is in a row read above
+    if len(re.findall(r"^\s*(?:- )?runner\s*:", workflow, re.M)) != runners_seen:
+        problems.append("build.yml names a runner outside the matrix rows check-notices.py reads")
+    if not parsed:
+        problems.append("build.yml has no matrix rows check-notices.py can read")
+    return parsed, problems
+
+
+def check_downloader(downloader):
+    """The downloader takes the release and the archives' checksums from the pins and nothing
+    else: no release address or checksum of its own, and the address it downloads built from
+    the pinned release."""
+    problems = []
+    for needed, what in ((r"notices-upstream\.json", "read dist/notices-upstream.json"),
+                         (r"ConvertFrom-Json", "parse it"),
+                         (r"\$release\s*=\s*\$upstream\.plugins\.release\b",
+                          "take the release from its plugins.release"),
+                         (r"\$pinnedArchives\s*=\s*\$upstream\.plugins\.archives\b",
+                          "take the archives from its plugins.archives"),
+                         (r"\$downloadUrl\s*=\s*\"\$release\$artifactName\"",
+                          "download <release><archive name>"),
+                         (r"Invoke-WebRequest\s+-URI\s+\$downloadUrl\b",
+                          "download that address")):
+        if not re.search(needed, downloader):
+            problems.append("download-plugins.ps1 doesn't %s" % what)
+    if len(re.findall(r"Invoke-WebRequest", downloader)) != 1:
+        problems.append("download-plugins.ps1 downloads in more than one place")
+    if len(re.findall(r"\$downloadUrl\s*=", downloader)) != 1:
+        problems.append("download-plugins.ps1 sets the download address in more than one place")
+    for literal in re.findall(r"https?://[^\s\"'`]+", downloader):
+        problems.append("download-plugins.ps1 has an address of its own: %s" % literal)
+    if re.search(r"releases/download|kimageformats-binaries/releases", downloader):
+        problems.append("download-plugins.ps1 names a kimageformats-binaries release itself")
+    for literal in SHA256.findall(downloader):
+        problems.append("download-plugins.ps1 has a checksum of its own: %s" % literal)
+    return problems
+
+
+def check_case(value, path="notices-upstream.json"):
+    """PowerShell's ConvertFrom-Json refuses keys that differ only by case."""
+    problems = []
+    if isinstance(value, dict):
+        seen = {}
+        for key in value:
+            if key.lower() in seen:
+                problems.append("%s has the keys %s and %s, which differ only by case"
+                                % (path, seen[key.lower()], key))
+            seen[key.lower()] = key
+        for key, item in value.items():
+            problems += check_case(item, path + "/" + key)
+    elif isinstance(value, list):
+        for item in value:
+            problems += check_case(item, path)
+    return problems
+
+
 def check_builds(notices, upstream, downloader, workflow):
     """Each macOS build is the one the workflow makes, with the archives the downloader takes,
     from the release and at the checksums the facts pin."""
-    problems = []
+    problems = check_downloader(downloader) + check_case(upstream)
     profiles = notices.get("profiles", {})
     facts_plugins = upstream.get("plugins", {})
     release = facts_plugins.get("release", "")
     commit = facts_plugins.get("commit", "")
+    archives_pinned = facts_plugins.get("archives", {})
+    if not re.fullmatch(r"https://\S+/", release):
+        problems.append("notices-upstream.json pins no plugin release address")
+    if not archives_pinned:
+        problems.append("notices-upstream.json pins no plugin archives")
+    for archive, sha256 in archives_pinned.items():
+        if not re.fullmatch(r"[\w.-]+\.zip", archive):
+            problems.append("notices-upstream.json pins an archive named %r" % archive)
+        if not isinstance(sha256, str) or not SHA256.fullmatch(sha256):
+            problems.append("notices-upstream.json pins %s to %r, not a SHA-256"
+                            % (archive, sha256))
 
     # The workflow's matrix: every macOS row must be one of the pinned builds, and each pinned
     # build one row
-    rows = []
-    for block in re.split(r"\n\s*- runner:", workflow)[1:]:
-        runner = re.match(r"\s*'([^']+)'", block)
-        qt = re.search(r"qtVersion:\s*'([^']+)'", block)
-        if runner:
-            rows.append((runner.group(1), qt.group(1) if qt else None))
+    rows, row_problems = matrix_rows(workflow)
+    problems += row_problems
     mac_rows = [row for row in rows if row[0].startswith("macos")]
     builds = upstream.get("builds", {})
     pinned_rows = {(facts.get("runner"), facts.get("qt")) for facts in builds.values()}
@@ -219,23 +342,15 @@ def check_builds(notices, upstream, downloader, workflow):
             problems.append("build.yml builds on %s with Qt %s, which notices-upstream.json "
                             "doesn't pin" % (runner, qt))
 
-    # The downloader: where it takes the archives from, which and at what checksums
-    base = re.search(r"\$binaryBaseUrl\s*=\s*\"([^\"]+)\"", downloader)
+    # Which archives the downloader takes for a Qt
     names = re.search(r"\$pluginNames\s*=\s*(.+)", downloader)
     plugins = re.findall(r'"([\w-]+)"', names.group(1)) if names else []
     rule = re.search(r"\$qtVersion -lt \[version\]'([\d.]+)' \? \"([^\"]+)\" : \"([^\"]+)\"",
                      downloader)
-    pins = dict(re.findall(r"'([\w.-]+\.zip)'\s*=\s*'([^']*)'", downloader))
-    if not base or not plugins or not rule:
-        problems.append("download-plugins.ps1 no longer names its release, plugins and macOS "
-                        "images as check-notices.py reads them")
+    if not plugins or not rule:
+        problems.append("download-plugins.ps1 no longer names its plugins and macOS images as "
+                        "check-notices.py reads them")
         return problems
-    if base.group(1).rstrip("/") + "/" != release:
-        problems.append("download-plugins.ps1 downloads from %s, notices-upstream.json pins %s"
-                        % (base.group(1), release))
-    for archive, sha256 in pins.items():
-        if not SHA256.fullmatch(sha256):
-            problems.append("download-plugins.ps1 pins %s to %r, not a SHA-256" % (archive, sha256))
 
     # The codecs' sources are pinned by the vcpkg revision the plugin build used
     for name, pin in upstream.get("sources", {}).items():
@@ -258,8 +373,8 @@ def check_builds(notices, upstream, downloader, workflow):
             problems.append("Build %s: build.yml builds on %s with Qt %s, the pins say %s"
                             % (name, facts.get("runner"),
                                ", ".join(map(str, made)) or "nothing", qt))
-        if "Qt %s" % qt not in profile.get("title", ""):
-            problems.append("Build %s: its title doesn't name Qt %s" % (name, qt))
+        if profile.get("qt") != qt or "Qt %s" % qt not in profile.get("title", ""):
+            problems.append("Build %s: its Qt and title don't name Qt %s" % (name, qt))
         image = rule.group(2) if version_key(qt) < version_key(rule.group(1)) else rule.group(3)
         expected = {"%s-%s-%s.zip" % (plugin, image, qt) for plugin in plugins}
         archives = {archive.get("name"): archive.get("sha256")
@@ -276,9 +391,9 @@ def check_builds(notices, upstream, downloader, workflow):
             if not SHA256.fullmatch(sha256 or ""):
                 problems.append("Build %s: the notices give %s no SHA-256" % (name, archive))
                 continue
-            if pins.get(archive) != sha256:
-                problems.append("Build %s: download-plugins.ps1 pins %s to %s, the notices to %s"
-                                % (name, archive, pins.get(archive), sha256))
+            if archives_pinned.get(archive) != sha256:
+                problems.append("Build %s: notices-upstream.json pins %s to %s, the notices to %s"
+                                % (name, archive, archives_pinned.get(archive), sha256))
             if release + archive not in note or sha256 not in note:
                 problems.append("Build %s: the source note doesn't give %s's address and SHA-256"
                                 % (name, archive))

@@ -96,6 +96,24 @@ QString fixedFamilies()
             .arg(QFontDatabase::systemFont(QFontDatabase::FixedFont).family());
 }
 
+// The text with the bundle's name for each {appBundle} and its path operand for each
+// {appBundleArgument}, put in by one pass over the text, so a token in a name stays text
+QString replaceAppTokens(const QString &text, const QString &name, const QString &argument)
+{
+    static const QRegularExpression token(QStringLiteral("\\{(appBundle|appBundleArgument)\\}"));
+    QString result;
+    int last = 0;
+    QRegularExpressionMatchIterator matches = token.globalMatch(text);
+    while (matches.hasNext()) {
+        const QRegularExpressionMatch match = matches.next();
+        result += text.mid(last, match.capturedStart() - last);
+        result += match.captured(1) == QLatin1String("appBundle") ? name : argument;
+        last = match.capturedEnd();
+    }
+    result += text.mid(last);
+    return result;
+}
+
 // A paragraph for HTML: `words` alone are a command, on a line of its own in the fixed-width font,
 // unbroken so it can be copied whole; anything else is text with links. The bundle's name goes
 // in last, escaped, so whatever its characters (a backtick, brackets) it is only text.
@@ -103,15 +121,13 @@ QString paragraphHtml(const QString &words, const QString &paragraph, const QStr
 {
     static const QRegularExpression command(QStringLiteral("^`([^`]+)`$"));
     const QRegularExpressionMatch match = command.match(words);
-    QString html = !match.hasMatch()
+    const QString html = !match.hasMatch()
             ? paragraph.arg(withLinks(words))
             : QStringLiteral("<pre style=\"font-family: %1; font-size: 13pt; margin-bottom: 10px; "
                              "white-space: pre;\">%2</pre>")
                       .arg(fixedFamilies(), match.captured(1).toHtmlEscaped());
-    html.replace(QStringLiteral("{appBundleArgument}"),
-                 BomNotices::bundleArgument(bundle).toHtmlEscaped());
-    html.replace(QStringLiteral("{appBundle}"), bundle.toHtmlEscaped());
-    return html;
+    return replaceAppTokens(html, bundle.toHtmlEscaped(),
+                            BomNotices::bundleArgument(bundle).toHtmlEscaped());
 }
 
 // An address as people read it: without the scheme
@@ -230,11 +246,19 @@ QString BomNotices::bundleArgument(const QString &bundle)
     return shellWord(QStringLiteral("./") + bundle);
 }
 
-QString BomNotices::withAppBundle(QString text, const QString &bundle)
+QString BomNotices::withAppBundle(const QString &text, const QString &bundle)
 {
-    text.replace(QStringLiteral("{appBundleArgument}"), bundleArgument(bundle));
-    text.replace(QStringLiteral("{appBundle}"), bundle);
-    return text;
+    return replaceAppTokens(text, bundle, bundleArgument(bundle));
+}
+
+QString BomNotices::developmentNote(const Profile &profile, const QString &runtimeQt)
+{
+    if (!profile.inventory || profile.qt.isEmpty() || profile.qt == runtimeQt)
+        return {};
+    return QStringLiteral("This copy of Bom runs on Qt %1, not the Qt %2 the release is built "
+                          "with, so it is a development build: the list below is the release's, "
+                          "but Qt's version and source in it are those of Qt %1.")
+            .arg(runtimeQt, profile.qt);
 }
 
 BomNotices::Notices BomNotices::load(const QString &profile, const QString &applicationDirPath)
@@ -249,6 +273,7 @@ BomNotices::Notices BomNotices::load(const QString &profile, const QString &appl
             json.value(QLatin1String("profiles")).toObject().value(profile).toObject();
     notices.profile.id = profile;
     notices.profile.title = string(profileObject, "title");
+    notices.profile.qt = string(profileObject, "qt");
     notices.profile.inventory = profileObject.value(QLatin1String("inventory")).toBool(true);
     notices.profile.intro = strings(profileObject.value(QLatin1String("intro")));
     notices.profile.sourceNote = string(profileObject, "sourceNote");
@@ -259,8 +284,11 @@ BomNotices::Notices BomNotices::load(const QString &profile, const QString &appl
                 { string(archive.toObject(), "name"), string(archive.toObject(), "sha256") });
     }
 
-    // What Bom is, then what this build's list holds
+    // What Bom is, then what this build's list holds, and whether this copy is that build
     notices.intro = strings(json.value(QLatin1String("intro"))) + notices.profile.intro;
+    const QString note = developmentNote(notices.profile, QString::fromLatin1(qVersion()));
+    if (!note.isEmpty())
+        notices.intro.append(note);
 
     // The build's components
     QSet<QString> used;

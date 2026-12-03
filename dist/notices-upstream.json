@@ -1,7 +1,8 @@
 {
     "about": [
         "The facts the open source notices (resources/notices/notices.json) must agree with, checked by dist/scripts/check-notices.py and AboutTests. Change one only when upstream or the build changes, after checking the new file or version there.",
-        "builds: each macOS build as .github/workflows/build.yml makes it (its runner and Qt) and the KDE Frameworks tag jurplel/kimageformats-binaries builds for that Qt (pwsh/buildkimageformats.ps1 at its commit); the plugin archives are named as dist/scripts/download-plugins.ps1 names them and pinned there.",
+        "builds: each macOS build as .github/workflows/build.yml makes it (its runner and Qt) and the KDE Frameworks tag jurplel/kimageformats-binaries builds for that Qt (pwsh/buildkimageformats.ps1 at its commit).",
+        "plugins: the release every CI build downloads its plugin archives from, each archive's name and SHA-256, and the revisions that built them. This is the only place they are: dist/scripts/download-plugins.ps1 reads the release and the checksums from here, downloads <release><archive name> and refuses an archive that isn't listed or doesn't match.",
         "sources: where each component's source is, as a pattern ({version}, {kde} and {kdeSeries} are filled in here; {qtVersion}, {qtSeries}, {repo} and {bomVersion} by the app), and the version; the codec versions are those of the vcpkg ports the plugins were built with.",
         "texts: for each license or notice file, where upstream has it and the SHA-256 of those bytes, which the file must have.",
         "A pin is derived again from the upstream file at its address (download it, hash it), never from the copy edited in this repository: a pin changed together with its text is caught only by the review of the diff."
@@ -14,7 +15,21 @@
         "release": "https://github.com/jurplel/kimageformats-binaries/releases/download/cont/",
         "commit": "2a9c7abc862779fd44b3f0af333722acde42221d",
         "vcpkg": "8f54ef5453e7e76ff01e15988bf243e7247c5eb5",
-        "qtapng": "bd15516b281204e90ecd5b80b00d1274b062f5fc"
+        "qtapng": "bd15516b281204e90ecd5b80b00d1274b062f5fc",
+        "archives": {
+            "kimageformats-macos-14-6.8.3.zip": "fc30f3049dd451b5a91c7290635963ca9b4986c528879ca976a1c1be9577219c",
+            "qtapng-macos-14-6.8.3.zip": "d77f9cb4871319bb8c84b63d74953eeb5726b050dcaf97d1128d23f1d9857ab5",
+            "kimageformats-macos-13-5.15.2.zip": "ba74815fe94760f7596953b76d2189436d4f0e73ac30cd4c1b7b554ec4d896f2",
+            "qtapng-macos-13-5.15.2.zip": "2e4d36d4596f494fb74853e7cae0e756df8d8c55e8c7441df55c2cc444d24597",
+            "kimageformats-windows-2022-6.8.3-win64_msvc2022_64.zip": "e783264f08b1145b35410d44d293d663610042b6889f8344081b6a4b1f212dd3",
+            "qtapng-windows-2022-6.8.3-win64_msvc2022_64.zip": "a2c9237800e3622f2f8abed3d6064770f01f2e8b6d53b082ed7d4605e2be2576",
+            "kimageformats-windows-2022-6.8.3-win64_msvc2022_arm64_cross_compiled.zip": "0f365fe69cfae02253703f4061d2e5bbe57a359198b5f424828c62703ea0eb07",
+            "qtapng-windows-2022-6.8.3-win64_msvc2022_arm64_cross_compiled.zip": "ad491cca04eb472017e31274084a6541f8acf97fa25d1c3c2f83d688783fc64e",
+            "kimageformats-windows-2022-5.15.2-win32_msvc2019.zip": "f046f088c47959d71064962d57fda128b1a13cc8742a7cb39f55b9b55e0daac8",
+            "qtapng-windows-2022-5.15.2-win32_msvc2019.zip": "3b9914d59d6fdeec46f6539c03a7b8612798b46f4f5f291fba81b9864e097cc5",
+            "kimageformats-ubuntu-20.04-5.15.2.zip": "19ab9c61b871f5cb09308949b89d6cd48835ad26938d33cf684569b8aa316318",
+            "qtapng-ubuntu-20.04-5.15.2.zip": "62e63dfce1b03a1d64769e4eabb543a71a97377ab1da5ecd82ed61805a7ca275"
+        }
     },
     "sources": {
         "Bom": { "version": "{bomVersion}", "url": "https://github.com/{repo}/tree/v{bomVersion}" },

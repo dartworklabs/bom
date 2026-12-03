@@ -321,10 +321,12 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("no signature for WTFPL", self.problems(notices)[1])
 
     def test_an_archive_pinned_otherwise_fails(self):
-        self.edit("downloader", "fc30f3049dd451b5", "0000000000000000")
-        status, output = self.problems()
+        upstream = copy.deepcopy(self.upstream)
+        upstream["plugins"]["archives"]["kimageformats-macos-14-6.8.3.zip"] = "0" * 64
+        status, output = self.problems(upstream=upstream)
         self.assertEqual(status, 1)
-        self.assertIn("download-plugins.ps1 pins kimageformats-macos-14-6.8.3.zip", output)
+        self.assertIn("Build qt6: notices-upstream.json pins kimageformats-macos-14-6.8.3.zip to "
+                      + "0" * 64, output)
 
     def test_a_build_the_workflow_doesnt_make_fails(self):
         self.edit("workflow", "runner: 'macos-15'\n            qtVersion: '6.8.3'",
@@ -352,16 +354,58 @@ class ManifestTests(unittest.TestCase):
         status = run("--manifest", "--upstream", os.path.join(self.root, "none.json"), NOTICES)[0]
         self.assertEqual(status, 2)
 
-    # The review's drift probes: the build inputs move away from the pinned facts
-    def test_the_downloader_taking_another_release_fails(self):
-        self.edit("downloader", "releases/download/cont\"", "releases/download/next\"")
+    # The downloader takes the release and the checksums from the pins and nothing else
+    def test_the_real_downloader_reads_the_pins(self):
+        with open(DOWNLOADER, encoding="utf-8") as f:
+            script = f.read()
+        self.assertEqual(gate.check_downloader(script), [])
+        self.assertNotIn("https://", script)
+        self.assertIsNone(re.search(r"[0-9a-f]{64}", script))
+
+    def test_the_download_address_set_to_another_release_fails(self):
+        # The review's round-4 mutation: the address the download uses, changed directly
+        self.edit("downloader", '$downloadUrl = "$release$artifactName"',
+                  '$downloadUrl = "https://github.com/jurplel/kimageformats-binaries/releases/'
+                  'download/next/$artifactName"')
         status, output = self.problems()
         self.assertEqual(status, 1)
-        self.assertIn("download-plugins.ps1 downloads from https://github.com/jurplel/"
-                      "kimageformats-binaries/releases/download/next, notices-upstream.json "
-                      "pins https://github.com/jurplel/kimageformats-binaries/releases/download/"
-                      "cont/", output)
+        self.assertIn("download-plugins.ps1 doesn't download <release><archive name>", output)
+        self.assertIn("download-plugins.ps1 has an address of its own: https://github.com/jurplel/"
+                      "kimageformats-binaries/releases/download/next/$artifactName", output)
+        self.assertIn("download-plugins.ps1 names a kimageformats-binaries release itself",
+                      output)
 
+    def test_a_downloader_that_downloads_from_elsewhere_fails(self):
+        self.edit("downloader", "Invoke-WebRequest -URI $downloadUrl",
+                  "Invoke-WebRequest -URI ($downloadUrl -replace '/cont/', '/next/')")
+        self.assertIn("download-plugins.ps1 doesn't download that address",
+                      self.problems()[1])
+
+    def test_a_downloader_with_its_own_checksums_fails(self):
+        self.edit("downloader", "$pinnedArchives = $upstream.plugins.archives",
+                  "$pinnedArchives = @{ 'kimageformats-macos-14-6.8.3.zip' = '" + "1" * 64
+                  + "' }")
+        output = self.problems()[1]
+        self.assertIn("download-plugins.ps1 doesn't take the archives from its plugins.archives",
+                      output)
+        self.assertIn("download-plugins.ps1 has a checksum of its own: " + "1" * 64, output)
+
+    def test_a_downloader_that_doesnt_read_the_pins_fails(self):
+        self.edit("downloader", "| ConvertFrom-Json", "| Out-String")
+        self.assertIn("download-plugins.ps1 doesn't parse it", self.problems()[1])
+
+    def test_another_pinned_release_fails(self):
+        upstream = copy.deepcopy(self.upstream)
+        upstream["plugins"]["release"] = upstream["plugins"]["release"].replace("/cont/", "/next/")
+        self.assertIn("Build qt6: the source note doesn't give kimageformats-macos-14-6.8.3.zip's "
+                      "address and SHA-256", self.problems(upstream=upstream)[1])
+
+    def test_pins_the_downloader_cant_parse_fail(self):
+        upstream = copy.deepcopy(self.upstream)
+        upstream["plugins"]["Archives"] = {}
+        self.assertIn("differ only by case", self.problems(upstream=upstream)[1])
+
+    # Every macOS row of the workflow, however it is quoted
     def test_a_second_macos_build_on_the_same_runner_fails(self):
         self.edit("workflow", "          - runner: 'macos-15-intel'",
                   "          - runner: 'macos-15'\n            qtVersion: '6.9.0'\n"
@@ -371,19 +415,49 @@ class ManifestTests(unittest.TestCase):
                       "doesn't pin", output)
         self.assertIn("Build qt6: build.yml builds on macos-15 with Qt 6.8.3, 6.9.0", output)
 
+    def test_a_double_quoted_macos_row_fails(self):
+        # The review's round-4 workflow probe
+        self.edit("workflow", "          - runner: 'macos-15-intel'",
+                  '          - runner: "macos-15"\n            qtVersion: "6.9.0"\n'
+                  "          - runner: 'macos-15-intel'")
+        status, output = self.problems()
+        self.assertEqual(status, 1)
+        self.assertIn("build.yml builds on macos-15 with Qt 6.9.0, which notices-upstream.json "
+                      "doesn't pin", output)
+
+    def test_a_plain_macos_row_fails(self):
+        self.edit("workflow", "          - runner: 'macos-15-intel'",
+                  "          - runner: macos-15  # plain\n            qtVersion: 6.9.0\n"
+                  "          - runner: 'macos-15-intel'")
+        self.assertIn("build.yml builds on macos-15 with Qt 6.9.0, which notices-upstream.json "
+                      "doesn't pin", self.problems()[1])
+
+    def test_a_row_the_gate_cant_read_fails(self):
+        self.edit("workflow", "          - runner: 'macos-15-intel'",
+                  "          - runner: *macRunner\n            qtVersion: '6.9.0'\n"
+                  "          - runner: 'macos-15-intel'")
+        status, output = self.problems()
+        self.assertEqual(status, 1)
+        self.assertIn("build.yml has a matrix row check-notices.py can't read: runner: "
+                      "*macRunner", output)
+
+    def test_a_runner_outside_the_matrix_rows_fails(self):
+        self.edit("workflow", "    runs-on: ${{ matrix.runner }}",
+                  "    runs-on: ${{ matrix.runner }}\n    container:\n      runner: 'macos-15'")
+        self.assertIn("build.yml names a runner outside the matrix rows", self.problems()[1])
+
     def test_archive_checksums_missing_everywhere_fail(self):
         notices = copy.deepcopy(self.notices)
+        upstream = copy.deepcopy(self.upstream)
         for profile in notices["profiles"].values():
             for archive in profile.get("plugins", []):
                 archive["sha256"] = ""
-        with open(self.files["downloader"], encoding="utf-8") as f:
-            script = f.read()
-        with open(self.files["downloader"], "w", encoding="utf-8") as f:
-            f.write(re.sub(r"= '[0-9a-f]{64}'", "= ''", script))
-        output = self.problems(notices)[1]
+        for name in upstream["plugins"]["archives"]:
+            upstream["plugins"]["archives"][name] = ""
+        output = self.problems(notices, upstream)[1]
         self.assertIn("Build qt6: the notices give kimageformats-macos-14-6.8.3.zip no SHA-256",
                       output)
-        self.assertIn("download-plugins.ps1 pins kimageformats-macos-14-6.8.3.zip to '', not a "
+        self.assertIn("notices-upstream.json pins kimageformats-macos-14-6.8.3.zip to '', not a "
                       "SHA-256", output)
 
     def test_a_codec_pinned_by_another_vcpkg_fails(self):
@@ -399,6 +473,11 @@ class ManifestTests(unittest.TestCase):
         profile["sourceNote"] = profile["sourceNote"].replace("8f54ef5", "1234567")
         self.assertIn("Build qt5: the source note doesn't name revision 8f54ef5",
                       self.problems(notices)[1])
+
+    def test_a_build_whose_qt_isnt_the_pinned_one_fails(self):
+        notices = copy.deepcopy(self.notices)
+        notices["profiles"]["qt6"]["qt"] = "6.9.0"
+        self.assertIn("Build qt6: its Qt and title don't name Qt 6.8.3", self.problems(notices)[1])
 
 
 if __name__ == "__main__":

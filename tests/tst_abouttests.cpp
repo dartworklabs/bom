@@ -274,6 +274,7 @@ private slots:
     void noticesTextsAreComplete();
     void noticesOutsideMacOS();
     void noticesNameTheAppAsItIs();
+    void noticesSayWhichQtTheyDescribe();
     void noticesFromTheKeyboard();
     void noticesKeepTheLinkOnThemeChange_data();
     void noticesKeepTheLinkOnThemeChange();
@@ -1081,29 +1082,37 @@ void AboutTests::noticesListWhatIsBundled()
         }
     }
 
-    // The plugin archives the build is made with, at the checksums download-plugins.ps1 pins
+    // The plugin archives the build is made with, as pinned in the one place they are
+    // (dist/notices-upstream.json): the release, each archive's name and SHA-256. The downloader
+    // reads them from there and has no address or checksum of its own (CheckNoticesTests holds
+    // the downloader to how it builds the address it downloads).
+    const QJsonObject plugins = upstreamPins().value(QLatin1String("plugins")).toObject();
+    const QString pinnedRelease = plugins.value(QLatin1String("release")).toString();
+    const QJsonObject pinnedArchives = plugins.value(QLatin1String("archives")).toObject();
+    QVERIFY(pinnedRelease.startsWith(QStringLiteral("https://")));
+    QVERIFY(pinnedRelease.endsWith(QLatin1Char('/')));
     QFile downloader(QStringLiteral(QV_TESTS_DATA_DIR "/../../dist/scripts/download-plugins.ps1"));
     QVERIFY(downloader.open(QIODevice::ReadOnly | QIODevice::Text));
     const QString script = QString::fromUtf8(downloader.readAll());
+    QVERIFY(script.contains(QStringLiteral("notices-upstream.json")));
+    QVERIFY(script.contains(QStringLiteral("$downloadUrl = \"$release$artifactName\"")));
+    QVERIFY(!script.contains(QStringLiteral("https://")));
+    static const QRegularExpression anySha256(QStringLiteral("[0-9a-f]{64}"));
+    QVERIFY(!anySha256.match(script).hasMatch());
     QCOMPARE(notices.profile.plugins.size(), 2);
-    // from the release the upstream facts pin, each at a SHA-256
-    static const QRegularExpression baseUrl(
-            QStringLiteral("\\$binaryBaseUrl\\s*=\\s*\"([^\"]+)\""));
-    const QRegularExpressionMatch release = baseUrl.match(script);
-    QVERIFY(release.hasMatch());
-    const QString pinnedRelease = upstreamPins()
-                                          .value(QLatin1String("plugins"))
-                                          .toObject()
-                                          .value(QLatin1String("release"))
-                                          .toString();
-    QCOMPARE(release.captured(1) + QLatin1Char('/'), pinnedRelease);
+    QCOMPARE(notices.profile.qt,
+             upstreamPins()
+                     .value(QLatin1String("builds"))
+                     .toObject()
+                     .value(profile)
+                     .toObject()
+                     .value(QLatin1String("qt"))
+                     .toString());
     static const QRegularExpression sha256(QStringLiteral("^[0-9a-f]{64}$"));
     for (const BomNotices::Archive &archive : notices.profile.plugins) {
         QVERIFY2(sha256.match(archive.sha256).hasMatch(), qPrintable(archive.name));
+        QCOMPARE(pinnedArchives.value(archive.name).toString(), archive.sha256);
         QVERIFY(notices.profile.sourceNote.contains(pinnedRelease + archive.name));
-        QVERIFY2(script.contains(QStringLiteral("'%1' = '%2'").arg(archive.name, archive.sha256)),
-                 qPrintable(archive.name));
-        QVERIFY(notices.profile.sourceNote.contains(archive.name));
         QVERIFY(notices.profile.sourceNote.contains(archive.sha256));
     }
     // And how to replace its libraries, x265's source with them, naming the app as it is (this
@@ -1354,29 +1363,77 @@ void AboutTests::noticesNameTheAppAsItIs()
              QStringLiteral("'./Bom`1`.app'"));
 
     // In the window, whatever the name's characters: the command on its own line, whole, as
-    // text (a backtick doesn't end it), and the name in the words as text, not a link
-    const QString odd = QStringLiteral("-Bom`s [odd](x.invalid).app");
-    BomNoticesWindow window(nullptr, QStringLiteral("qt6"),
-                            QStringLiteral("/Volumes/x/") + odd
-                                    + QStringLiteral("/Contents/MacOS"));
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
-    QTextDocument *document = window.textBrowser()->document();
-    const QTextBlock command = document->find(QStringLiteral("codesign --force")).block();
-    QVERIFY(command.isValid());
-    QCOMPARE(command.text(),
-             QStringLiteral("codesign --force --deep --sign - './") + odd + QLatin1Char('\''));
-    // (laid out as the window shows it, the document lays out the rest of the page lazily)
-    document->documentLayout()->blockBoundingRect(command);
-    QCOMPARE(command.layout()->lineCount(), 1);
-    QVERIFY(QFontInfo(command.begin().fragment().charFormat().font()).fixedPitch());
-    QVERIFY(document->toPlainText().contains(odd + QStringLiteral("/Contents/Frameworks")));
-    QVERIFY(document->toPlainText().contains(QStringLiteral("from the folder that holds ") + odd
-                                             + QLatin1Char(':')));
-    for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
-        for (auto it = block.begin(); !it.atEnd(); ++it) {
-            QVERIFY(!it.fragment().charFormat().anchorHref().contains(QStringLiteral("x.invalid")));
+    // text (a backtick doesn't end it, a token in the name isn't filled in again), and the name in
+    // the words as text, not a link. The plain-text helper fills the tokens the same way.
+    const QStringList oddNames = { QStringLiteral("-Bom`s [odd](x.invalid).app"),
+                                   QStringLiteral("-Bom`{appBundle}.app"),
+                                   QStringLiteral("-Bom`{appBundleArgument}.app") };
+    for (const QString &odd : oddNames) {
+        const QString argument = QStringLiteral("'./") + odd + QLatin1Char('\'');
+        QCOMPARE(BomNotices::bundleArgument(odd), argument);
+        QCOMPARE(BomNotices::withAppBundle(
+                         QStringLiteral("{appBundle}/Contents: `codesign - {appBundleArgument}`"),
+                         odd),
+                 odd + QStringLiteral("/Contents: `codesign - ") + argument + QLatin1Char('`'));
+
+        BomNoticesWindow window(nullptr, QStringLiteral("qt6"),
+                                QStringLiteral("/Volumes/x/") + odd
+                                        + QStringLiteral("/Contents/MacOS"));
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTextDocument *document = window.textBrowser()->document();
+        const QTextBlock command = document->find(QStringLiteral("codesign --force")).block();
+        QVERIFY(command.isValid());
+        QCOMPARE(command.text(), QStringLiteral("codesign --force --deep --sign - ") + argument);
+        // (laid out as the window shows it, the document lays out the rest of the page lazily)
+        document->documentLayout()->blockBoundingRect(command);
+        QCOMPARE(command.layout()->lineCount(), 1);
+        QVERIFY(QFontInfo(command.begin().fragment().charFormat().font()).fixedPitch());
+        const QString page = document->toPlainText();
+        QVERIFY2(
+                page.contains(QStringLiteral("in ") + odd + QStringLiteral("/Contents/Frameworks")),
+                qPrintable(odd));
+        QVERIFY2(page.contains(QStringLiteral("from the folder that holds ") + odd
+                               + QLatin1Char(':')),
+                 qPrintable(odd));
+        for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
+            for (auto it = block.begin(); !it.atEnd(); ++it) {
+                QVERIFY(!it.fragment().charFormat().anchorHref().contains(
+                        QStringLiteral("x.invalid")));
+            }
         }
+    }
+}
+
+void AboutTests::noticesSayWhichQtTheyDescribe()
+{
+    // The intro names the Qt the build is made with, the source list the Qt this copy runs on.
+    // When the two differ (a development build, say with Homebrew's Qt), one line says so.
+    BomNotices::Profile release;
+    release.qt = QStringLiteral("6.8.3");
+    QVERIFY(BomNotices::developmentNote(release, QStringLiteral("6.8.3")).isEmpty());
+    const QString note = BomNotices::developmentNote(release, QStringLiteral("6.12.0"));
+    QVERIFY(note.contains(QStringLiteral("runs on Qt 6.12.0, not the Qt 6.8.3")));
+    QVERIFY(note.contains(QStringLiteral("development build")));
+    QVERIFY(note.contains(QStringLiteral("those of Qt 6.12.0")));
+    BomNotices::Profile other;
+    other.inventory = false;
+    QVERIFY(BomNotices::developmentNote(other, QStringLiteral("6.12.0")).isEmpty());
+
+    const QString runtime = QString::fromLatin1(qVersion());
+    for (const QString &profile :
+         { QStringLiteral("qt6"), QStringLiteral("qt5"), QStringLiteral("other") }) {
+        const BomNotices::Notices notices = BomNotices::load(profile);
+        const QString expected = BomNotices::developmentNote(notices.profile, runtime);
+        QCOMPARE(expected.isEmpty(), !notices.profile.inventory || notices.profile.qt == runtime);
+        if (notices.profile.inventory)
+            QVERIFY(notices.profile.title.contains(QStringLiteral("Qt ") + notices.profile.qt));
+        QCOMPARE(notices.intro.contains(expected), !expected.isEmpty());
+        QCOMPARE(component(notices, QStringLiteral("Qt")).version, runtime);
+        BomNoticesWindow window(nullptr, profile);
+        QCOMPARE(window.textBrowser()->document()->toPlainText().contains(
+                         QStringLiteral("development build")),
+                 !expected.isEmpty());
     }
 }
 

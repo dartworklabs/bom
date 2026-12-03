@@ -657,7 +657,7 @@ No write permission or file is read-only.</source>
         <location filename="../src/qvaboutdialog.cpp" line="476"/>
         <source>Version %2 is available</source>
         <extracomment>%2 is the newer version, e.g. &quot;Version 1.1 is available&quot;</extracomment>
-        <translation>새 버전 %2이(가) 있습니다</translation>
+        <translation>새 버전 %2 받기</translation>
     </message>
     <message>
         <location filename="../src/qvaboutdialog.cpp" line="487"/>

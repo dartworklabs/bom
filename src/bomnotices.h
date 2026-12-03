@@ -72,6 +72,8 @@ struct Profile
 {
     QString id;
     QString title;
+    // The Qt a macOS build is made with
+    QString qt;
     bool inventory = true;
     QStringList intro;
     QList<Archive> plugins;
@@ -106,8 +108,14 @@ QString shellWord(const QString &word);
 // The bundle as a command's path operand: ./<name>, so a name starting with "-" is no option,
 // as one shell word
 QString bundleArgument(const QString &bundle);
-// Text with {appBundle} and {appBundleArgument} filled in for this bundle
-QString withAppBundle(QString text, const QString &bundle);
+// Text with {appBundle} and {appBundleArgument} filled in for this bundle, in one pass (a token
+// in the name stays as it is)
+QString withAppBundle(const QString &text, const QString &bundle);
+
+// For a macOS build's notices, the line saying this copy runs on another Qt than the build is
+// made with (a development build, say with Homebrew's Qt) and what the list then describes;
+// empty when the two are the same or the build lists no files
+QString developmentNote(const Profile &profile, const QString &runtimeQt);
 
 // A build's notices, with {bomVersion}, {repo}, {qtVersion} and {qtSeries} filled in for this
 // app, and the bundle it runs from (that of a program in applicationDirPath, by default this

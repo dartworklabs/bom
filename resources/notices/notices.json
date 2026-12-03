@@ -5,6 +5,7 @@
     "profiles": {
         "qt6": {
             "title": "the macOS release for Apple silicon and Intel, built with Qt 6.8.3",
+            "qt": "6.8.3",
             "plugins": [
                 { "name": "kimageformats-macos-14-6.8.3.zip", "sha256": "fc30f3049dd451b5a91c7290635963ca9b4986c528879ca976a1c1be9577219c" },
                 { "name": "qtapng-macos-14-6.8.3.zip", "sha256": "d77f9cb4871319bb8c84b63d74953eeb5726b050dcaf97d1128d23f1d9857ab5" }
@@ -24,6 +25,7 @@
         },
         "qt5": {
             "title": "the legacy macOS release for Intel, built with Qt 5.15.2",
+            "qt": "5.15.2",
             "plugins": [
                 { "name": "kimageformats-macos-13-5.15.2.zip", "sha256": "ba74815fe94760f7596953b76d2189436d4f0e73ac30cd4c1b7b554ec4d896f2" },
                 { "name": "qtapng-macos-13-5.15.2.zip", "sha256": "2e4d36d4596f494fb74853e7cae0e756df8d8c55e8c7441df55c2cc444d24597" }
