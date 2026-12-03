@@ -41,6 +41,8 @@
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QTemporaryFile>
+#include <QDir>
+#include <QHash>
 #include <QLocale>
 
 #ifdef QV_TEST_IDENTITY
@@ -103,22 +105,145 @@ const TestPose &testPose()
 } // namespace
 #endif
 
-#ifdef COCOA_LOADED
+#ifdef Q_OS_UNIX
 #  include <sys/stat.h>
+#endif
 
-// Changes when the entry at this path is replaced or rewritten, e.g. by a sync client. Uses lstat
-// because deleting removes the directory entry itself, even if it is a symbolic link.
+// Linux with a Qt older than 5.15 (no QFile::moveToTrash) deletes through gio, whose Trash items
+// are trash:/// URIs, not paths
+#if QT_VERSION < QT_VERSION_CHECK(5, 15, 0) && defined Q_OS_UNIX && !defined Q_OS_MACOS
+#  define BOM_GIO_TRASH
+#endif
+
+// Which file is at this path: changes when the entry is replaced or rewritten, e.g. by a sync
+// client, or when another file takes its place, even one of the same size and modification time;
+// empty when nothing is there or it can't be told. On macOS and Linux the device and inode from
+// lstat (which sees the directory entry itself, even a symbolic link, as deleting does), on
+// Windows the volume and the file's ID as the image core reads them (the 128-bit ID where the
+// system has it, which ReFS needs), each with the size and the modification time.
 static QString fileIdentity(const QString &path)
 {
+#ifdef Q_OS_UNIX
     struct stat st;
     if (::lstat(QFile::encodeName(path).constData(), &st) != 0)
         return {};
+#  ifdef Q_OS_DARWIN
+    const struct timespec &modified = st.st_mtimespec;
+#  else
+    const struct timespec &modified = st.st_mtim;
+#  endif
     return QStringLiteral("%1:%2:%3:%4.%5")
             .arg(st.st_dev)
             .arg(st.st_ino)
             .arg(st.st_size)
-            .arg(st.st_mtimespec.tv_sec)
-            .arg(st.st_mtimespec.tv_nsec);
+            .arg(modified.tv_sec)
+            .arg(modified.tv_nsec);
+#elif defined Q_OS_WIN
+    // The image core's reading: GetFileInformationByHandleEx(FileIdInfo) for the volume and the
+    // full 128-bit ID where the system has it, else GetFileInformationByHandle's 64-bit index, on
+    // the extended-length path (beyond MAX_PATH too). It follows a link to its target and knows no
+    // folder; a photo the Trash holds is a file.
+    return MainWindow::identityFromFileVersion(QVImageCore::getFileVersion(path));
+#else
+    // No file identity to ask for: the name (the path itself), size and modification time, which
+    // another file of that name could share
+    const QFileInfo info(path);
+    if (!info.exists() && !info.isSymLink())
+        return {};
+    return QStringLiteral("%1:%2").arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch());
+#endif
+}
+
+QString MainWindow::identityFromFileVersion(const QVImageCore::FileVersion &version)
+{
+    // Unknown (missing, a folder, unreadable) or changed while read: no identity
+    if (version.size < 0)
+        return {};
+    return QStringLiteral("%1:%2.%3:%4:%5")
+            .arg(version.device)
+            .arg(version.inodeHigh)
+            .arg(version.inode)
+            .arg(version.size)
+            .arg(version.modified);
+}
+
+QString MainWindow::identityFromGioInfo(const QString &output)
+{
+    // "  standard::size: 1234" and so on, under "attributes:"
+    QHash<QString, QString> values;
+    const auto lines = output.split(QLatin1Char('\n'));
+    for (const QString &line : lines) {
+        const QString trimmed = line.trimmed();
+        const auto separator = trimmed.indexOf(QLatin1String(": "));
+        if (separator > 0)
+            values.insert(trimmed.left(separator), trimmed.mid(separator + 2));
+    }
+    const QString size = values.value(QStringLiteral("standard::size"));
+    const QString modified = values.value(QStringLiteral("time::modified"));
+    if (size.isEmpty() || modified.isEmpty())
+        return {};
+    const QString time = modified + QLatin1Char('.')
+            + values.value(QStringLiteral("time::modified-usec"), QStringLiteral("0"));
+    const QString device = values.value(QStringLiteral("unix::device"));
+    const QString inode = values.value(QStringLiteral("unix::inode"));
+    if (device.isEmpty() || inode.isEmpty()) {
+        // A Trash backend that doesn't say which file it is: the name (the URI asked about), size
+        // and modification time, which another file of that name could share
+        return QStringLiteral("%1:%2").arg(size, time);
+    }
+    return QStringLiteral("%1:%2:%3:%4").arg(device, inode, size, time);
+}
+
+// Which item is at this place in the Trash (see fileIdentity), or empty if there is none or it
+// can't be told. gio's trash:/// items are asked of gio.
+static QString trashItemIdentity(const QString &pathInTrash)
+{
+#ifdef BOM_GIO_TRASH
+    if (pathInTrash.startsWith(QLatin1String("trash:"))) {
+        QProcess process;
+        process.start(QStringLiteral("gio"),
+                      { QStringLiteral("info"), QStringLiteral("-a"),
+                        QStringLiteral("standard::size,time::modified,time::modified-usec,"
+                                       "unix::device,unix::inode"),
+                        pathInTrash });
+        if (!process.waitForFinished() || process.exitStatus() != QProcess::NormalExit
+            || process.exitCode() != 0)
+            return {};
+        return MainWindow::identityFromGioInfo(QString::fromUtf8(process.readAllStandardOutput()));
+    }
+#endif
+    return fileIdentity(pathInTrash);
+}
+
+#if defined COCOA_LOADED || defined QV_BUILDING_TESTS
+#  ifdef QV_BUILDING_TESTS
+// What tests have moving to the Trash do (MainWindow::setTrashForTests)
+static MainWindow::TrashFunction &trashForTests()
+{
+    static MainWindow::TrashFunction trash;
+    return trash;
+}
+
+void MainWindow::setTrashForTests(TrashFunction trash)
+{
+    trashForTests() = std::move(trash);
+}
+#  endif
+
+// Moves the file to the Trash the macOS way: it may stay open meanwhile, and the result tells a
+// location without a Trash (e.g. a Synology Drive folder) from other failures. Builds of the tests
+// use their stand-in, and without one move nothing: they never reach the real Trash.
+static QVCocoaFunctions::TrashResult moveFileToTrash(const QString &filePath)
+{
+#  ifdef QV_BUILDING_TESTS
+    if (const MainWindow::TrashFunction &trash = trashForTests())
+        return trash(filePath);
+    QVCocoaFunctions::TrashResult refused;
+    refused.errorDescription = QStringLiteral("Tests have no Trash");
+    return refused;
+#  else
+    return QVCocoaFunctions::moveToTrash(filePath);
+#  endif
 }
 #endif
 
@@ -908,6 +1033,14 @@ void MainWindow::disableActions()
             for (const auto &action : clones)
                 action->setEnabled(true);
         }
+        // and deleted while it is there, to the Trash with Undo like a photo
+        if (!QVImageCore::isFileGone(getActionFilePath())) {
+            for (const char *key : { "delete", "deletepermanent" }) {
+                const auto clones = qvApp->getActionManager().getAllClonesOfAction(key, this);
+                for (const auto &action : clones)
+                    action->setEnabled(true);
+            }
+        }
     }
     const bool canOpenWith = fileDetails.isPixmapLoaded
             || (hasFailedFile && !QVImageCore::isFileGone(getActionFilePath()));
@@ -1357,9 +1490,10 @@ void MainWindow::askDeleteFile(bool permanent)
         return;
     }
 
-    const QFileInfo &fileInfo = getCurrentFileDetails().fileInfo;
-    const QString filePath = fileInfo.absoluteFilePath();
-    const QString fileName = getCurrentFileDetails().fileInfo.fileName();
+    // The photo showing, or the one the can't-open view is about
+    const QString filePath = getActionFilePath();
+    const QFileInfo fileInfo(filePath);
+    const QString fileName = fileInfo.fileName();
 
     if (!fileInfo.isWritable()) {
         QMessageBox::critical(
@@ -1387,8 +1521,7 @@ void MainWindow::askDeleteFile(bool permanent)
 
     connect(msgBox, &QMessageBox::finished, this, [this, msgBox, permanent, filePath](int result) {
         // deleteFile acts on the image showing now; a slideshow may have moved on since asking.
-        if (result != QMessageBox::Yes
-            || getCurrentFileDetails().fileInfo.absoluteFilePath() != filePath)
+        if (result != QMessageBox::Yes || getActionFilePath() != filePath)
             return;
 
         if (!permanent) {
@@ -1405,17 +1538,17 @@ void MainWindow::askDeleteFile(bool permanent)
 
 void MainWindow::deleteFile(bool permanent)
 {
-    const QFileInfo &fileInfo = getCurrentFileDetails().fileInfo;
-    const QString filePath = fileInfo.absoluteFilePath();
-    const QString fileName = fileInfo.fileName();
+    // The photo showing, or the one the can't-open view is about
+    const QString filePath = getActionFilePath();
+    const QString fileName = QFileInfo(filePath).fileName();
 
-#ifdef COCOA_LOADED
+#if defined COCOA_LOADED || defined QV_BUILDING_TESTS
     if (!permanent) {
         // macOS can move an open file to the Trash, so keep the image open until we know whether
         // that worked. If the location can't take it to the Trash, offer to delete it immediately
         // instead, like Finder does.
         const QString identity = fileIdentity(filePath);
-        const auto result = QVCocoaFunctions::moveToTrash(filePath);
+        const auto result = moveFileToTrash(filePath);
         if (!result.success) {
             if (!result.permissionDenied && QFile::exists(filePath)) {
                 askDeleteImmediately(filePath, identity,
@@ -1488,10 +1621,77 @@ void MainWindow::finishDelete(const QString &filePath, const QString &trashFileP
             if (lastDeletedFiles.at(i).pathInTrash == trashFilePath)
                 lastDeletedFiles.removeAt(i);
         }
-        lastDeletedFiles.push({ trashFilePath, filePath });
+        // Which item it is there, so that only this one ever comes back: the Trash may be emptied
+        // and another file moved to the same path
+        const DeletedPaths deletion = { trashFilePath, filePath, trashItemIdentity(trashFilePath) };
+        if (deletion.identity.isEmpty()) {
+            // Moved, but where it is can't be told from what may come there later: no Undo, which
+            // could put back another file
+            showToast(movedToTrashText(), QString(), {});
+        } else {
+            lastDeletedFiles.push(deletion);
+            // In the Trash, so it can come back: the note offers to (spec §6.8)
+            showDeletionNote(deletion);
+        }
     }
 
     disableActions();
+}
+
+void MainWindow::showDeletionNote(const DeletedPaths &deletion)
+{
+    // For 4 seconds, longer while the pointer or the keyboard is on it. A newer deletion's note
+    // replaces it, and Edit > Undo puts back the newest deletion first, so while the note shows,
+    // both undo the same one. The older deletions stay on Edit > Undo.
+    showToast(movedToTrashText(), undoText(), [this, deletion]() { undoDeletion(deletion); });
+    noteDeletion = deletion;
+}
+
+bool MainWindow::trashIsRecycleBin()
+{
+    // Windows calls its Trash the Recycle Bin (the owner's choice for the notes, 2026-12-03)
+#ifdef Q_OS_WIN
+    return true;
+#else
+    return false;
+#endif
+}
+
+QString MainWindow::movedToTrashText()
+{
+    return movedToTrashText(trashIsRecycleBin());
+}
+
+QString MainWindow::movedToTrashText(bool recycleBin)
+{
+    if (recycleBin) {
+        //: The note after deleting a photo on Windows, whose Trash is the Recycle Bin
+        return tr("Moved to Recycle Bin");
+    }
+    //: The note after deleting a photo on macOS and Linux
+    return tr("Moved to Trash");
+}
+
+QString MainWindow::undoText()
+{
+    //: The action on the note after moving a photo to the Trash: puts it back
+    return tr("Undo");
+}
+
+QString MainWindow::notInTrashText()
+{
+    return notInTrashText(trashIsRecycleBin());
+}
+
+QString MainWindow::notInTrashText(bool recycleBin)
+{
+    if (recycleBin) {
+        //: A note on Windows after Undo when the photo it would put back is no longer in the
+        //: Recycle Bin
+        return tr("Couldn't find it in the Recycle Bin");
+    }
+    //: A note after Undo when the photo it would put back is no longer in the Trash
+    return tr("Couldn't find it in the Trash");
 }
 
 void MainWindow::showErrorMessage(const QString &text, const QString &informativeText)
@@ -1502,7 +1702,7 @@ void MainWindow::showErrorMessage(const QString &text, const QString &informativ
     msgBox->open();
 }
 
-#ifdef COCOA_LOADED
+#if defined COCOA_LOADED || defined QV_BUILDING_TESTS
 void MainWindow::askDeleteImmediately(const QString &filePath, const QString &identity,
                                       const QString &reason)
 {
@@ -1527,8 +1727,7 @@ void MainWindow::askDeleteImmediately(const QString &filePath, const QString &id
             [this, msgBox, deleteButton, filePath, fileName, identity]() {
                 // The image stays open while asking; don't delete whatever else might be showing
                 // now, nor a newer file that has since replaced this one.
-                if (msgBox->clickedButton() != deleteButton
-                    || getCurrentFileDetails().fileInfo.absoluteFilePath() != filePath)
+                if (msgBox->clickedButton() != deleteButton || getActionFilePath() != filePath)
                     return;
 
                 if (fileIdentity(filePath) != identity) {
@@ -1574,30 +1773,52 @@ void MainWindow::undoDelete()
 {
     if (lastDeletedFiles.isEmpty())
         return;
+    // A copy: undoing takes the entry off the stack before it opens the photo again
+    const DeletedPaths newest = lastDeletedFiles.top();
+    undoDeletion(newest);
+}
 
-    const DeletedPaths lastDeletedFile = lastDeletedFiles.top();
-    if (lastDeletedFile.pathInTrash.isEmpty() || lastDeletedFile.previousPath.isEmpty()) {
-        lastDeletedFiles.pop();
+void MainWindow::undoDeletion(DeletedPaths deletion)
+{
+    // Only one still waiting: the note's may have been undone from the menu already
+    if (!lastDeletedFiles.contains(deletion))
+        return;
+    // The note offering this one has nothing left to do
+    if (noteDeletion == deletion) {
+        noteDeletion = {};
+        toast->dismiss();
+    }
+    const auto forget = [this, deletion]() {
+        const auto index = lastDeletedFiles.lastIndexOf(deletion);
+        if (index >= 0)
+            lastDeletedFiles.removeAt(index);
+        disableActions();
+    };
+
+    if (deletion.pathInTrash.isEmpty() || deletion.previousPath.isEmpty()) {
+        forget();
+        return;
+    }
+
+    // Only the item this deletion put in the Trash comes back, whichever way it went there. Gone
+    // from the Trash, or another file at its place now (the Trash emptied, then another folder's
+    // file of that name deleted), it can never be restored: nothing moves, and Undo goes on to the
+    // older ones. (fileIdentity also sees a relative symbolic link, which dangles in the Trash.)
+    const QString identityNow = trashItemIdentity(deletion.pathInTrash);
+    if (identityNow.isEmpty() || identityNow != deletion.identity) {
+        forget();
+        showToast(notInTrashText(), QString(), {});
         return;
     }
 
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)) || (defined Q_OS_MACOS && COCOA_LOADED)
-    const QString fileName = QFileInfo(lastDeletedFile.previousPath).fileName();
-    const QFileInfo trashedInfo(lastDeletedFile.pathInTrash);
-    // isSymLink: a relative symbolic link dangles while it is in the Trash but can be restored.
-    if (!trashedInfo.exists() && !trashedInfo.isSymLink()) {
-        // Gone from the Trash, so this entry can never be restored; move on to the older ones.
-        lastDeletedFiles.pop();
-        disableActions();
-        showErrorMessage(tr("Failed undoing deletion of %1.").arg(fileName));
-        return;
-    }
+    const QString fileName = QFileInfo(deletion.previousPath).fileName();
 
-    const QFileInfo destinationInfo(lastDeletedFile.previousPath);
+    const QFileInfo destinationInfo(deletion.previousPath);
     // isSymLink: QFile::rename doesn't see a dangling link there and would write through it.
     const bool destinationTaken = destinationInfo.exists() || destinationInfo.isSymLink();
-    QFile trashedFile(lastDeletedFile.pathInTrash);
-    if (destinationTaken || !trashedFile.rename(lastDeletedFile.previousPath)) {
+    QFile trashedFile(deletion.pathInTrash);
+    if (destinationTaken || !trashedFile.rename(deletion.previousPath)) {
         // While the file is still in the Trash, keep the entry: once the problem is out of the way
         // (another file now at the original path, its folder renamed...) the user can retry. Or
         // they can skip it to get to older deletions; the file stays in the Trash either way.
@@ -1613,25 +1834,15 @@ void MainWindow::undoDelete()
         msgBox->setDefaultButton(QMessageBox::Ok);
         msgBox->setEscapeButton(QMessageBox::Ok);
         msgBox->setAttribute(Qt::WA_DeleteOnClose);
-        connect(msgBox, &QMessageBox::finished, this,
-                [this, msgBox, skipButton, lastDeletedFile]() {
-                    if (msgBox->clickedButton() != skipButton)
-                        return;
-                    for (int i = lastDeletedFiles.size() - 1; i >= 0; --i) {
-                        const auto &entry = lastDeletedFiles.at(i);
-                        if (entry.pathInTrash == lastDeletedFile.pathInTrash
-                            && entry.previousPath == lastDeletedFile.previousPath) {
-                            lastDeletedFiles.removeAt(i);
-                            break;
-                        }
-                    }
-                    disableActions();
-                });
+        connect(msgBox, &QMessageBox::finished, this, [msgBox, skipButton, forget]() {
+            if (msgBox->clickedButton() == skipButton)
+                forget();
+        });
         msgBox->open();
         return;
     }
 #elif defined Q_OS_UNIX && !defined Q_OS_MACOS
-    deleteFileLinuxFallback(lastDeletedFile.pathInTrash, true);
+    deleteFileLinuxFallback(deletion.pathInTrash, true);
 #else
     QMessageBox::critical(this, tr("Not Supported"),
                           tr("This program was compiled with an old version of Qt and this feature "
@@ -1641,9 +1852,8 @@ void MainWindow::undoDelete()
     return;
 #endif
 
-    lastDeletedFiles.pop();
-    openFile(lastDeletedFile.previousPath);
-    disableActions();
+    forget();
+    openFile(deletion.previousPath);
 }
 
 void MainWindow::copy()
@@ -2181,6 +2391,8 @@ void MainWindow::fillShareMenu()
 void MainWindow::showToast(const QString &text, const QString &actionText,
                            std::function<void()> onAction, int msec)
 {
+    // Whatever deletion the old note offered to undo, this one doesn't
+    noteDeletion = {};
     toast->showMessage(text, actionText, std::move(onAction), msec);
     layoutOverlays();
 }

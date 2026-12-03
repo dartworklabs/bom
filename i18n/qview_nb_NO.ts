@@ -728,6 +728,36 @@ Ingen skrivetilgang, eller så er filen skrivebeskyttet.</translation>
         <source>Stop S&amp;lideshow</source>
         <translation>Stopp lys&amp;bildevisning</translation>
     </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1672"/>
+        <source>Moved to Trash</source>
+        <extracomment>The note after deleting a photo on macOS and Linux</extracomment>
+        <translation type="unfinished">Flyttet til papirkurven</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1678"/>
+        <source>Undo</source>
+        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <translation type="unfinished">Angre</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1694"/>
+        <source>Couldn&apos;t find it in the Trash</source>
+        <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
+        <translation type="unfinished">Fant den ikke i papirkurven</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1669"/>
+        <source>Moved to Recycle Bin</source>
+        <extracomment>The note after deleting a photo on Windows, whose Trash is the Recycle Bin</extracomment>
+        <translation type="unfinished">Flyttet til papirkurven</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1691"/>
+        <source>Couldn&apos;t find it in the Recycle Bin</source>
+        <extracomment>A note on Windows after Undo when the photo it would put back is no longer in the Recycle Bin</extracomment>
+        <translation type="unfinished">Fant den ikke i papirkurven</translation>
+    </message>
 </context>
 <context>
     <name>OpenWith</name>
@@ -1769,36 +1799,51 @@ Ingen skrivetilgang, eller så er filen skrivebeskyttet.</translation>
 <context>
     <name>UpdateChecker</name>
     <message>
-        <location filename="../src/updatechecker.cpp" line="94"/>
         <source>Download</source>
-        <translation>Last ned</translation>
+        <translation type="vanished">Last ned</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="97"/>
         <source>Bom Update Available</source>
-        <translation type="unfinished">Ny versjon av Bom tilgjengelig</translation>
+        <translation type="obsolete">Ny versjon av Bom tilgjengelig</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="98"/>
         <source>Bom %1 is available to download.</source>
-        <translation type="unfinished">Bom %1 kan lastes ned.</translation>
+        <translation type="obsolete">Bom %1 kan lastes ned.</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="102"/>
         <source>&amp;Disable Update Checking</source>
-        <translation type="unfinished">&amp;Ikke se etter nye versjoner</translation>
+        <translation type="obsolete">&amp;Ikke se etter nye versjoner</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Bom Update Checking Disabled</source>
-        <translation type="unfinished">Ser ikke etter nye Bom versjoner</translation>
+        <translation type="obsolete">Ser ikke etter nye Bom versjoner</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
-        <translation type="unfinished">Ser ikke etter oppdateringer ved oppstart av programmet.
+        <translation type="obsolete">Ser ikke etter oppdateringer ved oppstart av programmet.
 Du kan skru dette på igjen i innstillingene.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateNotice</name>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <source>A new version is out.</source>
+        <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
+        <translation type="unfinished">En ny versjon er ute.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="101"/>
+        <source>Get Version %1</source>
+        <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
+        <translation type="unfinished">Last ned versjon %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="107"/>
+        <source>Not Now</source>
+        <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
+        <translation type="unfinished">Ikke nå</translation>
     </message>
 </context>
 <context>

@@ -42,6 +42,7 @@ class UpdateCheckerTests : public QObject
 
 private slots:
     void initTestCase();
+    void init();
     void versionFromTag_data();
     void versionFromTag();
     void newerVersionOrdering();
@@ -59,6 +60,15 @@ void UpdateCheckerTests::initTestCase()
     QVERIFY(settingsDir.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+}
+
+void UpdateCheckerTests::init()
+{
+    // Every test starts as a first launch: nothing asked, nothing found
+    QSettings settings;
+    settings.remove("lastupdatecheck");
+    settings.remove("lastupdaterelease");
+    settings.remove("lastupdatereleasefound");
 }
 
 void UpdateCheckerTests::versionFromTag_data()
@@ -105,7 +115,8 @@ void UpdateCheckerTests::readReply_data()
 {
     QTest::addColumn<QByteArray>("body");
     QTest::addColumn<QVersionNumber>("latest");
-    QTest::addColumn<bool>("recordsCheck");
+    // Whether the release is kept for the next launch
+    QTest::addColumn<bool>("recordsRelease");
     QTest::newRow("release") << QByteArray(R"({"tag_name":"v1.10"})") << QVersionNumber(1, 10)
                              << true;
     QTest::newRow("prerelease tag")
@@ -121,9 +132,8 @@ void UpdateCheckerTests::readReply()
 {
     QFETCH(QByteArray, body);
     QFETCH(QVersionNumber, latest);
-    QFETCH(bool, recordsCheck);
+    QFETCH(bool, recordsRelease);
 
-    QSettings().remove("lastupdatecheck");
     TestUpdateChecker checker;
     QSignalSpy checked(&checker, &UpdateChecker::checkedUpdates);
     FakeReply reply(body);
@@ -131,7 +141,9 @@ void UpdateCheckerTests::readReply()
 
     QCOMPARE(checked.count(), 1);
     QCOMPARE(checker.getLatestVersion(), latest);
-    QCOMPARE(QSettings().contains("lastupdatecheck"), recordsCheck);
+    QCOMPARE(QSettings().contains("lastupdaterelease"), recordsRelease);
+    if (recordsRelease)
+        QCOMPARE(UpdateChecker::savedRelease(), latest);
 }
 
 // "Never checked", "failed" and "found a release" stay apart, and a failure stays known until a

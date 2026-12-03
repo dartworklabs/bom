@@ -527,14 +527,14 @@ void SettingsWindowTests::checkboxesStartFromStored()
 #endif
     };
 
-    // Today's defaults: loop and ask on, update notifications off
+    // Today's defaults: loop on, ask off (deleting has Undo instead), update notifications on
     {
         auto *settingsWindow = openSettings();
         QVERIFY(settingsWindow);
         QCOMPARE(child<QCheckBox>(settingsWindow, "loopCheckbox")->isChecked(), true);
-        QCOMPARE(child<QCheckBox>(settingsWindow, "askDeleteCheckbox")->isChecked(), true);
+        QCOMPARE(child<QCheckBox>(settingsWindow, "askDeleteCheckbox")->isChecked(), false);
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-        QCOMPARE(child<QCheckBox>(settingsWindow, "updateCheckbox")->isChecked(), false);
+        QCOMPARE(child<QCheckBox>(settingsWindow, "updateCheckbox")->isChecked(), true);
 #endif
         closeAll();
     }
@@ -581,15 +581,16 @@ void SettingsWindowTests::controlsWriteImmediately()
 
     auto *askDeleteCheckbox = child<QCheckBox>(settingsWindow, "askDeleteCheckbox");
     askDeleteCheckbox->click();
-    QCOMPARE(settingsManager.getBool(SettingsManager::Setting::AskDelete), false);
-    askDeleteCheckbox->click();
     QCOMPARE(settingsManager.getBool(SettingsManager::Setting::AskDelete), true);
+    QCOMPARE(storedOption("askdelete").toBool(), true);
+    askDeleteCheckbox->click();
+    QCOMPARE(settingsManager.getBool(SettingsManager::Setting::AskDelete), false);
 
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
     auto *updateCheckbox = child<QCheckBox>(settingsWindow, "updateCheckbox");
     updateCheckbox->click();
-    QCOMPARE(settingsManager.getBool(SettingsManager::Setting::UpdateNotifications), true);
-    QCOMPARE(storedOption("updatenotifications").toBool(), true);
+    QCOMPARE(settingsManager.getBool(SettingsManager::Setting::UpdateNotifications), false);
+    QCOMPARE(storedOption("updatenotifications").toBool(), false);
 #endif
 
     // Picking what is already chosen writes nothing
@@ -656,6 +657,7 @@ void SettingsWindowTests::updateRowFollowsBuild()
 
 void SettingsWindowTests::advancedKeepsSimpleChange()
 {
+    setOption("askdelete", true);
     auto *settingsWindow = openSettings();
     QVERIFY(settingsWindow);
     auto *advanced = openAdvanced(settingsWindow);
@@ -694,6 +696,7 @@ void SettingsWindowTests::advancedKeepsSimpleChange()
 void SettingsWindowTests::advancedChangeShowsInSimple()
 {
     setOption("sortmode", 1);
+    setOption("askdelete", true);
     auto *settingsWindow = openSettings();
     QVERIFY(settingsWindow);
     auto *advanced = openAdvanced(settingsWindow);

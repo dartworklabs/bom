@@ -728,6 +728,36 @@ Nedostaje dozvola za pisanje ili je datoteka samo-za-čitanje.</translation>
         <source>Stop S&amp;lideshow</source>
         <translation>Prekini dijaprojekciju</translation>
     </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1672"/>
+        <source>Moved to Trash</source>
+        <extracomment>The note after deleting a photo on macOS and Linux</extracomment>
+        <translation type="unfinished">Premješteno u smeće</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1678"/>
+        <source>Undo</source>
+        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <translation type="unfinished">Poništi</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1694"/>
+        <source>Couldn&apos;t find it in the Trash</source>
+        <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
+        <translation type="unfinished">Nije pronađeno u smeću</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1669"/>
+        <source>Moved to Recycle Bin</source>
+        <extracomment>The note after deleting a photo on Windows, whose Trash is the Recycle Bin</extracomment>
+        <translation type="unfinished">Premješteno u koš za smeće</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1691"/>
+        <source>Couldn&apos;t find it in the Recycle Bin</source>
+        <extracomment>A note on Windows after Undo when the photo it would put back is no longer in the Recycle Bin</extracomment>
+        <translation type="unfinished">Nije pronađeno u košu za smeće</translation>
+    </message>
 </context>
 <context>
     <name>OpenWith</name>
@@ -1769,36 +1799,51 @@ Nedostaje dozvola za pisanje ili je datoteka samo-za-čitanje.</translation>
 <context>
     <name>UpdateChecker</name>
     <message>
-        <location filename="../src/updatechecker.cpp" line="94"/>
         <source>Download</source>
-        <translation>Preuzmi</translation>
+        <translation type="vanished">Preuzmi</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="97"/>
         <source>Bom Update Available</source>
-        <translation>Dostupna je nova Bom verzija</translation>
+        <translation type="vanished">Dostupna je nova Bom verzija</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="98"/>
         <source>Bom %1 is available to download.</source>
-        <translation>Bom %1 je dostupna za preuzimanje.</translation>
+        <translation type="vanished">Bom %1 je dostupna za preuzimanje.</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="102"/>
         <source>&amp;Disable Update Checking</source>
-        <translation>&amp;Deaktiviraj traženje novih verzija</translation>
+        <translation type="vanished">&amp;Deaktiviraj traženje novih verzija</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Bom Update Checking Disabled</source>
-        <translation>Traženje novih Bom verzija je deaktivirano</translation>
+        <translation type="vanished">Traženje novih Bom verzija je deaktivirano</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
-        <translation>Obavijesti o novim verzijama pri pokretanju su deaktivirane.
+        <translation type="vanished">Obavijesti o novim verzijama pri pokretanju su deaktivirane.
 Mogu se ponovo aktivirati u dijaloškom okviru opcija.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateNotice</name>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <source>A new version is out.</source>
+        <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
+        <translation type="unfinished">Izašla je nova verzija.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="101"/>
+        <source>Get Version %1</source>
+        <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
+        <translation type="unfinished">Preuzmi verziju %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="107"/>
+        <source>Not Now</source>
+        <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
+        <translation type="unfinished">Ne sada</translation>
     </message>
 </context>
 <context>

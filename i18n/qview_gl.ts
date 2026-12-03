@@ -716,6 +716,36 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
         <source>Stop S&amp;lideshow</source>
         <translation>Deter p&amp;resentación</translation>
     </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1672"/>
+        <source>Moved to Trash</source>
+        <extracomment>The note after deleting a photo on macOS and Linux</extracomment>
+        <translation type="unfinished">Movido ao lixo</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1678"/>
+        <source>Undo</source>
+        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <translation type="unfinished">Desfacer</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1694"/>
+        <source>Couldn&apos;t find it in the Trash</source>
+        <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
+        <translation type="unfinished">Non se atopou no lixo</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1669"/>
+        <source>Moved to Recycle Bin</source>
+        <extracomment>The note after deleting a photo on Windows, whose Trash is the Recycle Bin</extracomment>
+        <translation type="unfinished">Movido á papeleira de reciclaxe</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1691"/>
+        <source>Couldn&apos;t find it in the Recycle Bin</source>
+        <extracomment>A note on Windows after Undo when the photo it would put back is no longer in the Recycle Bin</extracomment>
+        <translation type="unfinished">Non se atopou na papeleira de reciclaxe</translation>
+    </message>
 </context>
 <context>
     <name>OpenWith</name>
@@ -1753,36 +1783,51 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
 <context>
     <name>UpdateChecker</name>
     <message>
-        <location filename="../src/updatechecker.cpp" line="94"/>
         <source>Download</source>
-        <translation>Descargar</translation>
+        <translation type="vanished">Descargar</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="97"/>
         <source>Bom Update Available</source>
-        <translation>Bom actualización dispoñible</translation>
+        <translation type="vanished">Bom actualización dispoñible</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="98"/>
         <source>Bom %1 is available to download.</source>
-        <translation>Bom %1 está dispoñible para descargar.</translation>
+        <translation type="vanished">Bom %1 está dispoñible para descargar.</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="102"/>
         <source>&amp;Disable Update Checking</source>
-        <translation>&amp;Desactivar a comprobación de actualizacións</translation>
+        <translation type="vanished">&amp;Desactivar a comprobación de actualizacións</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Bom Update Checking Disabled</source>
-        <translation>Bom comprobación de actualizacións desactivada</translation>
+        <translation type="vanished">Bom comprobación de actualizacións desactivada</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
-        <translation>Desactiváronse as notificacións de actualización ao comezar.
+        <translation type="vanished">Desactiváronse as notificacións de actualización ao comezar.
 Podes voltar activalos no diálogo de opcións.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateNotice</name>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <source>A new version is out.</source>
+        <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
+        <translation type="unfinished">Saíu unha nova versión.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="101"/>
+        <source>Get Version %1</source>
+        <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
+        <translation type="unfinished">Obter a versión %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="107"/>
+        <source>Not Now</source>
+        <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
+        <translation type="unfinished">Agora non</translation>
     </message>
 </context>
 <context>

@@ -4,6 +4,9 @@
 #include "qvimagecore.h"
 #include "qvgraphicsview.h"
 #include "openwith.h"
+#ifdef QV_BUILDING_TESTS
+#  include "qvcocoafunctions.h"
+#endif
 
 #include <QMainWindow>
 #include <QPointer>
@@ -32,6 +35,15 @@ public:
     {
         QString pathInTrash;
         QString previousPath;
+        // Which item is at pathInTrash just after it went there (see trashItemIdentity in the
+        // .cpp): only that item is put back. Never empty: without it there is no Undo.
+        QString identity;
+
+        bool operator==(const DeletedPaths &other) const
+        {
+            return pathInTrash == other.pathInTrash && previousPath == other.previousPath
+                    && identity == other.identity;
+        }
     };
 
     explicit MainWindow(QWidget *parent = nullptr);
@@ -80,7 +92,17 @@ public:
 
     QString deleteFileLinuxFallback(const QString &path, bool putBack);
 
+    // Edit > Undo: puts the newest deletion back from the Trash and shows it
     void undoDelete();
+
+    // Puts this deletion back from the Trash and shows the photo again, if it is still waiting to
+    // be undone and its item is still the one in the Trash (else it says it couldn't find it). The
+    // note after a deletion undoes its own this way. It takes its own copy, as undoing takes the
+    // entry off the stack before it opens the photo.
+    void undoDeletion(DeletedPaths deletion);
+
+    // The deletions Undo can still put back, the newest on top
+    const QStack<DeletedPaths> &getDeletedFiles() const { return lastDeletedFiles; }
 
     void copy();
 
@@ -138,6 +160,36 @@ public:
     // such as "Undo" after it. A new note replaces the one showing.
     void showToast(const QString &text, const QString &actionText, std::function<void()> onAction,
                    int msec = 4000);
+
+    // The note after moving a photo to the Trash (spec §6.8), and its action. The notes name the
+    // Trash as the system does: the Recycle Bin on Windows (trashIsRecycleBin()); the words for
+    // either are there on every system.
+    static QString movedToTrashText();
+    static QString movedToTrashText(bool recycleBin);
+    static QString undoText();
+    // The note when Undo finds another item, or none, where the photo went in the Trash
+    static QString notInTrashText();
+    static QString notInTrashText(bool recycleBin);
+    static bool trashIsRecycleBin();
+
+    // Which item a "gio info" listing of a trash:/// item describes (Linux with a Qt older than
+    // 5.15, which deletes through gio): its device and inode with its size and modification time,
+    // or where the backend gives no device and inode, its size and modification time alone (the
+    // name being the item asked about); empty without a size and time. Public for tests.
+    static QString identityFromGioInfo(const QString &output);
+
+    // Which file a version read by the image core is (on Windows: the volume, the file ID, 128 bits
+    // where the system gives them, the size and the last write time), or empty for an unknown one.
+    // Public for tests.
+    static QString identityFromFileVersion(const QVImageCore::FileVersion &version);
+
+#ifdef QV_BUILDING_TESTS
+    // For tests: what moving a file to the Trash does instead, so no test reaches the real Trash
+    // (with none set, nothing moves). Deleting then goes the macOS way on every platform: the photo
+    // stays open while the file moves, and a location without a Trash offers to delete at once.
+    using TrashFunction = std::function<QVCocoaFunctions::TrashResult(const QString &filePath)>;
+    static void setTrashForTests(TrashFunction trash);
+#endif
 
     // Whether the apps that open the photo showing are still being looked up (Open With, Share)
     bool isOpenWithLookupPending() const;
@@ -198,6 +250,9 @@ protected slots:
 private:
     void finishDelete(const QString &filePath, const QString &trashFilePath);
 
+    // "Moved to Trash · Undo" for this deletion, in place of any note showing
+    void showDeletionNote(const DeletedPaths &deletion);
+
     // Shows the empty window's guide while there is no photo and none is loading
     void updateEmptyView();
 
@@ -239,7 +294,7 @@ private:
     // Pause says Resume while the animation showing is paused (by the user), Pause otherwise
     void updatePauseActions();
 
-#ifdef COCOA_LOADED
+#if defined COCOA_LOADED || defined QV_BUILDING_TESTS
     void askDeleteImmediately(const QString &filePath, const QString &identity,
                               const QString &reason);
 #endif
@@ -294,6 +349,8 @@ private:
     QNetworkAccessManager networkAccessManager;
 
     QStack<DeletedPaths> lastDeletedFiles;
+    // The deletion the note showing offers to undo, if it is one's
+    DeletedPaths noteDeletion;
 
     QTimer *populateOpenWithTimer;
     QFutureWatcher<QList<OpenWith::OpenWithItem>> openWithFutureWatcher;

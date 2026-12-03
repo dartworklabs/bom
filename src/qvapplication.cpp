@@ -1,5 +1,6 @@
 #include "qvapplication.h"
 #include "bomtheme.h"
+#include "bomupdatenotice.h"
 #include "qvoptionsdialog.h"
 #include "qvcocoafunctions.h"
 #include "updatechecker.h"
@@ -112,11 +113,14 @@ QVApplication::QVApplication(int &argc, char **argv) : QApplication(argc, argv)
     connect(menuBar, &QMenuBar::triggered, this,
             [](QAction *triggeredAction) { ActionManager::actionTriggered(triggeredAction); });
 
-    // Check for updates
+    // Check for updates (at most every few hours, see UpdateChecker). Not in builds of the tests:
+    // their settings start empty, where notifications are on, and no test may go online.
     // TODO: move this to after first window show event
+#ifndef QV_BUILDING_TESTS
     if (getSettingsManager().getBool("updatenotifications")) {
         checkUpdates(true);
     }
+#endif
 
     // Set mac-specific application settings
 #ifdef COCOA_LOADED
@@ -260,12 +264,12 @@ void QVApplication::checkUpdates(bool isStartupCheck)
 void QVApplication::checkedUpdates()
 {
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    if (aboutDialog) {
+    // What the check found shows quietly, never in a dialog (spec §6.14): in the About window's
+    // version line, and a newer release in the empty windows. A failed check says nothing new.
+    if (aboutDialog)
         aboutDialog->setUpdateState(updateChecker.getState(), updateChecker.getLatestVersion());
-    } else if (UpdateChecker::isNewerThanCurrent(updateChecker.getLatestVersion())
-               && getSettingsManager().getBool("updatenotifications")) {
-        updateChecker.openDialog();
-    }
+    if (updateChecker.getState() == UpdateChecker::State::Checked)
+        UpdateNotice::instance()->setLatestVersion(updateChecker.getLatestVersion());
 #endif // QV_DISABLE_ONLINE_VERSION_CHECK
 }
 
@@ -349,10 +353,12 @@ void QVApplication::openAboutDialog(QWidget *parent)
 
     aboutDialog = new QVAboutDialog(parent);
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    // The window shows what the last check found, at once. When none has answered yet, or the
-    // last one failed, it asks again; a failure stays shown until a check succeeds.
+    // The window shows what the last check found, at once. Unless a check this run answered, it
+    // asks again now: when none has answered yet, when the last one failed, and when what it
+    // shows was kept from an earlier launch. A failure stays shown until a check succeeds.
     aboutDialog->setUpdateState(updateChecker.getState(), updateChecker.getLatestVersion());
-    if (updateChecker.getState() != UpdateChecker::State::Checked)
+    if (updateChecker.getState() != UpdateChecker::State::Checked
+        || updateChecker.isFromEarlierLaunch())
         checkUpdates(false);
 #endif // QV_DISABLE_ONLINE_VERSION_CHECK
     aboutDialog->show();

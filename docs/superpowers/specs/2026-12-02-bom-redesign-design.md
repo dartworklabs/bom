@@ -287,7 +287,7 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 
 ## 부록 A. 새 화면 문구 (영어 원문 / 한국어)
 
-(§6.8–6.15의 새 문구 — Moved to Trash · Undo / 휴지통으로 옮겼어요 · 실행 취소, Rotated · Undo / 돌렸어요 · 실행 취소, Open Photos with Bom / 사진을 Bom으로 열기 · Not Now / 나중에, Can't Open This Photo / 이 사진을 열 수 없어요, Location · Show in Maps / 장소 · 지도에서 보기, Resize… / 크기 조절…, Rename… / 이름 바꾸기… — 는 같은 규칙으로 이 표에 더한다.)
+(§6.8–6.15의 새 문구 — Moved to Trash · Undo / 휴지통으로 옮겼어요 · 실행 취소, Couldn't find it in the Trash / 휴지통에서 찾을 수 없어요(실행 취소할 사진이 휴지통에 없거나 다른 파일로 바뀌었을 때), Rotated · Undo / 돌렸어요 · 실행 취소, Open Photos with Bom / 사진을 Bom으로 열기 · Not Now / 나중에, Can't Open This Photo / 이 사진을 열 수 없어요, Location · Show in Maps / 장소 · 지도에서 보기, Resize… / 크기 조절…, Rename… / 이름 바꾸기… — 는 같은 규칙으로 이 표에 더한다.)
 
 | 자리 | English | 한국어 |
 |---|---|---|
@@ -311,5 +311,10 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 | 열 수 없는 사진 | Can't Open This Photo | 이 사진을 열 수 없어요 |
 | 열 수 없는 사진 (이유) | The file can't be found. · It's in a format Bom can't read. · The file seems to be damaged. · The file can't be read. (있지만 열리지 않음: 권한, 받지 않은 클라우드 파일 등) · The file has changed since. Reload it to try again. (실패 뒤 파일이 바뀜) | 파일을 찾을 수 없어요. · Bom이 읽을 수 없는 형식이에요. · 파일이 손상된 것 같아요. · 파일을 읽을 수 없어요. · 파일이 그 사이에 바뀌었어요. 다시 불러와 보세요. |
 | 열 수 없는 사진 (알약) | Open in Another App · (Show in Finder, Reload File = 그 플랫폼의 기존 메뉴 문구; 파일이 없으면 Show in Finder만, 바뀌었으면 Reload File · Show in Finder) | 다른 앱으로 열기 · Finder에서 보기 · 다시 불러오기 |
+| 지우기 알림(macOS·Linux) | Moved to Trash · Undo | 휴지통으로 옮겼어요 · 실행 취소 |
+| 지우기 알림(Windows, 사용자 결정 2026-12-03) | Moved to Recycle Bin · Undo | 휴지통으로 옮겼어요 · 실행 취소 |
+| 실행 취소 실패 알림(macOS·Linux) — 휴지통에 그 사진이 없거나 다른 파일로 바뀜 | Couldn't find it in the Trash | 휴지통에서 찾을 수 없어요 |
+| 실행 취소 실패 알림(Windows) | Couldn't find it in the Recycle Bin | 휴지통에서 찾을 수 없어요 |
+| 빈 창 업데이트 알림(§6.14, 사용자 승인 2026-12-03) | A new version is out. · Get Version %1 · Not Now | 새 버전이 나왔어요. · 새 버전 %1 받기 · 나중에 |
 
 영어 문구도 화면 PR의 캡처 승인 범위에 든다(영어 시스템 캡처를 한 장씩 붙인다).

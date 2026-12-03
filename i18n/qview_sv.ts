@@ -716,6 +716,36 @@ Ingen skrivbehörighet eller filen är skrivskyddad.</translation>
         <source>Stop S&amp;lideshow</source>
         <translation>Stoppa &amp;bildspel</translation>
     </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1672"/>
+        <source>Moved to Trash</source>
+        <extracomment>The note after deleting a photo on macOS and Linux</extracomment>
+        <translation type="unfinished">Flyttad till papperskorgen</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1678"/>
+        <source>Undo</source>
+        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <translation type="unfinished">Ångra</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1694"/>
+        <source>Couldn&apos;t find it in the Trash</source>
+        <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
+        <translation type="unfinished">Hittades inte i papperskorgen</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1669"/>
+        <source>Moved to Recycle Bin</source>
+        <extracomment>The note after deleting a photo on Windows, whose Trash is the Recycle Bin</extracomment>
+        <translation type="unfinished">Flyttad till papperskorgen</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1691"/>
+        <source>Couldn&apos;t find it in the Recycle Bin</source>
+        <extracomment>A note on Windows after Undo when the photo it would put back is no longer in the Recycle Bin</extracomment>
+        <translation type="unfinished">Hittades inte i papperskorgen</translation>
+    </message>
 </context>
 <context>
     <name>OpenWith</name>
@@ -1753,36 +1783,51 @@ Ingen skrivbehörighet eller filen är skrivskyddad.</translation>
 <context>
     <name>UpdateChecker</name>
     <message>
-        <location filename="../src/updatechecker.cpp" line="94"/>
         <source>Download</source>
-        <translation>Ladda ner</translation>
+        <translation type="vanished">Ladda ner</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="97"/>
         <source>Bom Update Available</source>
-        <translation>Bom-uppdatering tillgänglig</translation>
+        <translation type="vanished">Bom-uppdatering tillgänglig</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="98"/>
         <source>Bom %1 is available to download.</source>
-        <translation>Bom %1 finns tillgänglig för nerladdning.</translation>
+        <translation type="vanished">Bom %1 finns tillgänglig för nerladdning.</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="102"/>
         <source>&amp;Disable Update Checking</source>
-        <translation>&amp;Inaktivera uppdateringskontroll</translation>
+        <translation type="vanished">&amp;Inaktivera uppdateringskontroll</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Bom Update Checking Disabled</source>
-        <translation>Bom uppdateringskontroll avaktiverad</translation>
+        <translation type="vanished">Bom uppdateringskontroll avaktiverad</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"/>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
-        <translation>Uppdateringsaviseringar vid start har inaktiverats.
+        <translation type="vanished">Uppdateringsaviseringar vid start har inaktiverats.
 Du kan återaktivera dem i alternativdialogen.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateNotice</name>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <source>A new version is out.</source>
+        <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
+        <translation type="unfinished">En ny version finns.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="101"/>
+        <source>Get Version %1</source>
+        <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
+        <translation type="unfinished">Hämta version %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomupdatenotice.cpp" line="107"/>
+        <source>Not Now</source>
+        <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
+        <translation type="unfinished">Inte nu</translation>
     </message>
 </context>
 <context>

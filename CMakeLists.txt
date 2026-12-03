@@ -68,7 +68,9 @@ set(PROJECT_SOURCES
     src/shortcutmanager.cpp
     src/legacysettings.cpp
     src/defaultapp.cpp
+    src/bomnoticerow.cpp
     src/bomdefaultappprompt.cpp
+    src/bomupdatenotice.cpp
     src/bomtheme.cpp
     src/bomshadow.cpp
     src/bomglyphs.cpp
@@ -104,7 +106,9 @@ set(PROJECT_HEADERS
     src/shortcutmanager.h
     src/legacysettings.h
     src/defaultapp.h
+    src/bomnoticerow.h
     src/bomdefaultappprompt.h
+    src/bomupdatenotice.h
     src/bomtheme.h
     src/bomshadow.h
     src/bomglyphs.h

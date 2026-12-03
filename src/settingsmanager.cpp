@@ -54,10 +54,10 @@ static const SettingDefinition settingDefinitions[] = {
     { SettingsManager::Setting::SlideshowReversed, false, "slideshowreversed" },
     { SettingsManager::Setting::SlideshowTimer, 5, "slideshowtimer" },
     { SettingsManager::Setting::AfterDelete, 2, "afterdelete" },
-    { SettingsManager::Setting::AskDelete, true, "askdelete" },
+    { SettingsManager::Setting::AskDelete, false, "askdelete" }, // Undo on a note instead (§6.8)
     { SettingsManager::Setting::AllowMimeContentDetection, false, "allowmimecontentdetection" },
     { SettingsManager::Setting::SaveRecents, true, "saverecents" },
-    { SettingsManager::Setting::UpdateNotifications, false, "updatenotifications" },
+    { SettingsManager::Setting::UpdateNotifications, true, "updatenotifications" }, // §6.14
     { SettingsManager::Setting::SkipHidden, true, "skiphidden" }
 };
 

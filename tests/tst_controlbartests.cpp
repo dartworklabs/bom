@@ -1025,6 +1025,7 @@ void ControlBarTests::wheelOverBarReachesCanvas()
 
 void ControlBarTests::buttonsDoTheWindowsActions()
 {
+    setOption("askdelete", true);
     const QStringList photos = makeFolder("actions", 3);
     // Shown and laid out: Info needs a window with room for the info panel
     MainWindow *window = showWindow(QSize(780, 560));
@@ -1065,7 +1066,8 @@ void ControlBarTests::buttonsDoTheWindowsActions()
     QTRY_VERIFY(!info->isShown());
     QVERIFY(!bar->isInfoOpen());
 
-    // Delete: the window's delete, which asks first by default, about the photo showing
+    // Delete: the window's delete, which asks first when the user wants it to, about the photo
+    // showing
     bar->button(Button::Delete)->click();
     QMessageBox *question = nullptr;
     QTRY_VERIFY((question = window->findChild<QMessageBox *>()) != nullptr);
