@@ -876,8 +876,11 @@ void MainWindow::disableActions()
 
     // Previous and Next have nowhere to go only from a file outside the folder's list (one that
     // is gone, say) with nothing before or after where it would be
-    for (const auto &move : { qMakePair("previousfile", QVGraphicsView::GoToFileMode::previous),
-                              qMakePair("nextfile", QVGraphicsView::GoToFileMode::next) }) {
+    using Move = QPair<QString, QVGraphicsView::GoToFileMode>;
+    const Move moves[] = { Move(QStringLiteral("previousfile"),
+                                QVGraphicsView::GoToFileMode::previous),
+                           Move(QStringLiteral("nextfile"), QVGraphicsView::GoToFileMode::next) };
+    for (const Move &move : moves) {
         if (graphicsView->canGoToFile(move.second))
             continue;
         const auto clones = qvApp->getActionManager().getAllClonesOfAction(move.first, this);
