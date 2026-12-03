@@ -31,13 +31,21 @@ QColor mix(const QColor &from, const QColor &to, qreal amount)
 
 } // namespace
 
-BomPillButton::BomPillButton(Style style, QWidget *parent) : QAbstractButton(parent), style(style)
+BomPillButton::BomPillButton(Style style, QWidget *parent)
+    : QAbstractButton(parent), style(style), textPadding(TextPadding)
 {
     // QAbstractButton takes its focus policy from the style, so Tab reaches the pill (on macOS
     // when full keyboard access is on, like other buttons)
     setAttribute(Qt::WA_Hover);
     connect(BomTheme::notifier(), &BomThemeNotifier::changed, this,
             QOverload<>::of(&QWidget::update));
+}
+
+void BomPillButton::setPillStyle(Style newStyle)
+{
+    style = newStyle;
+    updateGeometry();
+    update();
 }
 
 void BomPillButton::setLeadingGlyph(BomGlyph glyph)
@@ -59,6 +67,14 @@ void BomPillButton::setTrailingGlyph(BomGlyph glyph)
 void BomPillButton::setLabelPointSize(qreal pointSize)
 {
     labelPointSize = pointSize;
+    updateGeometry();
+    update();
+}
+
+void BomPillButton::setPillHeight(int height, int newTextPadding)
+{
+    pillHeight = height;
+    textPadding = newTextPadding;
     updateGeometry();
     update();
 }
@@ -85,22 +101,22 @@ bool BomPillButton::showsFocusRing() const
 
 QFont BomPillButton::labelFont() const
 {
-    // Button and pill text: 600, -0.005em (spec §6.1)
-    return BomTheme::font(this, labelPointSize, 600, -0.005);
+    // Button and pill text: 600, -0.005em (spec §6.1); a text link a step lighter, as it is quieter
+    return BomTheme::font(this, labelPointSize, style == Style::Text ? 500 : 600, -0.005);
 }
 
 QSize BomPillButton::sizeHint() const
 {
-    return iconOnly ? QSize(Height, Height) : labelledSizeHint();
+    return iconOnly ? QSize(pillHeight, pillHeight) : labelledSizeHint();
 }
 
 QSize BomPillButton::labelledSizeHint() const
 {
     const QFontMetricsF metrics(labelFont());
     qreal width = metrics.horizontalAdvance(text());
-    width += hasLeadingGlyph ? LeadingGlyphPadding + GlyphSize + GlyphGap : TextPadding;
-    width += hasTrailingGlyph ? GlyphGap + GlyphSize + TrailingGlyphPadding : TextPadding;
-    return QSize(qCeil(width), Height);
+    width += hasLeadingGlyph ? LeadingGlyphPadding + GlyphSize + GlyphGap : textPadding;
+    width += hasTrailingGlyph ? GlyphGap + GlyphSize + TrailingGlyphPadding : textPadding;
+    return QSize(qCeil(width), pillHeight);
 }
 
 bool BomPillButton::shapeContains(const QPointF &pos) const
@@ -171,16 +187,36 @@ void BomPillButton::paintEvent(QPaintEvent *event)
 
     const BomTheme::Palette colors =
             tone == Tone::Theme ? BomTheme::palette() : BomTheme::paletteFor(tone == Tone::Dark);
+    const bool enabled = isEnabled();
+    const bool lit = enabled && (isDown() || hovered);
     QColor fill;
     QColor foreground;
-    if (style == Style::Ink) {
-        fill = isDown()   ? mix(colors.ink, colors.canvas, InkPressedMix)
-                : hovered ? mix(colors.ink, colors.canvas, InkHoverMix)
-                          : colors.ink;
+    // Over the fill: the chip's hover face and edge
+    QColor overlay;
+    QColor edge;
+    switch (style) {
+    case Style::Ink:
+        fill = !enabled    ? colors.faint
+                : isDown() ? mix(colors.ink, colors.canvas, InkPressedMix)
+                : hovered  ? mix(colors.ink, colors.canvas, InkHoverMix)
+                           : colors.ink;
         foreground = colors.canvas;
-    } else {
-        fill = isDown() || hovered ? colors.softHover : colors.soft;
-        foreground = colors.ink;
+        break;
+    case Style::Soft:
+        fill = lit ? colors.softHover : colors.soft;
+        foreground = enabled ? colors.ink : colors.faint;
+        break;
+    case Style::Chip:
+        fill = colors.chip;
+        if (lit)
+            overlay = colors.hover;
+        edge = colors.wellEdge;
+        foreground = enabled ? colors.ink : colors.faint;
+        break;
+    case Style::Text:
+        fill = lit ? colors.hover : QColor(Qt::transparent);
+        foreground = enabled ? colors.muted : colors.faint;
+        break;
     }
 
     QPainter painter(this);
@@ -190,6 +226,17 @@ void BomPillButton::paintEvent(QPaintEvent *event)
     painter.setPen(Qt::NoPen);
     painter.setBrush(fill);
     painter.drawRoundedRect(pill, radius, radius);
+    if (overlay.isValid()) {
+        painter.setBrush(overlay);
+        painter.drawRoundedRect(pill, radius, radius);
+    }
+    if (edge.isValid()) {
+        painter.setPen(QPen(edge, 1));
+        painter.setBrush(Qt::NoBrush);
+        const QRectF inside = pill.adjusted(0.5, 0.5, -0.5, -0.5);
+        painter.drawRoundedRect(inside, inside.height() / 2, inside.height() / 2);
+        painter.setPen(Qt::NoPen);
+    }
 
     if (showsFocusRing()) {
         painter.setPen(QPen(palette().color(QPalette::Highlight), 2));
@@ -215,7 +262,7 @@ void BomPillButton::paintEvent(QPaintEvent *event)
                   foreground);
         x += GlyphSize + GlyphGap;
     } else {
-        x += TextPadding;
+        x += textPadding;
     }
     painter.setFont(font);
     painter.setPen(foreground);

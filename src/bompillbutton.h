@@ -6,7 +6,8 @@
 #include <QAbstractButton>
 
 // A fully round button in Bom's colours (spec §6.1): the ink pill (ink fill, canvas text) or the
-// grey pill (soft fill, softHover under the mouse). It can carry a glyph before or after its text,
+// grey pill (soft fill, softHover under the mouse), and the chip and text pills of the smaller
+// prompts. While disabled it is drawn faint. It can carry a glyph before or after its text,
 // or show only its glyph in a round button where there is no room for words. Space and Return
 // press it. Only its rounded shape counts as the button: a click must start and end inside it, and
 // the mouse is over it only there. Anything around it, like the ink pill's shadow, is its parent's
@@ -14,7 +15,9 @@
 class BomPillButton : public QAbstractButton
 {
 public:
-    enum class Style { Ink, Soft };
+    // Chip is the white (dark grey in dark) pill with a fine edge for a card's well, where the grey
+    // pill wouldn't show; Text is muted words with no fill until the mouse is over them, a link
+    enum class Style { Ink, Soft, Chip, Text };
 
     // Which palette it draws with: the theme's, or always the light or dark one (on a background
     // colour the user picked)
@@ -22,16 +25,23 @@ public:
 
     explicit BomPillButton(Style style, QWidget *parent = nullptr);
 
+    void setPillStyle(Style style);
+    Style pillStyle() const { return style; }
+
     void setLeadingGlyph(BomGlyph glyph);
     void setTrailingGlyph(BomGlyph glyph);
 
     // Point size of the label; 14 by default (the empty window's pills)
     void setLabelPointSize(qreal pointSize);
 
+    // Height of the pill and the space between its edge and its words where there is no glyph;
+    // Height and 22 by default (the empty window's pills)
+    void setPillHeight(int height, int textPadding);
+
     void setTone(Tone tone);
 
-    // Only the glyph, in a Height x Height circle; the text stays for the tooltip and screen
-    // readers
+    // Only the glyph, in a circle as wide as the pill is high; the text stays for the tooltip and
+    // screen readers
     void setIconOnly(bool iconOnly);
     bool isIconOnly() const { return iconOnly; }
 
@@ -52,8 +62,8 @@ public:
     // The size with its words, whether or not it shows them now
     QSize labelledSizeHint() const;
 
-    // Pill height, glyph size and the space between glyph and text (an enum, so Qt 5's C++14
-    // build needs no out-of-line definitions)
+    // Default pill height, glyph size and the space between glyph and text (an enum, so Qt 5's
+    // C++14 build needs no out-of-line definitions)
     enum : int { Height = 46, GlyphSize = 18, GlyphGap = 6 };
 
 protected:
@@ -73,6 +83,8 @@ private:
     BomGlyph leadingGlyph = BomGlyph::Photo;
     BomGlyph trailingGlyph = BomGlyph::ChevronDown;
     qreal labelPointSize = 14;
+    int pillHeight = Height;
+    int textPadding;
     bool focusFromKeyboard = false;
     bool iconOnly = false;
     bool hovered = false;
