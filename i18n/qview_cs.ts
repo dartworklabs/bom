@@ -119,6 +119,11 @@
         <translation>Zobrazit &amp;informace o souboru</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Sdílet…</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>&amp;Přesunout do koše</translation>
@@ -527,6 +532,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>Sp&amp;ustit režim celé obrazovky</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">Otevřít &amp;fotku…</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1522,6 +1532,11 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>Zobrazit informace o souboru</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Sdílet</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>

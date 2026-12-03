@@ -56,7 +56,12 @@ namespace {
 //   BOM_TEST_TOAST=text|action    a note with a do-nothing action, until another replaces it
 //   BOM_TEST_LOADING=1            the "Loading..." pill
 //   BOM_TEST_PANEL=open           the info panel open
-// They take effect once the first photo shows. Other builds don't have them.
+// They take effect once the first photo shows. Other builds don't have them. And, for the first
+// window only:
+//   BOM_TEST_CONTEXT_MENU=photo   the right-click menu at the window's centre, half a second after
+//                                 the first photo shows
+//   BOM_TEST_CONTEXT_MENU=empty   the empty window's right-click menu there, a second after the
+//                                 window opens, if it is still empty
 struct TestPose
 {
     bool pinned = false;
@@ -65,6 +70,7 @@ struct TestPose
     QString toastAction;
     bool loading = false;
     bool panelOpen = false;
+    QString contextMenu;
 
     bool isSet() const
     {
@@ -86,6 +92,7 @@ const TestPose &testPose()
         read.toastAction = separator < 0 ? QString() : toast.mid(separator + 1);
         read.loading = qEnvironmentVariable("BOM_TEST_LOADING") == QLatin1String("1");
         read.panelOpen = qEnvironmentVariable("BOM_TEST_PANEL") == QLatin1String("open");
+        read.contextMenu = qEnvironmentVariable("BOM_TEST_CONTEXT_MENU");
         return read;
     }();
     return pose;
@@ -197,7 +204,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(infoPanel, &BomInfoPanel::closeRequested, this, [this]() { setInfoPanelOpen(false); });
     // Its buttons act on the photo it shows, not on whatever is on the canvas
     connect(infoPanel, &BomInfoPanel::showInFolderRequested, this, &MainWindow::showInFolder);
-    connect(infoPanel, &BomInfoPanel::shareRequested, this, &MainWindow::shareFile);
+    connect(infoPanel, &BomInfoPanel::shareRequested, this,
+            [this](const QString &path, QWidget *anchor) { shareFile(path, anchor); });
     connect(infoPanel, &BomInfoPanel::showInMapsRequested, this,
             [](const QUrl &url) { QDesktopServices::openUrl(url); });
 
@@ -212,34 +220,55 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     slideshowTimer = new QTimer(this);
     connect(slideshowTimer, &QTimer::timeout, this, &MainWindow::slideshowAction);
 
-    // Context menu
+    // The right-click menus (spec §6.12): what a person does with the photo showing, or, on the
+    // empty window, opening one. Opening, the View, Tools and Help menus are in the menu bar only.
     auto &actionManager = qvApp->getActionManager();
 
     contextMenu = new QMenu(this);
     contextMenu->setObjectName("contextMenu");
 
-    actionManager.addCloneOfAction(contextMenu, "open");
-    actionManager.addCloneOfAction(contextMenu, "openurl");
-    contextMenu->addMenu(actionManager.buildRecentsMenu(true, contextMenu));
-    contextMenu->addMenu(actionManager.buildOpenWithMenu(contextMenu));
-    actionManager.addCloneOfAction(contextMenu, "opencontainingfolder");
-    actionManager.addCloneOfAction(contextMenu, "showfileinfo");
+    actionManager.addCloneOfAction(contextMenu, "share");
+    contextMenu->addSeparator();
+    actionManager.addCloneOfAction(contextMenu, "rotateleft");
+    actionManager.addCloneOfAction(contextMenu, "rotateright");
+    // Resize… comes here, after the rotations (spec §6.15)
     contextMenu->addSeparator();
     actionManager.addCloneOfAction(contextMenu, "rename");
+    actionManager.addCloneOfAction(contextMenu, "copy");
+    contextMenu->addSeparator();
+    actionManager.addCloneOfAction(contextMenu, "opencontainingfolder");
+    contextMenu->addMenu(actionManager.buildOpenWithMenu(contextMenu));
+    actionManager.addCloneOfAction(contextMenu, "showfileinfo");
+    contextMenu->addSeparator();
     actionManager.addCloneOfAction(contextMenu, "delete");
-    contextMenu->addSeparator();
-    actionManager.addCloneOfAction(contextMenu, "nextfile");
-    actionManager.addCloneOfAction(contextMenu, "previousfile");
-    contextMenu->addSeparator();
-    contextMenu->addMenu(actionManager.buildViewMenu(true, contextMenu));
-    contextMenu->addMenu(actionManager.buildToolsMenu(true, contextMenu));
-    contextMenu->addMenu(actionManager.buildHelpMenu(true, contextMenu));
+    // Below, for an animated image only (disableActions shows them)
+    animationContextActions << contextMenu->addSeparator()
+                            << actionManager.addCloneOfAction(contextMenu, "pause")
+                            << actionManager.addCloneOfAction(contextMenu, "nextframe");
 
     connect(contextMenu, &QMenu::triggered, this, [this](QAction *triggeredAction) {
+        // Share from here points at where the menu opened, once the menu has gone
+        if (ActionManager::actionKey(triggeredAction) == QLatin1String("share")) {
+            QMetaObject::invokeMethod(
+                    this, [this]() { sharePhoto(this, QRect(contextMenuPoint, QSize(1, 1))); },
+                    Qt::QueuedConnection);
+            return;
+        }
         ActionManager::actionTriggered(triggeredAction, this);
     });
     // Its SF Symbols on macOS, also in its submenus as they open; they go on as it pops up
     ActionManager::keepMenuSymbols(contextMenu, false);
+
+    emptyContextMenu = new QMenu(this);
+    emptyContextMenu->setObjectName("emptyContextMenu");
+    // Open, in the words of the empty window's button
+    if (QAction *openAction = actionManager.addCloneOfAction(emptyContextMenu, "open"))
+        openAction->setText(tr("Open &Photo..."));
+    emptyContextMenu->addMenu(actionManager.buildRecentsMenu(true, emptyContextMenu));
+    connect(emptyContextMenu, &QMenu::triggered, this, [this](QAction *triggeredAction) {
+        ActionManager::actionTriggered(triggeredAction, this);
+    });
+    ActionManager::keepMenuSymbols(emptyContextMenu, false);
 
     // Initialize menubar
     setMenuBar(actionManager.buildMenuBar(this));
@@ -335,6 +364,35 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
             });
         });
     }
+
+    // The right-click menu at the window's centre, as a right click there opens it (see testPose),
+    // in the first window
+    static bool contextMenuPosed = false;
+    const QString contextMenuPose = testPose().contextMenu;
+    if (!contextMenuPosed
+        && (contextMenuPose == QLatin1String("photo")
+            || contextMenuPose == QLatin1String("empty"))) {
+        contextMenuPosed = true;
+        const auto popUp = [this]() {
+            const QPoint centre = rect().center();
+            QContextMenuEvent event(QContextMenuEvent::Mouse, centre, mapToGlobal(centre));
+            contextMenuEvent(&event);
+        };
+        if (contextMenuPose == QLatin1String("photo")) {
+            const auto popped = std::make_shared<bool>(false);
+            connect(graphicsView, &QVGraphicsView::fileChanged, this, [this, popped, popUp]() {
+                if (*popped || !getCurrentFileDetails().isPixmapLoaded)
+                    return;
+                *popped = true;
+                QTimer::singleShot(500, this, popUp);
+            });
+        } else {
+            QTimer::singleShot(1000, this, [this, popUp]() {
+                if (isVisible() && !emptyView->isHidden())
+                    popUp();
+            });
+        }
+    }
 #endif
 }
 
@@ -363,15 +421,23 @@ void MainWindow::contextMenuEvent(QContextMenuEvent *event)
 {
     QMainWindow::contextMenuEvent(event);
 
+    // The empty window's menu while its guide shows, else the photo's (also while one loads or
+    // when it couldn't be opened)
+    QMenu *menu = emptyView->isHidden() ? contextMenu : emptyContextMenu;
+    contextMenuPoint = event->pos();
+    // Pause or Resume, as the animation is now
+    updatePauseActions();
+
     // Show native menu on macOS with cocoa framework loaded
 #ifdef COCOA_LOADED
     // On regular context menu, recents submenu updates right before it is shown.
     // The native cocoa menu does not update elements until the entire menu is reopened, so we
     // update first
-    qvApp->getActionManager().loadRecentsList();
-    QVCocoaFunctions::showMenu(contextMenu, event->pos(), windowHandle());
+    if (menu == emptyContextMenu)
+        qvApp->getActionManager().loadRecentsList();
+    QVCocoaFunctions::showMenu(menu, event->pos(), windowHandle());
 #else
-    contextMenu->popup(event->globalPos());
+    menu->popup(event->globalPos());
 #endif
 }
 
@@ -432,6 +498,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
     qvApp->deleteFromLastActiveWindows(this);
     qvApp->getActionManager().untrackClonedActions(contextMenu);
+    qvApp->getActionManager().untrackClonedActions(emptyContextMenu);
     qvApp->getActionManager().untrackClonedActions(menuBar());
     qvApp->getActionManager().untrackClonedActions(virtualMenu);
 
@@ -611,6 +678,7 @@ void MainWindow::shortcutsUpdated()
     } barActions[] = { { BomControlBar::Button::Previous, "previousfile" },
                        { BomControlBar::Button::Next, "nextfile" },
                        { BomControlBar::Button::Rotate, "rotateright" },
+                       { BomControlBar::Button::Share, "share" },
                        { BomControlBar::Button::Delete, "delete" },
                        { BomControlBar::Button::Info, "showfileinfo" } };
     for (const auto &barAction : barActions) {
@@ -779,6 +847,13 @@ void MainWindow::disableActions()
     for (const auto &menu : openWithMenus) {
         menu->setEnabled(getCurrentFileDetails().isPixmapLoaded);
     }
+
+    // The right-click menu's Pause and Next Frame only for an animated image, and Pause in the
+    // words for the one showing now (a new one plays)
+    const QList<QAction *> &animationActions = animationContextActions;
+    for (QAction *action : animationActions)
+        action->setVisible(getCurrentFileDetails().isMovieLoaded);
+    updatePauseActions();
 
     // The bar's buttons follow the actions they stand for; Share, the Open With menu
     const auto isActionEnabled = [this](const QString &key) {
@@ -1627,22 +1702,26 @@ void MainWindow::pause()
     if (!getCurrentFileDetails().isMovieLoaded)
         return;
 
-    const auto pauseActions = qvApp->getActionManager().getAllClonesOfAction("pause", this);
-
     // Paused only while another file loads counts as playing: the user wants it paused
-    if (graphicsView->getLoadedMovie().state() == QMovie::Running
-        || graphicsView->isPausedForLoad()) {
-        graphicsView->setPaused(true);
-        for (const auto &pauseAction : pauseActions) {
-            pauseAction->setText(tr("Res&ume"));
-            pauseAction->setIcon(QIcon::fromTheme("media-playback-start"));
-        }
-    } else {
-        graphicsView->setPaused(false);
-        for (const auto &pauseAction : pauseActions) {
-            pauseAction->setText(tr("Pause"));
-            pauseAction->setIcon(QIcon::fromTheme("media-playback-pause"));
-        }
+    graphicsView->setPaused(graphicsView->getLoadedMovie().state() == QMovie::Running
+                            || graphicsView->isPausedForLoad());
+    updatePauseActions();
+}
+
+void MainWindow::updatePauseActions()
+{
+    // Paused only while another file loads counts as playing, as for pause()
+    const bool paused = getCurrentFileDetails().isMovieLoaded
+            && graphicsView->getLoadedMovie().state() != QMovie::Running
+            && !graphicsView->isPausedForLoad();
+    const QAction *libraryPause = qvApp->getActionManager().getAction("pause");
+    const auto pauseActions = qvApp->getActionManager().getAllClonesOfAction("pause", this);
+    for (QAction *pauseAction : pauseActions) {
+        pauseAction->setText(paused ? tr("Res&ume") : libraryPause->text());
+        // Its own icon whatever it says: Bom's glyph on Windows and Linux (macOS menus keep their
+        // SF Symbol, which keepMenuSymbols puts back after a change)
+        if (pauseAction->icon().cacheKey() != libraryPause->icon().cacheKey())
+            pauseAction->setIcon(libraryPause->icon());
     }
 }
 
@@ -1736,24 +1815,25 @@ void MainWindow::toggleFullScreen()
     setUpdatesEnabled(true);
 }
 
-void MainWindow::sharePhoto(QWidget *anchor)
+void MainWindow::sharePhoto(QWidget *anchor, const QRect &anchorRect)
 {
     if (!getCurrentFileDetails().isPixmapLoaded)
         return;
-    shareFile(getCurrentFileDetails().fileInfo.absoluteFilePath(), anchor);
+    shareFile(getCurrentFileDetails().fileInfo.absoluteFilePath(), anchor, anchorRect);
 }
 
-void MainWindow::shareFile(const QString &path, QWidget *anchor)
+void MainWindow::shareFile(const QString &path, QWidget *anchor, const QRect &anchorRect)
 {
     if (path.isEmpty())
         return;
     if (!anchor)
         anchor = controlBar->button(BomControlBar::Button::Share);
+    const QRect anchorArea = anchorRect.isNull() ? anchor->rect() : anchorRect;
 
 #ifdef COCOA_LOADED
-    // macOS's share menu, pointing at the button
+    // macOS's share menu, pointing at the button (or the place the right-click menu opened)
     if (QGuiApplication::platformName() == QLatin1String("cocoa")) {
-        QVCocoaFunctions::showSharePicker(path, anchor, anchor->rect());
+        QVCocoaFunctions::showSharePicker(path, anchor, anchorArea);
         return;
     }
 #endif
@@ -1765,7 +1845,7 @@ void MainWindow::shareFile(const QString &path, QWidget *anchor)
     shareMenu = new QMenu(this);
     shareMenu->setAttribute(Qt::WA_DeleteOnClose);
     shareMenuPath = path;
-    shareMenuAnchor = QRect(anchor->mapToGlobal(QPoint(0, 0)), anchor->size());
+    shareMenuAnchor = QRect(anchor->mapToGlobal(anchorArea.topLeft()), anchorArea.size());
     fillShareMenu();
     const QRect geometry = placeShareMenu();
     shareMenu->popup(geometry.topLeft());

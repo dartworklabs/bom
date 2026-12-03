@@ -15,8 +15,9 @@
 
 // The photo window posed for screenshots of the real app, in a build for manual testing
 // (QV_TEST_IDENTITY, which this test is built with). The poses are read once, so main() sets them
-// for one case per run: every pose (BOM_TESTPOSE_CASE unset), or only BOM_TEST_BAR=pinned
-// (BOM_TESTPOSE_CASE=pinned).
+// for one case per run: every pose of the bar and the note (BOM_TESTPOSE_CASE unset), only
+// BOM_TEST_BAR=pinned (BOM_TESTPOSE_CASE=pinned), or the right-click menu on a photo or on the
+// empty window (BOM_TESTPOSE_CASE=contextphoto or contextempty).
 class TestPoseTests : public QObject
 {
     Q_OBJECT
@@ -25,15 +26,17 @@ private slots:
     void initTestCase();
     void posedForScreenshots();
     void pinnedAlone();
+    void contextMenuOnPhoto();
+    void contextMenuOnEmptyWindow();
 
 private:
-    // A shown window with a photo open
-    MainWindow *openWindow();
+    // A shown window with a photo open (or none)
+    MainWindow *openWindow(bool withPhoto = true);
     static void closeWindow(MainWindow *window);
-    static bool pinnedCase()
-    {
-        return qEnvironmentVariable("BOM_TESTPOSE_CASE") == QLatin1String("pinned");
-    }
+    static QString poseCase() { return qEnvironmentVariable("BOM_TESTPOSE_CASE"); }
+    static bool pinnedCase() { return poseCase() == QLatin1String("pinned"); }
+    // The popup menu showing, if one is
+    static QMenu *visibleMenu();
 
     QTemporaryDir dataDir;
 };
@@ -51,7 +54,19 @@ void TestPoseTests::initTestCase()
     qvApp->getSettingsManager().loadSettings();
 }
 
-MainWindow *TestPoseTests::openWindow()
+QMenu *TestPoseTests::visibleMenu()
+{
+    const auto widgets = QApplication::topLevelWidgets();
+    for (QWidget *widget : widgets) {
+        if (auto *menu = qobject_cast<QMenu *>(widget)) {
+            if (menu->isVisible())
+                return menu;
+        }
+    }
+    return nullptr;
+}
+
+MainWindow *TestPoseTests::openWindow(bool withPhoto)
 {
     QImage image(640, 400, QImage::Format_RGB32);
     image.fill(QColor("#7FA6C9"));
@@ -64,6 +79,8 @@ MainWindow *TestPoseTests::openWindow()
     window->show();
     if (!QTest::qWaitForWindowExposed(window))
         return nullptr;
+    if (!withPhoto)
+        return window;
     window->openFile(photo);
     if (!QTest::qWaitFor([&]() { return window->getIsPixmapLoaded(); }, 5000))
         return nullptr;
@@ -83,7 +100,7 @@ void TestPoseTests::closeWindow(MainWindow *window)
 
 void TestPoseTests::posedForScreenshots()
 {
-    if (pinnedCase())
+    if (!poseCase().isEmpty())
         QSKIP("Run without BOM_TESTPOSE_CASE for every pose");
     MainWindow *window = openWindow();
     QVERIFY(window);
@@ -149,6 +166,53 @@ void TestPoseTests::pinnedAlone()
     closeWindow(window);
 }
 
+void TestPoseTests::contextMenuOnPhoto()
+{
+    if (poseCase() != QLatin1String("contextphoto"))
+        QSKIP("Run with BOM_TESTPOSE_CASE=contextphoto for BOM_TEST_CONTEXT_MENU=photo");
+    MainWindow *window = openWindow();
+    QVERIFY(window);
+
+    // BOM_TEST_CONTEXT_MENU=photo: the photo's right-click menu at the window's centre, a moment
+    // after the photo shows, as a right click there opens it; nothing else posed
+    QMenu *menu = nullptr;
+    QTRY_VERIFY_WITH_TIMEOUT((menu = visibleMenu()) != nullptr, 3000);
+    QCOMPARE(menu, window->findChild<QMenu *>("contextMenu"));
+    // At the centre (moved up where it doesn't fit below it)
+    const QPoint centre = window->mapToGlobal(window->rect().center());
+    QVERIFY(menu->geometry().adjusted(-1, -1, 1, 1).contains(centre));
+    QCOMPARE(menu->geometry().left(), centre.x());
+    menu->close();
+
+    // Once only
+    QTest::qWait(1200);
+    QVERIFY(!visibleMenu());
+    closeWindow(window);
+}
+
+void TestPoseTests::contextMenuOnEmptyWindow()
+{
+    if (poseCase() != QLatin1String("contextempty"))
+        QSKIP("Run with BOM_TESTPOSE_CASE=contextempty for BOM_TEST_CONTEXT_MENU=empty");
+    MainWindow *window = openWindow(false);
+    QVERIFY(window);
+
+    // BOM_TEST_CONTEXT_MENU=empty: the empty window's menu at its centre, a second after it opens
+    QMenu *menu = nullptr;
+    QTRY_VERIFY_WITH_TIMEOUT((menu = visibleMenu()) != nullptr, 3000);
+    QCOMPARE(menu, window->findChild<QMenu *>("emptyContextMenu"));
+    QCOMPARE(menu->geometry().topLeft(), window->mapToGlobal(window->rect().center()));
+    menu->close();
+
+    // Not in the next window
+    MainWindow *second = openWindow(false);
+    QVERIFY(second);
+    QTest::qWait(1500);
+    QVERIFY(!visibleMenu());
+    closeWindow(second);
+    closeWindow(window);
+}
+
 int main(int argc, char *argv[])
 {
     // Settings go to a temporary INI file, never to the app's real settings
@@ -159,12 +223,19 @@ int main(int argc, char *argv[])
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
 
     // Read once, when the first window opens
-    qputenv("BOM_TEST_BAR", "pinned");
-    if (qEnvironmentVariable("BOM_TESTPOSE_CASE") != QLatin1String("pinned")) {
-        qputenv("BOM_TEST_BAR_HOVER", "rotate");
-        qputenv("BOM_TEST_TOAST", "Moved to Trash|Undo");
-        qputenv("BOM_TEST_LOADING", "1");
-        qputenv("BOM_TEST_PANEL", "open");
+    const QString poseCase = qEnvironmentVariable("BOM_TESTPOSE_CASE");
+    if (poseCase == QLatin1String("contextphoto")) {
+        qputenv("BOM_TEST_CONTEXT_MENU", "photo");
+    } else if (poseCase == QLatin1String("contextempty")) {
+        qputenv("BOM_TEST_CONTEXT_MENU", "empty");
+    } else {
+        qputenv("BOM_TEST_BAR", "pinned");
+        if (poseCase != QLatin1String("pinned")) {
+            qputenv("BOM_TEST_BAR_HOVER", "rotate");
+            qputenv("BOM_TEST_TOAST", "Moved to Trash|Undo");
+            qputenv("BOM_TEST_LOADING", "1");
+            qputenv("BOM_TEST_PANEL", "open");
+        }
     }
 
     QVApplication app(argc, argv);

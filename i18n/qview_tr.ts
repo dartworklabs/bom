@@ -119,6 +119,11 @@
         <translation>Dosya &amp;Bilgilerini Göster</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Paylaş...</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>&amp;Çöp Kutusuna Taşı</translation>
@@ -527,6 +532,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>Tam &amp;Ekrana Gir</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">&amp;Fotoğraf Aç...</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1522,6 +1532,11 @@ Yazma izni yok veya dosya salt okunur.</translation>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>Dosya Bilgilerini Göster</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Paylaş</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>

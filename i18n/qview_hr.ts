@@ -119,6 +119,11 @@
         <translation>Pokaž&amp;i podatke datoteke</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Dijeli …</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>Premjesti u &amp;smeće</translation>
@@ -527,6 +532,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>&amp;Cjeloekranski prikaz</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">Otvori &amp;fotografiju …</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1540,6 +1550,11 @@ Nedostaje dozvola za pisanje ili je datoteka samo-za-čitanje.</translation>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>Pokaži podatke datoteke</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Dijeli</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>

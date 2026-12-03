@@ -35,6 +35,8 @@ const MenuIcon menuIcons[] = {
     { "openwithother", { "ellipsis.circle" }, BomGlyph::More },
     { "opencontainingfolder", { "finder", "folder" }, BomGlyph::FinderFolder },
     { "showfileinfo", { "info.circle" }, BomGlyph::Info },
+    // The context menu's
+    { "share", { "square.and.arrow.up" }, BomGlyph::Share },
     { "reloadfile", { "arrow.clockwise" }, BomGlyph::Reload },
     { "closewindow", { "xmark" }, BomGlyph::Close },
     { "closeallwindows", { "xmark" }, BomGlyph::Close },
@@ -744,6 +746,8 @@ void ActionManager::actionTriggered(QAction *triggeredAction, MainWindow *releva
         relevantWindow->openContainingFolder();
     } else if (key == "showfileinfo") {
         relevantWindow->toggleInfoPanel();
+    } else if (key == "share") {
+        relevantWindow->sharePhoto();
     } else if (key == "delete") {
         relevantWindow->askDeleteFile(false);
     } else if (key == "deletepermanent") {
@@ -848,6 +852,11 @@ void ActionManager::initializeActionLibrary()
             new QAction(QIcon::fromTheme("document-properties"), tr("Show File &Info"));
     showFileInfoAction->setData({ "disable" });
     actionLibrary.insert("showfileinfo", showFileInfoAction);
+
+    // macOS's share menu for the photo; elsewhere the apps that open it, as the bar's Share
+    auto *shareAction = new QAction(QIcon::fromTheme("document-send"), tr("&Share..."));
+    shareAction->setData({ "disable" });
+    actionLibrary.insert("share", shareAction);
 
     auto *deleteAction = new QAction(QIcon::fromTheme("edit-delete"), tr("&Move to Trash"));
 #ifdef Q_OS_WIN

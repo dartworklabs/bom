@@ -165,6 +165,11 @@ if(APPLE AND NOT NO_COCOA)
     target_link_libraries(photometadatatests PRIVATE "-framework CoreGraphics")
 endif()
 
+# The default shortcuts, their move from older versions' and the right-click menus. It shows
+# windows and menus, so it runs offscreen without the Cocoa functions.
+qview_add_test(shortcutmenutests ShortcutMenuTests tst_shortcutmenutests.cpp HEADLESS)
+set_tests_properties(ShortcutMenuTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
 # These also look at Bom's Korean, when lrelease can compile the catalog
 if(TARGET Qt${QT_VERSION_MAJOR}::lrelease)
     set(KO_CATALOG_QM "${CMAKE_CURRENT_BINARY_DIR}/catalogs/qview_ko.qm")
@@ -175,7 +180,7 @@ if(TARGET Qt${QT_VERSION_MAJOR}::lrelease)
         DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../i18n/qview_ko.ts"
         VERBATIM)
     add_custom_target(kocatalog DEPENDS "${KO_CATALOG_QM}")
-    foreach(KO_TEST settingswindowtests menutests infopaneltests)
+    foreach(KO_TEST settingswindowtests menutests shortcutmenutests infopaneltests)
         add_dependencies(${KO_TEST} kocatalog)
         target_compile_definitions(${KO_TEST} PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")
     endforeach()
@@ -198,6 +203,13 @@ set_tests_properties(TestPoseTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscr
 add_test(NAME TestPoseTestsPinned COMMAND testposetests)
 set_tests_properties(TestPoseTestsPinned PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=pinned")
+# and BOM_TEST_CONTEXT_MENU, once on a photo and once on the empty window
+add_test(NAME TestPoseTestsContextPhoto COMMAND testposetests)
+set_tests_properties(TestPoseTestsContextPhoto PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=contextphoto")
+add_test(NAME TestPoseTestsContextEmpty COMMAND testposetests)
+set_tests_properties(TestPoseTestsContextEmpty PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=contextempty")
 
 # The empty window's guide, the shared glyphs and shadows, and no welcome dialog
 qview_add_test(emptyviewtests EmptyViewTests tst_emptyviewtests.cpp)

@@ -119,6 +119,11 @@
         <translation>정보 보기(&amp;I)</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation>공유(&amp;S)…</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>휴지통으로 이동(&amp;M)</translation>
@@ -532,6 +537,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>전체 화면 시작(&amp;U)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation>사진 열기(&amp;P)…</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1649,6 +1659,11 @@ No write permission or file is read-only.</source>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>정보 보기</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation>공유</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>

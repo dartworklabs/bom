@@ -115,6 +115,11 @@
         <translation>Zanyariyên &amp;pelê nîşan bide</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Parve bike...</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="688"/>
         <source>&amp;Move to Trash</source>
         <translation>&amp;Bilivîne bo jêberdankê</translation>
@@ -509,6 +514,11 @@
         <location filename="../src/mainwindow.cpp" line="222"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>Têkeve &amp;dîmendera tije</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">Wêneyê &amp;veke...</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="390"/>
@@ -1440,6 +1450,11 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
         <location filename="../src/shortcutmanager.cpp" line="54"/>
         <source>Show File Info</source>
         <translation>Zanyariyên pelê nîşan bide</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Parve bike</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
