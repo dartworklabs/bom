@@ -4,8 +4,6 @@
 #include <QObject>
 #include <QStringList>
 
-class QTimer;
-
 #include <functional>
 #include <memory>
 
@@ -28,7 +26,8 @@ bool mayChangeDefaults(bool testBuild, const QByteArray &allowValue);
 } // namespace DefaultApp
 
 // What the controller asks of the system: LaunchServices on macOS, nothing anywhere else, and a
-// stand-in in tests
+// stand-in in tests. The controller calls all four on its worker thread, never the GUI's, one at a
+// time: LaunchServices reads its database and the apps' bundles, and its older setter blocks.
 class DefaultAppBackend
 {
 public:
@@ -43,10 +42,6 @@ public:
 
     virtual ~DefaultAppBackend() = default;
 
-    // The three questions may take a while (LaunchServices reads its database and the apps'
-    // bundles), so the controller asks them on a worker thread, never the GUI's: they must be safe
-    // to call from any thread.
-
     // This app's identifier as the system knows it (the bundle identifier on macOS), or empty
     // where it can't be a default app: on other systems, or a program outside an app bundle
     virtual QString appIdentifier() const = 0;
@@ -58,8 +53,7 @@ public:
     virtual QString defaultViewer(const QString &type) const = 0;
 
     // Asks the system to make this app the default viewer of the type; the system may ask the user
-    // first. Called on the main thread, it returns at once and does any work that may block
-    // elsewhere. Calls done once, on the main thread, after it has returned.
+    // first. Calls done once, on the main thread.
     virtual void setDefaultViewer(const QString &type, const Callback &done) = 0;
 };
 
@@ -73,17 +67,18 @@ std::unique_ptr<DefaultAppBackend> createPlatformDefaultAppBackend();
 std::unique_ptr<DefaultAppBackend> createMacDefaultAppBackend();
 #endif
 
-// Where a check's worker leaves its answer: the controller while it exists, nothing after
-struct DefaultAppMailbox;
+class DefaultAppWorker;
+class QThread;
 
 // Whether Bom opens photos, and making it: one for the whole app, so every window shows the same.
-// It knows nothing until asked to check(), which asks the system on a thread of its own and emits
-// changed() when the answer is in. It checks again when the app comes to the front, as the user
-// may have changed the default app meanwhile.
+// It knows nothing until asked to check(). Everything it asks the system goes to one worker thread,
+// started on first use, one request at a time; checks asked for while one runs come down to one
+// more after it. Answers come back as queued signals, and changed() says what the windows show may
+// be different. It checks again when the app comes to the front, as the user may have changed the
+// default app meanwhile.
 //
-// Nothing waits for a check's thread: a read LaunchServices never answers holds up neither quitting
-// (the controller goes at once, and an answer after that is dropped) nor the action (a check a
-// click or a run's end waits for gives up after phaseTimeout()).
+// When the app is about to quit it stops asking, disconnects the worker and gives its thread
+// 100 ms to finish; one still inside LaunchServices is left behind, not waited for.
 class DefaultAppController : public QObject
 {
     Q_OBJECT
@@ -95,30 +90,27 @@ public:
                                   QObject *parent = nullptr);
     ~DefaultAppController() override;
 
-    // Puts another backend in place (tests) and forgets what the old one said; a check of the old
-    // one is given up
+    // Puts another backend in place (tests) and forgets what the old one said
     void setBackend(std::unique_ptr<DefaultAppBackend> backend);
 
-    // How long the action waits for the check a click starts with, or a run ends with, before it
-    // gives the action back as it was: 10 s, shorter in tests
-    void setPhaseTimeout(int msec) { phaseTimeout = msec; }
-
-    // Asks the system again, off the GUI thread; the last answer stands until the new one is in.
-    // A check already on the way is followed by one more.
+    // Asks the system again, on the worker; the last answer stands until the new one is in
     void check();
-
-    // Asks the system unless an answer is in, and waits at most this long for the answer, so a
-    // window can lay out once with it; true if it is in. The GUI waits at most that long.
-    bool waitForAnswer(int msecs);
 
     // Warms the answer for the app's session: checks once, in the background, delayMsec after the
     // window first paints (whether it opened empty or with a photo), so Settings opens knowing
     static void checkAfterFirstPaint(QObject *window, int delayMsec = 2000);
 
-    // Whether an answer is in since the backend was set, and whether a check is on the way (one
-    // given up doesn't count)
+    // What the app does as it is about to quit (and the controller as it goes): stops asking and
+    // gives the worker 100 ms, never more
+    void shutDown();
+
+    // Whether an answer is in since the backend was set, and whether a check of this backend is
+    // running or waiting (one of a backend since replaced doesn't count)
     bool hasAnswer() const { return answered; }
-    bool isChecking() const { return checking; }
+    bool isChecking() const
+    {
+        return (scanRunning && runningGeneration == generation) || scanQueued;
+    }
 
     // By the last answer: the photo types the system knows whose default viewer isn't this app (a
     // type the system doesn't know is left out). Nothing where the app can't be a default app.
@@ -134,10 +126,10 @@ public:
     bool isWorking() const { return working; }
 
     // Makes this app the default viewer of each type to change, one after the other, as the system
-    // says they are now: it checks again first (working meanwhile, so the windows show it busy) and
-    // runs from that answer, never from an older one. The first type the user declines ends the
-    // run. Afterwards it checks again and says how many types are left (statusText()). Does nothing
-    // while working, or when the last answer left nothing to change.
+    // says they are now: the run starts from the first check that begins after the click (working
+    // meanwhile, so the windows show it busy), never from an older one. The first type the user
+    // declines ends the run. Afterwards it checks again and says how many types are left
+    // (statusText()). Does nothing while working, or when the last answer left nothing to change.
     void makeDefault();
 
     // The user said Not Now in the empty window, which then never asks again; kept in the settings
@@ -165,37 +157,42 @@ signals:
     void changed();
 
 private:
-    // On the GUI thread: the answer of a check; one given up since is dropped
-    void answer(quint64 serial, const QStringList &types);
-    void setNext();
-    // Gives up the check on the way: its answer will be dropped, and the next check starts afresh
-    void abandonCheck();
-    // The check a click or a run's end waits for didn't answer in time
-    void phaseTimedOut();
+    // A run waits for a check to begin it, and for another to end it
+    enum class Phase { None, Starting, Finishing };
 
-    // Shared with the check's thread, which may outlive a backend swap and the controller
+    // Starts the worker's thread the first time
+    void ensureWorker();
+    void startScan();
+    // A check that begins after now: the queued one if one is running, else a new one; its serial
+    quint64 scanAfterNow();
+    // On the GUI thread: the worker's answer
+    void answer(quint64 scanGeneration, quint64 serial, const QStringList &types);
+    void setNext();
+
     std::shared_ptr<DefaultAppBackend> backend;
-    std::shared_ptr<DefaultAppMailbox> mailbox;
+    QThread *thread = nullptr;
+    DefaultAppWorker *worker = nullptr;
+    bool shuttingDown = false;
+
     bool answered = false;
-    bool checking = false;
-    // The check on the way, or the last one
-    quint64 checkSerial = 0;
-    bool checkAgain = false;
-    QTimer *phaseTimer;
-    int phaseTimeout = 10000;
+    bool scanRunning = false;
+    quint64 runningGeneration = 0;
+    bool scanQueued = false;
+    // The last check sent to the worker
+    quint64 lastSerial = 0;
     QStringList pending;
     bool promptDismissed = false;
 
     bool working = false;
-    // The run: whether the check it starts from is on the way, the types still to ask for, whether
-    // the user declined one, and whether its last check is on the way
-    bool starting = false;
+    Phase phase = Phase::None;
+    // The first check whose answer the phase takes
+    quint64 awaitedSerial = 0;
+    // The run: the types still to ask for, and whether the user declined one
     QStringList runQueue;
     bool runDeclined = false;
-    bool finishing = false;
     // Types other apps still open after the last run, or -1 before any
     int typesLeft = -1;
-    // Tells a late answer from a backend that has since been replaced
+    // Tells answers from a backend that has since been replaced
     quint64 generation = 0;
 };
 

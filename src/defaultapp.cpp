@@ -1,25 +1,38 @@
 #include "defaultapp.h"
 
 #include <QCoreApplication>
-#include <QElapsedTimer>
 #include <QEvent>
 #include <QGuiApplication>
-#include <QMutex>
 #include <QPointer>
 #include <QSettings>
+#include <QThread>
 #include <QTimer>
-#include <QWaitCondition>
 
-#include <thread>
-
-struct DefaultAppMailbox
+// Lives on the controller's thread and does all it asks of the system there, one request at a time
+class DefaultAppWorker : public QObject
 {
-    QMutex mutex;
-    // Signalled each time a check's thread has posted (or would have, with no one to take it)
-    QWaitCondition posted;
-    quint64 posts = 0;
-    // Cleared when the controller goes, under the lock, so nothing is posted to it after that
-    DefaultAppController *receiver = nullptr;
+    Q_OBJECT
+
+public:
+    // The photo types the system knows that this app isn't the default viewer of
+    void scan(quint64 generation, quint64 serial, const std::shared_ptr<DefaultAppBackend> &backend)
+    {
+        QStringList types;
+        const QString app = backend ? backend->appIdentifier() : QString();
+        if (!app.isEmpty()) {
+            const QStringList photoTypes = DefaultApp::photoContentTypes();
+            for (const QString &type : photoTypes) {
+                if (!backend->knowsType(type))
+                    continue;
+                if (backend->defaultViewer(type).compare(app, Qt::CaseInsensitive) != 0)
+                    types << type;
+            }
+        }
+        emit scanned(generation, serial, types);
+    }
+
+signals:
+    void scanned(quint64 generation, quint64 serial, const QStringList &types);
 };
 
 namespace {
@@ -45,7 +58,9 @@ public:
         Q_UNUSED(type)
         Result result;
         result.error = QStringLiteral("This system has no default apps Bom can set");
-        QTimer::singleShot(0, QCoreApplication::instance(), [done, result]() { done(result); });
+        QMetaObject::invokeMethod(
+                QCoreApplication::instance(), [done, result]() { done(result); },
+                Qt::QueuedConnection);
     }
 };
 
@@ -75,22 +90,8 @@ private:
     int delay;
 };
 
-// On a worker thread: the photo types the system knows that this app isn't the default viewer of
-QStringList typesNotOpenedBy(const DefaultAppBackend &backend)
-{
-    QStringList types;
-    const QString app = backend.appIdentifier();
-    if (app.isEmpty())
-        return types;
-    const QStringList photoTypes = DefaultApp::photoContentTypes();
-    for (const QString &type : photoTypes) {
-        if (!backend.knowsType(type))
-            continue;
-        if (backend.defaultViewer(type).compare(app, Qt::CaseInsensitive) != 0)
-            types << type;
-    }
-    return types;
-}
+// How long quitting waits for the worker's thread
+constexpr unsigned long QuitWaitMsec = 100;
 
 } // namespace
 
@@ -176,78 +177,64 @@ DefaultAppController *DefaultAppController::instance()
 
 DefaultAppController::DefaultAppController(std::unique_ptr<DefaultAppBackend> newBackend,
                                            QObject *parent)
-    : QObject(parent),
-      backend(std::move(newBackend)),
-      mailbox(std::make_shared<DefaultAppMailbox>()),
-      phaseTimer(new QTimer(this))
+    : QObject(parent), backend(std::move(newBackend))
 {
-    mailbox->receiver = this;
     promptDismissed = QSettings().value(dismissedKey(), false).toBool();
 
-    phaseTimer->setSingleShot(true);
-    connect(phaseTimer, &QTimer::timeout, this, &DefaultAppController::phaseTimedOut);
-
-    // The user may have picked another app in Finder while Bom was in the back
     if (auto *application = qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
+        // The user may have picked another app in Finder while Bom was in the back
         connect(application, &QGuiApplication::applicationStateChanged, this,
                 [this](Qt::ApplicationState state) {
                     if (state == Qt::ApplicationActive && answered && !working)
                         check();
                 });
+        // Before Qt tears the application down, so nothing posts to it after
+        connect(application, &QCoreApplication::aboutToQuit, this, &DefaultAppController::shutDown);
     }
 }
 
 DefaultAppController::~DefaultAppController()
 {
-    // Not waiting for a check's thread: from now on its answer goes nowhere
-    QMutexLocker locker(&mailbox->mutex);
-    mailbox->receiver = nullptr;
+    shutDown();
+}
+
+void DefaultAppController::shutDown()
+{
+    if (shuttingDown)
+        return;
+    shuttingDown = true;
+    scanRunning = false;
+    scanQueued = false;
+    if (!thread)
+        return;
+    // The worker's answers reach nothing from now on, and requests not begun are dropped
+    disconnect(worker, nullptr, this, nullptr);
+    thread->quit();
+    if (thread->wait(QuitWaitMsec)) {
+        delete worker;
+        delete thread;
+    } else {
+        // Still inside LaunchServices: leave it to finish on its own. Deleting a running thread
+        // would abort, so it and its worker are let go, never deleted.
+        thread->setParent(nullptr);
+    }
+    worker = nullptr;
+    thread = nullptr;
 }
 
 void DefaultAppController::setBackend(std::unique_ptr<DefaultAppBackend> newBackend)
 {
     // A run or check of the old backend ends here; its late answers are dropped
     ++generation;
-    abandonCheck();
     backend = std::move(newBackend);
     answered = false;
     pending.clear();
     working = false;
-    starting = false;
+    phase = Phase::None;
     runQueue.clear();
     runDeclined = false;
-    finishing = false;
-    phaseTimer->stop();
     typesLeft = -1;
     emit changed();
-}
-
-bool DefaultAppController::waitForAnswer(int msecs)
-{
-    if (answered)
-        return true;
-    check();
-    // Without an event loop: wait until the check's thread has posted, then take what it posted
-    QElapsedTimer timer;
-    timer.start();
-    quint64 seen = 0;
-    {
-        QMutexLocker locker(&mailbox->mutex);
-        seen = mailbox->posts;
-    }
-    while (!answered && checking) {
-        const qint64 left = msecs - timer.elapsed();
-        if (left <= 0)
-            break;
-        {
-            QMutexLocker locker(&mailbox->mutex);
-            if (mailbox->posts == seen)
-                mailbox->posted.wait(&mailbox->mutex, static_cast<unsigned long>(left));
-            seen = mailbox->posts;
-        }
-        QCoreApplication::sendPostedEvents(this, QEvent::MetaCall);
-    }
-    return answered;
 }
 
 void DefaultAppController::checkAfterFirstPaint(QObject *window, int delayMsec)
@@ -256,77 +243,89 @@ void DefaultAppController::checkAfterFirstPaint(QObject *window, int delayMsec)
         window->installEventFilter(new FirstPaintWatcher(delayMsec, window));
 }
 
+void DefaultAppController::ensureWorker()
+{
+    if (thread)
+        return;
+    thread = new QThread(this);
+    thread->setObjectName(QStringLiteral("Bom default app"));
+    worker = new DefaultAppWorker;
+    worker->moveToThread(thread);
+    connect(worker, &DefaultAppWorker::scanned, this, &DefaultAppController::answer);
+    thread->start();
+}
+
 void DefaultAppController::check()
 {
-    if (checking) {
-        checkAgain = true;
+    if (shuttingDown)
+        return;
+    if (scanRunning) {
+        scanQueued = true;
         return;
     }
-    checking = true;
-    const quint64 serial = ++checkSerial;
+    startScan();
+}
+
+void DefaultAppController::startScan()
+{
+    if (shuttingDown)
+        return;
+    ensureWorker();
+    scanRunning = true;
+    runningGeneration = generation;
+    const quint64 serial = ++lastSerial;
+    const quint64 scanGeneration = generation;
     const std::shared_ptr<DefaultAppBackend> asked = backend;
-    const std::shared_ptr<DefaultAppMailbox> box = mailbox;
-    // A thread of its own that nothing joins: the app can quit while LaunchServices takes its time.
-    // It owns what it uses, and leaves its answer with whoever is there to take it.
-    std::thread([asked, box, serial]() {
-        const QStringList types = asked ? typesNotOpenedBy(*asked) : QStringList();
-        QMutexLocker locker(&box->mutex);
-        if (DefaultAppController *receiver = box->receiver) {
-            QMetaObject::invokeMethod(
-                    receiver, [receiver, serial, types]() { receiver->answer(serial, types); },
-                    Qt::QueuedConnection);
-        }
-        ++box->posts;
-        box->posted.wakeAll();
-    }).detach();
+    DefaultAppWorker *onThread = worker;
+    QMetaObject::invokeMethod(
+            onThread,
+            [onThread, scanGeneration, serial, asked]() {
+                onThread->scan(scanGeneration, serial, asked);
+            },
+            Qt::QueuedConnection);
 }
 
-void DefaultAppController::abandonCheck()
+quint64 DefaultAppController::scanAfterNow()
 {
-    if (!checking)
-        return;
-    checking = false;
-    checkAgain = false;
-    // Its answer won't match
-    ++checkSerial;
+    if (scanRunning) {
+        scanQueued = true;
+        return lastSerial + 1;
+    }
+    startScan();
+    return lastSerial;
 }
 
-void DefaultAppController::answer(quint64 serial, const QStringList &types)
+void DefaultAppController::answer(quint64 scanGeneration, quint64 serial, const QStringList &types)
 {
-    // Given up since
-    if (!checking || serial != checkSerial)
+    scanRunning = false;
+    if (scanQueued && !shuttingDown) {
+        scanQueued = false;
+        startScan();
+    }
+    if (scanGeneration != generation)
         return;
-    checking = false;
-    const bool again = checkAgain;
-    checkAgain = false;
-    if (again)
-        check();
 
     bool notify = !answered || types != pending;
     if (typesLeft >= 0 && types != pending)
         typesLeft = types.size();
     answered = true;
     pending = types;
-    // The checks a run starts and ends with began after the click and after its last request; one
-    // asked for meanwhile comes after them, so wait for that
+    // A run starts from, and ends with, the first check that began after the click and after its
+    // last request
     bool startRun = false;
-    if (finishing && !again) {
-        finishing = false;
-        working = false;
-        phaseTimer->stop();
-        typesLeft = pending.size();
-        notify = true;
-    } else if (starting && !again) {
-        starting = false;
-        phaseTimer->stop();
-        if (pending.isEmpty()) {
+    if (phase != Phase::None && serial >= awaitedSerial) {
+        if (phase == Phase::Finishing) {
+            working = false;
+            typesLeft = pending.size();
+        } else if (pending.isEmpty()) {
             // Done elsewhere meanwhile
             working = false;
             typesLeft = 0;
-            notify = true;
         } else {
             startRun = true;
         }
+        phase = Phase::None;
+        notify = true;
     }
     if (notify)
         emit changed();
@@ -337,35 +336,17 @@ void DefaultAppController::answer(quint64 serial, const QStringList &types)
     }
 }
 
-void DefaultAppController::phaseTimedOut()
-{
-    if (!starting && !finishing)
-        return;
-    // The system didn't answer: give the action back as it was, without a run, and drop that check
-    qInfo("Bom gave up waiting for LaunchServices to say which apps open photos");
-    abandonCheck();
-    starting = false;
-    finishing = false;
-    working = false;
-    typesLeft = -1;
-    emit changed();
-}
-
 void DefaultAppController::makeDefault()
 {
-    if (working || !answered || pending.isEmpty() || !backend)
+    if (shuttingDown || working || !answered || pending.isEmpty() || !backend)
         return;
     working = true;
-    starting = true;
-    finishing = false;
     runQueue.clear();
     runDeclined = false;
     typesLeft = -1;
+    phase = Phase::Starting;
+    awaitedSerial = scanAfterNow();
     emit changed();
-    // From what the system says now: a check already on the way may have begun before the user
-    // changed something, so the run waits for one that begins after the click
-    phaseTimer->start(phaseTimeout);
-    check();
 }
 
 void DefaultAppController::dismissPrompt()
@@ -421,17 +402,21 @@ QString DefaultAppController::dismissedKey()
 
 void DefaultAppController::setNext()
 {
+    // Quitting: nothing more is asked
+    if (shuttingDown)
+        return;
     if (runQueue.isEmpty() || runDeclined || !backend) {
         // What the system says now, whatever each request answered
-        finishing = true;
-        phaseTimer->start(phaseTimeout);
-        check();
+        phase = Phase::Finishing;
+        awaitedSerial = scanAfterNow();
         return;
     }
     const QString type = runQueue.takeFirst();
     const quint64 run = generation;
     const QPointer<DefaultAppController> self(this);
-    backend->setDefaultViewer(type, [self, run, type](const DefaultAppBackend::Result &result) {
+    // Comes on the main thread
+    const DefaultAppBackend::Callback done = [self, run,
+                                              type](const DefaultAppBackend::Result &result) {
         if (!self || self->generation != run || !self->working)
             return;
         if (!result.ok) {
@@ -442,5 +427,13 @@ void DefaultAppController::setNext()
         if (result.declined)
             self->runDeclined = true;
         self->setNext();
-    });
+    };
+    // On the worker too, after any check before it: before macOS 12 the change blocks
+    ensureWorker();
+    const std::shared_ptr<DefaultAppBackend> asked = backend;
+    QMetaObject::invokeMethod(
+            worker, [asked, type, done]() { asked->setDefaultViewer(type, done); },
+            Qt::QueuedConnection);
 }
+
+#include "defaultapp.moc"
