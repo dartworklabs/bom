@@ -229,12 +229,19 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
     connect(DefaultAppController::instance(), &DefaultAppController::changed, this,
             &BomSettingsWindow::syncDefaultApp);
 
+    // The app asks shortly after launch, so there is usually an answer: ask again in the
+    // background. Without one yet, wait a moment for it (at most 150 ms), so the window lays out
+    // once rather than moving Advanced Settings down when the card turns up.
+    auto *controller = DefaultAppController::instance();
+    if (controller->hasAnswer())
+        controller->check();
+    else
+        controller->waitForAnswer(150);
+
     syncFromSettings();
     applyTheme();
     syncDefaultApp();
     fitSize();
-    // Ask the system again, off the GUI thread; the card shows when the answer says so
-    DefaultAppController::instance()->check();
 }
 
 void BomSettingsWindow::syncDefaultApp()

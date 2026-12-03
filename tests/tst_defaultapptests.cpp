@@ -86,8 +86,8 @@ public:
             setDefault(type, TestApp);
     }
 
-    // While set, each lookup waits for the gate
-    void setGate(QSemaphore *newGate)
+    // While set, each lookup waits for the gate, which the lookup shares, so it outlives the test
+    void setGate(const std::shared_ptr<QSemaphore> &newGate)
     {
         QMutexLocker locker(&mutex);
         gate = newGate;
@@ -128,7 +128,7 @@ public:
 
     QString defaultViewer(const QString &type) const override
     {
-        QSemaphore *waitFor = nullptr;
+        std::shared_ptr<QSemaphore> waitFor;
         {
             QMutexLocker locker(&mutex);
             threads.insert(QThread::currentThread());
@@ -176,10 +176,33 @@ private:
     QHash<QString, QString> defaults;
     QSet<QString> unknownTypes;
     QHash<QString, Result> answers;
-    QSemaphore *gate = nullptr;
+    std::shared_ptr<QSemaphore> gate;
     mutable int lookups = 0;
     mutable QStringList lookedUpTypes;
     mutable QSet<QThread *> threads;
+};
+
+// Runs its function when the scope ends however it ends, a failed check included
+class ScopeExit
+{
+public:
+    explicit ScopeExit(std::function<void()> function) : function(std::move(function)) { }
+    ~ScopeExit() { function(); }
+    ScopeExit(const ScopeExit &) = delete;
+    ScopeExit &operator=(const ScopeExit &) = delete;
+
+private:
+    std::function<void()> function;
+};
+
+// A gate for the fake's lookups, opened for good when the test's scope ends, so no worker is left
+// waiting on it whatever the test did
+struct Gate
+{
+    std::shared_ptr<QSemaphore> semaphore = std::make_shared<QSemaphore>();
+    ScopeExit opener{ [semaphore = semaphore]() { semaphore->release(1000000); } };
+
+    void open() { semaphore->release(1000000); }
 };
 
 DefaultAppBackend::Result failure(const QString &error, bool declined = false)
@@ -245,6 +268,9 @@ private slots:
     void unknownTypesAreSkipped();
     void rawIsAskedPerCamera();
     void lookupsStayOffTheGuiThread();
+    void clickDuringRefreshRunsTheFreshList();
+    void settingsLaysOutOnceWithoutAnAnswer();
+    void warmsUpAfterTheFirstPaint();
     void shownWhenOneTypeDiffers();
     void pressingSetsEachConcreteType();
     void promptButtonRunsTheAction();
@@ -580,8 +606,8 @@ void DefaultAppTests::rawIsAskedPerCamera()
 void DefaultAppTests::lookupsStayOffTheGuiThread()
 {
     FakeBackend *fake = useFake();
-    QSemaphore gate;
-    fake->setGate(&gate);
+    Gate gate;
+    fake->setGate(gate.semaphore);
 
     // A check returns at once, while its lookup waits
     QElapsedTimer timer;
@@ -596,13 +622,14 @@ void DefaultAppTests::lookupsStayOffTheGuiThread()
     QTimer::singleShot(10, [&fired]() { fired = true; });
     QVERIFY(QTest::qWaitFor([&]() { return fired; }, 2000));
     MainWindow *window = new MainWindow;
+    const ScopeExit closing([window]() { closeWindow(window); });
     window->resize(760, 540);
     QImage image(window->size(), QImage::Format_ARGB32_Premultiplied);
     window->render(&image);
     QVERIFY(controller()->isChecking());
     QVERIFY(!controller()->hasAnswer());
 
-    gate.release(1000);
+    gate.open();
     QVERIFY(waitForAnswer());
     fake->setGate(nullptr);
     QVERIFY(controller()->offersAction());
@@ -616,7 +643,125 @@ void DefaultAppTests::lookupsStayOffTheGuiThread()
     controller()->makeDefault();
     QVERIFY(waitForRun());
     QVERIFY(!fake->questionThreads().contains(QCoreApplication::instance()->thread()));
-    closeWindow(window);
+}
+
+void DefaultAppTests::clickDuringRefreshRunsTheFreshList()
+{
+    // The last answer: JPEG opens elsewhere
+    FakeBackend *fake = useFake();
+    fake->makeAllDefault();
+    fake->setDefault("public.jpeg", OtherApp);
+    BomSettingsWindow *settingsWindow = openSettings();
+    QVERIFY(settingsWindow);
+    QCOMPARE(controller()->typesToChange(), QStringList("public.jpeg"));
+    MainWindow *window = emptyWindow(QSize(760, 540));
+    const ScopeExit closing([window]() { closeWindow(window); });
+    QVERIFY(promptShows(window));
+
+    // While Bom was in the back the user made it the JPEG viewer and gave PNG to another app; Bom
+    // checks again on coming back, and that check is still on the way
+    fake->setDefault("public.jpeg", TestApp);
+    fake->setDefault("public.png", OtherApp);
+    Gate gate;
+    fake->setGate(gate.semaphore);
+    const int lookupsBefore = fake->lookupCount();
+    controller()->check();
+    QVERIFY(QTest::qWaitFor([&]() { return fake->lookupCount() > lookupsBefore; }, 2000));
+    QVERIFY(controller()->isChecking());
+    QCOMPARE(controller()->typesToChange(), QStringList("public.jpeg"));
+
+    // A click now waits for what the system says, showing it is busy, and asks nothing yet
+    settingsButton(settingsWindow)->click();
+    QVERIFY(controller()->isWorking());
+    QVERIFY(!settingsButton(settingsWindow)->isEnabled());
+    QVERIFY(!promptOf(window)->actionButton()->isEnabled());
+    QVERIFY(fake->requests.isEmpty());
+    // The controller itself holds it, whoever presses
+    controller()->makeDefault();
+    promptOf(window)->actionButton()->click();
+    QVERIFY(fake->requests.isEmpty());
+
+    // The fresh answer decides: PNG only
+    gate.open();
+    QVERIFY(waitForRun());
+    fake->setGate(nullptr);
+    QCOMPARE(fake->requests, QStringList("public.png"));
+    QVERIFY(!controller()->offersAction());
+    QVERIFY(!cardShows(settingsWindow));
+    QVERIFY(!promptShows(window));
+}
+
+void DefaultAppTests::settingsLaysOutOnceWithoutAnAnswer()
+{
+    // Settings opened before anything asked: it waits a moment for the answer and lays out with it,
+    // so Advanced Settings doesn't move once the window is up
+    FakeBackend *fake = useFake();
+    QVERIFY(!controller()->hasAnswer());
+    qvApp->openSettingsWindow();
+    BomSettingsWindow *settingsWindow = nullptr;
+    const auto widgets = QApplication::topLevelWidgets();
+    for (QWidget *widget : widgets) {
+        if (auto *each = qobject_cast<BomSettingsWindow *>(widget))
+            settingsWindow = each;
+    }
+    QVERIFY(settingsWindow);
+    QVERIFY(controller()->hasAnswer());
+    QVERIFY(cardShows(settingsWindow));
+    auto *advanced = settingsWindow->findChild<BomRowButton *>("advancedButton");
+    const QRect advancedAt = advanced->geometry();
+    const QSize size = settingsWindow->size();
+    QSignalSpy changes(controller(), &DefaultAppController::changed);
+    QTest::qWait(300);
+    QCOMPARE(advanced->geometry(), advancedAt);
+    QCOMPARE(settingsWindow->size(), size);
+    QCOMPARE(changes.count(), 0);
+    QVERIFY(fake->lookupCount() > 0);
+    closeSettings();
+
+    // An answer slower than that doesn't hold the window up for long; the card comes when it does
+    fake = useFake();
+    Gate gate;
+    fake->setGate(gate.semaphore);
+    QElapsedTimer timer;
+    timer.start();
+    qvApp->openSettingsWindow();
+    const qint64 opening = timer.elapsed();
+    QVERIFY2(opening < 400, qPrintable(QString::number(opening)));
+    settingsWindow = nullptr;
+    const auto again = QApplication::topLevelWidgets();
+    for (QWidget *widget : again) {
+        if (auto *each = qobject_cast<BomSettingsWindow *>(widget))
+            settingsWindow = each;
+    }
+    QVERIFY(settingsWindow);
+    QVERIFY(!controller()->hasAnswer());
+    QVERIFY(!cardShows(settingsWindow));
+    gate.open();
+    QVERIFY(waitForAnswer());
+    fake->setGate(nullptr);
+    QVERIFY(cardShows(settingsWindow));
+}
+
+void DefaultAppTests::warmsUpAfterTheFirstPaint()
+{
+    // The app asks once in the background a while after its first window paints, empty or not
+    FakeBackend *fake = useFake();
+    QWidget window;
+    window.resize(200, 100);
+    DefaultAppController::checkAfterFirstPaint(&window, 20);
+    QTest::qWait(100);
+    QCOMPARE(fake->lookupCount(), 0);
+    QVERIFY(!controller()->hasAnswer());
+
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(QTest::qWaitFor([]() { return DefaultAppController::instance()->hasAnswer(); }, 2000));
+    QVERIFY(fake->lookupCount() > 0);
+    QVERIFY(!fake->questionThreads().contains(QCoreApplication::instance()->thread()));
+
+    // Once: the watcher is gone after the first paint
+    QTest::qWait(50);
+    QVERIFY(window.children().isEmpty());
 }
 
 void DefaultAppTests::shownWhenOneTypeDiffers()
@@ -773,6 +918,7 @@ void DefaultAppTests::workingDisablesTheButtons()
     fake->holdAnswers = true;
     BomSettingsWindow *settingsWindow = openSettings();
     MainWindow *window = emptyWindow(QSize(760, 540));
+    const ScopeExit closing([window]() { closeWindow(window); });
     QSignalSpy changes(controller(), &DefaultAppController::changed);
 
     promptOf(window)->actionButton()->click();
@@ -780,10 +926,11 @@ void DefaultAppTests::workingDisablesTheButtons()
     QVERIFY(changes.count() >= 1);
     QVERIFY(!settingsButton(settingsWindow)->isEnabled());
     QVERIFY(!promptOf(window)->actionButton()->isEnabled());
+    // The run starts once the check it begins with is in
+    QVERIFY(QTest::qWaitFor([&]() { return fake->requests.size() == 1; }, 2000));
     // Still there while the system answers (and maybe asks the user), and nothing blocks
     QVERIFY(cardShows(settingsWindow));
     QVERIFY(promptShows(window));
-    QCOMPARE(fake->requests.size(), 1);
     // Pressing again meanwhile starts nothing
     controller()->makeDefault();
     settingsButton(settingsWindow)->click();
@@ -805,7 +952,7 @@ void DefaultAppTests::workingDisablesTheButtons()
     late->holdAnswers = true;
     QVERIFY(recheck());
     controller()->makeDefault();
-    QCOMPARE(late->requests.size(), 1);
+    QVERIFY(QTest::qWaitFor([&]() { return late->requests.size() == 1; }, 2000));
     // (the old backend goes with the swap; its held answer is kept here)
     const auto lateAnswers = late->held;
     FakeBackend *next = useFake();
@@ -813,7 +960,6 @@ void DefaultAppTests::workingDisablesTheButtons()
         answer();
     QVERIFY(!controller()->isWorking());
     QVERIFY(next->requests.isEmpty());
-    closeWindow(window);
 }
 
 void DefaultAppTests::notNowIsForGood()

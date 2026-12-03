@@ -1,6 +1,8 @@
 #include "defaultapp.h"
 
 #include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QEvent>
 #include <QGuiApplication>
 #include <QPointer>
 #include <QSettings>
@@ -31,6 +33,32 @@ public:
         result.error = QStringLiteral("This system has no default apps Bom can set");
         QTimer::singleShot(0, QCoreApplication::instance(), [done, result]() { done(result); });
     }
+};
+
+// Checks once, a while after the window it watches first paints, if nothing has asked yet
+class FirstPaintWatcher : public QObject
+{
+public:
+    FirstPaintWatcher(int delayMsec, QObject *window) : QObject(window), delay(delayMsec) { }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::Paint) {
+            watched->removeEventFilter(this);
+            // On the application, so closing the window doesn't call it off
+            QTimer::singleShot(delay, QCoreApplication::instance(), []() {
+                auto *controller = DefaultAppController::instance();
+                if (!controller->hasAnswer() && !controller->isChecking())
+                    controller->check();
+            });
+            deleteLater();
+        }
+        return false;
+    }
+
+private:
+    int delay;
 };
 
 // On a worker thread: the photo types the system knows that this app isn't the default viewer of
@@ -164,11 +192,36 @@ void DefaultAppController::setBackend(std::unique_ptr<DefaultAppBackend> newBack
     answered = false;
     pending.clear();
     working = false;
+    starting = false;
     runQueue.clear();
     runDeclined = false;
     finishing = false;
     typesLeft = -1;
     emit changed();
+}
+
+bool DefaultAppController::waitForAnswer(int msecs)
+{
+    if (answered)
+        return true;
+    check();
+    // Without an event loop: wait for the worker, then take the answer it posted
+    QElapsedTimer timer;
+    timer.start();
+    while (!answered && checking) {
+        const qint64 left = msecs - timer.elapsed();
+        if (left <= 0)
+            break;
+        pool.waitForDone(int(left));
+        QCoreApplication::sendPostedEvents(this, QEvent::MetaCall);
+    }
+    return answered;
+}
+
+void DefaultAppController::checkAfterFirstPaint(QObject *window, int delayMsec)
+{
+    if (window)
+        window->installEventFilter(new FirstPaintWatcher(delayMsec, window));
 }
 
 void DefaultAppController::check()
@@ -205,16 +258,32 @@ void DefaultAppController::answer(quint64 checkGeneration, const QStringList &ty
         typesLeft = types.size();
     answered = true;
     pending = types;
-    // The check that ends a run started after its last request; one asked for meanwhile comes
-    // after it, so wait for that
+    // The checks a run starts and ends with began after the click and after its last request; one
+    // asked for meanwhile comes after them, so wait for that
+    bool startRun = false;
     if (finishing && !again) {
         finishing = false;
         working = false;
         typesLeft = pending.size();
         notify = true;
+    } else if (starting && !again) {
+        starting = false;
+        if (pending.isEmpty()) {
+            // Done elsewhere meanwhile
+            working = false;
+            typesLeft = 0;
+            notify = true;
+        } else {
+            startRun = true;
+        }
     }
     if (notify)
         emit changed();
+    if (startRun) {
+        runQueue = pending;
+        runDeclined = false;
+        setNext();
+    }
 }
 
 void DefaultAppController::makeDefault()
@@ -222,12 +291,15 @@ void DefaultAppController::makeDefault()
     if (working || !answered || pending.isEmpty() || !backend)
         return;
     working = true;
-    runQueue = pending;
-    runDeclined = false;
+    starting = true;
     finishing = false;
+    runQueue.clear();
+    runDeclined = false;
     typesLeft = -1;
     emit changed();
-    setNext();
+    // From what the system says now: a check already on the way may have begun before the user
+    // changed something, so the run waits for one that begins after the click
+    check();
 }
 
 void DefaultAppController::dismissPrompt()

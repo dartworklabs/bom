@@ -94,6 +94,14 @@ public:
     // A check already on the way is followed by one more.
     void check();
 
+    // Asks the system unless an answer is in, and waits at most this long for the answer, so a
+    // window can lay out once with it; true if it is in. The GUI waits at most that long.
+    bool waitForAnswer(int msecs);
+
+    // Warms the answer for the app's session: checks once, in the background, delayMsec after the
+    // window first paints (whether it opened empty or with a photo), so Settings opens knowing
+    static void checkAfterFirstPaint(QObject *window, int delayMsec = 2000);
+
     // Whether an answer is in since the backend was set, and whether a check of this backend is on
     // the way (one of a backend since replaced doesn't count: it will be followed by another)
     bool hasAnswer() const { return answered; }
@@ -112,9 +120,11 @@ public:
 
     bool isWorking() const { return working; }
 
-    // Starts making this app the default viewer of each type to change, one after the other. The
-    // first type the user declines ends the run. Afterwards it checks again and says how many types
-    // are left (statusText()). Does nothing while working, or before the first answer.
+    // Makes this app the default viewer of each type to change, one after the other, as the system
+    // says they are now: it checks again first (working meanwhile, so the windows show it busy) and
+    // runs from that answer, never from an older one. The first type the user declines ends the
+    // run. Afterwards it checks again and says how many types are left (statusText()). Does nothing
+    // while working, or when the last answer left nothing to change.
     void makeDefault();
 
     // The user said Not Now in the empty window, which then never asks again; kept in the settings
@@ -158,8 +168,9 @@ private:
     bool promptDismissed = false;
 
     bool working = false;
-    // The run: the types still to ask for, whether the user declined one, and whether its last
-    // check is on the way
+    // The run: whether the check it starts from is on the way, the types still to ask for, whether
+    // the user declined one, and whether its last check is on the way
+    bool starting = false;
     QStringList runQueue;
     bool runDeclined = false;
     bool finishing = false;
