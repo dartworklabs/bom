@@ -401,83 +401,83 @@
 <context>
     <name>BomInfoPanel</name>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="737"/>
+        <location filename="../src/bominfopanel.cpp" line="759"/>
         <source>Date Taken</source>
         <translation type="unfinished">拍攝日期</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="739"/>
+        <location filename="../src/bominfopanel.cpp" line="761"/>
         <source>Date Modified</source>
         <translation type="unfinished">修改日期</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="744"/>
+        <location filename="../src/bominfopanel.cpp" line="766"/>
         <source>Dimensions</source>
         <translation type="unfinished">尺寸</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="747"/>
+        <location filename="../src/bominfopanel.cpp" line="769"/>
         <source>File</source>
         <translation type="unfinished">檔案</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="751"/>
+        <location filename="../src/bominfopanel.cpp" line="773"/>
         <source>Camera</source>
         <translation type="unfinished">相機</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="755"/>
+        <location filename="../src/bominfopanel.cpp" line="777"/>
         <source>Location</source>
         <translation type="unfinished">位置</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="765"/>
+        <location filename="../src/bominfopanel.cpp" line="787"/>
         <source>Folder</source>
         <translation type="unfinished">資料夾</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="956"/>
+        <location filename="../src/bominfopanel.cpp" line="998"/>
         <source>Info</source>
         <translation type="unfinished">資訊</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="957"/>
+        <location filename="../src/bominfopanel.cpp" line="999"/>
         <source>Close</source>
         <translation type="unfinished">關閉</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="963"/>
+        <location filename="../src/bominfopanel.cpp" line="1005"/>
         <source>Show in Maps</source>
         <translation type="unfinished">在地圖中顯示</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="967"/>
+        <location filename="../src/bominfopanel.cpp" line="1009"/>
         <source>Show in Finder</source>
         <translation type="unfinished">在 Finder 中顯示</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="969"/>
+        <location filename="../src/bominfopanel.cpp" line="1011"/>
         <source>Show in Explorer</source>
         <translation type="unfinished">在檔案總管中顯示</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="971"/>
+        <location filename="../src/bominfopanel.cpp" line="1013"/>
         <source>Open Containing Folder</source>
         <translation type="unfinished">開啟所在資料夾</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="973"/>
+        <location filename="../src/bominfopanel.cpp" line="1015"/>
         <source>Share…</source>
         <translation type="unfinished">分享…</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1001"/>
+        <location filename="../src/bominfopanel.cpp" line="1043"/>
         <source>%1 at %2</source>
         <extracomment>How a date and a time of day go together, as in &quot;December 2, 2026 at 7:39 PM&quot;</extracomment>
         <translation type="unfinished">%1 %2</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1029"/>
+        <location filename="../src/bominfopanel.cpp" line="1071"/>
         <source>%1 MP</source>
         <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
         <translation type="unfinished">%1萬像素</translation>
