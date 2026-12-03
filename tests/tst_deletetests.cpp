@@ -546,12 +546,21 @@ void DeleteTests::menuUndoMatchesTheNote()
     QVERIFY(!QFile::exists(photos.at(0)));
     QVERIFY(undoEnabled(window));
 
-    // Another note, not a deletion's, replaces the deletion's: Edit > Undo then leaves it
+    // Another note, not a deletion's, replaces a deletion's: Edit > Undo then puts that deletion
+    // back and leaves the other note alone
+    window->askDeleteFile(false);
+    QVERIFY(waitForPhoto(window, photos.at(2)));
+    QVERIFY(toast->isShowing());
     window->showToast(QStringLiteral("Rotated"), QStringLiteral("Undo"), {}, 0);
+    triggerUndo(window);
+    QVERIFY(QFile::exists(photos.at(1)));
+    QVERIFY(!QFile::exists(photos.at(0)));
+    QVERIFY(toast->isShowing());
+    QCOMPARE(toast->text(), QStringLiteral("Rotated"));
+    // And the oldest after it
     triggerUndo(window);
     QVERIFY(QFile::exists(photos.at(0)));
     QVERIFY(toast->isShowing());
-    QCOMPARE(toast->text(), QStringLiteral("Rotated"));
 
     closeWindow(window);
 }
