@@ -16,6 +16,7 @@
 
 #include <functional>
 
+class BomCantOpenView;
 class BomControlBar;
 class BomEmptyView;
 class BomInfoPanel;
@@ -203,6 +204,11 @@ public:
         return graphicsView->getCurrentFileDetails();
     }
 
+    // The file that Open With, Show in Finder and the like act on: the photo shown, or for a file
+    // that couldn't be opened, the one its read tried (the path, or the file found by adding an
+    // extension to it)
+    QString getActionFilePath() const;
+
 public slots:
     void openFile(const QString &fileName);
 
@@ -250,6 +256,15 @@ private:
     // Shows the empty window's guide while there is no photo and none is loading
     void updateEmptyView();
 
+    // Shows why the file couldn't be opened while it is the window's and no other is on its way
+    void updateCantOpenView();
+    // Centres that view in the photo area below the titlebar, above the bar
+    void placeCantOpenView();
+
+    // The apps that open a file, then "Other...", as a menu next to anchor (or the place in it):
+    // Share's menu where there is no share menu, and Open in Another App's
+    void showOpenWithMenu(const QString &path, QWidget *anchor, const QRect &anchorRect = QRect());
+
     // Places the bar in the photo area, the note above it and the "Loading…" pill above both
     void layoutOverlays();
 
@@ -288,6 +303,8 @@ private:
     QVGraphicsView *graphicsView;
 
     BomEmptyView *emptyView;
+
+    BomCantOpenView *cantOpenView = nullptr;
 
     BomControlBar *controlBar;
 

@@ -44,27 +44,6 @@ constexpr qreal IconShadowOffset = 7;
 constexpr qreal PillShadowBlur = 12;
 constexpr qreal PillShadowOffset = 6;
 
-// On a background of the user's own, the second line and the formats line take the first colour
-// that stands out from it this much (WCAG's minimum for large text)
-constexpr qreal MinimumContrast = 3.0;
-
-// WCAG 2 relative luminance of an opaque colour
-qreal relativeLuminance(const QColor &color)
-{
-    const auto linear = [](qreal channel) {
-        return channel <= 0.04045 ? channel / 12.92 : qPow((channel + 0.055) / 1.055, 2.4);
-    };
-    return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF())
-            + 0.0722 * linear(color.blueF());
-}
-
-qreal contrastRatio(const QColor &first, const QColor &second)
-{
-    const qreal a = relativeLuminance(first);
-    const qreal b = relativeLuminance(second);
-    return (qMax(a, b) + 0.05) / (qMin(a, b) + 0.05);
-}
-
 QPointF globalPosition(const QMouseEvent *event)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -113,18 +92,6 @@ void sendMouseEvent(QMouseEvent *event, QWidget *receiver)
 int halfDown(int value)
 {
     return value >= 0 ? value / 2 : -((1 - value) / 2);
-}
-
-// The first of the colours that reads on the background, or the last one
-QColor firstReadable(std::initializer_list<QColor> colors, const QColor &background)
-{
-    QColor chosen;
-    for (const QColor &color : colors) {
-        chosen = color;
-        if (contrastRatio(color, background) >= MinimumContrast)
-            break;
-    }
-    return chosen;
 }
 
 // Type (spec §6.1): the sentence 26pt/600/-0.024em, small text 12.5pt/400
@@ -699,23 +666,12 @@ bool BomEmptyView::eventFilter(QObject *watched, QEvent *event)
 
 bool BomEmptyView::usesDarkPalette() const
 {
-    if (!backgroundColor.isValid())
-        return BomTheme::isDark();
-
-    // On the user's colour: the palette its brightness suggests, unless that palette's ink doesn't
-    // stand out from it (a saturated colour near the middle), then the other one
-    const bool dark = QVApplication::getPerceivedBrightness(backgroundColor) < 0.5;
-    if (contrastRatio(BomTheme::paletteFor(dark).ink, backgroundColor) < MinimumContrast)
-        return !dark;
-    return dark;
+    return BomTheme::usesDarkPaletteOn(backgroundColor);
 }
 
 QColor BomEmptyView::quietColor() const
 {
-    const BomTheme::Palette colors = BomTheme::paletteFor(usesDarkPalette());
-    if (!backgroundColor.isValid())
-        return colors.muted;
-    return firstReadable({ colors.muted, colors.ink }, backgroundColor);
+    return BomTheme::quietColorOn(backgroundColor);
 }
 
 void BomEmptyView::paintEvent(QPaintEvent *event)
@@ -743,8 +699,8 @@ void BomEmptyView::paintEvent(QPaintEvent *event)
     // colour of the user's own, the quieter text steps up until it reads.
     QColor secondLineColor = colors.faint;
     if (backgroundColor.isValid()) {
-        secondLineColor =
-                firstReadable({ colors.faint, colors.muted, colors.ink }, backgroundColor);
+        secondLineColor = BomTheme::firstReadable({ colors.faint, colors.muted, colors.ink },
+                                                  backgroundColor);
     }
     const QColor formatsColor = quietColor();
     const QFont font = sentenceFont(this);

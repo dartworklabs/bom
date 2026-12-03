@@ -5,6 +5,8 @@
 #include <QFont>
 #include <QObject>
 
+#include <initializer_list>
+
 class QPaintDevice;
 
 // Tells the windows to repaint when the theme may look different: the "appearance" setting
@@ -60,6 +62,25 @@ QFont font(const QPaintDevice *device, qreal pointSize, int weight, qreal tracki
 
 // Emits changed() when the theme may look different; lives as long as the application
 BomThemeNotifier *notifier();
+
+// Words on a background colour the user picked stand out from it at least this much (WCAG's
+// minimum for large text)
+constexpr qreal MinimumContrast = 3.0;
+
+// WCAG 2 contrast ratio of two opaque colours, from 1 to 21
+qreal contrastRatio(const QColor &first, const QColor &second);
+
+// The first of the colours that stands out from the background by MinimumContrast, or the last
+QColor firstReadable(std::initializer_list<QColor> colors, const QColor &background);
+
+// Whether words go dark-on-light's opposite on a background: with an invalid colour (the theme's
+// canvas), whether the theme is dark; on the user's colour, the palette its brightness suggests,
+// unless that palette's ink doesn't stand out from it (a saturated colour near the middle), then
+// the other one
+bool usesDarkPaletteOn(const QColor &background);
+
+// Quiet small text on a background: muted, or on the user's colour what reads there
+QColor quietColorOn(const QColor &background);
 
 } // namespace BomTheme
 
