@@ -113,6 +113,12 @@ QString sanitized(const QString &text);
 // with no folder separator in it
 bool isFileName(const QString &name);
 
+// Moves the file at from to to only if nothing is at to, never replacing another file, also one
+// that appears meanwhile: in one step where the system has it (renamex_np RENAME_EXCL on macOS,
+// renameat2 RENAME_NOREPLACE on Linux, MoveFileEx on Windows), else a hard link and an unlink,
+// else (no hard links either) a look first. error gets the system's words. What renaming does.
+bool renameWithoutReplacing(const QString &from, const QString &to, QString *error = nullptr);
+
 // What two names are compared by: case and Unicode normalization ignored, as macOS's file systems
 // (and Windows') ignore them
 QString nameKey(const QString &name);

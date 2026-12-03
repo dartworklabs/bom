@@ -12,6 +12,22 @@
 #include <QSet>
 #include <QVector>
 
+#ifdef Q_OS_WIN
+#  include <qt_windows.h>
+#else
+#  include <cerrno>
+#  include <cstdio>
+#  include <fcntl.h>
+#  include <sys/stat.h>
+#  include <unistd.h>
+#  ifdef Q_OS_LINUX
+#    include <sys/syscall.h>
+#    ifndef RENAME_NOREPLACE
+#      define RENAME_NOREPLACE (1 << 0)
+#    endif
+#  endif
+#endif
+
 namespace BomRename {
 
 namespace {
@@ -48,13 +64,7 @@ bool renameFile(const QString &from, const QString &to, QString *error)
     if (const RenameFunction &rename = renameForTests())
         return rename(from, to, error);
 #endif
-    // Never over another file: QFile refuses a name that is taken
-    QFile file(from);
-    if (file.rename(to))
-        return true;
-    if (error)
-        *error = file.errorString();
-    return false;
+    return renameWithoutReplacing(from, to, error);
 }
 
 QString numberText(int number, int digits)
@@ -62,14 +72,17 @@ QString numberText(int number, int digits)
     return QStringLiteral("%1").arg(number, qBound(1, digits, 9), 10, QLatin1Char('0'));
 }
 
-// A name in folder that nothing has: hidden, and not a photo, so no folder list shows it
-QString temporaryPath(const QDir &folder, int index)
+// A name in folder that nothing has, hidden, so no folder list shows it while the photo passes
+// through it. It keeps the photo's extension: one left there is still a photo of its kind.
+QString temporaryPath(const QDir &folder, int index, const QString &original)
 {
+    const QString suffix = QFileInfo(original).suffix();
     for (;;) {
         const QString name =
                 QStringLiteral(".bom-rename-%1-%2")
                         .arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0'))
-                        .arg(index);
+                        .arg(index)
+                + (suffix.isEmpty() ? QString() : QLatin1Char('.') + suffix);
         const QString path = folder.filePath(name);
         const QFileInfo info(path);
         if (!info.exists() && !info.isSymLink())
@@ -104,21 +117,19 @@ void takeEntry(QStringList &entries, const QString &name)
         entries.removeAt(index);
 }
 
-// A visible name in folder for a photo that can't have its own back: "IMG_4203 2.jpg" and on
-// (as Finder names a copy), or empty when none of those is free
-QString visibleNameFor(const QDir &folder, const QString &original)
+// Visible names in folder for a photo that can't have its own back: "IMG_4203 2.jpg" and on, as
+// Finder names a copy. Whether one is free is for the rename to find, which never replaces.
+QStringList visibleNamesFor(const QDir &folder, const QString &original)
 {
     const QFileInfo info(original);
     const QString base = info.completeBaseName();
     const QString suffix = info.suffix();
+    QStringList names;
     for (int i = 2; i < 100; ++i) {
-        const QString name = QStringLiteral("%1 %2").arg(base).arg(i)
-                + (suffix.isEmpty() ? QString() : QLatin1Char('.') + suffix);
-        const QFileInfo candidate(folder.filePath(name));
-        if (!candidate.exists() && !candidate.isSymLink())
-            return candidate.filePath();
+        names << folder.filePath(QStringLiteral("%1 %2").arg(base).arg(i)
+                                 + (suffix.isEmpty() ? QString() : QLatin1Char('.') + suffix));
     }
-    return {};
+    return names;
 }
 
 bool isSameFolder(const QString &first, const QString &second)
@@ -234,6 +245,77 @@ QString sanitized(const QString &text)
         made.chop(1);
 #endif
     return made;
+}
+
+bool renameWithoutReplacing(const QString &from, const QString &to, QString *error)
+{
+#ifdef Q_OS_WIN
+    // MoveFileEx without MOVEFILE_REPLACE_EXISTING fails when the target exists. Extended-length
+    // paths, as the image core uses, so long ones work too.
+    const auto nativePath = [](const QString &path) {
+        QString native =
+                QDir::toNativeSeparators(QDir::cleanPath(QFileInfo(path).absoluteFilePath()));
+        if (native.startsWith(QLatin1String("\\\\?\\"))
+            || native.startsWith(QLatin1String("\\\\.\\")))
+            return native.toStdWString();
+        if (native.startsWith(QLatin1String("\\\\")))
+            return (QLatin1String("\\\\?\\UNC\\") + native.mid(2)).toStdWString();
+        return (QLatin1String("\\\\?\\") + native).toStdWString();
+    };
+    const std::wstring source = nativePath(from);
+    const std::wstring target = nativePath(to);
+    if (::MoveFileExW(source.c_str(), target.c_str(), 0))
+        return true;
+    if (error)
+        *error = qt_error_string(int(::GetLastError()));
+    return false;
+#else
+    const QByteArray source = QFile::encodeName(from);
+    const QByteArray target = QFile::encodeName(to);
+    const auto failed = [error]() {
+        if (error)
+            *error = qt_error_string(errno);
+        return false;
+    };
+#  if defined(Q_OS_DARWIN)
+    // One step that fails when the target exists (APFS, HFS+, most volumes)
+    if (__builtin_available(macOS 10.12, *)) {
+        if (::renamex_np(source.constData(), target.constData(), RENAME_EXCL) == 0)
+            return true;
+        if (errno != ENOTSUP && errno != EINVAL)
+            return failed();
+    }
+#  elif defined(Q_OS_LINUX) && defined(SYS_renameat2)
+    if (::syscall(SYS_renameat2, AT_FDCWD, source.constData(), AT_FDCWD, target.constData(),
+                  RENAME_NOREPLACE)
+        == 0)
+        return true;
+    if (errno != EINVAL && errno != ENOSYS && errno != ENOTSUP)
+        return failed();
+#  endif
+    // A volume without that: a second name, which fails when the target exists, then the first
+    // one away
+    if (::link(source.constData(), target.constData()) == 0) {
+        if (::unlink(source.constData()) == 0)
+            return true;
+        const int saved = errno;
+        ::unlink(target.constData());
+        errno = saved;
+        return failed();
+    }
+    if (errno == EEXIST)
+        return failed();
+    // Nor hard links (FAT, some network volumes): a look first, so only a file appearing between
+    // the look and the rename could be replaced
+    struct stat st;
+    if (::lstat(target.constData(), &st) == 0) {
+        errno = EEXIST;
+        return failed();
+    }
+    if (::rename(source.constData(), target.constData()) == 0)
+        return true;
+    return failed();
+#endif
 }
 
 bool isFileName(const QString &name)
@@ -433,42 +515,56 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
     QStringList temporary;
     const auto putBack = [&]() {
         // The new names taken back to the temporary ones, which frees them for photos whose
-        // original names they are; a photo that can't let go of its new name stays there
+        // original names they are. A photo that can't let go of its new name stays there, and so
+        // does whatever is at a new name that isn't the photo any more: it isn't ours to move.
         for (int i = int(changes.size()) - 1; i >= 0; --i) {
             if (where.at(i) != Where::New)
                 continue;
             QString error;
-            if (renameFile(changes.at(i).to, temporary.at(i), &error))
+            if (QVImageCore::getFileVersion(changes.at(i).to) == changes.at(i).version
+                && renameFile(changes.at(i).to, temporary.at(i), &error))
                 where[i] = Where::Temporary;
             else
                 result.left << Result::Left{ changes.at(i).from, changes.at(i).to, error };
         }
-        // Then each back to its original name, or, where that is taken now, to a visible name:
-        // its new one, or "name 2" and on. Only where none is free does it stay hidden.
+        // Then every photo that can have its original name back, before any takes another name
+        QVector<QString> errors(int(changes.size()));
+        for (int i = int(changes.size()) - 1; i >= 0; --i) {
+            if (where.at(i) == Where::Temporary
+                && renameFile(temporary.at(i), changes.at(i).from, &errors[i]))
+                where[i] = Where::Original;
+        }
+        // Those that can't, under a visible name instead: their new one, or "name 2" and on.
+        // Never the original name of a photo still away from it, and never over another file
+        // (each rename fails where a name is taken, and the next is tried). Only where no name
+        // can be had does a photo stay under its hidden temporary name.
+        QSet<QString> reserved;
+        for (int i = 0; i < changes.size(); ++i) {
+            if (where.at(i) != Where::Original)
+                reserved.insert(nameKey(QFileInfo(changes.at(i).from).fileName()));
+        }
         for (int i = int(changes.size()) - 1; i >= 0; --i) {
             if (where.at(i) != Where::Temporary)
                 continue;
-            QString error;
-            if (renameFile(temporary.at(i), changes.at(i).from, &error)) {
-                where[i] = Where::Original;
-                continue;
-            }
+            const QStringList candidates =
+                    QStringList(changes.at(i).to) + visibleNamesFor(folder, changes.at(i).from);
             QString now = temporary.at(i);
-            if (renameFile(temporary.at(i), changes.at(i).to, nullptr)) {
-                now = changes.at(i).to;
-            } else {
-                const QString visible = visibleNameFor(folder, changes.at(i).from);
-                if (!visible.isEmpty() && renameFile(temporary.at(i), visible, nullptr))
-                    now = visible;
+            for (const QString &candidate : candidates) {
+                if (reserved.contains(nameKey(QFileInfo(candidate).fileName())))
+                    continue;
+                if (renameFile(temporary.at(i), candidate, nullptr)) {
+                    now = candidate;
+                    break;
+                }
             }
-            result.left << Result::Left{ changes.at(i).from, now, error };
+            result.left << Result::Left{ changes.at(i).from, now, errors.at(i) };
         }
         result.incomplete = !result.left.isEmpty();
     };
 
     // Each out of the way, under a name of its own
     for (int i = 0; i < changes.size(); ++i) {
-        const QString path = temporaryPath(folder, i);
+        const QString path = temporaryPath(folder, i, changes.at(i).from);
         if (!renameFile(changes.at(i).from, path, &result.error)) {
             result.path = changes.at(i).from;
             putBack();

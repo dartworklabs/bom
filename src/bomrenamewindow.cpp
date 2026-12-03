@@ -9,6 +9,9 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
 #include <QScreen>
@@ -25,8 +28,10 @@ namespace {
 // What the separator popup's items put between the parts
 const char *const SeparatorTexts[] = { "_", "-", " ", "" };
 
-// Lines the list shows before it scrolls
+// Lines the list shows before it scrolls, and those of the list of photos a failed rename
+// couldn't put back
 constexpr int VisibleRows = 6;
+constexpr int RecoveryLines = 8;
 
 } // namespace
 
@@ -88,7 +93,7 @@ BomRenameWindow::BomRenameWindow(QWidget *parent, const QString &path, FolderLis
     words->edit()->setText(currentRule.words);
     connect(words->edit(), &QLineEdit::textChanged, this, [this](const QString &text) {
         currentRule.words = text;
-        failure.clear();
+        clearFailure();
         refresh();
     });
 
@@ -96,7 +101,7 @@ BomRenameWindow::BomRenameWindow(QWidget *parent, const QString &path, FolderLis
     dateBox->setObjectName(QStringLiteral("dateStyle"));
     connect(dateBox, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
         currentRule.dateStyle = static_cast<DateStyle>(index);
-        failure.clear();
+        clearFailure();
         refresh();
     });
 
@@ -105,7 +110,7 @@ BomRenameWindow::BomRenameWindow(QWidget *parent, const QString &path, FolderLis
     startBox->setFixedWidth(84);
     connect(startBox, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int value) {
         currentRule.start = value;
-        failure.clear();
+        clearFailure();
         refresh();
     });
 
@@ -115,7 +120,7 @@ BomRenameWindow::BomRenameWindow(QWidget *parent, const QString &path, FolderLis
     digitsBox->setCurrentIndex(currentRule.digits - 1);
     connect(digitsBox, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
         currentRule.digits = index + 1;
-        failure.clear();
+        clearFailure();
         refresh();
     });
 
@@ -132,7 +137,7 @@ BomRenameWindow::BomRenameWindow(QWidget *parent, const QString &path, FolderLis
     separatorBox->setObjectName(QStringLiteral("separator"));
     connect(separatorBox, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
         currentRule.separator = QString::fromLatin1(SeparatorTexts[qBound(0, index, 3)]);
-        failure.clear();
+        clearFailure();
         refresh();
     });
 
@@ -198,6 +203,42 @@ BomRenameWindow::BomRenameWindow(QWidget *parent, const QString &path, FolderLis
     problemLayout->addWidget(fixButton, 0, Qt::AlignTop);
     problemLayout->addStretch(1);
 
+    // Under the reason, after a rename that couldn't put every photo back: where each one is, a
+    // line per photo, in a box of a few lines that scrolls, its text selectable and copied whole
+    // by a text button, so the list can be kept
+    recoveryText = new QPlainTextEdit;
+    recoveryText->setObjectName(QStringLiteral("recovery"));
+    recoveryText->setReadOnly(true);
+    recoveryText->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    recoveryText->setFrameShape(QFrame::NoFrame);
+    // Long names wrap rather than scroll sideways
+    recoveryText->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+    recoveryText->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+    recoveryText->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    recoveryText->setFont(BomTheme::font(12, 400, 0, true));
+    recoveryText->setAttribute(Qt::WA_MacShowFocusRect, false);
+    BomControls::applyStyle(recoveryText);
+    QVBoxLayout *recoveryRows = nullptr;
+    BomCard *recoveryCard = BomEdit::card(&recoveryRows);
+    recoveryRows->setContentsMargins(BomControls::RowInset - 4, 4, 4, 4);
+    recoveryRows->addWidget(recoveryText);
+    //: Copies the list of photos a failed rename couldn't put back, and where each one is now
+    copyButton = new QPushButton(tr("Copy List"));
+    copyButton->setObjectName(QStringLiteral("copyList"));
+    copyButton->setProperty("bomKind", QStringLiteral("text"));
+    copyButton->setFont(BomTheme::font(13, 600, -0.005));
+    copyButton->setAutoDefault(false);
+    BomControls::applyStyle(copyButton);
+    connect(copyButton, &QPushButton::clicked, this,
+            [this]() { QGuiApplication::clipboard()->setText(recovery.join(QLatin1Char('\n'))); });
+    recoveryBox = new QWidget;
+    auto *recoveryLayout = new QVBoxLayout(recoveryBox);
+    recoveryLayout->setContentsMargins(0, 8, 0, 0);
+    recoveryLayout->setSpacing(4);
+    recoveryLayout->addWidget(recoveryCard);
+    recoveryLayout->addWidget(copyButton, 0, Qt::AlignLeft);
+    recoveryBox->hide();
+
     notesLabel = BomEdit::caption(QString());
     notesLabel->setObjectName(QStringLiteral("notes"));
 
@@ -224,6 +265,7 @@ BomRenameWindow::BomRenameWindow(QWidget *parent, const QString &path, FolderLis
     layout->addLayout(previewHeading);
     layout->addWidget(listCard);
     layout->addWidget(problemLine);
+    layout->addWidget(recoveryBox);
     layout->addSpacing(6);
     layout->addWidget(notesLabel);
     layout->addSpacing(16);
@@ -254,11 +296,22 @@ void BomRenameWindow::listFolder()
     const Photo before = photo;
     photo = BomRename::photoAt(before.path);
     photoGone = QVImageCore::isFileGone(photo.path);
+    if (!photoGone) {
+        BomRename::readPhoto(photo, true);
+        // Still the file the window was opened for, not another one that took its name since
+        // (another app's, or one a failed rename left there): else this photo is gone too
+        const QVImageCore::FileVersion &now = photo.version;
+        if (subject.size < 0) {
+            subject = now;
+        } else if ((subject.inode != 0 || subject.device != 0)
+                   && (now.inode != subject.inode || now.inodeHigh != subject.inodeHigh
+                       || now.device != subject.device)) {
+            photoGone = true;
+        }
+    }
     if (photoGone) {
         photo.taken = before.taken;
         photo.takenIsModified = before.takenIsModified;
-    } else {
-        BomRename::readPhoto(photo, true);
     }
     photoOnly.clear();
     if (!photoGone)
@@ -309,7 +362,7 @@ void BomRenameWindow::setFolderScope(bool folder)
     if (folderScope == folder)
         return;
     folderScope = folder;
-    failure.clear();
+    clearFailure();
     refresh();
 }
 
@@ -325,7 +378,7 @@ void BomRenameWindow::choosePreset(Preset preset)
         currentRule.dateStyle = DateStyle::WithTime;
     else if (preset != Preset::Date && currentRule.dateStyle == DateStyle::WithTime)
         currentRule.dateStyle = DateStyle::Dashes;
-    failure.clear();
+    clearFailure();
     refresh();
 }
 
@@ -333,7 +386,7 @@ void BomRenameWindow::addNumber()
 {
     // A number after the names, and nothing else changed: the rule, its parts and date style stay
     currentRule.addNumber = true;
-    failure.clear();
+    clearFailure();
     refresh();
 }
 
@@ -360,6 +413,19 @@ QStringList BomRenameWindow::dateStyleItems() const
 void BomRenameWindow::applyTheme()
 {
     BomEdit::Window::applyTheme();
+    // The recovery list lets its card show through, and shows what is selected in it
+    const BomTheme::Palette t = BomTheme::palette();
+    QPalette palette = recoveryText->palette();
+    QColor selected = t.ink;
+    selected.setAlphaF(0.14);
+    for (const auto group : { QPalette::Active, QPalette::Inactive, QPalette::Disabled }) {
+        palette.setColor(group, QPalette::Base, Qt::transparent);
+        palette.setColor(group, QPalette::Text, t.ink);
+        palette.setColor(group, QPalette::Highlight, selected);
+        palette.setColor(group, QPalette::HighlightedText, t.ink);
+    }
+    recoveryText->setPalette(palette);
+    recoveryText->viewport()->setAutoFillBackground(false);
     refresh();
 }
 
@@ -458,8 +524,14 @@ void BomRenameWindow::refresh()
     // wrapping
     const bool withFix = fixButton->isVisibleTo(problemLine);
     problemLabel->setWordWrap(!withFix);
-    if (auto *line = qobject_cast<QHBoxLayout *>(problemLine->layout()))
-        line->setStretchFactor(problemLabel, withFix ? 0 : 1);
+    if (auto *line = qobject_cast<QHBoxLayout *>(problemLine->layout())) {
+        // The words, the fix, then the room left over
+        line->setStretch(0, withFix ? 0 : 1);
+        line->setStretch(2, withFix ? 1 : 0);
+    }
+    if (recoveryText->toPlainText() != recovery.join(QLatin1Char('\n')))
+        recoveryText->setPlainText(recovery.join(QLatin1Char('\n')));
+    recoveryBox->setVisible(!recovery.isEmpty());
 
     if (folderScope) {
         //: The Rename… window's main button for the folder's photos
@@ -488,8 +560,14 @@ void BomRenameWindow::fitHeight()
         return layout()->hasHeightForWidth() ? layout()->totalHeightForWidth(width())
                                              : layout()->totalSizeHint().height();
     };
+    // The recovery list's box: up to eight of its lines, the rest scrolled to
+    const int lineHeight = recoveryText->fontMetrics().lineSpacing();
+    const int recoveryMargins = 2 * int(recoveryText->document()->documentMargin()) + 2;
+    const int linesShown = qBound(1, int(recovery.size()), RecoveryLines);
+    recoveryText->setFixedHeight(linesShown * lineHeight + recoveryMargins);
     // As high as its rows and wrapped notes need (adjustSize would stop at two thirds of the
-    // screen), with fewer lines of the list, down to three, where the screen is short
+    // screen), with fewer lines of the list, and then of the recovery list, down to three each,
+    // where the screen is short: always on the screen, its buttons in reach
     list->setFixedHeight(rowsShown * list->rowHeight());
     int height = contentHeight();
     const QScreen *screen = parentWidget() ? parentWidget()->screen() : this->screen();
@@ -498,6 +576,11 @@ void BomRenameWindow::fitHeight()
         const int fewer =
                 qMin(rowsShown - 3, (height - room + list->rowHeight() - 1) / list->rowHeight());
         list->setFixedHeight((rowsShown - fewer) * list->rowHeight());
+        height = contentHeight();
+    }
+    if (height > room && linesShown > 3) {
+        const int fewer = qMin(linesShown - 3, (height - room + lineHeight - 1) / lineHeight);
+        recoveryText->setFixedHeight((linesShown - fewer) * lineHeight + recoveryMargins);
         height = contentHeight();
     }
     setFixedHeight(height);
@@ -589,6 +672,7 @@ void BomRenameWindow::rename()
         return;
     }
     const QString name = QFileInfo(result.path).fileName();
+    recovery.clear();
     if (result.changedSince) {
         //: Under the Rename… window's list when a photo was moved, changed or replaced, or a new
         //: name was taken, after the list was made
@@ -598,18 +682,21 @@ void BomRenameWindow::rename()
         //: Under the Rename… window's list when a new name isn't a file name in the photo's folder
         failure = tr("“%1” can't be a file name here, so nothing was renamed.").arg(name);
     } else if (result.incomplete) {
-        //: Under the Rename… window's list: %1 is the photo's name, %2 the system's reason. A line
-        //: for each such photo follows: its own name → where it is now.
+        //: Under the Rename… window's list: %1 is the photo's name, %2 the system's reason. A
+        //: list of each such photo follows: its own name → where it is now.
         failure = tr("Couldn't rename “%1” (%2), and some photos couldn't get their names back. "
                      "Check the folder.")
                           .arg(name, result.error);
-        // Where each of those is, so none is lost (a hidden name included)
+        // Where each of those is, so none is lost (a hidden name included), in the box under it
         for (const BomRename::Result::Left &left : result.left) {
-            failure += QStringLiteral("\n%1 → %2")
-                               .arg(QFileInfo(left.original).fileName(),
-                                    QFileInfo(left.now).fileName());
+            QString line = QStringLiteral("%1 → %2").arg(QFileInfo(left.original).fileName(),
+                                                         QFileInfo(left.now).fileName());
             if (!left.error.isEmpty())
-                failure += QStringLiteral(" (%1)").arg(left.error);
+                line += QStringLiteral(" (%1)").arg(left.error);
+            recovery << line;
+            // The photo the window is for goes where it was left: "This Photo" stays that photo
+            if (QVImageCore::isSameFilePath(left.original, photo.path))
+                photo.path = QFileInfo(left.now).absoluteFilePath();
         }
     } else {
         //: Under the Rename… window's list: %1 is the photo's name, %2 the system's reason
@@ -617,6 +704,12 @@ void BomRenameWindow::rename()
                           .arg(name, result.error);
     }
     readAgain();
+}
+
+void BomRenameWindow::clearFailure()
+{
+    failure.clear();
+    recovery.clear();
 }
 
 void BomRenameWindow::readAgain()

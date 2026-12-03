@@ -1935,6 +1935,7 @@ void MainWindow::undoRename(const QList<BomRename::Change> &changes)
     if (result.success)
         return;
     QString reason;
+    QStringList recovery;
     if (result.changedSince) {
         //: Why Undo after renaming photos didn't put their names back
         reason = tr("A photo was changed, moved or renamed again since, so every name stays as "
@@ -1943,18 +1944,28 @@ void MainWindow::undoRename(const QList<BomRename::Change> &changes)
         reason = QStringLiteral("%1: %2").arg(QFileInfo(result.path).fileName(), result.error);
         if (result.incomplete) {
             //: After Undo of a rename failed halfway and some names couldn't be put back either.
-            //: A line for each such photo follows: the name Undo would give it → where it is now.
+            //: A list of each such photo follows: the name Undo would give it → where it is now.
             reason += QStringLiteral("\n\n")
                     + tr("Some photos couldn't get their names back. Check the folder.");
             for (const BomRename::Result::Left &left : result.left) {
-                reason += QStringLiteral("\n%1 → %2")
-                                  .arg(QFileInfo(left.original).fileName(),
-                                       QFileInfo(left.now).fileName());
+                QString line = QStringLiteral("%1 → %2").arg(QFileInfo(left.original).fileName(),
+                                                             QFileInfo(left.now).fileName());
+                if (!left.error.isEmpty())
+                    line += QStringLiteral(" (%1)").arg(left.error);
+                recovery << line;
             }
         }
     }
-    //: When Undo after renaming photos couldn't put their names back
-    showErrorMessage(tr("Couldn't undo the rename."), reason);
+    auto *msgBox = new QMessageBox(QMessageBox::Critical, tr("Error"),
+                                   //: When Undo after renaming photos couldn't put their names back
+                                   tr("Couldn't undo the rename."), QMessageBox::Ok, this);
+    msgBox->setObjectName(QStringLiteral("undoRenameError"));
+    msgBox->setInformativeText(reason);
+    // The list in the box's details, which scroll and can be selected and copied
+    if (!recovery.isEmpty())
+        msgBox->setDetailedText(recovery.join(QLatin1Char('\n')));
+    msgBox->setAttribute(Qt::WA_DeleteOnClose);
+    msgBox->open();
 }
 
 BomRename::Result MainWindow::renameFiles(const QList<BomRename::Change> &changes,

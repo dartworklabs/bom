@@ -12,6 +12,7 @@
 class BomCard;
 class BomPopup;
 class QLabel;
+class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
 
@@ -70,6 +71,8 @@ private:
     void listFolder();
     // After a rename that didn't happen: everything read again
     void readAgain();
+    // The rule or the scope changed: what went wrong last goes
+    void clearFailure();
     void addNumber();
 
     QString folderName() const;
@@ -78,6 +81,9 @@ private:
     Renamer renamer;
     FolderLister lister;
     BomRename::Photo photo;
+    // Which file the photo is (its device and inode where the system tells them), from when the
+    // window opened: another file that takes its name isn't it
+    QVImageCore::FileVersion subject;
     bool photoGone = false;
     QList<BomRename::Photo> photoOnly;
     QList<BomRename::Photo> folderPhotos;
@@ -85,8 +91,10 @@ private:
     bool folderScope = false;
     BomRename::Rule currentRule;
     BomRename::Preview shown;
-    // Why the last rename didn't happen, until the rule or the scope changes
+    // Why the last rename didn't happen, until the rule or the scope changes, and where the
+    // photos it couldn't put back are ("IMG_1.jpg → IMG_1 2.jpg (reason)")
     QString failure;
+    QStringList recovery;
     // The folder's other names, for either scope
     QStringList photoOthers;
     QStringList folderOthers;
@@ -120,6 +128,9 @@ private:
     QWidget *problemLine = nullptr;
     QLabel *problemLabel = nullptr;
     QPushButton *fixButton = nullptr;
+    QWidget *recoveryBox = nullptr;
+    QPlainTextEdit *recoveryText = nullptr;
+    QPushButton *copyButton = nullptr;
     QLabel *notesLabel = nullptr;
     QPushButton *cancelButton = nullptr;
     QPushButton *mainButton = nullptr;
