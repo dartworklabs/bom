@@ -1,7 +1,5 @@
 <RCC>
     <qresource prefix="/fonts">
-        <file>Lato-Light.ttf</file>
-        <file>Lato-Regular.ttf</file>
         <file>MaterialIconsOutlined-Regular.otf</file>
     </qresource>
     <qresource prefix="/images">
@@ -11,5 +9,8 @@
         <file alias="bom-icon.svg">brand/bom-icon.svg</file>
         <file alias="bom-wordmark.svg">brand/bom-wordmark.svg</file>
         <file alias="bom-wordmark-light.svg">brand/bom-wordmark-light.svg</file>
+    </qresource>
+    <qresource prefix="/notices">
+        <file alias="THIRD_PARTY_NOTICES.md">notices/THIRD_PARTY_NOTICES.md</file>
     </qresource>
 </RCC>

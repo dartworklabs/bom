@@ -100,7 +100,6 @@ set(PROJECT_FORMS
     src/mainwindow.ui
     src/qvopenwithdialog.ui
     src/qvoptionsdialog.ui
-    src/qvaboutdialog.ui
     src/qvinfodialog.ui
     src/qvshortcutdialog.ui
 )

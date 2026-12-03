@@ -108,6 +108,9 @@ qview_add_test(themetests ThemeTests tst_themetests.cpp)
 # The empty window's guide, the shared glyphs and shadows, and no welcome dialog
 qview_add_test(emptyviewtests EmptyViewTests tst_emptyviewtests.cpp)
 
+# The About window, its update states and the open source notices
+qview_add_test(abouttests AboutTests tst_abouttests.cpp)
+
 # First-run import of qView's settings
 add_executable(legacysettingstests tst_legacysettingstests.cpp ../src/legacysettings.cpp)
 target_include_directories(legacysettingstests PRIVATE ../src)
