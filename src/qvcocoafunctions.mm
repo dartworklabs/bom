@@ -8,6 +8,7 @@
 #include <QHash>
 
 #import <Cocoa/Cocoa.h>
+#import <objc/runtime.h>
 
 static void fixNativeMenuEccentricities(QMenu *menu, NSMenu *nativeMenu)
 {
@@ -37,12 +38,52 @@ static NSImage *systemSymbol(NSString *name) API_AVAILABLE(macos(11.0))
     return [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil];
 }
 
+// The macOS the app runs on and the SDK it was linked against, for MenuSymbols::appKitDrawsImage
+static MenuSymbols::Versions menuImageVersions()
+{
+    MenuSymbols::Versions versions;
+    versions.system = int(NSProcessInfo.processInfo.operatingSystemVersion.majorVersion);
+    // The SDK the app is built with (and so linked against): 150400 for macOS 15.4, 101500 for
+    // 10.15
+    versions.sdk =
+            __MAC_OS_X_VERSION_MAX_ALLOWED >= 110000 ? __MAC_OS_X_VERSION_MAX_ALLOWED / 10000 : 10;
+    return versions;
+}
+
+static char menuImageOwnerKey;
+
+// Puts an SF Symbol on a native item unless MenuSymbols::writesSymbol says the item's image is the
+// system's: one of its own the item had before Bom's first write (remembered on the item), or the
+// one AppKit draws for a standard command. True if it did.
+static bool writeSymbol(NSMenuItem *item, const QStringList &names) API_AVAILABLE(macos(11.0))
+{
+    NSNumber *recorded = objc_getAssociatedObject(item, &menuImageOwnerKey);
+    auto owner = recorded ? MenuSymbols::ImageOwner(recorded.intValue)
+                          : MenuSymbols::ImageOwner::Unknown;
+    const QString selector =
+            item.action ? QString::fromNSString(NSStringFromSelector(item.action)) : QString();
+    const bool writes =
+            MenuSymbols::writesSymbol(selector, item.image != nil, owner, menuImageVersions());
+    objc_setAssociatedObject(item, &menuImageOwnerKey, @(int(owner)),
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (!writes)
+        return false;
+    for (const QString &name : names) {
+        if (NSImage *image = systemSymbol(name.toNSString())) {
+            item.image = image;
+            return true;
+        }
+    }
+    return false;
+}
+
 // The items AppKit and Qt add to the menu bar by themselves: by their action, or in the
 // application menu (whose About, Settings and Quit Qt can take over) by place and key.
 // Services gets none: macOS 26's own apps (Finder, Preview) show none there, and AppKit's own table
 // of images for standard actions has none for it. The Window menu's rows for open windows are left
 // exactly as AppKit draws them (a check for the key window, a diamond for a minimized one): they
-// are the window list, not commands, and their marks carry state.
+// are the window list, not commands, and their marks carry state. On macOS 26 with its SDK, AppKit
+// draws its own images for these standard commands, and they are left to it (writeSymbol).
 static void setStandardMenuSymbols(NSMenu *mainMenu) API_AVAILABLE(macos(11.0))
 {
     if (!mainMenu || mainMenu.numberOfItems == 0)
@@ -73,10 +114,8 @@ static void setStandardMenuSymbols(NSMenu *mainMenu) API_AVAILABLE(macos(11.0))
                 else if (item == [appMenu itemAtIndex:0])
                     symbol = @"info.circle";
             }
-            if (symbol) {
-                if (NSImage *image = systemSymbol(symbol))
-                    item.image = image;
-            }
+            if (symbol)
+                writeSymbol(item, { QString::fromNSString(symbol) });
         }
     }
 }
@@ -104,12 +143,8 @@ void QVCocoaFunctions::setMenuSymbols(QMenu *menu, bool recursive)
         const QVector<QStringList> symbols = ActionManager::nativeMenuSymbols(actions, items);
         for (int i = 0; i < items.size(); ++i) {
             // An item with none keeps its image (a recent file's, an app's)
-            for (const QString &name : symbols.at(i)) {
-                if (NSImage *image = systemSymbol(name.toNSString())) {
-                    [nativeItems objectAtIndex:NSUInteger(i)].image = image;
-                    break;
-                }
-            }
+            if (!symbols.at(i).isEmpty())
+                writeSymbol([nativeItems objectAtIndex:NSUInteger(i)], symbols.at(i));
         }
         if (recursive) {
             for (const QAction *action : actions) {
@@ -361,8 +396,8 @@ void QVCocoaFunctions::setWindowMenu(QMenu *menu)
                                                  action:@selector(performZoom:)
                                           keyEquivalent:@""];
     if (@available(macOS 11.0, *)) {
-        minimizeItem.image = systemSymbol(@"minus.rectangle");
-        zoomItem.image = systemSymbol(@"plus.rectangle");
+        writeSymbol(minimizeItem, { QStringLiteral("minus.rectangle") });
+        writeSymbol(zoomItem, { QStringLiteral("plus.rectangle") });
     }
     [[NSApplication sharedApplication] setWindowsMenu:nativeMenu];
 }

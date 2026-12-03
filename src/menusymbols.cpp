@@ -14,10 +14,31 @@ bool isClosing(QChar c)
     return c == u')' || c == QChar(0xFF09);
 }
 
+// A title as pairing compares it: without a full-width "（X）", which Qt 6 takes out with its
+// mnemonic and Qt 5 leaves in without the "&"
+QString comparable(const QString &title)
+{
+    QString result;
+    result.reserve(title.size());
+    for (int i = 0; i < title.size(); ++i) {
+        const QChar c = title.at(i);
+        if (c == QChar(0xFF08) && i + 2 < title.size() && title.at(i + 2) == QChar(0xFF09)) {
+            while (!result.isEmpty() && result.at(result.size() - 1).isSpace())
+                result.chop(1);
+            i += 2;
+            continue;
+        }
+        result += c;
+    }
+    return result;
+}
+
 // Qt shows a key sequence of several strokes after the title, in parentheses
 bool titleMatches(const QString &actionTitle, const QString &itemTitle)
 {
-    return itemTitle == actionTitle || itemTitle.startsWith(actionTitle + QLatin1String(" ("));
+    const QString action = comparable(actionTitle);
+    const QString item = comparable(itemTitle);
+    return item == action || item.startsWith(action + QLatin1String(" ("));
 }
 
 } // namespace
@@ -57,6 +78,50 @@ MenuSymbols::Entry MenuSymbols::describe(const QAction *action)
     if (!entry.separator)
         entry.title = nativeTitle(action->text());
     return entry;
+}
+
+bool MenuSymbols::appKitHasImage(const QString &selector)
+{
+    static const QStringList selectors = {
+        // The application menu
+        QStringLiteral("orderFrontStandardAboutPanel:"),
+        QStringLiteral("orderFrontPreferencesPanel:"),
+        QStringLiteral("hide:"),
+        QStringLiteral("hideOtherApplications:"),
+        QStringLiteral("unhideAllApplications:"),
+        QStringLiteral("terminate:"),
+        // Edit
+        QStringLiteral("undo:"),
+        QStringLiteral("redo:"),
+        QStringLiteral("cut:"),
+        QStringLiteral("copy:"),
+        QStringLiteral("paste:"),
+        QStringLiteral("pasteAndMatchStyle:"),
+        QStringLiteral("delete:"),
+        QStringLiteral("startDictation:"),
+        QStringLiteral("orderFrontCharacterPalette:"),
+        // View and Window
+        QStringLiteral("toggleFullScreen:"),
+        QStringLiteral("performMiniaturize:"),
+        QStringLiteral("performZoom:"),
+        QStringLiteral("arrangeInFront:"),
+    };
+    return selectors.contains(selector);
+}
+
+bool MenuSymbols::appKitDrawsImage(const QString &selector, const Versions &versions)
+{
+    // From macOS 26, for apps linked against its SDK
+    return versions.system >= 26 && versions.sdk >= 26 && appKitHasImage(selector);
+}
+
+bool MenuSymbols::writesSymbol(const QString &selector, bool hasImage, ImageOwner &owner,
+                               const Versions &versions)
+{
+    // AppKit's own image for a standard command isn't one somebody put there
+    if (owner == ImageOwner::Unknown)
+        owner = hasImage && !appKitHasImage(selector) ? ImageOwner::System : ImageOwner::Bom;
+    return owner == ImageOwner::Bom && !appKitDrawsImage(selector, versions);
 }
 
 QVector<int> MenuSymbols::match(const QVector<Entry> &actions, const QVector<Entry> &items)

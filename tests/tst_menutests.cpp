@@ -39,6 +39,7 @@ private slots:
     void nativeItemsPairWithTheirActions();
     void symbolsGoOnlyToTheirItems();
     void symbolsComeBackAfterChanges();
+    void systemImagesStay();
     void renderShots();
 
 private:
@@ -415,17 +416,17 @@ void MenuTests::gitHubItemOpensTheRepository()
     QCOMPARE(ActionManager::repositoryUrl(),
              QUrl(QStringLiteral("https://github.com/" QV_GITHUB_REPO)));
 
-    // Choosing the item opens it (here into a catcher, not a browser)
+    // Choosing the item in a window's menu bar opens it (here into a catcher, not a browser)
     UrlCatcher catcher;
     QDesktopServices::setUrlHandler(QStringLiteral("https"), &catcher, "open");
     QAction *gitHub = nullptr;
-    const auto actions = menuBar->actions().constLast()->menu()->actions();
+    const auto actions = window->menuBar()->actions().constLast()->menu()->actions();
     for (QAction *action : actions) {
         if (ActionManager::actionKey(action) == QLatin1String("github"))
             gitHub = action;
     }
     QVERIFY(gitHub);
-    ActionManager::actionTriggered(gitHub);
+    gitHub->trigger();
     QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
     QCOMPARE(catcher.urls, QList<QUrl>({ ActionManager::repositoryUrl() }));
 }
@@ -542,6 +543,12 @@ void MenuTests::nativeItemsPairWithTheirActions()
     collapsed.visible = false;
     QCOMPARE(match(actions, { item("Undo"), separator(), collapsed, item("Copy") }),
              QVector<int>({ 0, 1, 2, 3 }));
+
+    // Qt 5 leaves a full-width "（O）" in the title, Qt 6 takes it out: either pairs
+    const MenuSymbols::Entry open =
+            item(MenuSymbols::nativeTitle(QString::fromUtf8("開く（&O）…")));
+    QCOMPARE(match({ open }, { item(QString::fromUtf8("開く（O）…")) }), QVector<int>({ 0 }));
+    QCOMPARE(match({ open }, { item(QString::fromUtf8("開く…")) }), QVector<int>({ 0 }));
 
     // A shortcut of several strokes follows the title in the native item
     QCOMPARE(match({ item("Save") }, { item("Save (⌘K, ⌘S)") }), QVector<int>({ 0 }));
@@ -670,6 +677,65 @@ void MenuTests::symbolsComeBackAfterChanges()
     applied.clear();
     emit view->aboutToShow();
     QCOMPARE(applied, QList<QMenu *>({ view }));
+}
+
+void MenuTests::systemImagesStay()
+{
+    using MenuSymbols::ImageOwner;
+    using MenuSymbols::Versions;
+    const Versions tahoe26 = { 26, 26 };
+    const Versions tahoeOldSdk = { 26, 15 };
+    const Versions sequoia = { 15, 26 };
+    const auto decide = [](const QString &selector, bool hasImage, ImageOwner owner,
+                           const Versions &versions) {
+        const bool writes = MenuSymbols::writesSymbol(selector, hasImage, owner, versions);
+        return qMakePair(writes, owner);
+    };
+
+    // Bom's own item (Qt's dispatching selector), no image: Bom's symbol, again after Qt clears it
+    QCOMPARE(decide("itemFired:", false, ImageOwner::Unknown, tahoe26),
+             qMakePair(true, ImageOwner::Bom));
+    QCOMPARE(decide("itemFired:", false, ImageOwner::Bom, tahoe26),
+             qMakePair(true, ImageOwner::Bom));
+    // and also with Bom's symbol on it from before
+    QCOMPARE(decide("itemFired:", true, ImageOwner::Bom, tahoe26),
+             qMakePair(true, ImageOwner::Bom));
+
+    // An item with an image before Bom's first write keeps it, then and on every later pass
+    QCOMPARE(decide("itemFired:", true, ImageOwner::Unknown, sequoia),
+             qMakePair(false, ImageOwner::System));
+    QCOMPARE(decide("itemFired:", false, ImageOwner::System, sequoia),
+             qMakePair(false, ImageOwner::System));
+
+    // A standard command: AppKit's image on macOS 26 with its SDK, even before it appears...
+    for (const char *selector :
+         { "hide:", "hideOtherApplications:", "unhideAllApplications:", "terminate:",
+           "performMiniaturize:", "performZoom:", "arrangeInFront:", "toggleFullScreen:", "copy:",
+           "paste:", "orderFrontStandardAboutPanel:", "orderFrontPreferencesPanel:",
+           "orderFrontCharacterPalette:", "startDictation:" }) {
+        QCOMPARE(decide(selector, false, ImageOwner::Unknown, tahoe26),
+                 qMakePair(false, ImageOwner::Bom));
+        // (macOS 26 hands AppKit's image out through NSMenuItem.image)
+        QCOMPARE(decide(selector, true, ImageOwner::Unknown, tahoe26),
+                 qMakePair(false, ImageOwner::Bom));
+        // ... and Bom's fallback on older systems, or with an older SDK even where macOS 26 hands
+        // its image out
+        QCOMPARE(decide(selector, false, ImageOwner::Unknown, sequoia),
+                 qMakePair(true, ImageOwner::Bom));
+        QCOMPARE(decide(selector, true, ImageOwner::Unknown, tahoeOldSdk),
+                 qMakePair(true, ImageOwner::Bom));
+    }
+    // Quit before and after Qt pairs it with Bom's action (terminate:, then Qt's selector, which
+    // AppKit has no image for)
+    ImageOwner quit = ImageOwner::Unknown;
+    QVERIFY(!MenuSymbols::writesSymbol("terminate:", true, quit, tahoe26));
+    QVERIFY(MenuSymbols::writesSymbol("qt_itemFired:", false, quit, tahoe26));
+    QVERIFY(MenuSymbols::writesSymbol("qt_itemFired:", true, quit, tahoe26));
+
+    // Not for Services (it has no action), a window's row or Qt's selector
+    QCOMPARE(MenuSymbols::appKitDrawsImage(QString(), tahoe26), false);
+    QCOMPARE(MenuSymbols::appKitDrawsImage("makeKeyAndOrderFront:", tahoe26), false);
+    QCOMPARE(MenuSymbols::appKitDrawsImage("qt_itemFired:", tahoe26), false);
 }
 
 void MenuTests::renderShots()
