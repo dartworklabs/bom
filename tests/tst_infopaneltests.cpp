@@ -1,4 +1,5 @@
 #include <QtTest>
+#include <QScopeGuard>
 
 #include "actionmanager.h"
 #include "bomcontrolbar.h"
@@ -1536,9 +1537,12 @@ void InfoPanelTests::shareOtherActsOnThePanelsPhoto()
     // names A; Share… there opens the share menu for A (Open With here, without Cocoa), and its
     // Other… opens the chooser for A, not for B. The chooser is a stand-in: no system dialog opens
     // (Windows' is native and modal).
-    QStringList chosen;
+    // Shared so the stand-in never refers to this function's stack, and reset however the test
+    // ends (a failed check returns early)
+    const auto chosen = std::make_shared<QStringList>();
     OpenWith::setChooserForTesting(
-            [&chosen](QWidget *, const QString &filePath) { chosen.append(filePath); });
+            [chosen](QWidget *, const QString &filePath) { chosen->append(filePath); });
+    const auto resetChooser = qScopeGuard([] { OpenWith::setChooserForTesting(nullptr); });
     const QString first = makePhoto("other", "A.png");
     const QString second = makePhoto("other", "B.png");
     MainWindow *window = showWindow(QSize(1000, 700));
@@ -1564,8 +1568,7 @@ void InfoPanelTests::shareOtherActsOnThePanelsPhoto()
     QVERIFY(other);
     other->trigger();
     menu->close();
-    OpenWith::setChooserForTesting(nullptr);
-    QCOMPARE(chosen, QStringList({ QFileInfo(first).absoluteFilePath() }));
+    QCOMPARE(*chosen, QStringList({ QFileInfo(first).absoluteFilePath() }));
     fake->release("B.png");
     closeWindow(window);
 }
