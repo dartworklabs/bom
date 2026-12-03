@@ -745,7 +745,7 @@ void ActionManager::actionTriggered(QAction *triggeredAction, MainWindow *releva
     } else if (key == "opencontainingfolder") {
         relevantWindow->openContainingFolder();
     } else if (key == "showfileinfo") {
-        relevantWindow->showFileInfo();
+        relevantWindow->toggleInfoPanel();
     } else if (key == "share") {
         relevantWindow->sharePhoto();
     } else if (key == "delete") {

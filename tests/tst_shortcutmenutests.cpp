@@ -3,6 +3,7 @@
 #include "actionmanager.h"
 #include "bomcontrolbar.h"
 #include "bomglyphs.h"
+#include "bominfopanel.h"
 #include "mainwindow.h"
 #include "qvapplication.h"
 #include "qvgraphicsview.h"
@@ -992,11 +993,14 @@ void ShortcutMenuTests::photoMenuItemsDoTheirActions()
     QCOMPARE(rename->textValue(), QStringLiteral("actions.png"));
     rename->reject();
 
-    // Info: the file info
+    // Info: the info panel, open and closed again
     actionIn(menu, "showfileinfo")->trigger();
-    auto *info = window->findChild<QVInfoDialog *>();
+    auto *info = window->findChild<BomInfoPanel *>();
     QTRY_VERIFY(info->isVisible());
-    info->close();
+    QVERIFY(window->isInfoPanelOpen());
+    actionIn(menu, "showfileinfo")->trigger();
+    QTRY_VERIFY(!info->isVisible());
+    QVERIFY(!window->isInfoPanelOpen());
 
     // Move to Trash: asks first (as set here), about this photo; no is no
     actionIn(menu, "delete")->trigger();
