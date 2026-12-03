@@ -68,6 +68,8 @@ set(PROJECT_SOURCES
     src/settingsmanager.cpp
     src/shortcutmanager.cpp
     src/legacysettings.cpp
+    src/defaultapp.cpp
+    src/bomdefaultappprompt.cpp
     src/bomtheme.cpp
     src/bomshadow.cpp
     src/bomglyphs.cpp
@@ -96,6 +98,8 @@ set(PROJECT_HEADERS
     src/settingsmanager.h
     src/shortcutmanager.h
     src/legacysettings.h
+    src/defaultapp.h
+    src/bomdefaultappprompt.h
     src/bomtheme.h
     src/bomshadow.h
     src/bomglyphs.h
@@ -141,7 +145,7 @@ elseif(APPLE)
     # For macOS, add Cocoa-specific functions and headers.
     option(NO_COCOA "Build without Cocoa framework" OFF)
     if(NOT NO_COCOA)
-        list(APPEND PROJECT_SOURCES src/qvcocoafunctions.mm)
+        list(APPEND PROJECT_SOURCES src/qvcocoafunctions.mm src/defaultappmac.mm)
         list(APPEND PROJECT_HEADERS src/qvcocoafunctions.h)
     endif()
 elseif(UNIX AND NOT APPLE)
@@ -196,7 +200,8 @@ elseif(APPLE)
     # macOS specific: link to Cocoa framework and configure the app bundle.
     if(NOT NO_COCOA)
         target_compile_definitions(${PROJECT_NAME} PRIVATE COCOA_LOADED)
-        set(PLATFORM_SPECIFIC_LIBS "-framework Cocoa")
+        # UTType (macOS 11) for the default app: weak, so the legacy build still starts on 10.13
+        set(PLATFORM_SPECIFIC_LIBS "-framework Cocoa" "-weak_framework UniformTypeIdentifiers")
         target_link_libraries(${PROJECT_NAME} PRIVATE ${PLATFORM_SPECIFIC_LIBS})
     endif()
 

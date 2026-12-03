@@ -1,6 +1,7 @@
 #include "bomsettingswindow.h"
 #include "bomcontrols.h"
 #include "bomtheme.h"
+#include "defaultapp.h"
 #include "qvapplication.h"
 
 #include <QHBoxLayout>
@@ -85,6 +86,25 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
     updateCheckbox = nullptr;
 #endif
 
+    // Pressing it asks the system, which may ask the user per type; the row stays until every type
+    // is Bom's, and says how many are left after a run that didn't get them all
+    defaultAppButton = new BomRowButton;
+    defaultAppButton->setObjectName("defaultAppButton");
+    defaultAppButton->setText(DefaultAppController::actionText());
+    defaultAppButton->setFont(rowFont);
+    defaultAppButton->setAccessibleName(defaultAppButton->text());
+    defaultAppButton->setShowsChevron(false);
+    defaultAppButton->setAutoDefault(false);
+    connect(defaultAppButton, &QPushButton::clicked, this,
+            [] { DefaultAppController::instance()->makeDefault(); });
+    defaultAppArea = new QWidget;
+    defaultAppArea->setObjectName("defaultAppArea");
+    auto *defaultAppLayout = new QVBoxLayout(defaultAppArea);
+    defaultAppLayout->setContentsMargins(0, 0, 0, 14);
+    defaultAppLayout->setSpacing(0);
+    defaultAppLayout->addWidget(defaultAppButton);
+    defaultAppArea->hide();
+
     advancedButton = new BomRowButton;
     advancedButton->setObjectName("advancedButton");
     advancedButton->setText(tr("Advanced Settings…"));
@@ -141,7 +161,7 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
             switchesLayout->addWidget(checkbox);
     }
 
-    // Three cards, then the caption under the last
+    // Three cards (four while the default app row shows), then the caption under the last
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(20, 20, 20, 16);
     layout->setSpacing(0);
@@ -149,14 +169,16 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
     layout->addSpacing(14);
     layout->addWidget(switches);
     layout->addSpacing(14);
+    layout->addWidget(defaultAppArea);
     layout->addWidget(advancedButton);
     layout->addSpacing(8);
     layout->addWidget(captionLabel);
 
     // Tab goes top to bottom
     QWidget *previous = appearanceBox;
-    for (QWidget *next : std::initializer_list<QWidget *>{ sortBox, loopCheckbox, askDeleteCheckbox,
-                                                           updateCheckbox, advancedButton }) {
+    for (QWidget *next :
+         std::initializer_list<QWidget *>{ sortBox, loopCheckbox, askDeleteCheckbox, updateCheckbox,
+                                           defaultAppButton, advancedButton }) {
         if (!next)
             continue;
         setTabOrder(previous, next);
@@ -170,14 +192,42 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
     connect(&qvApp->getSettingsManager(), &SettingsManager::settingsUpdated, this,
             &BomSettingsWindow::syncFromSettings);
     connect(BomTheme::notifier(), &BomThemeNotifier::changed, this, &BomSettingsWindow::applyTheme);
+    connect(DefaultAppController::instance(), &DefaultAppController::changed, this,
+            &BomSettingsWindow::syncDefaultApp);
 
     syncFromSettings();
     applyTheme();
+    syncDefaultApp();
+    fitSize();
+}
 
+void BomSettingsWindow::syncDefaultApp()
+{
+    auto *controller = DefaultAppController::instance();
+    const bool offered = controller->offersAction();
+    // On the right, muted like a popup's value: why the row is there, or what a run left
+    const QString status = controller->statusText();
+    const QString note = status.isEmpty() ? DefaultAppController::promptText() : status;
+    defaultAppButton->setEnabled(!controller->isWorking());
+    defaultAppButton->setTrailingText(note);
+    defaultAppButton->setToolTip(note);
+    defaultAppButton->setAccessibleDescription(note);
+    // Hidden explicitly from the start, so isHidden() says what the window shows
+    if (offered == !defaultAppArea->isHidden())
+        return;
+    defaultAppArea->setVisible(offered);
+    fitSize();
+}
+
+void BomSettingsWindow::fitSize()
+{
     // One size: the approved screen's 500 wide, or wider if a translation needs it, and as high as
     // the wrapped caption needs at that width
-    const int width = qMax(500, layout->minimumSize().width());
-    setFixedSize(width, qMax(sizeHint().height(), layout->heightForWidth(width)));
+    QLayout *windowLayout = layout();
+    windowLayout->invalidate();
+    windowLayout->activate();
+    const int width = qMax(500, windowLayout->minimumSize().width());
+    setFixedSize(width, qMax(sizeHint().height(), windowLayout->heightForWidth(width)));
 }
 
 bool BomSettingsWindow::event(QEvent *event)

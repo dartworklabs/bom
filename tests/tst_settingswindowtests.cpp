@@ -859,8 +859,11 @@ void SettingsWindowTests::keyboardAndAccessibility()
         QVERIFY(order.at(i));
         QVERIFY(order.at(i)->focusPolicy() & Qt::TabFocus);
         if (i + 1 < order.count()) {
+            // As Tab does, past what doesn't take it and what the window doesn't show (the default
+            // app row where Bom can't be or already is the default app)
             QWidget *next = order.at(i)->nextInFocusChain();
-            while (next && !(next->focusPolicy() & Qt::TabFocus))
+            while (next
+                   && (!(next->focusPolicy() & Qt::TabFocus) || !next->isVisibleTo(settingsWindow)))
                 next = next->nextInFocusChain();
             QCOMPARE(next, order.at(i + 1));
         }

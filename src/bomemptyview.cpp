@@ -1,4 +1,5 @@
 #include "bomemptyview.h"
+#include "bomdefaultappprompt.h"
 #include "bomglyphs.h"
 #include "bompillbutton.h"
 #include "bomshadow.h"
@@ -153,6 +154,9 @@ BomEmptyView::BomEmptyView(QWidget *parent) : QWidget(parent)
     recentPill->setTrailingGlyph(BomGlyph::ChevronDown);
     connect(recentPill, &QAbstractButton::clicked, this, &BomEmptyView::showRecentMenu);
 
+    prompt = new BomDefaultAppPrompt(this, pillParent);
+    connect(prompt, &BomDefaultAppPrompt::relayoutRequested, this, &BomEmptyView::placePrompt);
+
     menu = new QMenu(this);
     connect(menu, &QMenu::triggered, this, [this](QAction *action) {
         const QString filePath = action->data().toString();
@@ -173,6 +177,7 @@ BomEmptyView::~BomEmptyView()
     // The pills belong to the parent, so they would outlive the guide
     delete openPill.data();
     delete recentPill.data();
+    delete prompt.data();
 }
 
 void BomEmptyView::setTopInset(int inset)
@@ -194,6 +199,7 @@ void BomEmptyView::setBackgroundColor(const QColor &color)
                                                                 : BomPillButton::Tone::Light;
     openPill->setTone(tone);
     recentPill->setTone(tone);
+    prompt->setTone(tone);
     update();
 }
 
@@ -214,8 +220,8 @@ void BomEmptyView::setCanvas(QWidget *newCanvas)
         canvas->installEventFilter(this);
     // Qt then hands the canvas everything over the pills, corners included, and the guide sorts it
     // by the pills' shapes; their painting and focus ring stay whole
-    openPill->setAttribute(Qt::WA_TransparentForMouseEvents, canvas != nullptr);
-    recentPill->setAttribute(Qt::WA_TransparentForMouseEvents, canvas != nullptr);
+    for (BomPillButton *pill : buttons())
+        pill->setAttribute(Qt::WA_TransparentForMouseEvents, canvas != nullptr);
 }
 
 QAbstractButton *BomEmptyView::openButton() const
@@ -396,7 +402,38 @@ void BomEmptyView::relayout()
     }
     openPill->raise();
     recentPill->raise();
+    blockInParent =
+            QRect(pos() + QPoint(ShadowRoom, ShadowRoom), QSize(contentWidth, contentHeight));
+    placePrompt();
     update();
+}
+
+void BomEmptyView::placePrompt()
+{
+    const QWidget *host = parentWidget();
+    if (!prompt || !host)
+        return;
+    const QRect freeArea(0, topInset, host->width(), host->height() - topInset);
+    prompt->place(isVisibleTo(host), freeArea, blockInParent);
+}
+
+BomDefaultAppPrompt *BomEmptyView::defaultAppPrompt() const
+{
+    return prompt;
+}
+
+QList<BomPillButton *> BomEmptyView::buttons() const
+{
+    QList<BomPillButton *> list;
+    for (BomPillButton *pill : { openPill.data(), recentPill.data() }) {
+        if (pill)
+            list.append(pill);
+    }
+    if (prompt) {
+        list.append(prompt->actionButton());
+        list.append(prompt->notNowButton());
+    }
+    return list;
 }
 
 void BomEmptyView::setVisible(bool visible)
@@ -413,6 +450,8 @@ void BomEmptyView::setVisible(bool visible)
         if (!visible)
             pill->setHovered(false);
     }
+    // The prompt follows the guide, where it has room
+    placePrompt();
 }
 
 void BomEmptyView::cancelPress()
@@ -463,15 +502,15 @@ void BomEmptyView::filterWindowEvent(QEvent *event)
         if (pressedPill)
             return;
         BomPillButton *pill = pillAt(globalPosition(mouseEvent));
-        openPill->setHovered(pill == openPill);
-        recentPill->setHovered(pill == recentPill);
+        for (BomPillButton *button : buttons())
+            button->setHovered(button == pill);
         if (toolTipPill && pill != toolTipPill)
             hideToolTip();
         return;
     }
     case QEvent::Leave:
-        openPill->setHovered(false);
-        recentPill->setHovered(false);
+        for (BomPillButton *button : buttons())
+            button->setHovered(false);
         hideToolTip();
         return;
     default:
@@ -507,8 +546,9 @@ BomPillButton *BomEmptyView::pillAt(const QPointF &globalPos) const
 {
     if (isHidden())
         return nullptr;
-    for (BomPillButton *pill : { openPill.data(), recentPill.data() }) {
-        if (pill && !pill->isHidden() && pill->shapeContains(widgetPosition(pill, globalPos)))
+    const QList<BomPillButton *> pills = buttons();
+    for (BomPillButton *pill : pills) {
+        if (!pill->isHidden() && pill->shapeContains(widgetPosition(pill, globalPos)))
             return pill;
     }
     return nullptr;
@@ -651,6 +691,14 @@ bool BomEmptyView::usesDarkPalette() const
     return dark;
 }
 
+QColor BomEmptyView::quietColor() const
+{
+    const BomTheme::Palette colors = BomTheme::paletteFor(usesDarkPalette());
+    if (!backgroundColor.isValid())
+        return colors.muted;
+    return firstReadable({ colors.muted, colors.ink }, backgroundColor);
+}
+
 void BomEmptyView::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event)
@@ -675,12 +723,11 @@ void BomEmptyView::paintEvent(QPaintEvent *event)
     // Two beats, each line centred in its 34: what to do in ink, the other way in faint. On a
     // colour of the user's own, the quieter text steps up until it reads.
     QColor secondLineColor = colors.faint;
-    QColor formatsColor = colors.muted;
     if (backgroundColor.isValid()) {
         secondLineColor =
                 firstReadable({ colors.faint, colors.muted, colors.ink }, backgroundColor);
-        formatsColor = firstReadable({ colors.muted, colors.ink }, backgroundColor);
     }
+    const QColor formatsColor = quietColor();
     const QFont font = sentenceFont(this);
     const QFontMetricsF metrics(font);
     painter.setFont(font);
@@ -719,8 +766,8 @@ void BomEmptyView::hideEvent(QHideEvent *event)
 {
     cancelPress();
     hideToolTip();
-    openPill->setHovered(false);
-    recentPill->setHovered(false);
+    for (BomPillButton *button : buttons())
+        button->setHovered(false);
     watchWindow(nullptr);
     QWidget::hideEvent(event);
 }

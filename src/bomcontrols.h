@@ -157,7 +157,8 @@ private:
     QStringList reservedTexts;
 };
 
-// A whole card that is a button: its text on the left and › on the right
+// A whole card that is a button: its text on the left and › on the right, or for an action that
+// stays in the window no ›, and maybe a short muted note on the right
 class BomRowButton : public QPushButton
 {
     Q_OBJECT
@@ -165,12 +166,22 @@ class BomRowButton : public QPushButton
 public:
     explicit BomRowButton(QWidget *parent = nullptr);
 
+    void setShowsChevron(bool showsChevron);
+
+    // Muted, at the right; shortened to the room the text leaves
+    void setTrailingText(const QString &text);
+    QString trailingText() const { return trailing; }
+
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
 protected:
     bool event(QEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
+
+private:
+    bool chevron = true;
+    QString trailing;
 };
 
 // The sidebar of Advanced Settings: a list of pages, each with a line icon, the chosen one on a

@@ -26,6 +26,43 @@
 	<string>Fork of qView © 2018-2025 jurplel and qView contributors, maintained by dartworklabs. GPLv3.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
+		<!-- The photo types Bom asks to be the default viewer of ("Open Photos with Bom"), the
+		     same as DefaultApp::photoContentTypes() in src/defaultapp.cpp. Alternate: Bom is one
+		     of the apps that can open them and becomes the default only when the user says so.
+		     Not com.apple.pict: Bom's .pic is Softimage PIC, which it reads by extension below. -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.jpeg</string>
+				<string>public.heic</string>
+				<string>public.png</string>
+				<string>public.heif</string>
+				<string>com.compuserve.gif</string>
+				<string>org.webmproject.webp</string>
+				<string>public.avif</string>
+				<string>public.jpeg-xl</string>
+				<string>public.tiff</string>
+				<string>public.camera-raw-image</string>
+				<string>com.microsoft.bmp</string>
+				<string>public.svg-image</string>
+				<string>com.adobe.photoshop-image</string>
+				<string>com.truevision.tga-image</string>
+				<string>com.sgi.sgi-image</string>
+				<string>com.microsoft.ico</string>
+				<string>com.apple.icns</string>
+				<string>com.ilm.openexr-image</string>
+				<string>public.radiance</string>
+				<string>public.pbm</string>
+				<string>public.xbitmap-image</string>
+			</array>
+		</dict>
+		<!-- Every extension Bom has opened, kept apart (a dictionary with LSItemContentTypes ignores
+		     its extensions): the formats with no system type, and those an older macOS has no type
+		     for yet (AVIF before macOS 13, JPEG XL before 14). -->
 		<dict>
 			<key>CFBundleTypeExtensions</key>
 			<array>
@@ -75,6 +112,20 @@
 			</array>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+		<!-- Any other image, only so that Bom is in Open With for it; Bom never asks to be its
+		     default viewer -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.image</string>
+			</array>
 		</dict>
 	</array>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
