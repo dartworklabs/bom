@@ -526,23 +526,23 @@
 <context>
     <name>BomRenameWindow</name>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="43"/>
         <location filename="../src/bomrenamewindow.cpp" line="48"/>
-        <location filename="../src/bomrenamewindow.cpp" line="469"/>
+        <location filename="../src/bomrenamewindow.cpp" line="53"/>
+        <location filename="../src/bomrenamewindow.cpp" line="541"/>
         <source>Rename</source>
         <extracomment>The Rename… window&apos;s title, and its main button when it renames one photo</extracomment>
         <translation type="unfinished">Renomear</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="57"/>
-        <location filename="../src/bomrenamewindow.cpp" line="298"/>
+        <location filename="../src/bomrenamewindow.cpp" line="62"/>
+        <location filename="../src/bomrenamewindow.cpp" line="351"/>
         <source>This Photo</source>
         <extracomment>The Rename… window&apos;s choice of what to rename: the photo showing</extracomment>
         <translation type="unfinished">Esta foto</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="60"/>
-        <location filename="../src/bomrenamewindow.cpp" line="298"/>
+        <location filename="../src/bomrenamewindow.cpp" line="65"/>
+        <location filename="../src/bomrenamewindow.cpp" line="351"/>
         <source>All %n in Folder</source>
         <extracomment>The Rename… window&apos;s choice of what to rename: every photo in the photo&apos;s folder</extracomment>
         <translation type="unfinished">
@@ -551,127 +551,133 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="72"/>
+        <location filename="../src/bomrenamewindow.cpp" line="77"/>
         <source>Date Taken + Number</source>
         <extracomment>A rule of the Rename… window: the date the photo was taken, then a number</extracomment>
         <translation type="unfinished">Data da foto + número</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="74"/>
+        <location filename="../src/bomrenamewindow.cpp" line="79"/>
         <source>Date Taken</source>
         <extracomment>A rule of the Rename… window: the date (and time) the photo was taken</extracomment>
         <translation type="unfinished">Data da foto</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="76"/>
+        <location filename="../src/bomrenamewindow.cpp" line="81"/>
         <source>Words + Number</source>
         <extracomment>A rule of the Rename… window: words the user types, then a number</extracomment>
         <translation type="unfinished">Texto + número</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="78"/>
+        <location filename="../src/bomrenamewindow.cpp" line="83"/>
         <source>Date Taken + Original Name</source>
         <extracomment>A rule of the Rename… window: the date the photo was taken, then its name now</extracomment>
         <translation type="unfinished">Data da foto + nome orixinal</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="124"/>
+        <location filename="../src/bomrenamewindow.cpp" line="129"/>
         <source>Underscore</source>
         <extracomment>What the Rename… window puts between the parts of a name: &quot;_&quot;</extracomment>
         <translation type="unfinished">Guión baixo</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="126"/>
+        <location filename="../src/bomrenamewindow.cpp" line="131"/>
         <source>Hyphen</source>
         <extracomment>What the Rename… window puts between the parts of a name: &quot;-&quot;</extracomment>
         <translation type="unfinished">Guión</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="128"/>
+        <location filename="../src/bomrenamewindow.cpp" line="133"/>
         <source>Space</source>
         <extracomment>What the Rename… window puts between the parts of a name: &quot; &quot;</extracomment>
         <translation type="unfinished">Espazo</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="130"/>
+        <location filename="../src/bomrenamewindow.cpp" line="135"/>
         <source>None</source>
         <extracomment>What the Rename… window puts between the parts of a name: nothing</extracomment>
         <translation type="unfinished">Ningún</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="142"/>
+        <location filename="../src/bomrenamewindow.cpp" line="147"/>
         <source>Rule</source>
         <extracomment>The Rename… window&apos;s row that picks the rule</extracomment>
         <translation type="unfinished">Regra</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="144"/>
+        <location filename="../src/bomrenamewindow.cpp" line="149"/>
         <source>Words</source>
         <extracomment>The Rename… window&apos;s row for the words that start each name</extracomment>
         <translation type="unfinished">Texto</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="147"/>
+        <location filename="../src/bomrenamewindow.cpp" line="152"/>
         <source>Date Style</source>
         <extracomment>The Rename… window&apos;s row for how the date is written, each choice shown with the photo&apos;s own date</extracomment>
         <translation type="unfinished">Formato da data</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="149"/>
+        <location filename="../src/bomrenamewindow.cpp" line="154"/>
         <source>Start At</source>
         <extracomment>The Rename… window&apos;s row for the first photo&apos;s number</extracomment>
         <translation type="unfinished">Comezar en</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="151"/>
+        <location filename="../src/bomrenamewindow.cpp" line="156"/>
         <source>Digits</source>
         <extracomment>The Rename… window&apos;s row for how many digits a number has (001)</extracomment>
         <translation type="unfinished">Díxitos</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="153"/>
+        <location filename="../src/bomrenamewindow.cpp" line="158"/>
         <source>Between</source>
         <extracomment>The Rename… window&apos;s row for what goes between the parts of a name</extracomment>
         <translation type="unfinished">Separador</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="162"/>
+        <location filename="../src/bomrenamewindow.cpp" line="167"/>
         <source>Preview</source>
         <extracomment>The heading over the Rename… window&apos;s list of names now and after</extracomment>
         <translation type="unfinished">Vista previa</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="170"/>
+        <location filename="../src/bomrenamewindow.cpp" line="175"/>
         <source>Same name</source>
         <extracomment>A tag on a line of the Rename… window&apos;s list whose new name another photo would get too</extracomment>
         <translation type="unfinished">Mesmo nome</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="172"/>
+        <location filename="../src/bomrenamewindow.cpp" line="177"/>
         <source>Unchanged</source>
         <extracomment>In place of a new name in the Rename… window&apos;s list, when the name stays as it is</extracomment>
         <translation type="unfinished">Sen cambios</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="189"/>
+        <location filename="../src/bomrenamewindow.cpp" line="194"/>
         <source>Add a Number</source>
         <extracomment>The fix offered when names would clash in the Rename… window: a number after each name</extracomment>
         <translation type="unfinished">Engadir un número</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="206"/>
+        <location filename="../src/bomrenamewindow.cpp" line="226"/>
+        <source>Copy List</source>
+        <extracomment>Copies the list of photos a failed rename couldn&apos;t put back, and where each one is now</extracomment>
+        <translation type="unfinished">Copiar a lista</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="247"/>
         <source>Cancel</source>
         <extracomment>The Rename… window&apos;s button that closes it without renaming anything</extracomment>
         <translation type="unfinished">Cancelar</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="221"/>
+        <location filename="../src/bomrenamewindow.cpp" line="262"/>
         <source>Name Pattern</source>
         <extracomment>The heading over the Rename… window&apos;s rule and its fields</extracomment>
         <translation type="unfinished">Patrón do nome</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="374"/>
+        <location filename="../src/bomrenamewindow.cpp" line="440"/>
         <source>%n photos in “%1”</source>
         <extracomment>Under the Rename… window&apos;s title: how many photos, and their folder&apos;s name</extracomment>
         <translation type="unfinished">
@@ -680,13 +686,13 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="425"/>
+        <location filename="../src/bomrenamewindow.cpp" line="491"/>
         <source>Reading photos…</source>
         <extracomment>Over the Rename… window&apos;s list while the photos&apos; dates are being read</extracomment>
         <translation type="unfinished">Lendo as fotos…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="428"/>
+        <location filename="../src/bomrenamewindow.cpp" line="494"/>
         <source>%n will change</source>
         <extracomment>Over the Rename… window&apos;s list: how many photos get a new name</extracomment>
         <translation type="unfinished">
@@ -695,25 +701,25 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="431"/>
+        <location filename="../src/bomrenamewindow.cpp" line="497"/>
         <source>No change</source>
         <extracomment>Over the Rename… window&apos;s list when no photo would get a new name</extracomment>
         <translation type="unfinished">Sen cambios</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="437"/>
+        <location filename="../src/bomrenamewindow.cpp" line="503"/>
         <source>Photos without a date taken use the date they were changed.</source>
         <extracomment>A note under the Rename… window&apos;s list</extracomment>
         <translation type="unfinished">As fotos sen data de captura usan a data de modificación.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="441"/>
+        <location filename="../src/bomrenamewindow.cpp" line="507"/>
         <source>Numbers follow the photo order.</source>
         <extracomment>A note under the Rename… window&apos;s list: numbers go in the order the photos show in</extracomment>
         <translation type="unfinished">Os números seguen a orde das fotos.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="451"/>
+        <location filename="../src/bomrenamewindow.cpp" line="517"/>
         <source>%n photos would get the same name.</source>
         <extracomment>Under the Rename… window&apos;s list when new names would clash</extracomment>
         <translation type="unfinished">
@@ -722,7 +728,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="467"/>
+        <location filename="../src/bomrenamewindow.cpp" line="539"/>
         <source>Rename %n</source>
         <extracomment>The Rename… window&apos;s main button for the folder&apos;s photos</extracomment>
         <translation type="unfinished">
@@ -731,25 +737,25 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="595"/>
+        <location filename="../src/bomrenamewindow.cpp" line="679"/>
         <source>Some photos changed while this window was open, so nothing was renamed. Check the list and try again.</source>
         <extracomment>Under the Rename… window&apos;s list when a photo was moved, changed or replaced, or a new name was taken, after the list was made</extracomment>
         <translation type="unfinished">Algunhas fotos cambiaron mentres esta xanela estaba aberta, así que non se renomeou nada. Revisa a lista e téntao de novo.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="599"/>
+        <location filename="../src/bomrenamewindow.cpp" line="683"/>
         <source>“%1” can&apos;t be a file name here, so nothing was renamed.</source>
         <extracomment>Under the Rename… window&apos;s list when a new name isn&apos;t a file name in the photo&apos;s folder</extracomment>
         <translation type="unfinished">«%1» non pode ser un nome de ficheiro aquí, así que non se renomeou nada.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="603"/>
+        <location filename="../src/bomrenamewindow.cpp" line="687"/>
         <source>Couldn&apos;t rename “%1” (%2), and some photos couldn&apos;t get their names back. Check the folder.</source>
-        <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason. A line for each such photo follows: its own name → where it is now.</extracomment>
+        <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason. A list of each such photo follows: its own name → where it is now.</extracomment>
         <translation type="unfinished">Non se puido renomear «%1» (%2) e algunhas fotos non puideron recuperar o seu nome. Revisa o cartafol.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="616"/>
+        <location filename="../src/bomrenamewindow.cpp" line="703"/>
         <source>Couldn&apos;t rename “%1” (%2). Every photo keeps its name.</source>
         <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
         <translation type="unfinished">Non se puido renomear «%1» (%2). Todas as fotos conservan o seu nome.</translation>
@@ -979,31 +985,31 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
         <translation type="unfinished">Non se atopou na papeleira de reciclaxe</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1940"/>
+        <location filename="../src/mainwindow.cpp" line="1941"/>
         <source>A photo was changed, moved or renamed again since, so every name stays as it is.</source>
         <extracomment>Why Undo after renaming photos didn&apos;t put their names back</extracomment>
         <translation type="unfinished">Unha foto modificouse, moveuse ou renomeouse de novo desde entón, así que todos os nomes quedan como están.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1948"/>
+        <location filename="../src/mainwindow.cpp" line="1949"/>
         <source>Some photos couldn&apos;t get their names back. Check the folder.</source>
-        <extracomment>After Undo of a rename failed halfway and some names couldn&apos;t be put back either. A line for each such photo follows: the name Undo would give it → where it is now.</extracomment>
+        <extracomment>After Undo of a rename failed halfway and some names couldn&apos;t be put back either. A list of each such photo follows: the name Undo would give it → where it is now.</extracomment>
         <translation type="unfinished">Algunhas fotos non puideron recuperar o seu nome. Revisa o cartafol.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1957"/>
+        <location filename="../src/mainwindow.cpp" line="1961"/>
         <source>Couldn&apos;t undo the rename.</source>
         <extracomment>When Undo after renaming photos couldn&apos;t put their names back</extracomment>
         <translation type="unfinished">Non se puido desfacer o cambio de nome.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2004"/>
+        <location filename="../src/mainwindow.cpp" line="2015"/>
         <source>Renamed</source>
         <extracomment>The note after renaming one photo</extracomment>
         <translation type="unfinished">Renomeada</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/mainwindow.cpp" line="2007"/>
+        <location filename="../src/mainwindow.cpp" line="2018"/>
         <source>Renamed %n Photos</source>
         <extracomment>The note after renaming several photos at once</extracomment>
         <translation type="unfinished">
