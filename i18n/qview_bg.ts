@@ -368,13 +368,13 @@
         <translation type="unfinished">Файлът е променен оттогава. Заредете го отново, за да опитате пак.</translation>
     </message>
     <message>
-        <location filename="../src/bomcantopenview.cpp" line="461"/>
+        <location filename="../src/bomcantopenview.cpp" line="530"/>
         <source>Can&apos;t Open This Photo</source>
         <extracomment>Shown in place of a photo that can&apos;t be opened, above the reason why</extracomment>
         <translation type="unfinished">Тази снимка не може да се отвори</translation>
     </message>
     <message>
-        <location filename="../src/bomcantopenview.cpp" line="467"/>
+        <location filename="../src/bomcantopenview.cpp" line="536"/>
         <source>Open in Another App</source>
         <extracomment>A button under &quot;Can&apos;t Open This Photo&quot;: the apps that open the file, as in Open With</extracomment>
         <translation type="unfinished">Отваряне с друго приложение</translation>

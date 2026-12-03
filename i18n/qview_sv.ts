@@ -368,13 +368,13 @@
         <translation type="unfinished">Filen har ändrats sedan dess. Läs in den igen för att försöka på nytt.</translation>
     </message>
     <message>
-        <location filename="../src/bomcantopenview.cpp" line="461"/>
+        <location filename="../src/bomcantopenview.cpp" line="530"/>
         <source>Can&apos;t Open This Photo</source>
         <extracomment>Shown in place of a photo that can&apos;t be opened, above the reason why</extracomment>
         <translation type="unfinished">Det går inte att öppna det här fotot</translation>
     </message>
     <message>
-        <location filename="../src/bomcantopenview.cpp" line="467"/>
+        <location filename="../src/bomcantopenview.cpp" line="536"/>
         <source>Open in Another App</source>
         <extracomment>A button under &quot;Can&apos;t Open This Photo&quot;: the apps that open the file, as in Open With</extracomment>
         <translation type="unfinished">Öppna i en annan app</translation>

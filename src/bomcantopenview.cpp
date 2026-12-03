@@ -196,19 +196,17 @@ void BomCantOpenView::setBackgroundColor(const QColor &color)
 
 void BomCantOpenView::setRevealText(const QString &text)
 {
-    if (text == revealPill->text())
+    if (text == revealLabel)
         return;
-    revealPill->setText(text);
-    revealPill->setAccessibleName(text);
+    revealLabel = text;
     relayout();
 }
 
 void BomCantOpenView::setReloadText(const QString &text)
 {
-    if (text == reloadPill->text())
+    if (text == reloadLabel)
         return;
-    reloadPill->setText(text);
-    reloadPill->setAccessibleName(text);
+    reloadLabel = text;
     relayout();
 }
 
@@ -252,57 +250,88 @@ void BomCantOpenView::relayout()
     const int room = bottom - top;
     const int availableWidth = qMax(0, place.width() - 2 * EdgeMargin);
     textWidth = qMin(availableWidth, static_cast<int>(MaxTextWidth));
+    // Narrower than the smallest pill (a circle as wide as it is high): no pills, and the words
+    // on one line each, shortened with "…", rather than a column of letters
+    hasRoomForPills = availableWidth >= PillHeight;
 
-    const QSize titleSize = wrappedSize(titleFont(this), this, title, textWidth, titleFlags);
-    const QSize reasonSize =
-            wrappedSize(reasonFont(this), this, reasonText(), textWidth, reasonFlags);
+    titleShown = title;
+    reasonShown = reasonText();
+    QSize titleSize;
+    QSize reasonSize;
+    if (hasRoomForPills) {
+        titleSize = wrappedSize(titleFont(this), this, title, textWidth, titleFlags);
+        reasonSize = wrappedSize(reasonFont(this), this, reasonShown, textWidth, reasonFlags);
+    } else {
+        const auto oneLine = [&](const QFont &font, QString &shown, int &flags) {
+            const QFontMetricsF metrics(font, this);
+            shown = metrics.elidedText(shown, Qt::ElideRight, textWidth);
+            flags = Qt::AlignHCenter | Qt::AlignTop;
+            return QSize(qMin(textWidth, qCeil(metrics.horizontalAdvance(shown))),
+                         qCeil(metrics.height()));
+        };
+        titleSize = oneLine(titleFont(this), titleShown, titleFlags);
+        reasonSize = oneLine(reasonFont(this), reasonShown, reasonFlags);
+    }
 
     // The pills: Open in Another App (Reload File for a file that changed since) and Show in
     // Finder, which is alone for a file that is gone. As the About window's: side by side, with
     // less room around their words if a translation needs it, else one above the other, each with
-    // less room and then smaller words until it fits the area; never wider than the area.
-    BomPillButton *first = firstPill();
+    // less room and then smaller words until it fits the area; past 10pt, words that still don't
+    // fit are shortened with "…" (the whole of them in the tooltip and for screen readers).
+    BomPillButton *first = hasRoomForPills ? firstPill() : nullptr;
+    BomPillButton *reveal = hasRoomForPills ? revealPill.data() : nullptr;
     const auto widthWith = [](BomPillButton *pill, int padding) {
         pill->setPillHeight(PillHeight, padding);
         return pill->sizeHint().width();
     };
-    for (BomPillButton *pill : { openWithPill.data(), reloadPill.data(), revealPill.data() }) {
-        pill->setLabelPointSize(PillPointSize);
-        pill->setPillHeight(PillHeight, PillTextPadding);
+    const struct
+    {
+        BomPillButton *pill;
+        const QString &words;
+    } labels[] = { { openWithPill, openWithLabel },
+                   { reloadPill, reloadLabel },
+                   { revealPill, revealLabel } };
+    for (const auto &label : labels) {
+        label.pill->setText(label.words);
+        label.pill->setAccessibleName(label.words);
+        label.pill->setToolTip(QString());
+        label.pill->setLabelPointSize(PillPointSize);
+        label.pill->setPillHeight(PillHeight, PillTextPadding);
     }
     bool stacked = false;
     if (first) {
         int padding = PillTextPadding;
         const auto rowWidth = [&]() {
-            return widthWith(first, padding) + PillSpacing + widthWith(revealPill, padding);
+            return widthWith(first, padding) + PillSpacing + widthWith(reveal, padding);
         };
         while (padding > MinimumPillTextPadding && rowWidth() > availableWidth)
             --padding;
         stacked = rowWidth() > availableWidth;
     }
-    if (stacked || !first) {
-        for (BomPillButton *pill : { first, revealPill.data() }) {
+    if (stacked || (!first && reveal)) {
+        for (BomPillButton *pill : { first, reveal }) {
             if (!pill)
                 continue;
             int padding = PillTextPadding;
             while (padding > MinimumPillTextPadding && widthWith(pill, padding) > availableWidth)
                 --padding;
-            for (qreal pointSize = PillPointSize - 0.5;
-                 widthWith(pill, padding) > availableWidth && pointSize >= MinimumPillPointSize;
-                 pointSize -= 0.5)
+            qreal pointSize = PillPointSize;
+            while (widthWith(pill, padding) > availableWidth
+                   && pointSize - 0.5 >= MinimumPillPointSize) {
+                pointSize -= 0.5;
                 pill->setLabelPointSize(pointSize);
+            }
+            if (widthWith(pill, padding) > availableWidth)
+                elidePill(pill, padding, pointSize, availableWidth);
         }
     }
-    const auto fittedSize = [&](BomPillButton *pill) {
-        return QSize(qMin(pill->sizeHint().width(), qMax(availableWidth, int(PillHeight))),
-                     PillHeight);
-    };
-    const QSize firstSize = first ? fittedSize(first) : QSize();
-    const QSize revealSize = fittedSize(revealPill);
-    const int pillsWidth = !first ? revealSize.width()
-            : stacked             ? qMax(firstSize.width(), revealSize.width())
-                                  : firstSize.width() + PillSpacing + revealSize.width();
-    const int pillsHeight = stacked ? 2 * PillHeight + PillSpacing : PillHeight;
+    const QSize firstSize = first ? QSize(first->sizeHint().width(), PillHeight) : QSize();
+    const QSize revealSize = reveal ? QSize(reveal->sizeHint().width(), PillHeight) : QSize();
+    const int pillsWidth = !reveal ? 0
+            : !first               ? revealSize.width()
+            : stacked              ? qMax(firstSize.width(), revealSize.width())
+                                   : firstSize.width() + PillSpacing + revealSize.width();
+    const int pillsHeight = !reveal ? 0 : stacked ? 2 * PillHeight + PillSpacing : PillHeight;
 
     // Leave out the reason, then the title, until the block fits. The pills always stay.
     bool showsTitle = true;
@@ -310,14 +339,17 @@ void BomCantOpenView::relayout()
     const auto blockHeight = [&]() {
         int height = pillsHeight;
         if (showsReason)
-            height += reasonSize.height() + ReasonToPills;
+            height += reasonSize.height() + (reveal ? ReasonToPills : 0);
         if (showsTitle)
-            height += titleSize.height() + (showsReason ? TitleToReason : ReasonToPills);
+            height += titleSize.height()
+                    + (showsReason      ? TitleToReason
+                               : reveal ? ReasonToPills
+                                        : 0);
         return height;
     };
     if (blockHeight() > room)
         showsReason = false;
-    if (blockHeight() > room)
+    if (blockHeight() > room && reveal)
         showsTitle = false;
     const int height = blockHeight();
 
@@ -351,23 +383,43 @@ void BomCantOpenView::relayout()
     }
 
     // The pills sit in the parent, just over the view
-    const QPoint pillsOrigin =
-            revealPill->parentWidget() == this ? QPoint(0, y) : origin + QPoint(0, y);
-    const auto centred = [&](const QSize &size, int top) {
-        return QRect(pillsOrigin + QPoint(halfDown(contentWidth - size.width()), top), size);
-    };
-    if (!first) {
-        revealPill->setGeometry(centred(revealSize, 0));
-    } else if (stacked) {
-        first->setGeometry(centred(firstSize, 0));
-        revealPill->setGeometry(centred(revealSize, PillHeight + PillSpacing));
-    } else {
-        const QRect pills = centred(QSize(pillsWidth, PillHeight), 0);
-        first->setGeometry(QRect(pills.topLeft(), firstSize));
-        revealPill->setGeometry(
-                QRect(pills.topLeft() + QPoint(firstSize.width() + PillSpacing, 0), revealSize));
+    if (reveal) {
+        const QPoint pillsOrigin =
+                reveal->parentWidget() == this ? QPoint(0, y) : origin + QPoint(0, y);
+        const auto centred = [&](const QSize &size, int top) {
+            return QRect(pillsOrigin + QPoint(halfDown(contentWidth - size.width()), top), size);
+        };
+        if (!first) {
+            reveal->setGeometry(centred(revealSize, 0));
+        } else if (stacked) {
+            first->setGeometry(centred(firstSize, 0));
+            reveal->setGeometry(centred(revealSize, PillHeight + PillSpacing));
+        } else {
+            const QRect pills = centred(QSize(pillsWidth, PillHeight), 0);
+            first->setGeometry(QRect(pills.topLeft(), firstSize));
+            reveal->setGeometry(QRect(pills.topLeft() + QPoint(firstSize.width() + PillSpacing, 0),
+                                      revealSize));
+        }
     }
+    updatePills();
     update();
+}
+
+void BomCantOpenView::elidePill(BomPillButton *pill, int padding, qreal pointSize, int width)
+{
+    // The words shortened to the room inside the pill, measured as the pill measures itself, then
+    // shortened again by what the pill still overruns, if anything
+    const QString words = pill->accessibleName();
+    const QFontMetricsF metrics(BomTheme::font(pill, pointSize, 600, -0.005));
+    qreal room = width - 2 * padding - 1;
+    for (int attempt = 0; attempt < 4; ++attempt) {
+        pill->setText(metrics.elidedText(words, Qt::ElideRight, qMax<qreal>(0, room)));
+        const int overrun = pill->sizeHint().width() - width;
+        if (overrun <= 0)
+            break;
+        room -= overrun;
+    }
+    pill->setToolTip(words);
 }
 
 void BomCantOpenView::setVisible(bool visible)
@@ -378,13 +430,13 @@ void BomCantOpenView::setVisible(bool visible)
 
 void BomCantOpenView::updatePills()
 {
-    const bool shows = !isHidden();
+    // Where there is no room for even the smallest pill, none
+    const bool shows = !isHidden() && hasRoomForPills;
     BomPillButton *first = firstPill();
     openWithPill->setVisible(shows && first == openWithPill);
     reloadPill->setVisible(shows && first == reloadPill);
     revealPill->setVisible(shows);
 }
-
 bool BomCantOpenView::eventFilter(QObject *watched, QEvent *event)
 {
     if (watched == openWithPill || watched == reloadPill || watched == revealPill) {
@@ -438,20 +490,37 @@ void BomCantOpenView::paintEvent(QPaintEvent *event)
         painter.setFont(titleFont(this));
         painter.setPen(colors.ink);
         painter.drawText(QRect(textLeft, titleArea.top(), textWidth, titleArea.height()),
-                         titleFlags, title);
+                         titleFlags, titleShown);
     }
     if (!reasonArea.isNull()) {
         painter.setFont(reasonFont(this));
         painter.setPen(reasonColor);
         painter.drawText(QRect(textLeft, reasonArea.top(), textWidth, reasonArea.height()),
-                         reasonFlags, reasonText());
+                         reasonFlags, reasonShown);
     }
+}
+
+bool BomCantOpenView::event(QEvent *event)
+{
+    // The words measure differently in another font, or on a screen of another logical DPI: fit
+    // the block again where it is
+    switch (event->type()) {
+    case QEvent::ApplicationFontChange:
+    case QEvent::ScreenChangeInternal:
+        relayout();
+        break;
+    default:
+        break;
+    }
+    return QWidget::event(event);
 }
 
 void BomCantOpenView::changeEvent(QEvent *event)
 {
     if (event->type() == QEvent::LanguageChange)
         retranslate();
+    else if (event->type() == QEvent::FontChange)
+        relayout();
     QWidget::changeEvent(event);
 }
 
@@ -464,8 +533,7 @@ void BomCantOpenView::retranslate()
     setAccessibleDescription(reasonText());
 
     //: A button under "Can't Open This Photo": the apps that open the file, as in Open With
-    openWithPill->setText(tr("Open in Another App"));
-    openWithPill->setAccessibleName(openWithPill->text());
+    openWithLabel = tr("Open in Another App");
 
     relayout();
 }

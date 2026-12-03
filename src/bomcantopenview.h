@@ -22,9 +22,11 @@ class QMimeData;
 // (mimeDataDropped). The view keeps the block centred across the area it is given and a little
 // above its middle, clear of the bar below it; where the area is too short it leaves out the
 // reason, then the title. Long words wrap; the pills, as the About window's, go one above the other
-// when they don't fit side by side, and set their words smaller (down to 10pt) where even one alone
-// is wider than the area, so the block stays inside it. The canvas behind it is the parent's to
-// paint.
+// when they don't fit side by side and set their words smaller (down to 10pt) where even one alone
+// is wider than the area, and past that shorten them with "…" (whole in the tooltip and for screen
+// readers), so the block stays inside it. In an area narrower than the smallest pill there are no
+// pills, and the title and reason take a line each, shortened. The block fits again when the
+// font or the screen's logical DPI changes. The canvas behind it is the parent's to paint.
 class BomCantOpenView : public QWidget
 {
     Q_OBJECT
@@ -112,6 +114,7 @@ signals:
     void mimeDataDropped(const QMimeData *mimeData);
 
 protected:
+    bool event(QEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
     void changeEvent(QEvent *event) override;
@@ -123,14 +126,28 @@ private:
     void updatePills();
     // The pill before Show in Finder for the reason: Open in Another App, Reload File, or none
     BomPillButton *firstPill() const;
+    // Shortens a pill's words with "…" until the pill is no wider than width, at that padding and
+    // size; the whole words go in its tooltip (they stay its accessible name)
+    void elidePill(BomPillButton *pill, int padding, qreal pointSize, int width);
 
     // Children of the parent, deleted with the view
     QPointer<BomPillButton> openWithPill;
     QPointer<BomPillButton> reloadPill;
     QPointer<BomPillButton> revealPill;
 
+    // The pills' whole words, which a pill may show shortened
+    QString openWithLabel;
+    QString reloadLabel;
+    QString revealLabel;
+    // Whether the area is wide enough for the smallest pill
+    bool hasRoomForPills = true;
+
     Reason currentReason = Reason::Damaged;
     QString title;
+    // The title and reason as painted: whole, or on one line shortened with "…" where the area is
+    // too narrow for pills
+    QString titleShown;
+    QString reasonShown;
     QColor backgroundColor;
     QRect area;
     bool hasArea = false;

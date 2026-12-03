@@ -378,13 +378,13 @@
         <translation>파일이 그 사이에 바뀌었어요. 다시 불러와 보세요.</translation>
     </message>
     <message>
-        <location filename="../src/bomcantopenview.cpp" line="461"/>
+        <location filename="../src/bomcantopenview.cpp" line="530"/>
         <source>Can&apos;t Open This Photo</source>
         <extracomment>Shown in place of a photo that can&apos;t be opened, above the reason why</extracomment>
         <translation>이 사진을 열 수 없어요</translation>
     </message>
     <message>
-        <location filename="../src/bomcantopenview.cpp" line="467"/>
+        <location filename="../src/bomcantopenview.cpp" line="536"/>
         <source>Open in Another App</source>
         <extracomment>A button under &quot;Can&apos;t Open This Photo&quot;: the apps that open the file, as in Open With</extracomment>
         <translation>다른 앱으로 열기</translation>
