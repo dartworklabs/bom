@@ -189,14 +189,14 @@
         <translation>Rotera &amp;vänster</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="755"/>
-        <source>&amp;Mirror</source>
-        <translation>&amp;Spegla</translation>
+        <location filename="../src/actionmanager.cpp" line="886"/>
+        <source>Flip &amp;Horizontal</source>
+        <translation type="unfinished">Vänd &amp;horisontellt</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="759"/>
-        <source>&amp;Flip</source>
-        <translation>&amp;Vänd</translation>
+        <location filename="../src/actionmanager.cpp" line="890"/>
+        <source>Flip &amp;Vertical</source>
+        <translation type="unfinished">Vänd &amp;vertikalt</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="763"/>
@@ -295,6 +295,11 @@
         <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
         <translation>&amp;Om Bom</translation>
+    </message>
+    <message>
+        <location filename="../src/actionmanager.cpp" line="979"/>
+        <source>Bom on &amp;GitHub</source>
+        <translation type="unfinished">Bom på &amp;GitHub</translation>
     </message>
     <message>
         <source>&amp;Welcome</source>
@@ -1440,14 +1445,14 @@ Ingen skrivbehörighet eller filen är skrivskyddad.</translation>
         <translation>Rotera åt vänster</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="94"/>
-        <source>Mirror</source>
-        <translation>Spegla</translation>
+        <location filename="../src/shortcutmanager.cpp" line="157"/>
+        <source>Flip Horizontal</source>
+        <translation type="unfinished">Vänd horisontellt</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="95"/>
-        <source>Flip</source>
-        <translation>Vänd</translation>
+        <location filename="../src/shortcutmanager.cpp" line="161"/>
+        <source>Flip Vertical</source>
+        <translation type="unfinished">Vänd vertikalt</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="96"/>

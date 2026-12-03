@@ -180,14 +180,14 @@
         <translation>Bizivirîne &amp;çepê</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="737"/>
-        <source>&amp;Mirror</source>
-        <translation>&amp;Neynik</translation>
+        <location filename="../src/actionmanager.cpp" line="886"/>
+        <source>Flip &amp;Horizontal</source>
+        <translation type="unfinished">Bi &amp;asoyî bizivirîne</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="741"/>
-        <source>&amp;Flip</source>
-        <translation>&amp;Teqle bike</translation>
+        <location filename="../src/actionmanager.cpp" line="890"/>
+        <source>Flip &amp;Vertical</source>
+        <translation type="unfinished">Bi &amp;stûnî bizivirîne</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="745"/>
@@ -277,6 +277,11 @@
         <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
         <translation>&amp;Derbarê Bom</translation>
+    </message>
+    <message>
+        <location filename="../src/actionmanager.cpp" line="979"/>
+        <source>Bom on &amp;GitHub</source>
+        <translation type="unfinished">Bom li ser &amp;GitHub</translation>
     </message>
     <message>
         <source>&amp;Welcome</source>
@@ -1351,14 +1356,14 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
         <translation>Bizivirîne çepê</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="85"/>
-        <source>Mirror</source>
-        <translation>Neynik</translation>
+        <location filename="../src/shortcutmanager.cpp" line="157"/>
+        <source>Flip Horizontal</source>
+        <translation type="unfinished">Bi asoyî bizivirîne</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="86"/>
-        <source>Flip</source>
-        <translation>Teqle bike</translation>
+        <location filename="../src/shortcutmanager.cpp" line="161"/>
+        <source>Flip Vertical</source>
+        <translation type="unfinished">Bi stûnî bizivirîne</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="87"/>
