@@ -371,27 +371,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="370"/>
+        <location filename="../src/defaultapp.cpp" line="411"/>
         <source>Open Photos with Bom</source>
         <translation>사진을 Bom으로 열기</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="375"/>
+        <location filename="../src/defaultapp.cpp" line="416"/>
         <source>Photos open in another app.</source>
         <translation>사진이 다른 앱에서 열려요.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="380"/>
+        <location filename="../src/defaultapp.cpp" line="421"/>
         <source>Not Now</source>
         <translation>나중에</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="387"/>
+        <location filename="../src/defaultapp.cpp" line="428"/>
         <source>1 photo type still opens in another app.</source>
         <translation>사진 형식 1개는 아직 다른 앱에서 열려요.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="388"/>
+        <location filename="../src/defaultapp.cpp" line="429"/>
         <source>%1 photo types still open in another app.</source>
         <translation>사진 형식 %1개는 아직 다른 앱에서 열려요.</translation>
     </message>

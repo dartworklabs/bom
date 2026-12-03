@@ -367,27 +367,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="370"/>
+        <location filename="../src/defaultapp.cpp" line="411"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">Відкривати фото в Bom</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="375"/>
+        <location filename="../src/defaultapp.cpp" line="416"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">Фото відкриваються в іншій програмі.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="380"/>
+        <location filename="../src/defaultapp.cpp" line="421"/>
         <source>Not Now</source>
         <translation type="unfinished">Не зараз</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="387"/>
+        <location filename="../src/defaultapp.cpp" line="428"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 тип фото досі відкривається в іншій програмі.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="388"/>
+        <location filename="../src/defaultapp.cpp" line="429"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">Типів фото, які досі відкриваються в іншій програмі: %1.</translation>
     </message>
