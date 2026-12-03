@@ -97,9 +97,6 @@ const TestPose &testPose()
 
 #ifdef Q_OS_UNIX
 #  include <sys/stat.h>
-#elif defined Q_OS_WIN
-// Qt's way in to windows.h (without min and max), as qvimagecore.cpp has it
-#  include <qt_windows.h>
 #endif
 
 // Linux with a Qt older than 5.15 (no QFile::moveToTrash) deletes through gio, whose Trash items
@@ -112,8 +109,8 @@ const TestPose &testPose()
 // client, or when another file takes its place, even one of the same size and modification time;
 // empty when nothing is there or it can't be told. On macOS and Linux the device and inode from
 // lstat (which sees the directory entry itself, even a symbolic link, as deleting does), on
-// Windows the volume's serial number and the file's index on it, each with the size and the
-// modification time.
+// Windows the volume and the file's ID as the image core reads them (the 128-bit ID where the
+// system has it, which ReFS needs), each with the size and the modification time.
 static QString fileIdentity(const QString &path)
 {
 #ifdef Q_OS_UNIX
@@ -132,30 +129,11 @@ static QString fileIdentity(const QString &path)
             .arg(modified.tv_sec)
             .arg(modified.tv_nsec);
 #elif defined Q_OS_WIN
-    // The entry itself, not what a link there points to; attributes only, sharing everything
-    const std::wstring nativePath = QDir::toNativeSeparators(path).toStdWString();
-    const HANDLE handle = CreateFileW(
-            nativePath.c_str(), FILE_READ_ATTRIBUTES,
-            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
-            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
-    if (handle == INVALID_HANDLE_VALUE)
-        return {};
-    BY_HANDLE_FILE_INFORMATION information;
-    const bool read = GetFileInformationByHandle(handle, &information) != 0;
-    CloseHandle(handle);
-    if (!read)
-        return {};
-    const quint64 index =
-            (quint64(information.nFileIndexHigh) << 32) | quint64(information.nFileIndexLow);
-    const quint64 size =
-            (quint64(information.nFileSizeHigh) << 32) | quint64(information.nFileSizeLow);
-    const quint64 modified = (quint64(information.ftLastWriteTime.dwHighDateTime) << 32)
-            | quint64(information.ftLastWriteTime.dwLowDateTime);
-    return QStringLiteral("%1:%2:%3:%4")
-            .arg(quint64(information.dwVolumeSerialNumber))
-            .arg(index)
-            .arg(size)
-            .arg(modified);
+    // The image core's reading: GetFileInformationByHandleEx(FileIdInfo) for the volume and the
+    // full 128-bit ID where the system has it, else GetFileInformationByHandle's 64-bit index, on
+    // the extended-length path (beyond MAX_PATH too). It follows a link to its target and knows no
+    // folder; a photo the Trash holds is a file.
+    return MainWindow::identityFromFileVersion(QVImageCore::getFileVersion(path));
 #else
     // No file identity to ask for: the name (the path itself), size and modification time, which
     // another file of that name could share
@@ -164,6 +142,19 @@ static QString fileIdentity(const QString &path)
         return {};
     return QStringLiteral("%1:%2").arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch());
 #endif
+}
+
+QString MainWindow::identityFromFileVersion(const QVImageCore::FileVersion &version)
+{
+    // Unknown (missing, a folder, unreadable) or changed while read: no identity
+    if (version.size < 0)
+        return {};
+    return QStringLiteral("%1:%2.%3:%4:%5")
+            .arg(version.device)
+            .arg(version.inodeHigh)
+            .arg(version.inode)
+            .arg(version.size)
+            .arg(version.modified);
 }
 
 QString MainWindow::identityFromGioInfo(const QString &output)

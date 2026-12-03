@@ -93,6 +93,7 @@ private slots:
     void goneFromTheTrashSaysSo();
     void unknownItemHasNoUndo();
     void gioTrashItemIdentity();
+    void windowsTrashItemIdentity();
     void everyWayToDeleteIsTheSame();
     void folderWithoutTrashAsksAndHasNoNote();
     void permanentDeleteHasNoNote();
@@ -736,6 +737,59 @@ void DeleteTests::unknownItemHasNoUndo()
     QVERIFY(waitForPhoto(window, photos.at(1)));
 
     closeWindow(window);
+}
+
+void DeleteTests::windowsTrashItemIdentity()
+{
+    // On Windows a Trash item's identity is the image core's reading of it (QVImageCore::
+    // getFileVersion): stand-ins for what it reads there. The volume's serial number and the
+    // 128-bit file ID from GetFileInformationByHandleEx(FileIdInfo), the size and the last write
+    // time (FILETIME).
+    QVImageCore::FileVersion item;
+    item.device = 0x1234ABCD5678EF01ULL;
+    item.inode = 0x0000000000000042ULL;
+    item.inodeHigh = 0x0000000000000007ULL;
+    item.size = 1234;
+    item.modified = 133000000000000000LL;
+    const QString identity = MainWindow::identityFromFileVersion(item);
+    QVERIFY(!identity.isEmpty());
+    QCOMPARE(MainWindow::identityFromFileVersion(item), identity);
+
+    // ReFS: another file whose 64-bit index (the ID's low half) is the same, with the same size and
+    // time, differs in the ID's high half, and is told apart
+    QVImageCore::FileVersion sameLowHalf = item;
+    sameLowHalf.inodeHigh = 0x0000000000000008ULL;
+    QVERIFY(MainWindow::identityFromFileVersion(sameLowHalf) != identity);
+
+    // Each other part counts too: the volume, the size, the time
+    for (int part = 0; part < 3; ++part) {
+        QVImageCore::FileVersion other = item;
+        if (part == 0)
+            other.device += 1;
+        else if (part == 1)
+            other.size += 1;
+        else
+            other.modified += 1;
+        QVERIFY(MainWindow::identityFromFileVersion(other) != identity);
+    }
+
+    // Where the system has no FileIdInfo (before Windows 8): the 64-bit index alone, still an
+    // identity
+    QVImageCore::FileVersion indexOnly = item;
+    indexOnly.inodeHigh = 0;
+    QVERIFY(!MainWindow::identityFromFileVersion(indexOnly).isEmpty());
+
+    // Nothing there (or a folder), or changed while read: no identity, so no Undo
+    QVERIFY(MainWindow::identityFromFileVersion(QVImageCore::FileVersion()).isEmpty());
+    QVERIFY(MainWindow::identityFromFileVersion(QVImageCore::FileVersion::changedWhileReading())
+                    .isEmpty());
+
+    // The reader itself, on this system: a file has an identity, a missing one none
+    const QString photo = makeFolder("version", 1).value(0);
+    QVERIFY(!MainWindow::identityFromFileVersion(QVImageCore::getFileVersion(photo)).isEmpty());
+    QVERIFY(MainWindow::identityFromFileVersion(
+                    QVImageCore::getFileVersion(photo + QStringLiteral(".missing")))
+                    .isEmpty());
 }
 
 void DeleteTests::gioTrashItemIdentity()

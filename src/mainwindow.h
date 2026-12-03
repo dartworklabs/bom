@@ -165,6 +165,11 @@ public:
     // name being the item asked about); empty without a size and time. Public for tests.
     static QString identityFromGioInfo(const QString &output);
 
+    // Which file a version read by the image core is (on Windows: the volume, the file ID, 128 bits
+    // where the system gives them, the size and the last write time), or empty for an unknown one.
+    // Public for tests.
+    static QString identityFromFileVersion(const QVImageCore::FileVersion &version);
+
 #ifdef QV_BUILDING_TESTS
     // For tests: what moving a file to the Trash does instead, so no test reaches the real Trash
     // (with none set, nothing moves). Deleting then goes the macOS way on every platform: the photo
