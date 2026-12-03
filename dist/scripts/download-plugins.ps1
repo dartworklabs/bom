@@ -4,6 +4,20 @@
 
 $pluginNames = "qtapng", "kimageformats"
 
+# The release the archives come from, each archive's name and its SHA-256 are pinned in one place,
+# dist/notices-upstream.json ("plugins"), which the macOS builds' open source notices are checked
+# against (dist/scripts/check-notices.py). The release ("cont") is rebuilt in place, so an archive
+# that isn't listed there, or whose SHA-256 differs, is refused. The macOS and Windows archives
+# were built by jurplel/kimageformats-binaries at commit 2a9c7ab on 2025-06-07; the two
+# ubuntu-20.04 archives were uploaded on 2025-02-28 by an earlier commit and haven't changed since.
+$upstreamPath = Join-Path $PSScriptRoot '..' 'notices-upstream.json'
+$upstream = Get-Content -Raw -Path $upstreamPath | ConvertFrom-Json
+$release = $upstream.plugins.release
+$pinnedArchives = $upstream.plugins.archives
+if (-not $release -or -not $release.EndsWith('/') -or -not $pinnedArchives) {
+    throw "$upstreamPath pins no plugin release and archives"
+}
+
 $qtVersion = [version](qmake -query QT_VERSION)
 Write-Host "Detected Qt Version $qtVersion"
 
@@ -16,8 +30,6 @@ if ($IsWindows) {
     $imageName = "ubuntu-20.04"
 }
 
-$binaryBaseUrl = "https://github.com/jurplel/kimageformats-binaries/releases/download/cont"
-
 if ($pluginNames.count -eq 0) {
     Write-Host "the pluginNames array is empty."
 }
@@ -25,10 +37,21 @@ if ($pluginNames.count -eq 0) {
 foreach ($pluginName in $pluginNames) {
     $qtArch = $env:qtArch ? "-$env:qtArch" : ''
     $artifactName = "$pluginName-$imageName-$qtVersion$qtArch.zip"
-    $downloadUrl = "$binaryBaseUrl/$artifactName"
+
+    $pin = $pinnedArchives.PSObject.Properties[$artifactName]
+    if (-not $pin) {
+        throw "No pinned SHA-256 for $artifactName; check the archive and add it to $upstreamPath"
+    }
+    $expected = $pin.Value
+    $downloadUrl = "$release$artifactName"
 
     Write-Host "Downloading $downloadUrl"
     Invoke-WebRequest -URI $downloadUrl -OutFile $artifactName
+    $actual = (Get-FileHash -Algorithm SHA256 $artifactName).Hash.ToLowerInvariant()
+    if ($actual -ne $expected) {
+        throw "$artifactName has SHA-256 $actual, not the pinned $expected; the release was rebuilt, so check the new archive before pinning it"
+    }
+    Write-Host "SHA-256 $actual matches"
     Expand-Archive $artifactName -DestinationPath $pluginName
     Remove-Item $artifactName
 }

@@ -7,13 +7,25 @@ class UpdateChecker : public QObject
 {
     Q_OBJECT
 public:
+    // What the last check that came back found. A check that is still running leaves it as it
+    // was, so a failure stays known until a later check succeeds.
+    enum class State { NotChecked, Failed, Checked };
+
     explicit UpdateChecker(QObject *parent = nullptr);
 
+    // Asks GitHub for the newest release, unless a request is already on its way (or, for the
+    // startup check, the last one was less than STARTUP_CHECK_INTERVAL_HOURS ago)
     void check(bool isStartupCheck);
 
     void openDialog();
 
-    // The newest release found: null while checking, errorVersion() if the check failed
+    State getState() const { return state; }
+
+    // Whether a request is on its way
+    bool isChecking() const { return checking; }
+
+    // The newest release the last check found, or errorVersion() when none has come back or the
+    // last one failed
     QVersionNumber getLatestVersion() const { return latestVersion; }
 
     // The running app's version, e.g. 1.10 (not the VERSION double, which would read 1.1)
@@ -61,6 +73,9 @@ protected:
 
     void readReply(QNetworkReply *reply);
 
+    // The check came back without a release: the state, the version and the signal
+    void fail(const char *reason);
+
     QDateTime getLastCheckTime() const;
 
     void setLastCheckTime(QDateTime value);
@@ -73,6 +88,8 @@ private:
     // If update checking is enabled, this rate limits the auto-check that happens at startup
     const int STARTUP_CHECK_INTERVAL_HOURS = 4;
 
+    State state = State::NotChecked;
+    bool checking = false;
     QVersionNumber latestVersion;
 
     QString changelog;

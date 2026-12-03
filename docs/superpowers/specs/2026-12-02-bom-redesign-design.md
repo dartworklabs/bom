@@ -289,7 +289,7 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 | 패널 | Show in Finder · Share… | Finder에서 보기 · 공유… |
 | 빈 창 | Drag a photo here. / Or pick one to open. | 사진을 여기로 끌어 오세요. / 아니면 하나 골라 여세요. |
 | 빈 창 | Open Photo · Recent ▾ · No recent photos | 사진 열기 · 최근 항목 ▾ · 최근에 본 사진이 없습니다 |
-| 정보 창 | Version %1 · You're up to date / Version %2 is available / Couldn't check for updates | 버전 %1 · 최신 버전입니다 / 새 버전 %2이(가) 있습니다 / 업데이트를 확인하지 못했습니다 |
+| 정보 창 | Version %1 · You're up to date / Version %2 is available / Couldn't check for updates | 버전 %1 · 최신 버전입니다 / 새 버전 %2 받기(밑줄 링크) / 업데이트를 확인하지 못했습니다 |
 | 정보 창 | GitHub · Open Source Notices | GitHub 저장소 · 오픈소스 고지 |
 | 정보 창 | Based on qView by jurplel and contributors. Made by dartworklabs. / GPL-3.0 · © 2018–2025 jurplel and qView contributors | qView를 바탕으로 dartworklabs가 만듭니다. / GPL-3.0 · © 2018–2025 jurplel과 qView 기여자들 |
 | 설정 | Settings · Changes apply right away. Everything else is in Advanced Settings. | 설정 · 바꾸면 바로 적용됩니다. 나머지는 ‘고급 설정’에 있습니다. |

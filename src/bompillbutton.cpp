@@ -31,7 +31,8 @@ QColor mix(const QColor &from, const QColor &to, qreal amount)
 
 } // namespace
 
-BomPillButton::BomPillButton(Style style, QWidget *parent) : QAbstractButton(parent), style(style)
+BomPillButton::BomPillButton(Style style, QWidget *parent)
+    : QAbstractButton(parent), style(style), textPadding(TextPadding)
 {
     // QAbstractButton takes its focus policy from the style, so Tab reaches the pill (on macOS
     // when full keyboard access is on, like other buttons)
@@ -59,6 +60,14 @@ void BomPillButton::setTrailingGlyph(BomGlyph glyph)
 void BomPillButton::setLabelPointSize(qreal pointSize)
 {
     labelPointSize = pointSize;
+    updateGeometry();
+    update();
+}
+
+void BomPillButton::setPillHeight(int height, int newTextPadding)
+{
+    pillHeight = height;
+    textPadding = newTextPadding;
     updateGeometry();
     update();
 }
@@ -91,16 +100,16 @@ QFont BomPillButton::labelFont() const
 
 QSize BomPillButton::sizeHint() const
 {
-    return iconOnly ? QSize(Height, Height) : labelledSizeHint();
+    return iconOnly ? QSize(pillHeight, pillHeight) : labelledSizeHint();
 }
 
 QSize BomPillButton::labelledSizeHint() const
 {
     const QFontMetricsF metrics(labelFont());
     qreal width = metrics.horizontalAdvance(text());
-    width += hasLeadingGlyph ? LeadingGlyphPadding + GlyphSize + GlyphGap : TextPadding;
-    width += hasTrailingGlyph ? GlyphGap + GlyphSize + TrailingGlyphPadding : TextPadding;
-    return QSize(qCeil(width), Height);
+    width += hasLeadingGlyph ? LeadingGlyphPadding + GlyphSize + GlyphGap : textPadding;
+    width += hasTrailingGlyph ? GlyphGap + GlyphSize + TrailingGlyphPadding : textPadding;
+    return QSize(qCeil(width), pillHeight);
 }
 
 bool BomPillButton::shapeContains(const QPointF &pos) const
@@ -215,7 +224,7 @@ void BomPillButton::paintEvent(QPaintEvent *event)
                   foreground);
         x += GlyphSize + GlyphGap;
     } else {
-        x += TextPadding;
+        x += textPadding;
     }
     painter.setFont(font);
     painter.setPen(foreground);

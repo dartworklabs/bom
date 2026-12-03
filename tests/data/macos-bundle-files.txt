@@ -1,0 +1,52 @@
+# The Mach-O files under Bom.app/Contents of the macOS release (CI, Qt 6.8.3, universal), as
+# dist/scripts/check-notices.py lists them: AboutTests and CheckNoticesTests check that the open
+# source notices of the qt6 build list each of them exactly once, and nothing more. Refresh it
+# from a new CI app (check-notices.py prints what differs) when the bundle changes.
+Frameworks/QtCore.framework/Versions/A/QtCore
+Frameworks/QtDBus.framework/Versions/A/QtDBus
+Frameworks/QtGui.framework/Versions/A/QtGui
+Frameworks/QtNetwork.framework/Versions/A/QtNetwork
+Frameworks/QtPrintSupport.framework/Versions/A/QtPrintSupport
+Frameworks/QtSvg.framework/Versions/A/QtSvg
+Frameworks/QtWidgets.framework/Versions/A/QtWidgets
+Frameworks/libKF6Archive.6.dylib
+MacOS/Bom
+PlugIns/iconengines/libqsvgicon.dylib
+PlugIns/imageformats/kimg_ani.dylib
+PlugIns/imageformats/kimg_avif.dylib
+PlugIns/imageformats/kimg_dds.dylib
+PlugIns/imageformats/kimg_eps.dylib
+PlugIns/imageformats/kimg_exr.dylib
+PlugIns/imageformats/kimg_hdr.dylib
+PlugIns/imageformats/kimg_heif.dylib
+PlugIns/imageformats/kimg_jxl.dylib
+PlugIns/imageformats/kimg_kra.dylib
+PlugIns/imageformats/kimg_ora.dylib
+PlugIns/imageformats/kimg_pcx.dylib
+PlugIns/imageformats/kimg_pfm.dylib
+PlugIns/imageformats/kimg_pic.dylib
+PlugIns/imageformats/kimg_psd.dylib
+PlugIns/imageformats/kimg_pxr.dylib
+PlugIns/imageformats/kimg_qoi.dylib
+PlugIns/imageformats/kimg_ras.dylib
+PlugIns/imageformats/kimg_raw.dylib
+PlugIns/imageformats/kimg_rgb.dylib
+PlugIns/imageformats/kimg_sct.dylib
+PlugIns/imageformats/kimg_tga.dylib
+PlugIns/imageformats/kimg_xcf.dylib
+PlugIns/imageformats/libqapng.dylib
+PlugIns/imageformats/libqgif.dylib
+PlugIns/imageformats/libqicns.dylib
+PlugIns/imageformats/libqico.dylib
+PlugIns/imageformats/libqjpeg.dylib
+PlugIns/imageformats/libqmacjp2.dylib
+PlugIns/imageformats/libqsvg.dylib
+PlugIns/imageformats/libqtiff.dylib
+PlugIns/imageformats/libqwbmp.dylib
+PlugIns/imageformats/libqwebp.dylib
+PlugIns/networkinformation/libqscnetworkreachability.dylib
+PlugIns/platforms/libqcocoa.dylib
+PlugIns/styles/libqmacstyle.dylib
+PlugIns/tls/libqcertonlybackend.dylib
+PlugIns/tls/libqopensslbackend.dylib
+PlugIns/tls/libqsecuretransportbackend.dylib
