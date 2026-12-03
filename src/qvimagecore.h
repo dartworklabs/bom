@@ -233,8 +233,8 @@ public:
     QString getNavigationTargetPath() const;
     int getNavigationTargetIndex() const;
     // Where a file that isn't in the folder's list (one that is gone, say) would be in it, by the
-    // order the list has: the index of the first file after it, or the list's size. At its start
-    // when the list is in random order.
+    // order the list has and with the keys the list uses: the index of the first file after it,
+    // or the list's size. At its start when the list is in random order.
     int getFolderInsertionIndex(const QString &filePath) const;
 
     // The shown animation is paused only because another file is loading

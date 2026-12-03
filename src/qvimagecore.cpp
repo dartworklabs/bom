@@ -7,6 +7,7 @@
 #include <cstring>
 #include <cerrno>
 #include <functional>
+#include <limits>
 #include <random>
 #include <QMessageBox>
 #include <QMimeDatabase>
@@ -82,6 +83,30 @@ private:
     QCollator naturalCollator;
     QCollator typeCollator;
 };
+
+// How the folder's list tells a file's type: by its contents too, where the setting allows
+QMimeDatabase::MatchMode folderMimeMatchMode()
+{
+    return qvGetSettingBool(AllowMimeContentDetection) ? QMimeDatabase::MatchDefault
+                                                       : QMimeDatabase::MatchExtension;
+}
+
+// A file as the folder's list holds it: its path and name, and the key the sort mode orders by
+// (the type is the one the list worked out)
+QVImageCore::CompatibleFile listedFile(const QFileInfo &fileInfo, int sortMode,
+                                       const QString &mimeType)
+{
+    return { fileInfo.absoluteFilePath(),
+             fileInfo.fileName(),
+             sortMode == 1 ? fileInfo.lastModified().toMSecsSinceEpoch() : 0,
+#if QT_VERSION >= QT_VERSION_CHECK(5, 12, 0)
+             sortMode == 2 ? fileInfo.birthTime().toMSecsSinceEpoch() : 0,
+#else
+             sortMode == 2 ? fileInfo.created().toMSecsSinceEpoch() : 0,
+#endif
+             sortMode == 3 ? fileInfo.size() : 0,
+             sortMode == 4 ? mimeType : QString() };
+}
 
 } // namespace
 #ifdef QV_BUILDING_TESTS
@@ -634,24 +659,29 @@ int QVImageCore::getFolderInsertionIndex(const QString &filePath) const
     if (files.isEmpty() || lastDirInfo.sortMode < 0 || lastDirInfo.sortMode > 4)
         return 0;
 
-    // The file as the folder would list it, from what is known of it now: a file that is gone
-    // has only its name (and the type its name gives), and counts as the oldest and smallest
+    // The file as the folder's list would hold it, with the list's own keys: its type told the way
+    // the list tells it (by its contents too, where the setting allows), but only by its name
+    // where its contents can't be read, being gone or barred
+    const int sortMode = lastDirInfo.sortMode;
     const QFileInfo fileInfo(filePath);
-    CompatibleFile file = { fileInfo.absoluteFilePath(), fileInfo.fileName(), 0, 0, 0, QString() };
-    if (fileInfo.exists()) {
-        file.lastModified = fileInfo.lastModified().toMSecsSinceEpoch();
-#if QT_VERSION >= QT_VERSION_CHECK(5, 12, 0)
-        file.lastCreated = fileInfo.birthTime().toMSecsSinceEpoch();
-#else
-        file.lastCreated = fileInfo.created().toMSecsSinceEpoch();
-#endif
-        file.size = fileInfo.size();
+    const bool contentsReadable = !isFileGone(filePath) && fileInfo.isReadable();
+    QString mimeType;
+    if (sortMode == 4) {
+        mimeType = QMimeDatabase()
+                           .mimeTypeForFile(fileInfo.absoluteFilePath(),
+                                            contentsReadable ? folderMimeMatchMode()
+                                                             : QMimeDatabase::MatchExtension)
+                           .name();
     }
-    if (lastDirInfo.sortMode == 4)
-        file.mimeType =
-                QMimeDatabase().mimeTypeForFile(filePath, QMimeDatabase::MatchExtension).name();
+    CompatibleFile file = listedFile(fileInfo, sortMode, mimeType);
+    // Without a date or size to go by (it is gone, say), it counts as the oldest and smallest
+    if (!fileInfo.exists()) {
+        file.lastModified = std::numeric_limits<qint64>::min();
+        file.lastCreated = std::numeric_limits<qint64>::min();
+        file.size = std::numeric_limits<qint64>::min();
+    }
 
-    const FolderOrder order(lastDirInfo.sortMode, lastDirInfo.sortDescending);
+    const FolderOrder order(sortMode, lastDirInfo.sortDescending);
     return static_cast<int>(std::lower_bound(files.begin(), files.end(), file, std::cref(order))
                             - files.begin());
 }
@@ -697,8 +727,9 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
     QImageReader imageReader;
     imageReader.setAutoTransform(true);
     // What went wrong when the file isn't open by the time it is decoded (the reader then opens
-    // the path itself)
+    // the path itself), and the file that was tried
     ReadFailure openFailure = ReadFailure::Unknown;
+    QString failedFileName = fileName;
 
 #ifdef Q_OS_UNIX
     // Qt resource paths (":/…") only exist for Qt; they can't be a named pipe
@@ -726,7 +757,7 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
             ErrorData errorData = { true, errorNum, errorString };
             errorData.failure = failure;
             errorData.sourceFilePath = QFileInfo(failedFile).absoluteFilePath();
-            errorData.version = fileVersion;
+            errorData.version = failedFile == fileName ? fileVersion : getFileVersion(failedFile);
             ReadData readData = { QImage(),         fileInfo.absoluteFilePath(),
                                   fileVersion.size, QSize(),
                                   targetColorSpace, errorData };
@@ -747,14 +778,24 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
         if (openError == EMFILE || openError == ENFILE)
             return errorResult(ReadFailure::NotOpened, QImageReader::DeviceError,
                                QString::fromLocal8Bit(::strerror(openError)), fileName);
+        // The first file with an extension added that is there but couldn't be opened (no
+        // permission, an I/O error), and why: what the read tried when the path itself is absent
+        QString failedCandidate;
+        int candidateError = 0;
         if (fd < 0) {
             const auto extensions = QImageReader::supportedImageFormats();
             for (const QByteArray &extension : extensions) {
                 const QString candidate =
                         fileName + QLatin1Char('.') + QString::fromLatin1(extension);
                 const int candidateFd = openWithoutBlocking(candidate);
-                if (candidateFd < 0)
+                if (candidateFd < 0) {
+                    const int error = errno;
+                    if (failedCandidate.isEmpty() && error != ENOENT && error != ENOTDIR) {
+                        failedCandidate = candidate;
+                        candidateError = error;
+                    }
                     continue;
+                }
                 // Like Qt, which can't open a directory as a file, go on to the next extension
                 if (!isRegularFile(candidateFd, st)) {
                     ::close(candidateFd);
@@ -768,9 +809,15 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
 
         file.setReportedFileName(sourceFileName);
         // Nothing there, or something there that couldn't be opened (no permission, an I/O
-        // error, or a way to it that is barred): the path's own error tells which
+        // error, or a way to it that is barred): the path's own error tells which, and where the
+        // path is absent, a file with an extension added that couldn't be opened is the one tried
         if (fd < 0) {
-            if (openError == ENOENT || openError == ENOTDIR)
+            const bool pathAbsent = openError == ENOENT || openError == ENOTDIR;
+            if (pathAbsent && !failedCandidate.isEmpty())
+                return errorResult(ReadFailure::NotOpened, QImageReader::FileNotFoundError,
+                                   QString::fromLocal8Bit(::strerror(candidateError)),
+                                   failedCandidate);
+            if (pathAbsent)
                 return errorResult(ReadFailure::NotFound, QImageReader::FileNotFoundError,
                                    QStringLiteral("File not found"), fileName);
             return errorResult(ReadFailure::NotOpened, QImageReader::FileNotFoundError,
@@ -790,6 +837,8 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
     // file decoded is the one versioned (the check after decoding catches a change of the path).
     // When the path can't be opened, add each supported extension in turn, as QImageReader would.
     file.setFileName(fileName);
+    // The first file with an extension added that is there but couldn't be opened
+    QString failedCandidate;
     if (!file.open(QIODevice::ReadOnly)) {
         const auto extensions = QImageReader::supportedImageFormats();
         for (const QByteArray &extension : extensions) {
@@ -801,13 +850,24 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
                 fileVersion = candidateVersion;
                 break;
             }
+            if (failedCandidate.isEmpty() && QFileInfo::exists(candidate))
+                failedCandidate = candidate;
         }
     }
     if (file.isOpen()) {
         imageReader.setDevice(&file);
     } else {
         imageReader.setFileName(fileName);
-        openFailure = QFileInfo::exists(fileName) ? ReadFailure::NotOpened : ReadFailure::NotFound;
+        // The path there but not opened, or absent with a file with an extension added that
+        // couldn't be opened (the one tried), or nothing at all
+        if (QFileInfo::exists(fileName)) {
+            openFailure = ReadFailure::NotOpened;
+        } else if (!failedCandidate.isEmpty()) {
+            openFailure = ReadFailure::NotOpened;
+            failedFileName = failedCandidate;
+        } else {
+            openFailure = ReadFailure::NotFound;
+        }
     }
 #endif
 
@@ -926,9 +986,15 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
     if (readImage.isNull()) {
         // The reader's own error, and the file and version it failed on
         readData.errorData = { true, imageReader.error(), imageReader.errorString() };
-        readData.errorData.failure = file.isOpen() ? ReadFailure::NotDecoded : openFailure;
-        readData.errorData.sourceFilePath = readData.sourceFilePath;
-        readData.errorData.version = readData.fileVersion;
+        if (file.isOpen()) {
+            readData.errorData.failure = ReadFailure::NotDecoded;
+            readData.errorData.sourceFilePath = readData.sourceFilePath;
+            readData.errorData.version = readData.fileVersion;
+        } else {
+            readData.errorData.failure = openFailure;
+            readData.errorData.sourceFilePath = QFileInfo(failedFileName).absoluteFilePath();
+            readData.errorData.version = getFileVersion(failedFileName);
+        }
 #if defined(Q_OS_DARWIN) && defined(SF_DATALESS)
         // A cloud file whose contents aren't here (its provider didn't download them): it can't be
         // read now, which says nothing about the photo
@@ -1249,9 +1315,7 @@ QList<QVImageCore::CompatibleFile> QVImageCore::getCompatibleFiles(const QString
     const auto &extensions = qvApp->getFileExtensionList();
     const auto &mimeTypes = qvApp->getMimeTypeNameList();
 
-    QMimeDatabase::MatchMode mimeMatchMode = qvGetSettingBool(AllowMimeContentDetection)
-            ? QMimeDatabase::MatchDefault
-            : QMimeDatabase::MatchExtension;
+    const QMimeDatabase::MatchMode mimeMatchMode = folderMimeMatchMode();
 
     // skip hidden files if user wants to
     QDir::Filters filters = QDir::Files;
@@ -1282,17 +1346,8 @@ QList<QVImageCore::CompatibleFile> QVImageCore::getCompatibleFiles(const QString
             matched = false;
         }
 
-        if (matched) {
-            fileList.append({ absoluteFilePath, fileName,
-                              sortMode == 1 ? fileInfo.lastModified().toMSecsSinceEpoch() : 0,
-#if QT_VERSION >= QT_VERSION_CHECK(5, 12, 0)
-                              sortMode == 2 ? fileInfo.birthTime().toMSecsSinceEpoch() : 0,
-#else
-                              sortMode == 2 ? fileInfo.created().toMSecsSinceEpoch() : 0,
-#endif
-                              sortMode == 3 ? fileInfo.size() : 0,
-                              sortMode == 4 ? mimeType : QString() });
-        }
+        if (matched)
+            fileList.append(listedFile(fileInfo, sortMode, mimeType));
     }
 
     return fileList;

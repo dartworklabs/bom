@@ -1,7 +1,6 @@
 #include "bomcantopenview.h"
 #include "bompillbutton.h"
 #include "bomtheme.h"
-#include "qvapplication.h"
 
 #include <QDragMoveEvent>
 #include <QDropEvent>
@@ -11,42 +10,7 @@
 #include <QPainter>
 #include <QtMath>
 
-#include <initializer_list>
-
 namespace {
-
-// On a background of the user's own, the words take the first colour that stands out from it this
-// much (WCAG's minimum for large text), as on the empty window
-constexpr qreal MinimumContrast = 3.0;
-
-// WCAG 2 relative luminance of an opaque colour
-qreal relativeLuminance(const QColor &color)
-{
-    const auto linear = [](qreal channel) {
-        return channel <= 0.04045 ? channel / 12.92 : qPow((channel + 0.055) / 1.055, 2.4);
-    };
-    return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF())
-            + 0.0722 * linear(color.blueF());
-}
-
-qreal contrastRatio(const QColor &first, const QColor &second)
-{
-    const qreal a = relativeLuminance(first);
-    const qreal b = relativeLuminance(second);
-    return (qMax(a, b) + 0.05) / (qMin(a, b) + 0.05);
-}
-
-// The first of the colours that reads on the background, or the last one
-QColor firstReadable(std::initializer_list<QColor> colors, const QColor &background)
-{
-    QColor chosen;
-    for (const QColor &color : colors) {
-        chosen = color;
-        if (contrastRatio(color, background) >= MinimumContrast)
-            break;
-    }
-    return chosen;
-}
 
 // Half, rounded down also below zero, so a centred thing that doesn't fit is cut off evenly
 int halfDown(int value)
@@ -409,15 +373,8 @@ bool BomCantOpenView::eventFilter(QObject *watched, QEvent *event)
 
 bool BomCantOpenView::usesDarkPalette() const
 {
-    if (!backgroundColor.isValid())
-        return BomTheme::isDark();
-
-    // On the user's colour: the palette its brightness suggests, unless that palette's ink doesn't
-    // stand out from it (a saturated colour near the middle), then the other one
-    const bool dark = QVApplication::getPerceivedBrightness(backgroundColor) < 0.5;
-    if (contrastRatio(BomTheme::paletteFor(dark).ink, backgroundColor) < MinimumContrast)
-        return !dark;
-    return dark;
+    // As the empty window's words
+    return BomTheme::usesDarkPaletteOn(backgroundColor);
 }
 
 void BomCantOpenView::paintEvent(QPaintEvent *event)
@@ -425,10 +382,9 @@ void BomCantOpenView::paintEvent(QPaintEvent *event)
     Q_UNUSED(event)
 
     const BomTheme::Palette colors = BomTheme::paletteFor(usesDarkPalette());
-    // The reason in muted; on a colour of the user's own it steps up until it reads
-    const QColor reasonColor = backgroundColor.isValid()
-            ? firstReadable({ colors.muted, colors.ink }, backgroundColor)
-            : colors.muted;
+    // The reason in muted; on a colour of the user's own it steps up until it reads, as the empty
+    // window's quiet text
+    const QColor reasonColor = BomTheme::quietColorOn(backgroundColor);
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);

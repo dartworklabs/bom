@@ -564,7 +564,12 @@ void QVGraphicsView::reloadFile()
         && !(fileDetails.errorData.hasError && !fileDetails.fileInfo.filePath().isEmpty()))
         return;
 
-    imageCore.loadFile(getCurrentFileDetails().fileInfo.absoluteFilePath(), true);
+    // For the latter, the file its read tried: the path, or the file found by adding an extension
+    const QString &triedPath = fileDetails.errorData.sourceFilePath;
+    imageCore.loadFile(fileDetails.errorData.hasError && !triedPath.isEmpty()
+                               ? triedPath
+                               : fileDetails.fileInfo.absoluteFilePath(),
+                       true);
 }
 
 void QVGraphicsView::postLoad()
