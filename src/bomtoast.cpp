@@ -12,6 +12,8 @@
 #include <QTextBoundaryFinder>
 #include <QtMath>
 
+#include <climits>
+
 namespace {
 
 // The words 13pt/500 and the action 13pt/600 (spec §6.1's pill text), a dot between them with
@@ -189,7 +191,7 @@ BomToast::BomToast(QWidget *parent) : QWidget(parent)
 
     dismissTimer.setSingleShot(true);
     dismissTimer.setTimerType(Qt::PreciseTimer);
-    connect(&dismissTimer, &QTimer::timeout, this, &BomToast::timeUp);
+    connect(&dismissTimer, &QTimer::timeout, this, &BomToast::checkTime);
 
     connect(&fade, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
         opacity = value.toReal();
@@ -215,9 +217,11 @@ BomToast::~BomToast()
 void BomToast::showMessage(const QString &text, const QString &actionText,
                            std::function<void()> onAction, int msec)
 {
-    // A new note: whatever press is under way on the old one's action is over
+    // A new note: whatever press is under way on the old one's action is over, and the old note's
+    // time is settled before it goes
     ++note;
     cancelPress();
+    settle();
 
     message = text;
     callback = std::move(onAction);
@@ -227,23 +231,22 @@ void BomToast::showMessage(const QString &text, const QString &actionText,
     setAccessibleName(text);
     relayout();
 
-    // Its own time, from nothing yet shown or waited
-    clock = Clock::Stopped;
-    shownLeft = duration;
-    waited = 0;
+    // Its own time, nothing of it shown or waited yet
     showing = true;
-    updateClock();
+    displayLeft = duration;
+    waitLeft = duration;
+    running = Budget::None;
     applyVisible(true);
     fadeTo(1);
+    if (settle())
+        arm();
 }
 
 void BomToast::dismiss()
 {
     if (!showing)
         return;
-    showing = false;
-    callback = nullptr;
-    updateClock();
+    stop();
     fadeTo(0);
 }
 
@@ -269,18 +272,36 @@ void BomToast::setHeldBack(bool held)
 {
     if (held == heldBack)
         return;
+    // A note whose time ran out meanwhile is gone, and doesn't come (back) out
+    const bool on = settle();
     heldBack = held;
+    if (!on)
+        return;
     if (held) {
-        // Out of sight at once; it waits, its own time kept for when it shows
+        // Out of sight at once; it waits, its time on screen kept for when it shows
         fade.stop();
         opacity = 0;
         applyVisible(false);
-    } else if (showing) {
+    } else {
         opacity = 0;
         applyVisible(true);
         fadeTo(1);
     }
-    updateClock();
+    arm();
+}
+
+void BomToast::setClock(std::function<qint64()> now)
+{
+    settle();
+    clockSource = std::move(now);
+    lastSettled = currentTime();
+    arm();
+}
+
+void BomToast::checkTime()
+{
+    if (settle())
+        arm();
 }
 
 bool BomToast::fitsWidth() const
@@ -299,10 +320,19 @@ void BomToast::setVisible(bool visible)
         hideNow();
         return;
     }
-    showing = true;
-    updateClock();
+    if (!showing) {
+        showing = true;
+        displayLeft = duration;
+        waitLeft = duration;
+        running = Budget::None;
+        lastSettled = currentTime();
+    } else if (!settle()) {
+        return;
+    }
     applyVisible(true);
     fadeTo(1);
+    if (settle())
+        arm();
 }
 
 void BomToast::relayout()
@@ -415,12 +445,18 @@ void BomToast::applyVisible(bool visible)
 
 void BomToast::hideNow()
 {
+    stop();
     fade.stop();
-    showing = false;
-    callback = nullptr;
-    updateClock();
     opacity = 0;
     applyVisible(false);
+}
+
+void BomToast::stop()
+{
+    showing = false;
+    callback = nullptr;
+    running = Budget::None;
+    dismissTimer.stop();
 }
 
 void BomToast::fadeTo(qreal target)
@@ -448,43 +484,64 @@ void BomToast::repaintAll()
         face->update();
 }
 
-void BomToast::updateClock()
+qint64 BomToast::currentTime() const
 {
-    // The stretch that just ended counts toward the time shown or the time waited
-    const qint64 elapsed = stretch.isValid() ? stretch.elapsed() : 0;
-    if (clock == Clock::Showing)
-        shownLeft -= elapsed;
-    else if (clock == Clock::Waiting)
-        waited += elapsed;
-    stretch.restart();
-
-    if (!showing || duration <= 0)
-        clock = Clock::Stopped;
-    else if (heldBack)
-        clock = Clock::Waiting;
-    else if (hovered || action->hasFocus())
-        clock = Clock::Held;
-    else
-        clock = Clock::Showing;
-
-    dismissTimer.stop();
-    if (clock == Clock::Showing)
-        dismissTimer.start(static_cast<int>(qMax<qint64>(0, shownLeft)));
-    else if (clock == Clock::Waiting)
-        dismissTimer.start(static_cast<int>(qMax<qint64>(0, duration - waited)));
+    if (clockSource)
+        return clockSource();
+    // A steady clock for the whole app, started on first use
+    static QElapsedTimer steady;
+    if (!steady.isValid())
+        steady.start();
+    return steady.elapsed();
 }
 
-void BomToast::timeUp()
+bool BomToast::settle()
 {
-    const Clock ended = clock;
-    updateClock();
-    if (ended == Clock::Showing && shownLeft <= 0) {
+    // The time since the last settling goes to the budget that was running
+    const qint64 now = currentTime();
+    const qint64 elapsed = qMax<qint64>(0, now - lastSettled);
+    lastSettled = now;
+    const Budget spending = running;
+    running = Budget::None;
+    dismissTimer.stop();
+    if (spending == Budget::Display)
+        displayLeft -= elapsed;
+    else if (spending == Budget::Waiting)
+        waitLeft -= elapsed;
+
+    if (!showing)
+        return false;
+    if (spending == Budget::Display && displayLeft <= 0) {
+        // Its time on screen is up
         dismiss();
-    } else if (ended == Clock::Waiting && waited >= duration) {
+        return false;
+    }
+    if (spending == Budget::Waiting && waitLeft <= 0) {
         // Waited out of sight longer than it would have shown: stale, so it never shows
         hideNow();
         emit placementChanged();
+        return false;
     }
+    return true;
+}
+
+void BomToast::arm()
+{
+    // Which budget runs from the settling just done: none for a note that stays until dismissed
+    // or that the pointer or the focus holds, the wait while it is held back, else its time on
+    // screen; and the timer for what is left of it
+    running = Budget::None;
+    dismissTimer.stop();
+    if (!showing || duration <= 0)
+        return;
+    if (heldBack)
+        running = Budget::Waiting;
+    else if (!hovered && !action->hasFocus())
+        running = Budget::Display;
+    if (running == Budget::None)
+        return;
+    const qint64 left = running == Budget::Display ? displayLeft : waitLeft;
+    dismissTimer.start(static_cast<int>(qBound(qint64(0), left, qint64(INT_MAX))));
 }
 
 void BomToast::cancelPress()
@@ -516,22 +573,32 @@ void BomToast::triggerAction()
 bool BomToast::event(QEvent *event)
 {
     switch (event->type()) {
-    case QEvent::Enter:
-        // The pointer on the note holds it
+    case QEvent::Enter: {
+        // The pointer on the note holds it, unless its time was up first
+        const bool on = settle();
         hovered = true;
-        updateClock();
+        if (on)
+            arm();
         break;
-    case QEvent::Leave:
+    }
+    case QEvent::Leave: {
         // and when it leaves, the note has its whole time again
+        const bool on = settle();
         hovered = false;
-        shownLeft = duration;
-        updateClock();
+        if (on) {
+            displayLeft = duration;
+            arm();
+        }
         break;
-    case QEvent::Hide:
+    }
+    case QEvent::Hide: {
         // Gone from under the pointer, which may not say so: no time back for that
+        const bool on = settle();
         hovered = false;
-        updateClock();
+        if (on)
+            arm();
         break;
+    }
     default:
         break;
     }
@@ -543,11 +610,14 @@ bool BomToast::eventFilter(QObject *watched, QEvent *event)
     // So does the keyboard focus on its action
     if (watched == action) {
         if (event->type() == QEvent::FocusIn) {
-            updateClock();
+            if (settle())
+                arm();
         } else if (event->type() == QEvent::FocusOut) {
-            if (!isHidden())
-                shownLeft = duration;
-            updateClock();
+            if (settle()) {
+                if (!isHidden())
+                    displayLeft = duration;
+                arm();
+            }
         }
     }
     return QWidget::eventFilter(watched, event);

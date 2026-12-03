@@ -68,6 +68,11 @@ public:
     // Shortens the fade, for tests
     void setFadeDuration(int msec);
 
+    // For tests: the time, in milliseconds, the note's clock reads (a steady clock by default), and
+    // settling it now as the note's timer does when it fires, so tests can step time by hand
+    void setClock(std::function<qint64()> now);
+    void checkTime();
+
     // Height 34 (the bar's buttons), 16 from the ends to the words, a 160 ms fade
     enum : int { Height = 34, Padding = 16, FadeMsec = 160 };
 
@@ -92,11 +97,17 @@ private:
     void hideNow();
     void fadeTo(qreal target);
     void repaintAll();
-    // Counts the stretch just ended toward the time shown or waited, and times the next: the note's
-    // time counts only while it is on screen and neither the pointer nor the focus holds it; held
-    // back, it waits, and once it has waited longer than its own time it is dropped unseen
-    void updateClock();
-    void timeUp();
+    // The note's time is two budgets: its time on screen, spent only while it shows and neither
+    // the pointer nor the focus holds it, and its time held back, spent while it waits out of
+    // sight. Every change first settles: the time since the last settling goes to whichever budget
+    // was running, and if that budget is spent the note ends (fading out, or dropped unseen after
+    // waiting) and settle() says so. Only then does the change go ahead, and arm() starts the
+    // budget that runs next and the timer for it.
+    bool settle();
+    void arm();
+    // Ends the note's time and its action, without touching how it looks
+    void stop();
+    qint64 currentTime() const;
     void triggerAction();
     // Lets a press on the action come up without clicking
     void cancelPress();
@@ -111,11 +122,12 @@ private:
     int maximumWidth = QWIDGETSIZE_MAX;
 
     QTimer dismissTimer;
-    enum class Clock { Stopped, Showing, Held, Waiting };
-    Clock clock = Clock::Stopped;
-    QElapsedTimer stretch;
-    qint64 shownLeft = 0;
-    qint64 waited = 0;
+    enum class Budget { None, Display, Waiting };
+    Budget running = Budget::None;
+    qint64 displayLeft = 0;
+    qint64 waitLeft = 0;
+    qint64 lastSettled = 0;
+    std::function<qint64()> clockSource;
     QVariantAnimation fade;
     int fadeMsec = FadeMsec;
     qreal opacity = 0;

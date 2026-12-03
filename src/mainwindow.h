@@ -197,9 +197,14 @@ private:
     // The share menu's apps for its file, then "Other..."
     void fillShareMenu();
 
-    // Where the share menu goes for its size: next to its button (above it when there is room),
-    // wholly on the screen and never over the button
-    QRect shareMenuGeometry() const;
+    // Where the share menu goes: next to its button (above it when there is room), wholly inside
+    // the screen's available area and never over the button. Too big for every side, it keeps as
+    // many apps as fit (shortened to the width) and "Other..." last.
+    QRect placeShareMenu();
+    // The available area of the screen the share menu's button is on (or nearest to)
+    QRect shareMenuArea() const;
+    // Leaves out apps from the end, and shortens their names, until the menu fits room
+    void fitShareMenu(const QSize &room);
 
     void showErrorMessage(const QString &text, const QString &informativeText = {});
 

@@ -1678,7 +1678,7 @@ void MainWindow::sharePhoto(QWidget *anchor)
     shareMenuPath = path;
     shareMenuAnchor = QRect(anchor->mapToGlobal(QPoint(0, 0)), anchor->size());
     fillShareMenu();
-    const QRect geometry = shareMenuGeometry();
+    const QRect geometry = placeShareMenu();
     shareMenu->popup(geometry.topLeft());
     shareMenu->setGeometry(geometry);
 }
@@ -1688,57 +1688,152 @@ bool MainWindow::isOpenWithLookupPending() const
     return populateOpenWithTimer->isActive() || openWithLookupRunning;
 }
 
-QRect MainWindow::shareMenuGeometry() const
+QRect MainWindow::shareMenuArea() const
 {
-    // On the screen the button is on (the window's if the button is off every screen)
-    const QScreen *screen = QGuiApplication::screenAt(shareMenuAnchor.center());
+    // The screen the button's middle is on; if that is between screens or off them, the one
+    // nearest the button; and the window's if there is none
+    const QRect &anchor = shareMenuAnchor;
+    const QScreen *screen = QGuiApplication::screenAt(anchor.center());
+    if (!screen) {
+        qint64 nearest = -1;
+        const auto screens = QGuiApplication::screens();
+        for (const QScreen *candidate : screens) {
+            const QRect area = candidate->availableGeometry();
+            const qint64 dx =
+                    qMax(0, qMax(area.left() - anchor.right(), anchor.left() - area.right()));
+            const qint64 dy =
+                    qMax(0, qMax(area.top() - anchor.bottom(), anchor.top() - area.bottom()));
+            const qint64 distance = dx * dx + dy * dy;
+            if (nearest < 0 || distance < nearest) {
+                nearest = distance;
+                screen = candidate;
+            }
+        }
+    }
     if (!screen)
         screen = shareMenu->screen();
-    const QRect available = screen ? screen->availableGeometry() : QRect(QPoint(), QSize(1, 1));
+    return screen ? screen->availableGeometry() : QRect();
+}
+
+QRect MainWindow::placeShareMenu()
+{
+    const QRect available = shareMenuArea();
     const QRect &anchor = shareMenuAnchor;
     const int gap = 6;
-    const QSize size = shareMenu->sizeHint().boundedTo(available.size());
-    const auto intoWidth = [&](QRect rect) {
-        if (rect.right() > available.right())
-            rect.moveRight(available.right());
-        if (rect.left() < available.left())
-            rect.moveLeft(available.left());
-        return rect;
+
+    // The room on each side of the button, inside the screen's available area: above it (where
+    // the share menu would be), below it, then on its right and its left
+    enum class Side { Above, Below, Right, Left };
+    const auto room = [&](Side side) {
+        QRect region = available;
+        switch (side) {
+        case Side::Above:
+            region.setBottom(qMin(available.bottom(), anchor.top() - gap - 1));
+            break;
+        case Side::Below:
+            region.setTop(qMax(available.top(), anchor.bottom() + 1 + gap));
+            break;
+        case Side::Right:
+            region.setLeft(qMax(available.left(), anchor.right() + 1 + gap));
+            break;
+        case Side::Left:
+            region.setRight(qMin(available.right(), anchor.left() - gap - 1));
+            break;
+        }
+        return region.isValid() ? region : QRect();
     };
-    const auto intoHeight = [&](QRect rect) {
-        if (rect.bottom() > available.bottom())
-            rect.moveBottom(available.bottom());
-        if (rect.top() < available.top())
-            rect.moveTop(available.top());
+    // The menu in a region: next to the button, moved along the side into the region
+    const auto placeIn = [&](const QRect &region, Side side, const QSize &size) {
+        QRect rect(QPoint(), size);
+        if (side == Side::Above || side == Side::Below) {
+            rect.moveLeft(qBound(region.left(), anchor.left(),
+                                 qMax(region.left(), region.right() + 1 - size.width())));
+            if (side == Side::Above)
+                rect.moveBottom(region.bottom());
+            else
+                rect.moveTop(region.top());
+        } else {
+            rect.moveBottom(qBound(qMin(region.bottom(), region.top() + size.height() - 1),
+                                   anchor.bottom(), region.bottom()));
+            if (side == Side::Right)
+                rect.moveLeft(region.left());
+            else
+                rect.moveRight(region.right());
+        }
         return rect;
     };
 
-    // Above the button, as the share menu would be; then below it; then beside it, on the right
-    // or the left. The first that lies wholly on the screen and off the button.
-    QRect above(QPoint(anchor.left(), 0), size);
-    above.moveBottom(anchor.top() - gap - 1);
-    QRect below(QPoint(anchor.left(), anchor.bottom() + 1 + gap), size);
-    QRect right(QPoint(anchor.right() + 1 + gap, 0), size);
-    right.moveBottom(anchor.bottom());
-    QRect left(QPoint(0, 0), size);
-    left.moveRight(anchor.left() - gap - 1);
-    left.moveBottom(anchor.bottom());
-    for (const QRect &candidate :
-         { intoWidth(above), intoWidth(below), intoHeight(right), intoHeight(left) }) {
-        if (available.contains(candidate) && !candidate.intersects(anchor))
-            return candidate;
+    const Side sides[] = { Side::Above, Side::Below, Side::Right, Side::Left };
+    const QSize size = shareMenu->sizeHint();
+    for (Side side : sides) {
+        const QRect region = room(side);
+        if (region.width() >= size.width() && region.height() >= size.height())
+            return placeIn(region, side, size);
     }
 
-    // Too big for any side whole: on the side with more room, cut to it (the menu scrolls or
-    // shows what fits), still off the button
-    const int roomAbove = anchor.top() - gap - available.top();
-    const int roomBelow = available.bottom() - (anchor.bottom() + gap);
-    QRect cut(QPoint(anchor.left(), 0), QSize(size.width(), qMax(1, qMax(roomAbove, roomBelow))));
-    if (roomAbove >= roomBelow)
-        cut.moveBottom(anchor.top() - gap - 1);
-    else
-        cut.moveTop(anchor.bottom() + 1 + gap);
-    return intoWidth(cut);
+    // Too big for every side: on the side, above or below, with more room, with as many apps as
+    // fit there and their names shortened to its width. "Other..." always stays, last.
+    const QRect above = room(Side::Above);
+    const QRect below = room(Side::Below);
+    const Side side = above.height() >= below.height() ? Side::Above : Side::Below;
+    const QRect region = side == Side::Above ? above : below;
+    fitShareMenu(region.size());
+    return placeIn(region, side, shareMenu->sizeHint().boundedTo(region.size()));
+}
+
+void MainWindow::fitShareMenu(const QSize &room)
+{
+    const int appType = qMetaTypeId<OpenWith::OpenWithItem>();
+    const auto lastApp = [&]() -> QAction * {
+        const auto actions = shareMenu->actions();
+        for (int i = actions.size() - 1; i >= 0; --i) {
+            if (actions.at(i)->data().userType() == appType)
+                return actions.at(i);
+        }
+        return nullptr;
+    };
+    // Separators only between things: none first, none twice, none before "Other..." without apps
+    const auto tidySeparators = [&]() {
+        const auto actions = shareMenu->actions();
+        bool previousIsSeparator = true;
+        for (int i = 0; i < actions.size(); ++i) {
+            QAction *action = actions.at(i);
+            const bool lastBeforeOther = i == actions.size() - 2;
+            if (action->isSeparator() && (previousIsSeparator || (lastBeforeOther && !lastApp()))) {
+                shareMenu->removeAction(action);
+                action->deleteLater();
+                continue;
+            }
+            previousIsSeparator = action->isSeparator();
+        }
+    };
+
+    // Fewer apps, from the end, until it is low enough
+    while (shareMenu->sizeHint().height() > room.height()) {
+        QAction *app = lastApp();
+        if (!app)
+            break;
+        shareMenu->removeAction(app);
+        app->deleteLater();
+        tidySeparators();
+    }
+
+    // Shorter names until it is narrow enough
+    const int excess = shareMenu->sizeHint().width() - room.width();
+    if (excess > 0) {
+        const QFontMetrics metrics(shareMenu->font());
+        const auto actions = shareMenu->actions();
+        int widest = 0;
+        for (const QAction *action : actions) {
+            if (action->data().userType() == appType)
+                widest = qMax(widest, metrics.horizontalAdvance(action->text()));
+        }
+        const int allowed = qMax(0, widest - excess);
+        for (QAction *action : actions) {
+            if (action->data().userType() == appType)
+                action->setText(metrics.elidedText(action->text(), Qt::ElideRight, allowed));
+        }
+    }
 }
 
 void MainWindow::fillShareMenu()
@@ -1810,7 +1905,7 @@ void MainWindow::fillShareMenu()
 
     // Open: placed again for its new size, on the screen and off the button
     if (shareMenu->isVisible())
-        shareMenu->setGeometry(shareMenuGeometry());
+        shareMenu->setGeometry(placeShareMenu());
 }
 
 void MainWindow::showToast(const QString &text, const QString &actionText,

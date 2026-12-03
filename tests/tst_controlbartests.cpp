@@ -1299,45 +1299,102 @@ void ControlBarTests::noteTimeCountsOnScreen()
     toast->move(100, 100);
     host.show();
     QVERIFY(QTest::qWaitForWindowExposed(&host));
-    QWindow *handle = host.windowHandle();
-    QTest::mouseMove(handle, QPoint(600, 410));
-    QTest::mouseMove(handle, QPoint(600, 400));
+    QTest::mouseMove(host.windowHandle(), QPoint(600, 410));
+    QTest::mouseMove(host.windowHandle(), QPoint(600, 400));
 
-    // Held back from the start, then let out before its time: it gets its whole time on screen
+    // Time stepped by hand: the note reads this clock, and checkTime() is its timer firing
+    qint64 now = 1000;
+    toast->setClock([&now]() { return now; });
+    QEvent enter(QEvent::Enter);
+    QEvent leave(QEvent::Leave);
+
+    // Held back from the start, then let out before its time: its whole time on screen
     toast->setHeldBack(true);
     toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 400);
+    now += 250;
+    toast->checkTime();
     QVERIFY(toast->isShowing());
     QVERIFY(toast->isHidden());
-    QTest::qWait(250);
-    QVERIFY(toast->isShowing());
     toast->setHeldBack(false);
     QVERIFY(!toast->isHidden());
-    const qint64 onScreen = timeUntil([&]() { return toast->isHidden(); }, 3000);
-    QVERIFY2(onScreen >= 380 && onScreen <= 900, qPrintable(QString::number(onScreen)));
+    now += 399;
+    toast->checkTime();
+    QVERIFY(!toast->isHidden());
+    now += 2;
+    toast->checkTime();
+    QVERIFY(!toast->isShowing());
+    QVERIFY(toast->isHidden());
 
-    // Held back longer than its time: stale, dropped unseen, and gone for good
+    // Held back past its time: stale, dropped unseen, and gone for good
     toast->setHeldBack(true);
     toast->showMessage(QStringLiteral("Rotated"), QStringLiteral("Undo"), {}, 200);
-    const qint64 dropped = timeUntil([&]() { return !toast->isShowing(); }, 3000);
-    QVERIFY2(dropped >= 180 && dropped <= 700, qPrintable(QString::number(dropped)));
-    QVERIFY(toast->isHidden());
+    now += 201;
+    toast->checkTime();
+    QVERIFY(!toast->isShowing());
     toast->setHeldBack(false);
     QVERIFY(toast->isHidden());
     QVERIFY(!toast->isPresent());
 
-    // Held back while the pointer rested on it: hiding gives it no time back, and once it has
-    // waited its time it is gone, even when there is room again
-    toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 300);
-    QTest::mouseMove(handle, QPoint(105, 117));
-    QTest::mouseMove(handle, QPoint(110, 117));
-    QVERIFY(toast->underMouse());
-    QTest::qWait(450);
+    // The same when its timer is late (an 80 ms stall on a 30 ms note): let out after its time,
+    // it never shows, not even before the events run
+    toast->setHeldBack(true);
+    toast->showMessage(QStringLiteral("Expired"), QStringLiteral("Undo"), {}, 30);
+    now += 80;
+    toast->setHeldBack(false);
+    QVERIFY(toast->isHidden());
+    QVERIFY(!toast->isShowing());
+    QCoreApplication::processEvents();
+    QVERIFY(toast->isHidden());
+
+    // The pointer or the focus coming in after its time on screen is up doesn't hold it
+    toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 100);
     QVERIFY(!toast->isHidden());
+    now += 150;
+    QCoreApplication::sendEvent(toast, &enter);
+    QVERIFY(!toast->isShowing());
+    QVERIFY(toast->isHidden());
+    QCoreApplication::sendEvent(toast, &leave);
+    toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 100);
+    now += 150;
+    QFocusEvent focusIn(QEvent::FocusIn, Qt::TabFocusReason);
+    QCoreApplication::sendEvent(toast->actionButton(), &focusIn);
+    QVERIFY(!toast->isShowing());
+    QVERIFY(toast->isHidden());
+
+    // While the pointer is on it, its time stands still; leaving gives it its whole time again
+    toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 300);
+    now += 200;
+    QCoreApplication::sendEvent(toast, &enter);
+    now += 5000;
+    toast->checkTime();
+    QVERIFY(!toast->isHidden());
+    QCoreApplication::sendEvent(toast, &leave);
+    now += 299;
+    toast->checkTime();
+    QVERIFY(!toast->isHidden());
+    now += 2;
+    toast->checkTime();
+    QVERIFY(toast->isHidden());
+
+    // Held back while the pointer rested on it: no time back for that, and once it has waited
+    // its time it is gone, even when there is room again
+    toast->showMessage(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 300);
+    QCoreApplication::sendEvent(toast, &enter);
+    now += 1000;
     toast->setHeldBack(true);
     QVERIFY(toast->isHidden());
-    QVERIFY(timeUntil([&]() { return !toast->isShowing(); }, 3000) >= 0);
+    QVERIFY(toast->isShowing());
+    now += 301;
     toast->setHeldBack(false);
-    QTest::qWait(50);
+    QVERIFY(toast->isHidden());
+    QVERIFY(!toast->isShowing());
+
+    // The real clock and timer too: a note held back for good is dropped after its time
+    toast->setClock({});
+    toast->setHeldBack(true);
+    toast->showMessage(QStringLiteral("Rotated"), QStringLiteral("Undo"), {}, 50);
+    QTRY_VERIFY_WITH_TIMEOUT(!toast->isShowing(), 2000);
+    toast->setHeldBack(false);
     QVERIFY(toast->isHidden());
 }
 
@@ -1897,6 +1954,68 @@ void ControlBarTests::shareMenuStaysOnScreen()
                 QVERIFY2(geometry.height() >= 11 * 10, qPrintable(where));
         }
         menu->close();
+        QTRY_VERIFY(!visibleMenu());
+    }
+
+    // Too big for every side (a large font, long names, the button above the screen or in its
+    // middle): inside the screen's area, off the button, with "Other..." last and inside it
+    QList<OpenWith::OpenWithItem> many;
+    for (int i = 1; i <= 30; ++i) {
+        OpenWith::OpenWithItem item;
+        item.name = QStringLiteral("App %1 ").arg(i) + QString(200, QLatin1Char('W'));
+        item.exec = QStringLiteral("app-%1").arg(i);
+        many.append(item);
+    }
+    const QString other = qvApp->getActionManager().getAction("openwithother")->text();
+    const QPoint offScreen(screen.center().x(), screen.top() - 80);
+    for (const QPoint &shareAt : { offScreen, screen.center() }) {
+        const QPoint target = window->pos() + shareAt - share->mapToGlobal(QPoint(0, 0));
+        window->move(target);
+        QTRY_COMPARE(window->pos(), target);
+        const QRect anchor(share->mapToGlobal(QPoint(0, 0)), share->size());
+        window->populateOpenWithMenu({});
+        window->sharePhoto();
+        QPointer<QMenu> menu = visibleMenu();
+        QVERIFY(menu);
+        QFont large = menu->font();
+        large.setPixelSize(48);
+        menu->setFont(large);
+        window->populateOpenWithMenu(many);
+        QVERIFY(menu);
+        const QRect geometry = menu->geometry();
+        QAction *last = menu->actions().constLast();
+        const QString where = QStringLiteral("share at %1,%2: menu %3,%4 %5x%6, Other %7,%8")
+                                      .arg(shareAt.x())
+                                      .arg(shareAt.y())
+                                      .arg(geometry.x())
+                                      .arg(geometry.y())
+                                      .arg(geometry.width())
+                                      .arg(geometry.height())
+                                      .arg(menu->actionGeometry(last).x())
+                                      .arg(menu->actionGeometry(last).y());
+        QVERIFY2(screen.contains(geometry), qPrintable(where));
+        QVERIFY2(!geometry.intersects(anchor), qPrintable(where));
+        QCOMPARE(last->text(), other);
+        QVERIFY2(menu->rect().contains(menu->actionGeometry(last)), qPrintable(where));
+        // The names shortened to fit; in the middle of the screen, where neither side has room for
+        // ten large rows, some apps left out too
+        int appEntries = 0;
+        int shortened = 0;
+        const auto entries = menu->actions();
+        for (const QAction *entry : entries) {
+            if (entry->data().userType() != qMetaTypeId<OpenWith::OpenWithItem>())
+                continue;
+            ++appEntries;
+            if (entry->text() != entry->data().value<OpenWith::OpenWithItem>().name)
+                ++shortened;
+        }
+        const QString counts =
+                QStringLiteral(", %1 apps, %2 shortened").arg(appEntries).arg(shortened);
+        QVERIFY2(appEntries >= 1 && shortened == appEntries, qPrintable(where + counts));
+        if (shareAt == screen.center())
+            QVERIFY2(appEntries < 10, qPrintable(where + counts));
+        if (menu)
+            menu->close();
         QTRY_VERIFY(!visibleMenu());
     }
 
