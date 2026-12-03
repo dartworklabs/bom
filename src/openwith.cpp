@@ -145,11 +145,30 @@ void OpenWith::showOpenWithDialog(QWidget *parent)
     showOpenWithDialog(parent, mainWindow->getCurrentFileDetails().fileInfo.absoluteFilePath());
 }
 
+namespace {
+
+OpenWith::Chooser &chooserForTesting()
+{
+    static OpenWith::Chooser chooser;
+    return chooser;
+}
+
+} // namespace
+
+void OpenWith::setChooserForTesting(Chooser chooser)
+{
+    chooserForTesting() = std::move(chooser);
+}
+
 void OpenWith::showOpenWithDialog(QWidget *parent, const QString &filePath)
 {
+    if (const Chooser &chooser = chooserForTesting()) {
+        chooser(parent, filePath);
+        return;
+    }
+
 #ifdef Q_OS_MACOS
     auto openWithDialog = new QFileDialog(parent);
-    openWithDialog->setProperty("openWithFile", filePath);
     openWithDialog->setNameFilters({ QT_TR_NOOP("All Applications (*.app)") });
     openWithDialog->setDirectory("/Applications");
     openWithDialog->open();
@@ -161,7 +180,6 @@ void OpenWith::showOpenWithDialog(QWidget *parent, const QString &filePath)
     QVWin32Functions::showOpenWithDialog(filePath, parent->window()->windowHandle());
 #  else
     auto openWithDialog = new QFileDialog(parent);
-    openWithDialog->setProperty("openWithFile", filePath);
     openWithDialog->setWindowTitle("Open with...");
     openWithDialog->setNameFilters({ QT_TR_NOOP("Programs (*.exe *.pif *.com *.bat *.cmd)"),
                                      QT_TR_NOOP("All Files (*)") });
@@ -174,7 +192,6 @@ void OpenWith::showOpenWithDialog(QWidget *parent, const QString &filePath)
 #  endif
 #else
     auto openWithDialog = new QVOpenWithDialog(parent);
-    openWithDialog->setProperty("openWithFile", filePath);
     openWithDialog->open();
     connect(openWithDialog, &QVOpenWithDialog::selected,
             [filePath](const QString &exec, const QStringList &args) {

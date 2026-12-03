@@ -2,6 +2,8 @@
 #define OPENWITH_H
 
 #include <QIcon>
+
+#include <functional>
 #include <QDialog>
 #include <QAbstractButton>
 #include <QStandardItemModel>
@@ -27,8 +29,13 @@ public:
     static void showOpenWithDialog(QWidget *parent);
 
     // The same for a file of its own (the photo the share menu was opened for), whatever the window
-    // shows by then. The chooser keeps the file in its "openWithFile" property.
+    // shows by then
     static void showOpenWithDialog(QWidget *parent, const QString &filePath);
+
+    // What showOpenWithDialog opens instead of the system's chooser, until set back to nothing: for
+    // tests, which must not open a native dialog (Windows' is modal and blocks)
+    using Chooser = std::function<void(QWidget *parent, const QString &filePath)>;
+    static void setChooserForTesting(Chooser chooser);
 
     static void openWithExecutable(const QString &executablePath, const QString &filePath);
 

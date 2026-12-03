@@ -622,7 +622,7 @@ void BomInfoPanel::resizeEvent(QResizeEvent *event)
 void BomInfoPanel::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
-    // Its window's minimizing counts as leaving the screen
+    // Its window's minimizing, and its native window being covered, count as leaving the screen
     QWidget *topLevel = window();
     if (topLevel != this && topLevel != watchedWindow) {
         if (watchedWindow)
@@ -630,17 +630,30 @@ void BomInfoPanel::showEvent(QShowEvent *event)
         watchedWindow = topLevel;
         topLevel->installEventFilter(this);
     }
+    QWindow *handle = topLevel != this ? topLevel->windowHandle() : nullptr;
+    if (handle != watchedHandle) {
+        if (watchedHandle)
+            watchedHandle->removeEventFilter(this);
+        watchedHandle = handle;
+        if (handle)
+            handle->installEventFilter(this);
+    }
     scheduleGeocode();
 }
 
 bool BomInfoPanel::eventFilter(QObject *watched, QEvent *event)
 {
-    if (watched == watchedWindow && event->type() == QEvent::WindowStateChange) {
-        if (watchedWindow->isMinimized()) {
+    const bool stateChanged =
+            watched == watchedWindow && event->type() == QEvent::WindowStateChange;
+    const bool exposureChanged = watched == watchedHandle && event->type() == QEvent::Expose;
+    if (stateChanged || exposureChanged) {
+        // Back on the screen: the lookup it waits for; off it: nothing under way or due
+        if (isOnScreen()) {
+            if (!geocodeTimer.isActive())
+                scheduleGeocode();
+        } else {
             geocodeTimer.stop();
             cancelLookups();
-        } else {
-            scheduleGeocode();
         }
     }
     return QWidget::eventFilter(watched, event);
@@ -926,13 +939,10 @@ bool BomInfoPanel::isOnScreen() const
 void BomInfoPanel::geocodeNow()
 {
     // Only while the panel is open and on the screen with this photo: not while its window is
-    // hidden, minimized or covered. Visible but minimized or covered, it looks again later.
-    if (!geocoder || !open || !shown || !isVisible())
+    // hidden, minimized or covered. Minimized or covered, the window's state change or exposure
+    // schedules it again when it is back (eventFilter); nothing waits meanwhile.
+    if (!geocoder || !isOnScreen())
         return;
-    if (!isOnScreen()) {
-        geocodeTimer.start();
-        return;
-    }
     const PhotoMetadata *metadata = knownMetadata();
     if (!metadata || !metadata->hasLocation)
         return;

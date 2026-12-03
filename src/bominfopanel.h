@@ -23,6 +23,7 @@ class BomInfoLink;
 class BomInfoCloseButton;
 class BomPillButton;
 class QAbstractButton;
+class QWindow;
 
 // The info panel on the right of the photo (spec §6.3), in place of the old file info dialog: the
 // file's name, then when it was taken (or modified), its size in pixels, its format and size, the
@@ -135,6 +136,8 @@ public:
 
     // Waiting for the photo's metadata before showing it
     bool isWaitingForMetadata() const { return waiting; }
+    // A place lookup is due (its debounce is running); for tests
+    bool isPlaceLookupDue() const { return geocodeTimer.isActive(); }
 
     // Sizes (spec §6.1, the approved PoC): 300 wide, 24 inside; the title's capitals start 24 below
     // the top; from the title's baseline 44 to the first label's, then a value 20 below each label
@@ -259,8 +262,10 @@ private:
     QHash<QString, QString> places;
     QHash<QString, Lookup> lookingUp;
     quint64 lastLookupToken = 0;
-    // The window whose minimizing it watches
+    // The window whose minimizing (and its native window, whose exposure) it watches: coming back
+    // on the screen schedules the lookup, leaving it drops what is under way
     QPointer<QWidget> watchedWindow;
+    QPointer<QWindow> watchedHandle;
 
     QTimer holdTimer;
     QTimer geocodeTimer;

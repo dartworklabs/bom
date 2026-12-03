@@ -5,6 +5,7 @@
 #include "bominfopanel.h"
 #include "bomtheme.h"
 #include "mainwindow.h"
+#include "openwith.h"
 #include "photometadata.h"
 #include "qvapplication.h"
 #include "qvgraphicsview.h"
@@ -1510,6 +1511,10 @@ void InfoPanelTests::noLookupWhileMinimized()
     QTRY_VERIFY(panel->isShown());
     QTest::qWait(200);
     QCOMPARE(geocoder->requests.size(), 0);
+    // Nor does it keep waking up to look again: being restored brings the lookup back
+    QVERIFY(!panel->isPlaceLookupDue());
+    QTest::qWait(60);
+    QVERIFY(!panel->isPlaceLookupDue());
     window->showNormal();
     QTRY_VERIFY(!window->isMinimized());
     QTRY_COMPARE(geocoder->requests.size(), 1);
@@ -1529,7 +1534,11 @@ void InfoPanelTests::shareOtherActsOnThePanelsPhoto()
 {
     // The reviewer's case through the window's own Share: the canvas shows B while the panel still
     // names A; Share… there opens the share menu for A (Open With here, without Cocoa), and its
-    // Other… opens the chooser for A, not for B
+    // Other… opens the chooser for A, not for B. The chooser is a stand-in: no system dialog opens
+    // (Windows' is native and modal).
+    QStringList chosen;
+    OpenWith::setChooserForTesting(
+            [&chosen](QWidget *, const QString &filePath) { chosen.append(filePath); });
     const QString first = makePhoto("other", "A.png");
     const QString second = makePhoto("other", "B.png");
     MainWindow *window = showWindow(QSize(1000, 700));
@@ -1555,19 +1564,8 @@ void InfoPanelTests::shareOtherActsOnThePanelsPhoto()
     QVERIFY(other);
     other->trigger();
     menu->close();
-    QWidget *chooser = nullptr;
-    const auto findChooser = [&]() {
-        const auto dialogs = window->findChildren<QDialog *>();
-        for (QDialog *dialog : dialogs) {
-            if (dialog->property("openWithFile").isValid())
-                chooser = dialog;
-        }
-        return chooser != nullptr;
-    };
-    QTRY_VERIFY(findChooser());
-    QCOMPARE(chooser->property("openWithFile").toString(), QFileInfo(first).absoluteFilePath());
-    chooser->close();
-    chooser->deleteLater();
+    OpenWith::setChooserForTesting(nullptr);
+    QCOMPARE(chosen, QStringList({ QFileInfo(first).absoluteFilePath() }));
     fake->release("B.png");
     closeWindow(window);
 }
