@@ -316,7 +316,6 @@ QMenu *ActionManager::buildHelpMenu(bool addIcon, QWidget *parent)
         helpMenu->setIcon(QIcon::fromTheme("help-about"));
 
     addCloneOfAction(helpMenu, "about");
-    addCloneOfAction(helpMenu, "welcome");
 
     menuCloneLibrary.insert(helpMenu->menuAction()->data().toString(), helpMenu);
     return helpMenu;
@@ -394,22 +393,20 @@ void ActionManager::auditRecentsList()
         recentsList.clear();
     }
 
-    for (int i = 0; i < recentsList.length(); i++) {
-        // Ensure each file exists
-        auto recent = recentsList.value(i);
+    // Keep the first entry of each file that still exists. Only move on after keeping one, so an
+    // entry that slides into the place of a removed one is checked too.
+    int i = 0;
+    while (i < recentsList.length()) {
+        const SRecent recent = recentsList.at(i);
         if (!QFileInfo::exists(recent.filePath)) {
             recentsList.removeAt(i);
+            continue;
         }
-
-        // Check for duplicates
-        for (int i2 = 0; i2 < recentsList.length(); i2++) {
-            if (i == i2)
-                continue;
-
-            if (recent == recentsList.value(i2)) {
-                recentsList.removeAt(i2);
-            }
+        for (int later = recentsList.length() - 1; later > i; --later) {
+            if (recentsList.at(later) == recent)
+                recentsList.removeAt(later);
         }
+        ++i;
     }
 
     while (recentsList.size() > recentsListMaxLength) {
@@ -515,7 +512,7 @@ void ActionManager::actionTriggered(QAction *triggeredAction)
     // For some actions, do not look for a relevant window
     QStringList windowlessActions = { "newwindow", "quit", "clearrecents", "open" };
 #ifdef Q_OS_MACOS
-    windowlessActions << "about" << "welcome" << "options";
+    windowlessActions << "about" << "options";
 #endif
     for (const auto &actionName : qAsConst(windowlessActions)) {
         if (key == actionName) {
@@ -571,8 +568,6 @@ void ActionManager::actionTriggered(QAction *triggeredAction, MainWindow *releva
         qvApp->openOptionsDialog(relevantWindow);
     } else if (key == "about") {
         qvApp->openAboutDialog(relevantWindow);
-    } else if (key == "welcome") {
-        qvApp->openWelcomeDialog(relevantWindow);
     } else if (key == "clearrecents") {
         qvApp->getActionManager().clearRecentsList();
     }
@@ -854,10 +849,6 @@ void ActionManager::initializeActionLibrary()
     aboutAction->setText(tr("&About Bom"));
 #endif
     actionLibrary.insert("about", aboutAction);
-
-    auto *welcomeAction = new QAction(QIcon::fromTheme("help-faq", QIcon::fromTheme("help-about")),
-                                      tr("&Welcome"));
-    actionLibrary.insert("welcome", welcomeAction);
 
     //: This is for clearing the recents menu
     auto *clearRecentsAction = new QAction(QIcon::fromTheme("edit-delete"), tr("Clear &Menu"));

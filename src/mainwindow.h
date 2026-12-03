@@ -11,6 +11,8 @@
 #include <QNetworkAccessManager>
 #include <QStack>
 
+class BomEmptyView;
+
 namespace Ui {
 class MainWindow;
 }
@@ -141,6 +143,8 @@ public slots:
 protected:
     bool event(QEvent *event) override;
 
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
     void contextMenuEvent(QContextMenuEvent *event) override;
 
     void showEvent(QShowEvent *event) override;
@@ -164,6 +168,9 @@ protected slots:
 private:
     void finishDelete(const QString &filePath, const QString &trashFilePath);
 
+    // Shows the empty window's guide while there is no photo and none is loading
+    void updateEmptyView();
+
     void showErrorMessage(const QString &text, const QString &informativeText = {});
 
 #ifdef COCOA_LOADED
@@ -173,6 +180,8 @@ private:
 
     Ui::MainWindow *ui;
     QVGraphicsView *graphicsView;
+
+    BomEmptyView *emptyView;
 
     QMenu *contextMenu;
     QMenu *virtualMenu;
