@@ -90,6 +90,13 @@ public:
         return setterThreads;
     }
 
+    // How many checks had begun at each request
+    QList<int> scansAtEachRequest() const
+    {
+        QMutexLocker locker(&mutex);
+        return scansAtRequests;
+    }
+
     void setApp(const QString &identifier)
     {
         QMutexLocker locker(&mutex);
@@ -204,6 +211,7 @@ public:
         QMutexLocker locker(&mutex);
         setterThreads.insert(QThread::currentThread());
         requestList << type;
+        scansAtRequests << scans;
         if (answers.contains(type))
             result = answers.value(type);
         if (result.ok)
@@ -222,6 +230,7 @@ private:
     QList<std::function<void()>> held;
     QStringList requestList;
     QSet<QThread *> setterThreads;
+    QList<int> scansAtRequests;
     QString app = TestApp;
     QHash<QString, QString> defaults;
     QSet<QString> unknownTypes;
@@ -256,6 +265,19 @@ struct Gate
 
     void open() { semaphore->release(1000000); }
 };
+
+// Waits without letting the GUI thread take any event, so answers posted to it stay queued
+bool sleepUntil(const std::function<bool()> &condition, int msecs = 5000)
+{
+    QElapsedTimer timer;
+    timer.start();
+    while (!condition()) {
+        if (timer.elapsed() > msecs)
+            return false;
+        QTest::qSleep(5);
+    }
+    return true;
+}
 
 DefaultAppBackend::Result failure(const QString &error, bool declined = false)
 {
@@ -323,6 +345,9 @@ private slots:
     void checksAreSerializedAndCoalesced();
     void clickDuringRefreshRunsTheFreshList();
     void quitDoesNotWaitForAHungRead();
+    void answerOnItsWayIsDroppedAtQuit();
+    void jobQueuedBeforeQuitDoesNotStart();
+    void clickBeforeACheckBeginsUsesIt();
     void settingsUsesTheLastAnswer();
     void settingsWithoutAnAnswerAddsTheCardLater();
     void warmsUpAfterTheFirstPaint();
@@ -858,6 +883,120 @@ void DefaultAppTests::quitDoesNotWaitForAHungRead()
     QVERIFY(!hung->hasAnswer());
     QCOMPARE(probe->lookups.loadAcquire(), types);
     delete hung;
+}
+
+void DefaultAppTests::answerOnItsWayIsDroppedAtQuit()
+{
+    // The worker has posted its answer, and the app is about to quit before the GUI thread takes
+    // it: it changes nothing
+    auto *fake = new FakeBackend;
+    auto *local = new DefaultAppController(std::unique_ptr<DefaultAppBackend>(fake));
+    QSignalSpy changes(local, &DefaultAppController::changed);
+    local->check();
+    // Without letting the GUI thread take anything: the scan finishes and posts
+    const int types = DefaultApp::photoContentTypes().size();
+    QVERIFY(sleepUntil([&]() { return fake->lookupCount() == types; }));
+    QTest::qSleep(100);
+
+    local->shutDown();
+    QCoreApplication::sendPostedEvents(local, QEvent::MetaCall);
+    QCoreApplication::processEvents();
+    QCOMPARE(changes.count(), 0);
+    QVERIFY(!local->hasAnswer());
+    delete local;
+}
+
+void DefaultAppTests::jobQueuedBeforeQuitDoesNotStart()
+{
+    // A check and the run's first request wait together on the worker behind a check that hangs;
+    // the app quits; when the hung check comes back, the request after it doesn't run
+    auto *fake = new FakeBackend;
+    auto *local = new DefaultAppController(std::unique_ptr<DefaultAppBackend>(fake));
+    const ScopeExit deleting([local]() { delete local; });
+    local->check();
+    QVERIFY(QTest::qWaitFor([&]() { return local->hasAnswer() && !local->isChecking(); }, 5000));
+    auto *thread = local->findChild<QThread *>();
+    QVERIFY(thread);
+    const int types = DefaultApp::photoContentTypes().size();
+
+    // The click: the check it starts from begins, and waits at the gate; one more check is wanted
+    Gate gate;
+    fake->setGate(gate.semaphore);
+    const int lookups = fake->lookupCount();
+    local->makeDefault();
+    QVERIFY(sleepUntil([&]() { return fake->lookupCount() > lookups; }));
+    local->check();
+
+    // That check finishes, and its answer waits on the GUI thread while the worker is held
+    gate.semaphore->release(types);
+    QVERIFY(sleepUntil([&]() { return fake->lookupCount() == lookups + types; }));
+    QTest::qSleep(50);
+    Gate hold;
+    const auto entered = std::make_shared<QSemaphore>();
+    auto *blocker = new QObject;
+    blocker->moveToThread(thread);
+    const std::shared_ptr<QSemaphore> held = hold.semaphore;
+    QMetaObject::invokeMethod(
+            blocker,
+            [entered, held]() {
+                entered->release();
+                held->acquire();
+            },
+            Qt::QueuedConnection);
+    entered->acquire();
+    // The answer starts the run: the next check and the first request go to the worker together
+    QCoreApplication::sendPostedEvents(local, QEvent::MetaCall);
+    QVERIFY(local->isWorking());
+    QVERIFY(fake->requests().isEmpty());
+
+    // The worker goes on: the check begins and hangs at the gate, the request waiting behind it
+    hold.open();
+    QVERIFY(sleepUntil([&]() { return fake->lookupCount() > lookups + types; }));
+    local->shutDown();
+
+    // The hung check comes back; the request queued behind it never runs
+    gate.open();
+    QVERIFY(QTest::qWaitFor([&]() { return fake->lookupCount() == lookups + 2 * types; }, 5000));
+    QTest::qWait(200);
+    QVERIFY(fake->requests().isEmpty());
+}
+
+void DefaultAppTests::clickBeforeACheckBeginsUsesIt()
+{
+    // A check asked for but not begun yet (the worker is busy) when the user clicks begins after
+    // the click: the run starts from it, not from one more after it
+    auto *fake = new FakeBackend;
+    auto *local = new DefaultAppController(std::unique_ptr<DefaultAppBackend>(fake));
+    const ScopeExit deleting([local]() { delete local; });
+    local->check();
+    QVERIFY(QTest::qWaitFor([&]() { return local->hasAnswer() && !local->isChecking(); }, 5000));
+    auto *thread = local->findChild<QThread *>();
+    QVERIFY(thread);
+
+    Gate hold;
+    const auto entered = std::make_shared<QSemaphore>();
+    auto *blocker = new QObject;
+    blocker->moveToThread(thread);
+    const std::shared_ptr<QSemaphore> held = hold.semaphore;
+    QMetaObject::invokeMethod(
+            blocker,
+            [entered, held]() {
+                entered->release();
+                held->acquire();
+            },
+            Qt::QueuedConnection);
+    entered->acquire();
+
+    const int scansAtClick = fake->scanCount();
+    local->check();
+    local->makeDefault();
+    hold.open();
+    QVERIFY(QTest::qWaitFor([&]() { return !fake->requests().isEmpty(); }, 5000));
+    // The first request came after exactly one more check: the one asked for before the click
+    QCOMPARE(fake->scansAtEachRequest().constFirst(), scansAtClick + 1);
+    QVERIFY(QTest::qWaitFor([&]() { return !local->isWorking(); }, 5000));
+    QCOMPARE(fake->requests(), DefaultApp::photoContentTypes());
+    QMetaObject::invokeMethod(blocker, [blocker]() { delete blocker; }, Qt::QueuedConnection);
 }
 
 void DefaultAppTests::settingsUsesTheLastAnswer()

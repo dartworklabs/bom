@@ -23,6 +23,10 @@ QStringList photoContentTypes();
 bool mayChangeDefaults();
 bool mayChangeDefaults(bool testBuild, const QByteArray &allowValue);
 
+// Whether the app is about to quit (set by the app's controller on aboutToQuit), for the macOS
+// setter's last step on the main queue
+bool isQuitting();
+
 } // namespace DefaultApp
 
 // What the controller asks of the system: LaunchServices on macOS, nothing anywhere else, and a
@@ -77,8 +81,9 @@ class QThread;
 // be different. It checks again when the app comes to the front, as the user may have changed the
 // default app meanwhile.
 //
-// When the app is about to quit it stops asking, disconnects the worker and gives its thread
-// 100 ms to finish; one still inside LaunchServices is left behind, not waited for.
+// When the app is about to quit it stops asking: jobs queued on the worker don't start, answers on
+// their way are dropped, and the worker's thread gets 100 ms to finish; one still inside
+// LaunchServices is left behind, not waited for.
 class DefaultAppController : public QObject
 {
     Q_OBJECT
@@ -163,10 +168,11 @@ private:
     // Starts the worker's thread the first time
     void ensureWorker();
     void startScan();
-    // A check that begins after now: the queued one if one is running, else a new one; its serial
+    // Makes sure a check begins on the worker after now (one asked for that hasn't begun yet, else
+    // one more after the one running, else a new one) and returns the stamp it will begin with
     quint64 scanAfterNow();
-    // On the GUI thread: the worker's answer
-    void answer(quint64 scanGeneration, quint64 serial, const QStringList &types);
+    // On the GUI thread: the worker's answer, stamped with when its check began
+    void answer(quint64 scanGeneration, quint64 stamp, const QStringList &types);
     void setNext();
 
     std::shared_ptr<DefaultAppBackend> backend;
@@ -178,15 +184,15 @@ private:
     bool scanRunning = false;
     quint64 runningGeneration = 0;
     bool scanQueued = false;
-    // The last check sent to the worker
-    quint64 lastSerial = 0;
+    // How many checks were sent to the worker
+    quint64 scansSubmitted = 0;
     QStringList pending;
     bool promptDismissed = false;
 
     bool working = false;
     Phase phase = Phase::None;
-    // The first check whose answer the phase takes
-    quint64 awaitedSerial = 0;
+    // The stamp of the first check whose answer the phase takes
+    quint64 awaitedStamp = 0;
     // The run: the types still to ask for, and whether the user declined one
     QStringList runQueue;
     bool runDeclined = false;

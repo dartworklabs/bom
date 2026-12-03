@@ -127,6 +127,9 @@ private:
             // Asked from the main queue (the blocks keep the type and URL); macOS may ask the user
             // first, and answers on a queue of its own
             dispatch_async(dispatch_get_main_queue(), ^{
+                // Not once the app is about to quit; nothing is delivered then
+                if (DefaultApp::isQuitting())
+                    return;
                 [[NSWorkspace sharedWorkspace]
                         setDefaultApplicationAtURL:appUrl
                                  toOpenContentType:contentType

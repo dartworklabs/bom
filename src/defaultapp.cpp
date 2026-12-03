@@ -1,5 +1,6 @@
 #include "defaultapp.h"
 
+#include <QAtomicInt>
 #include <QCoreApplication>
 #include <QEvent>
 #include <QGuiApplication>
@@ -14,9 +15,20 @@ class DefaultAppWorker : public QObject
     Q_OBJECT
 
 public:
-    // The photo types the system knows that this app isn't the default viewer of
-    void scan(quint64 generation, quint64 serial, const std::shared_ptr<DefaultAppBackend> &backend)
+    // Set as the app is about to quit: jobs not begun by then don't run, and deliver nothing
+    void stop() { stopping.storeRelease(1); }
+    bool isStopping() const { return stopping.loadAcquire() != 0; }
+
+    // How many scans have begun: a scan's stamp, given as it begins, is this count then
+    quint64 scansBegun() const { return begun.loadAcquire(); }
+
+    // The photo types the system knows that this app isn't the default viewer of, stamped with
+    // when the scan began
+    void scan(quint64 generation, const std::shared_ptr<DefaultAppBackend> &backend)
     {
+        if (isStopping())
+            return;
+        const quint64 stamp = begun.fetchAndAddOrdered(1) + 1;
         QStringList types;
         const QString app = backend ? backend->appIdentifier() : QString();
         if (!app.isEmpty()) {
@@ -28,11 +40,23 @@ public:
                     types << type;
             }
         }
-        emit scanned(generation, serial, types);
+        emit scanned(generation, stamp, types);
+    }
+
+    // Asks the backend to make this app the default viewer, unless quitting
+    void setDefaultViewer(const std::shared_ptr<DefaultAppBackend> &backend, const QString &type,
+                          const DefaultAppBackend::Callback &done)
+    {
+        if (!isStopping())
+            backend->setDefaultViewer(type, done);
     }
 
 signals:
-    void scanned(quint64 generation, quint64 serial, const QStringList &types);
+    void scanned(quint64 generation, quint64 stamp, const QStringList &types);
+
+private:
+    QAtomicInt stopping = 0;
+    QAtomicInteger<quint64> begun = 0;
 };
 
 namespace {
@@ -156,6 +180,15 @@ bool DefaultApp::mayChangeDefaults()
 #endif
 }
 
+namespace {
+QAtomicInt appQuitting = 0;
+} // namespace
+
+bool DefaultApp::isQuitting()
+{
+    return appQuitting.loadAcquire() != 0;
+}
+
 std::unique_ptr<DefaultAppBackend> createPlatformDefaultAppBackend()
 {
 #ifdef COCOA_LOADED
@@ -171,6 +204,8 @@ DefaultAppController *DefaultAppController::instance()
     if (!controller) {
         controller = new DefaultAppController(createPlatformDefaultAppBackend(),
                                               QCoreApplication::instance());
+        QObject::connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, controller,
+                         []() { appQuitting.storeRelease(1); });
     }
     return controller;
 }
@@ -207,7 +242,9 @@ void DefaultAppController::shutDown()
     scanQueued = false;
     if (!thread)
         return;
-    // The worker's answers reach nothing from now on, and requests not begun are dropped
+    // Jobs not begun don't run, the worker's answers reach nothing from now on, and answers
+    // already on their way are dropped as they arrive (answer())
+    worker->stop();
     disconnect(worker, nullptr, this, nullptr);
     thread->quit();
     if (thread->wait(QuitWaitMsec)) {
@@ -273,32 +310,36 @@ void DefaultAppController::startScan()
     ensureWorker();
     scanRunning = true;
     runningGeneration = generation;
-    const quint64 serial = ++lastSerial;
+    ++scansSubmitted;
     const quint64 scanGeneration = generation;
     const std::shared_ptr<DefaultAppBackend> asked = backend;
     DefaultAppWorker *onThread = worker;
     QMetaObject::invokeMethod(
             onThread,
-            [onThread, scanGeneration, serial, asked]() {
-                onThread->scan(scanGeneration, serial, asked);
-            },
+            [onThread, scanGeneration, asked]() { onThread->scan(scanGeneration, asked); },
             Qt::QueuedConnection);
 }
 
 quint64 DefaultAppController::scanAfterNow()
 {
-    if (scanRunning) {
+    // By when scans begin on the worker, not when they were asked for: one asked for earlier that
+    // hasn't begun yet begins after now, and counts
+    ensureWorker();
+    const quint64 begunBefore = worker->scansBegun();
+    if (!scanRunning)
+        startScan();
+    else if (begunBefore >= scansSubmitted)
         scanQueued = true;
-        return lastSerial + 1;
-    }
-    startScan();
-    return lastSerial;
+    return begunBefore + 1;
 }
 
-void DefaultAppController::answer(quint64 scanGeneration, quint64 serial, const QStringList &types)
+void DefaultAppController::answer(quint64 scanGeneration, quint64 stamp, const QStringList &types)
 {
+    // Quitting: an answer already on its way changes nothing
+    if (shuttingDown)
+        return;
     scanRunning = false;
-    if (scanQueued && !shuttingDown) {
+    if (scanQueued) {
         scanQueued = false;
         startScan();
     }
@@ -313,7 +354,7 @@ void DefaultAppController::answer(quint64 scanGeneration, quint64 serial, const 
     // A run starts from, and ends with, the first check that began after the click and after its
     // last request
     bool startRun = false;
-    if (phase != Phase::None && serial >= awaitedSerial) {
+    if (phase != Phase::None && stamp >= awaitedStamp) {
         if (phase == Phase::Finishing) {
             working = false;
             typesLeft = pending.size();
@@ -345,7 +386,7 @@ void DefaultAppController::makeDefault()
     runDeclined = false;
     typesLeft = -1;
     phase = Phase::Starting;
-    awaitedSerial = scanAfterNow();
+    awaitedStamp = scanAfterNow();
     emit changed();
 }
 
@@ -408,7 +449,7 @@ void DefaultAppController::setNext()
     if (runQueue.isEmpty() || runDeclined || !backend) {
         // What the system says now, whatever each request answered
         phase = Phase::Finishing;
-        awaitedSerial = scanAfterNow();
+        awaitedStamp = scanAfterNow();
         return;
     }
     const QString type = runQueue.takeFirst();
@@ -417,7 +458,7 @@ void DefaultAppController::setNext()
     // Comes on the main thread
     const DefaultAppBackend::Callback done = [self, run,
                                               type](const DefaultAppBackend::Result &result) {
-        if (!self || self->generation != run || !self->working)
+        if (!self || self->shuttingDown || self->generation != run || !self->working)
             return;
         if (!result.ok) {
             qInfo("Bom didn't become the default viewer of %s%s: %s", qPrintable(type),
@@ -431,8 +472,10 @@ void DefaultAppController::setNext()
     // On the worker too, after any check before it: before macOS 12 the change blocks
     ensureWorker();
     const std::shared_ptr<DefaultAppBackend> asked = backend;
+    DefaultAppWorker *onThread = worker;
     QMetaObject::invokeMethod(
-            worker, [asked, type, done]() { asked->setDefaultViewer(type, done); },
+            onThread,
+            [onThread, asked, type, done]() { onThread->setDefaultViewer(asked, type, done); },
             Qt::QueuedConnection);
 }
 
