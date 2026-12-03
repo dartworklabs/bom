@@ -328,38 +328,38 @@
 <context>
     <name>BomControlBar</name>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="690"/>
+        <location filename="../src/bomcontrolbar.cpp" line="707"/>
         <source>Previous</source>
         <translation>이전</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="690"/>
+        <location filename="../src/bomcontrolbar.cpp" line="707"/>
         <source>Next</source>
         <translation>다음</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="690"/>
+        <location filename="../src/bomcontrolbar.cpp" line="707"/>
         <source>Rotate</source>
         <translation>돌리기</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="691"/>
+        <location filename="../src/bomcontrolbar.cpp" line="708"/>
         <source>Share</source>
         <translation>공유</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="691"/>
+        <location filename="../src/bomcontrolbar.cpp" line="708"/>
         <source>Delete</source>
         <translation>지우기</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="691"/>
+        <location filename="../src/bomcontrolbar.cpp" line="708"/>
         <source>Info</source>
         <translation>정보</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="706"/>
-        <location filename="../src/bomcontrolbar.cpp" line="732"/>
+        <location filename="../src/bomcontrolbar.cpp" line="723"/>
+        <location filename="../src/bomcontrolbar.cpp" line="749"/>
         <source>%1 / %2</source>
         <extracomment>The photo&apos;s place among the photos in its folder, as in &quot;3 / 9&quot;</extracomment>
         <translation>%1 / %2</translation>
