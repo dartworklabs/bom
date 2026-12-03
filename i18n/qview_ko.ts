@@ -536,23 +536,23 @@
 <context>
     <name>BomRenameWindow</name>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="42"/>
-        <location filename="../src/bomrenamewindow.cpp" line="67"/>
-        <location filename="../src/bomrenamewindow.cpp" line="432"/>
+        <location filename="../src/bomrenamewindow.cpp" line="43"/>
+        <location filename="../src/bomrenamewindow.cpp" line="48"/>
+        <location filename="../src/bomrenamewindow.cpp" line="469"/>
         <source>Rename</source>
         <extracomment>The Rename… window&apos;s title, and its main button when it renames one photo</extracomment>
         <translation>이름 바꾸기</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="76"/>
-        <location filename="../src/bomrenamewindow.cpp" line="608"/>
+        <location filename="../src/bomrenamewindow.cpp" line="57"/>
+        <location filename="../src/bomrenamewindow.cpp" line="298"/>
         <source>This Photo</source>
         <extracomment>The Rename… window&apos;s choice of what to rename: the photo showing</extracomment>
         <translation>이 사진</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="79"/>
-        <location filename="../src/bomrenamewindow.cpp" line="608"/>
+        <location filename="../src/bomrenamewindow.cpp" line="60"/>
+        <location filename="../src/bomrenamewindow.cpp" line="298"/>
         <source>All %n in Folder</source>
         <extracomment>The Rename… window&apos;s choice of what to rename: every photo in the photo&apos;s folder</extracomment>
         <translation>
@@ -560,127 +560,127 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="91"/>
+        <location filename="../src/bomrenamewindow.cpp" line="72"/>
         <source>Date Taken + Number</source>
         <extracomment>A rule of the Rename… window: the date the photo was taken, then a number</extracomment>
         <translation>찍은 날짜 + 번호</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="93"/>
+        <location filename="../src/bomrenamewindow.cpp" line="74"/>
         <source>Date Taken</source>
         <extracomment>A rule of the Rename… window: the date (and time) the photo was taken</extracomment>
         <translation>찍은 날짜</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="95"/>
+        <location filename="../src/bomrenamewindow.cpp" line="76"/>
         <source>Words + Number</source>
         <extracomment>A rule of the Rename… window: words the user types, then a number</extracomment>
         <translation>글자 + 번호</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="97"/>
+        <location filename="../src/bomrenamewindow.cpp" line="78"/>
         <source>Date Taken + Original Name</source>
         <extracomment>A rule of the Rename… window: the date the photo was taken, then its name now</extracomment>
         <translation>찍은 날짜 + 원래 이름</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="143"/>
+        <location filename="../src/bomrenamewindow.cpp" line="124"/>
         <source>Underscore</source>
         <extracomment>What the Rename… window puts between the parts of a name: &quot;_&quot;</extracomment>
         <translation>밑줄</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="145"/>
+        <location filename="../src/bomrenamewindow.cpp" line="126"/>
         <source>Hyphen</source>
         <extracomment>What the Rename… window puts between the parts of a name: &quot;-&quot;</extracomment>
         <translation>하이픈</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="147"/>
+        <location filename="../src/bomrenamewindow.cpp" line="128"/>
         <source>Space</source>
         <extracomment>What the Rename… window puts between the parts of a name: &quot; &quot;</extracomment>
         <translation>띄어쓰기</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="149"/>
+        <location filename="../src/bomrenamewindow.cpp" line="130"/>
         <source>None</source>
         <extracomment>What the Rename… window puts between the parts of a name: nothing</extracomment>
         <translation>없음</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="161"/>
+        <location filename="../src/bomrenamewindow.cpp" line="142"/>
         <source>Rule</source>
         <extracomment>The Rename… window&apos;s row that picks the rule</extracomment>
         <translation>방식</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="163"/>
+        <location filename="../src/bomrenamewindow.cpp" line="144"/>
         <source>Words</source>
         <extracomment>The Rename… window&apos;s row for the words that start each name</extracomment>
         <translation>글자</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="166"/>
+        <location filename="../src/bomrenamewindow.cpp" line="147"/>
         <source>Date Style</source>
         <extracomment>The Rename… window&apos;s row for how the date is written, each choice shown with the photo&apos;s own date</extracomment>
         <translation>날짜 모양</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="168"/>
+        <location filename="../src/bomrenamewindow.cpp" line="149"/>
         <source>Start At</source>
         <extracomment>The Rename… window&apos;s row for the first photo&apos;s number</extracomment>
         <translation>번호 시작</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="170"/>
+        <location filename="../src/bomrenamewindow.cpp" line="151"/>
         <source>Digits</source>
         <extracomment>The Rename… window&apos;s row for how many digits a number has (001)</extracomment>
         <translation>자릿수</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="172"/>
+        <location filename="../src/bomrenamewindow.cpp" line="153"/>
         <source>Between</source>
         <extracomment>The Rename… window&apos;s row for what goes between the parts of a name</extracomment>
         <translation>사이 글자</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="181"/>
+        <location filename="../src/bomrenamewindow.cpp" line="162"/>
         <source>Preview</source>
         <extracomment>The heading over the Rename… window&apos;s list of names now and after</extracomment>
         <translation>미리보기</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="189"/>
+        <location filename="../src/bomrenamewindow.cpp" line="170"/>
         <source>Same name</source>
         <extracomment>A tag on a line of the Rename… window&apos;s list whose new name another photo would get too</extracomment>
         <translation>같은 이름</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="191"/>
+        <location filename="../src/bomrenamewindow.cpp" line="172"/>
         <source>Unchanged</source>
         <extracomment>In place of a new name in the Rename… window&apos;s list, when the name stays as it is</extracomment>
         <translation>그대로</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="208"/>
+        <location filename="../src/bomrenamewindow.cpp" line="189"/>
         <source>Add a Number</source>
         <extracomment>The fix offered when names would clash in the Rename… window: a number after each name</extracomment>
         <translation>번호 붙이기</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="225"/>
+        <location filename="../src/bomrenamewindow.cpp" line="206"/>
         <source>Cancel</source>
         <extracomment>The Rename… window&apos;s button that closes it without renaming anything</extracomment>
         <translation>취소</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="240"/>
+        <location filename="../src/bomrenamewindow.cpp" line="221"/>
         <source>Name Pattern</source>
         <extracomment>The heading over the Rename… window&apos;s rule and its fields</extracomment>
         <translation>이름 규칙</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="341"/>
+        <location filename="../src/bomrenamewindow.cpp" line="374"/>
         <source>%n photos in “%1”</source>
         <extracomment>Under the Rename… window&apos;s title: how many photos, and their folder&apos;s name</extracomment>
         <translation>
@@ -688,13 +688,13 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="388"/>
+        <location filename="../src/bomrenamewindow.cpp" line="425"/>
         <source>Reading photos…</source>
         <extracomment>Over the Rename… window&apos;s list while the photos&apos; dates are being read</extracomment>
         <translation>사진을 읽고 있어요…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="391"/>
+        <location filename="../src/bomrenamewindow.cpp" line="428"/>
         <source>%n will change</source>
         <extracomment>Over the Rename… window&apos;s list: how many photos get a new name</extracomment>
         <translation>
@@ -702,25 +702,25 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="394"/>
+        <location filename="../src/bomrenamewindow.cpp" line="431"/>
         <source>No change</source>
         <extracomment>Over the Rename… window&apos;s list when no photo would get a new name</extracomment>
         <translation>바뀌는 이름이 없어요</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="400"/>
+        <location filename="../src/bomrenamewindow.cpp" line="437"/>
         <source>Photos without a date taken use the date they were changed.</source>
         <extracomment>A note under the Rename… window&apos;s list</extracomment>
         <translation>찍은 날짜가 없는 사진은 수정한 날짜를 써요.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="404"/>
+        <location filename="../src/bomrenamewindow.cpp" line="441"/>
         <source>Numbers follow the photo order.</source>
         <extracomment>A note under the Rename… window&apos;s list: numbers go in the order the photos show in</extracomment>
         <translation>번호는 지금 사진 순서대로 붙어요.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="414"/>
+        <location filename="../src/bomrenamewindow.cpp" line="451"/>
         <source>%n photos would get the same name.</source>
         <extracomment>Under the Rename… window&apos;s list when new names would clash</extracomment>
         <translation>
@@ -728,7 +728,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="430"/>
+        <location filename="../src/bomrenamewindow.cpp" line="467"/>
         <source>Rename %n</source>
         <extracomment>The Rename… window&apos;s main button for the folder&apos;s photos</extracomment>
         <translation>
@@ -736,19 +736,25 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="554"/>
+        <location filename="../src/bomrenamewindow.cpp" line="595"/>
         <source>Some photos changed while this window was open, so nothing was renamed. Check the list and try again.</source>
         <extracomment>Under the Rename… window&apos;s list when a photo was moved, changed or replaced, or a new name was taken, after the list was made</extracomment>
         <translation>창을 연 사이에 사진이 바뀌어서 이름을 바꾸지 않았어요. 목록을 확인하고 다시 해 보세요.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="558"/>
+        <location filename="../src/bomrenamewindow.cpp" line="599"/>
+        <source>“%1” can&apos;t be a file name here, so nothing was renamed.</source>
+        <extracomment>Under the Rename… window&apos;s list when a new name isn&apos;t a file name in the photo&apos;s folder</extracomment>
+        <translation>‘%1’은(는) 여기서 파일 이름이 될 수 없어 이름을 바꾸지 않았어요.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="603"/>
         <source>Couldn&apos;t rename “%1” (%2), and some photos couldn&apos;t get their names back. Check the folder.</source>
-        <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
+        <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason. A line for each such photo follows: its own name → where it is now.</extracomment>
         <translation>‘%1’의 이름을 바꾸지 못했고(%2), 일부 사진은 원래 이름으로 돌려놓지 못했어요. 폴더를 확인해 주세요.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="563"/>
+        <location filename="../src/bomrenamewindow.cpp" line="616"/>
         <source>Couldn&apos;t rename “%1” (%2). Every photo keeps its name.</source>
         <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
         <translation>‘%1’의 이름을 바꾸지 못했어요(%2). 모든 사진이 원래 이름 그대로예요.</translation>
@@ -1030,31 +1036,31 @@ No write permission or file is read-only.</source>
         <translation>휴지통에서 찾을 수 없어요</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1928"/>
+        <location filename="../src/mainwindow.cpp" line="1940"/>
         <source>A photo was changed, moved or renamed again since, so every name stays as it is.</source>
         <extracomment>Why Undo after renaming photos didn&apos;t put their names back</extracomment>
         <translation>그 사이에 사진이 바뀌거나 옮겨지거나 이름이 다시 바뀌어서 지금 이름 그대로 뒀어요.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1935"/>
+        <location filename="../src/mainwindow.cpp" line="1948"/>
         <source>Some photos couldn&apos;t get their names back. Check the folder.</source>
-        <extracomment>After Undo of a rename failed halfway and some names couldn&apos;t be put back either</extracomment>
+        <extracomment>After Undo of a rename failed halfway and some names couldn&apos;t be put back either. A line for each such photo follows: the name Undo would give it → where it is now.</extracomment>
         <translation>일부 사진은 원래 이름으로 돌려놓지 못했어요. 폴더를 확인해 주세요.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1939"/>
+        <location filename="../src/mainwindow.cpp" line="1957"/>
         <source>Couldn&apos;t undo the rename.</source>
         <extracomment>When Undo after renaming photos couldn&apos;t put their names back</extracomment>
         <translation>이름 바꾸기를 되돌리지 못했어요.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1976"/>
+        <location filename="../src/mainwindow.cpp" line="2004"/>
         <source>Renamed</source>
         <extracomment>The note after renaming one photo</extracomment>
         <translation>이름을 바꿨어요</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/mainwindow.cpp" line="1979"/>
+        <location filename="../src/mainwindow.cpp" line="2007"/>
         <source>Renamed %n Photos</source>
         <extracomment>The note after renaming several photos at once</extracomment>
         <translation>
