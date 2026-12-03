@@ -390,7 +390,7 @@ void DeleteTests::asksWhenTheUserWantsTo()
 
 void DeleteTests::noteSitsOverThePhotoForFourSeconds()
 {
-    const QStringList photos = makeFolder("timing", 3);
+    const QStringList photos = makeFolder("timing", 4);
     MainWindow *window = showWindow(QSize(780, 560));
     QVERIFY(window);
     QVERIFY(openPhoto(window, photos.at(0)));
@@ -400,6 +400,21 @@ void DeleteTests::noteSitsOverThePhotoForFourSeconds()
     // The note's clock, stepped by hand
     qint64 now = 1000;
     toast->setClock([&now]() { return now; });
+    // Only the clock moves the note's time here, so nothing of the platform's may hold it: the
+    // pointer (the note can come up under the platform's cursor) and the keyboard focus (handed on
+    // to the note's action when the widget that had it goes) are let go of before the clock moves,
+    // with no event handled in between. Each hold is checked on its own below. (On CI's Linux the
+    // note was once held past its 4 seconds by one of them.)
+    const auto letGo = [toast]() {
+        QAbstractButton *action = toast->actionButton();
+        if (toast->underMouse() || action->hasFocus())
+            qInfo("The platform held the note: pointer %d, focus %d", int(toast->underMouse()),
+                  int(action->hasFocus()));
+        action->clearFocus();
+        QEvent leave(QEvent::Leave);
+        QCoreApplication::sendEvent(toast, &leave);
+        return !action->hasFocus();
+    };
 
     window->askDeleteFile(false);
     QVERIFY(toast->isShowing());
@@ -419,6 +434,7 @@ void DeleteTests::noteSitsOverThePhotoForFourSeconds()
     QCOMPARE(toast->y() + toast->height(), bar->barRect().top() - 10);
 
     // 4 seconds on screen, then it goes
+    QVERIFY(letGo());
     now += 3999;
     toast->checkTime();
     QVERIFY(toast->isShowing());
@@ -430,6 +446,7 @@ void DeleteTests::noteSitsOverThePhotoForFourSeconds()
     QVERIFY(waitForPhoto(window, photos.at(1)));
     window->askDeleteFile(false);
     QVERIFY(toast->isShowing());
+    QVERIFY(letGo());
     QEnterEvent enter(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5));
     QCoreApplication::sendEvent(toast, &enter);
     now += 10000;
@@ -437,6 +454,28 @@ void DeleteTests::noteSitsOverThePhotoForFourSeconds()
     QVERIFY(toast->isShowing());
     QEvent leave(QEvent::Leave);
     QCoreApplication::sendEvent(toast, &leave);
+    now += 3999;
+    toast->checkTime();
+    QVERIFY(toast->isShowing());
+    now += 1;
+    toast->checkTime();
+    QVERIFY(!toast->isShowing());
+
+    // So does the keyboard on its action (Tab reaches it); the focus going elsewhere gives it its 4
+    // seconds again. The window takes the keyboard first.
+    QVERIFY(waitForPhoto(window, photos.at(2)));
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window));
+    window->askDeleteFile(false);
+    QVERIFY(toast->isShowing());
+    QVERIFY(letGo());
+    toast->actionButton()->setFocus(Qt::TabFocusReason);
+    QVERIFY(toast->actionButton()->hasFocus());
+    now += 10000;
+    toast->checkTime();
+    QVERIFY(toast->isShowing());
+    graphicsView->setFocus(Qt::TabFocusReason);
+    QVERIFY(!toast->actionButton()->hasFocus());
     now += 3999;
     toast->checkTime();
     QVERIFY(toast->isShowing());
