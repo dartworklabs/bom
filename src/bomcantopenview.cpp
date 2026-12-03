@@ -12,6 +12,13 @@
 
 namespace {
 
+// The pills' words are 13pt (spec §6.1); a pill whose words don't fit the area even on a line of
+// their own, with the least room beside them, sets them smaller, down to 10pt, as the About
+// window's do (a long translation in a wide font, as Linux's at 96 DPI)
+constexpr qreal PillPointSize = 13;
+constexpr qreal MinimumPillPointSize = 10;
+constexpr int MinimumPillTextPadding = 10;
+
 // Half, rounded down also below zero, so a centred thing that doesn't fit is cut off evenly
 int halfDown(int value)
 {
@@ -104,7 +111,7 @@ BomCantOpenView::BomCantOpenView(QWidget *parent) : QWidget(parent)
     revealPill = new BomPillButton(BomPillButton::Style::Soft, pillParent);
     connect(revealPill, &QAbstractButton::clicked, this, &BomCantOpenView::revealRequested);
     for (BomPillButton *pill : { openWithPill.data(), reloadPill.data(), revealPill.data() }) {
-        pill->setLabelPointSize(13);
+        pill->setLabelPointSize(PillPointSize);
         pill->setPillHeight(PillHeight, PillTextPadding);
         // Files dropped on a pill open as if dropped on the photo
         pill->setAcceptDrops(true);
@@ -250,16 +257,51 @@ void BomCantOpenView::relayout()
     const QSize reasonSize =
             wrappedSize(reasonFont(this), this, reasonText(), textWidth, reasonFlags);
 
-    // The pills side by side, else one above the other: Open in Another App (Reload File for a file
-    // that changed since) and Show in Finder, which is alone for a file that is gone
+    // The pills: Open in Another App (Reload File for a file that changed since) and Show in
+    // Finder, which is alone for a file that is gone. As the About window's: side by side, with
+    // less room around their words if a translation needs it, else one above the other, each with
+    // less room and then smaller words until it fits the area; never wider than the area.
     BomPillButton *first = firstPill();
-    const QSize firstSize = first ? first->sizeHint() : QSize();
-    const QSize revealSize = revealPill->sizeHint();
-    const int sideBySideWidth = firstSize.width() + PillSpacing + revealSize.width();
-    const bool stacked = first && sideBySideWidth > availableWidth;
+    const auto widthWith = [](BomPillButton *pill, int padding) {
+        pill->setPillHeight(PillHeight, padding);
+        return pill->sizeHint().width();
+    };
+    for (BomPillButton *pill : { openWithPill.data(), reloadPill.data(), revealPill.data() }) {
+        pill->setLabelPointSize(PillPointSize);
+        pill->setPillHeight(PillHeight, PillTextPadding);
+    }
+    bool stacked = false;
+    if (first) {
+        int padding = PillTextPadding;
+        const auto rowWidth = [&]() {
+            return widthWith(first, padding) + PillSpacing + widthWith(revealPill, padding);
+        };
+        while (padding > MinimumPillTextPadding && rowWidth() > availableWidth)
+            --padding;
+        stacked = rowWidth() > availableWidth;
+    }
+    if (stacked || !first) {
+        for (BomPillButton *pill : { first, revealPill.data() }) {
+            if (!pill)
+                continue;
+            int padding = PillTextPadding;
+            while (padding > MinimumPillTextPadding && widthWith(pill, padding) > availableWidth)
+                --padding;
+            for (qreal pointSize = PillPointSize - 0.5;
+                 widthWith(pill, padding) > availableWidth && pointSize >= MinimumPillPointSize;
+                 pointSize -= 0.5)
+                pill->setLabelPointSize(pointSize);
+        }
+    }
+    const auto fittedSize = [&](BomPillButton *pill) {
+        return QSize(qMin(pill->sizeHint().width(), qMax(availableWidth, int(PillHeight))),
+                     PillHeight);
+    };
+    const QSize firstSize = first ? fittedSize(first) : QSize();
+    const QSize revealSize = fittedSize(revealPill);
     const int pillsWidth = !first ? revealSize.width()
             : stacked             ? qMax(firstSize.width(), revealSize.width())
-                                  : sideBySideWidth;
+                                  : firstSize.width() + PillSpacing + revealSize.width();
     const int pillsHeight = stacked ? 2 * PillHeight + PillSpacing : PillHeight;
 
     // Leave out the reason, then the title, until the block fits. The pills always stay.

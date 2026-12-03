@@ -21,8 +21,10 @@ class QMimeData;
 // their own in the same parent, just above it; files dropped on them open as on the canvas
 // (mimeDataDropped). The view keeps the block centred across the area it is given and a little
 // above its middle, clear of the bar below it; where the area is too short it leaves out the
-// reason, then the title. Long words wrap, and the pills go one above the other when they don't
-// fit side by side. The canvas behind it is the parent's to paint.
+// reason, then the title. Long words wrap; the pills, as the About window's, go one above the other
+// when they don't fit side by side, and set their words smaller (down to 10pt) where even one alone
+// is wider than the area, so the block stays inside it. The canvas behind it is the parent's to
+// paint.
 class BomCantOpenView : public QWidget
 {
     Q_OBJECT
