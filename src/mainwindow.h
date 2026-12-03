@@ -7,6 +7,7 @@
 #include "openwith.h"
 
 #include <QMainWindow>
+#include <QPointer>
 #include <QShortcut>
 #include <QNetworkAccessManager>
 #include <QStack>
@@ -187,8 +188,11 @@ private:
     // Places the bar in the photo area, the note above it and the "Loading…" pill above both
     void layoutOverlays();
 
-    // The bar's "3 / 9": where navigation is (the file on its way while one loads)
+    // The bar's "3 / 9": the place of the photo showing
     void updateBarPosition();
+
+    // The share menu's apps for its file, then "Other..."
+    void fillShareMenu();
 
     void showErrorMessage(const QString &text, const QString &informativeText = {});
 
@@ -206,8 +210,14 @@ private:
 
     BomToast *toast;
 
-    // The context menu's Open With, which the bar's Share copies where there is no share menu
-    QMenu *contextOpenWithMenu;
+    // Where there is no share menu, Share shows the apps that open the photo: the last ones found
+    // (and the file they are for, and the file a lookup is under way for), and the menu showing
+    // them for a file
+    QList<OpenWith::OpenWithItem> resolvedOpenWithItems;
+    QString resolvedOpenWithPath;
+    QString requestedOpenWithPath;
+    QPointer<QMenu> shareMenu;
+    QString shareMenuPath;
 
     bool layingOutOverlays = false;
 

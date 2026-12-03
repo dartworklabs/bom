@@ -23,6 +23,8 @@
 #include <QWindow>
 #include <QtMath>
 
+#include <functional>
+
 #if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
 // Qt 6.12 moved drag events to QPointF positions
 using DragPoint = QPointF;
@@ -98,13 +100,15 @@ struct BarHost
     QWidget host;
     BomControlBar *bar;
 
-    explicit BarHost(const QSize &size)
+    // With the waits out of the way and no fades, unless it keeps its own timings
+    explicit BarHost(const QSize &size, bool ownTimings = false)
     {
         host.resize(size);
         bar = new BomControlBar(&host);
         bar->setPosition(2, 9);
         bar->setAvailable(true);
-        bar->setTimings(10000, 10000, 0);
+        if (!ownTimings)
+            bar->setTimings(10000, 10000, 0);
         host.show();
     }
 
@@ -119,6 +123,23 @@ struct BarHost
 
     void wakeUp() const { moveMouse(QPoint(10, 10), QPoint(24, 16)); }
 };
+
+// How long, in milliseconds, until the condition holds, looking every few milliseconds; -1 if it
+// doesn't within the limit
+qint64 timeUntil(const std::function<bool()> &condition, int limit)
+{
+    QElapsedTimer clock;
+    clock.start();
+    while (!condition() && clock.elapsed() < limit)
+        QTest::qWait(4);
+    return condition() ? clock.elapsed() : -1;
+}
+
+// The space between the bottom of one rectangle and the top of the one below it
+int gapAbove(const QRect &upper, const QRect &lower)
+{
+    return lower.top() - (upper.top() + upper.height());
+}
 
 // A visible popup menu, if there is one
 QMenu *visibleMenu()
@@ -161,12 +182,19 @@ private slots:
     void wheelOverBarReachesCanvas();
     void dropOnBarOpensFile();
     void buttonsDoTheWindowsActions();
+    void positionFollowsThePhotoShown();
     void toastPlacement();
     void toastAction();
+    void toastReplacedDuringPress();
+    void overlaysStayInSmallAreas();
     void contentInsetsCentreImage();
+    void insetsTakingTheWholeView();
     void loadingPillPlacement();
+    void overlaysClearTheFadingBar();
     void themeSwitchRepaints();
     void shareFallsBackToOpenWith();
+    void shareMenuOpensWhatItShows();
+    void noTestPoseInOrdinaryBuilds();
     void renderPreviews();
 
 private:
@@ -628,30 +656,44 @@ void ControlBarTests::hidesWhenStill()
 
 void ControlBarTests::specTimings()
 {
-    // Spec §6.1: hidden after 2.2 s still or 0.7 s after leaving, 160 ms fades
+    // Spec §6.1: hidden 2.2 s after the mouse stops or 0.7 s after it leaves the window, fading in
+    // and out in 160 ms. The bar as made, with its own timings, measured both ways.
     QCOMPARE(int(BomControlBar::IdleMsec), 2200);
     QCOMPARE(int(BomControlBar::LeaveMsec), 700);
     QCOMPARE(int(BomControlBar::FadeMsec), 160);
 
-    BarHost host(QSize(780, 560));
+    BarHost host(QSize(780, 560), true);
     QVERIFY(QTest::qWaitForWindowExposed(&host.host));
     BomControlBar *bar = host.bar;
-    bar->setTimings(BomControlBar::IdleMsec, BomControlBar::LeaveMsec, BomControlBar::FadeMsec);
+    const auto inRange = [](qint64 value, qint64 low, qint64 high) {
+        return value >= low && value <= high;
+    };
 
-    QElapsedTimer clock;
+    // Fades in, in about 160 ms
     host.wakeUp();
-    clock.start();
-    // Fading in, not there at once
+    QElapsedTimer still;
+    still.start();
     QVERIFY(bar->isRevealed());
     QVERIFY(bar->revealAmount() < 1.0);
-    QTRY_COMPARE_WITH_TIMEOUT(bar->revealAmount(), 1.0, 2000);
-    QVERIFY(clock.elapsed() >= 100);
+    const qint64 fadeIn = timeUntil([&]() { return bar->revealAmount() >= 1.0; }, 2000);
+    QVERIFY2(inRange(fadeIn, 120, 300), qPrintable(QString::number(fadeIn)));
 
-    // Still up a while before 2.2 s, gone (faded out) not long after
-    QTest::qWait(qMax<int>(0, 1600 - static_cast<int>(clock.elapsed())));
-    QVERIFY(bar->isRevealed());
-    QTRY_VERIFY_WITH_TIMEOUT(bar->isHidden(), 3000);
-    QVERIFY2(clock.elapsed() >= 2200 + 100, qPrintable(QString::number(clock.elapsed())));
+    // The mouse still: it starts to fade 2.2 s after the last move, and is gone about 160 ms later
+    timeUntil([&]() { return bar->revealAmount() < 1.0; }, 4000);
+    const qint64 idle = still.elapsed();
+    QVERIFY2(inRange(idle, 2150, 2600), qPrintable(QString::number(idle)));
+    const qint64 fadeOut = timeUntil([&]() { return bar->isHidden(); }, 2000);
+    QVERIFY2(inRange(fadeOut, 100, 300), qPrintable(QString::number(fadeOut)));
+
+    // The mouse gone from the window: it starts to fade 0.7 s later
+    host.moveMouse(QPoint(100, 100), QPoint(120, 110));
+    QVERIFY(timeUntil([&]() { return bar->revealAmount() >= 1.0; }, 2000) >= 0);
+    QEvent leave(QEvent::Leave);
+    QCoreApplication::sendEvent(host.window(), &leave);
+    const qint64 left = timeUntil([&]() { return bar->revealAmount() < 1.0; }, 2000);
+    QVERIFY2(inRange(left, 650, 1000), qPrintable(QString::number(left)));
+    const qint64 fadeAfterLeaving = timeUntil([&]() { return bar->isHidden(); }, 2000);
+    QVERIFY2(inRange(fadeAfterLeaving, 100, 300), qPrintable(QString::number(fadeAfterLeaving)));
 }
 
 void ControlBarTests::staysOverButton()
@@ -835,8 +877,12 @@ void ControlBarTests::tooltipsAndNames()
              QStringLiteral("Delete (%1)").arg(shortcutOf("delete")));
     QCOMPARE(bar->button(Button::Info)->toolTip(),
              QStringLiteral("Info (%1)").arg(shortcutOf("showfileinfo")));
-    QCOMPARE(bar->button(Button::Share)->toolTip(), QStringLiteral("Share"));
     QVERIFY(!shortcutOf("nextfile").isEmpty());
+
+    // Share has no action, so no shortcut, today (shortcut changes are PR 10's): its tooltip is
+    // its name alone. Once an action for it comes, the bar's tooltip should name its shortcut.
+    QVERIFY(!qvApp->getActionManager().getActionLibrary().contains(QStringLiteral("share")));
+    QCOMPARE(bar->button(Button::Share)->toolTip(), QStringLiteral("Share"));
 
     // The names, for screen readers and the icon-only bar
     const QStringList names = { "Previous", "Next", "Rotate", "Share", "Delete", "Info" };
@@ -921,13 +967,61 @@ void ControlBarTests::buttonsDoTheWindowsActions()
     info->close();
     QTRY_VERIFY(!bar->isInfoOpen());
 
-    // Delete: the window's delete, which asks first by default
+    // Delete: the window's delete, which asks first by default, about the photo showing
     bar->button(Button::Delete)->click();
     QMessageBox *question = nullptr;
     QTRY_VERIFY((question = window->findChild<QMessageBox *>()) != nullptr);
     QTRY_VERIFY(question->isVisible());
+    QVERIFY2(question->text().contains(QStringLiteral("photo-2.png")),
+             qPrintable(question->text()));
     question->reject();
     QVERIFY(QFile::exists(photos.at(1)));
+
+    closeWindow(window);
+}
+
+void ControlBarTests::positionFollowsThePhotoShown()
+{
+    setOption("askdelete", true);
+    const QStringList photos = makeFolder("slow", 3);
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
+    QVERIFY(openPhoto(window, photos.first()));
+    auto *bar = window->findChild<BomControlBar *>();
+    auto *graphicsView = window->findChild<QVGraphicsView *>();
+    QTRY_COMPARE(bar->positionText(), QStringLiteral("1 / 3"));
+
+    // Let the reading ahead finish, then change the next photos on disk, larger, so they have to
+    // be read again: slow loads
+    QTest::qWait(300);
+    for (int i : { 1, 2 }) {
+        QImage image(2400, 1600, QImage::Format_RGB32);
+        image.fill(QColor::fromHsv(40 * i, 90, 200));
+        QVERIFY(image.save(photos.at(i)));
+    }
+
+    // Next twice while the second photo is still being read: the bar keeps describing the photo
+    // showing
+    bar->button(Button::Next)->click();
+    QVERIFY(graphicsView->isLoading());
+    QCOMPARE(bar->positionText(), QStringLiteral("1 / 3"));
+    bar->button(Button::Next)->click();
+    QVERIFY(graphicsView->isLoading());
+    QCOMPARE(bar->positionText(), QStringLiteral("1 / 3"));
+
+    // And acting on it: Delete asks about the photo showing
+    bar->button(Button::Delete)->click();
+    QMessageBox *question = window->findChild<QMessageBox *>();
+    QVERIFY(question);
+    QVERIFY2(question->text().contains(QStringLiteral("photo-1.png")),
+             qPrintable(question->text()));
+    question->reject();
+
+    // The presses added up (#20): the third photo shows, and the bar moves with it
+    QTRY_COMPARE_WITH_TIMEOUT(window->getCurrentFileDetails().fileInfo.fileName(),
+                              QStringLiteral("photo-3.png"), 10000);
+    QCOMPARE(bar->positionText(), QStringLiteral("3 / 3"));
+    QVERIFY(QFile::exists(photos.first()));
 
     closeWindow(window);
 }
@@ -1058,6 +1152,100 @@ void ControlBarTests::toastAction()
     QTRY_VERIFY_WITH_TIMEOUT(toast->isHidden(), 2000);
 }
 
+void ControlBarTests::toastReplacedDuringPress()
+{
+    QWidget host;
+    host.resize(780, 560);
+    auto *toast = new BomToast(&host);
+    toast->setFadeDuration(0);
+    toast->move(100, 100);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+
+    // Undo held down on one note when another, with its own Undo in the same place, replaces it:
+    // letting go runs neither
+    int first = 0;
+    int second = 0;
+    toast->showMessage(
+            QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), [&]() { ++first; }, 0);
+    QAbstractButton *action = toast->actionButton();
+    const QPoint onAction = centreInWindow(action);
+    QTest::mousePress(host.windowHandle(), Qt::LeftButton, Qt::NoModifier, onAction);
+    QVERIFY(action->isDown());
+    toast->showMessage(
+            QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), [&]() { ++second; }, 0);
+    QVERIFY(!action->isDown());
+    QCOMPARE(centreInWindow(action), onAction);
+    QTest::mouseMove(host.windowHandle(), onAction + QPoint(1, 0));
+    QTest::mouseRelease(host.windowHandle(), Qt::LeftButton, Qt::NoModifier, onAction);
+    QCOMPARE(first, 0);
+    QCOMPARE(second, 0);
+    QVERIFY(toast->isShowing());
+
+    // The same for Space held on the keyboard
+    action->setFocus(Qt::TabFocusReason);
+    QTest::keyPress(action, Qt::Key_Space);
+    QVERIFY(action->isDown());
+    toast->showMessage(QStringLiteral("Rotated"), QStringLiteral("Undo"), [&]() { ++first; }, 0);
+    QTest::keyRelease(action, Qt::Key_Space);
+    QCOMPARE(first, 0);
+    QCOMPARE(second, 0);
+
+    // A whole click on the new note's action runs it
+    QTest::mouseClick(host.windowHandle(), Qt::LeftButton, Qt::NoModifier, centreInWindow(action));
+    QCOMPARE(first, 1);
+}
+
+void ControlBarTests::overlaysStayInSmallAreas()
+{
+    const QStringList photos = makeFolder("small", 2);
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
+    QVERIFY(openPhoto(window, photos.first()));
+    auto *bar = window->findChild<BomControlBar *>();
+    auto *toast = window->findChild<BomToast *>();
+    auto *graphicsView = window->findChild<QVGraphicsView *>();
+    auto *indicator = graphicsView->findChild<QVLoadingIndicator *>();
+    indicator->setLoading(true);
+    QTRY_VERIFY(indicator->isVisible());
+
+    // The window at its smallest, and 108 wide (where the compact bar just fits) at its lowest
+    for (const QSize &size : { QSize(1, 1), QSize(108, 1) }) {
+        window->resize(size);
+        QTRY_VERIFY(window->width() <= qMax(size.width(), 120));
+        const QRect area = graphicsView->contentRect();
+        QTest::mouseMove(window->windowHandle(), QPoint(30, 40));
+        QTest::mouseMove(window->windowHandle(), QPoint(36, 44));
+
+        // The note inside the photo area, its action showing, however short the words get
+        window->showToast(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 0);
+        const QString where = QStringLiteral("area %1x%2, note %3,%4 %5x%6")
+                                      .arg(area.width())
+                                      .arg(area.height())
+                                      .arg(toast->x())
+                                      .arg(toast->y())
+                                      .arg(toast->width())
+                                      .arg(toast->height());
+        QVERIFY2(area.contains(toast->geometry()), qPrintable(where));
+        QAbstractButton *action = toast->actionButton();
+        QVERIFY(!action->isHidden());
+        QVERIFY(action->width() > 16);
+        QVERIFY(QRect(QPoint(), toast->size()).intersects(action->geometry()));
+
+        // The loading pill inside too
+        QVERIFY2(area.contains(indicator->pillRect()),
+                 qPrintable(QStringLiteral("pill top %1").arg(indicator->pillRect().top())));
+        if (bar->layoutMode() != Layout::Hidden) {
+            QVERIFY(bar->isRevealed());
+            QVERIFY(area.contains(bar->barRect()));
+        }
+        toast->dismiss();
+    }
+
+    indicator->setLoading(false);
+    closeWindow(window);
+}
+
 void ControlBarTests::contentInsetsCentreImage()
 {
     QWidget host;
@@ -1130,6 +1318,49 @@ void ControlBarTests::contentInsetsCentreImage()
     check(QRect(0, 0, 800, 600), QSize(804, 402));
 }
 
+void ControlBarTests::insetsTakingTheWholeView()
+{
+    QWidget host;
+    auto *layout = new QVBoxLayout(&host);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto *view = new QVGraphicsView(&host);
+    layout->addWidget(view);
+    host.resize(178, 320);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+
+    const QString photo = makeFolder("whole", 1, QSize(1600, 800)).value(0);
+    view->loadFile(photo);
+    QTRY_VERIFY(view->getCurrentFileDetails().isPixmapLoaded);
+    QTest::qWait(150);
+    QGraphicsPixmapItem *item = nullptr;
+    const auto items = view->scene()->items();
+    for (QGraphicsItem *candidate : items) {
+        if (auto *pixmapItem = qgraphicsitem_cast<QGraphicsPixmapItem *>(candidate))
+            item = pixmapItem;
+    }
+    QVERIFY(item);
+    const auto shown = [&]() {
+        return view->mapFromScene(item->sceneBoundingRect()).boundingRect();
+    };
+    const QTransform before = view->transform();
+    const QRect shownBefore = shown();
+
+    // Insets wider than the view leave no photo area: the view changes nothing, now or later
+    view->setContentInsets(QMargins(0, 0, view->viewport()->width() + 10, 0));
+    QCOMPARE(view->contentRect().width(), 0);
+    QCOMPARE(view->transform(), before);
+    QTest::qWait(150);
+    QCOMPARE(view->transform(), before);
+    QCOMPARE(shown(), shownBefore);
+
+    // Room again: fitted to it
+    view->setContentInsets(QMargins(0, 0, 78, 0));
+    QCOMPARE(view->contentRect().width(), 100);
+    QTest::qWait(150);
+    QVERIFY2(qAbs(shown().width() - 104) <= 2, qPrintable(QString::number(shown().width())));
+}
+
 void ControlBarTests::loadingPillPlacement()
 {
     const QStringList photos = makeFolder("loading", 2);
@@ -1171,6 +1402,68 @@ void ControlBarTests::loadingPillPlacement()
 
     indicator->setLoading(false);
     QTRY_VERIFY(!indicator->isVisible());
+    closeWindow(window);
+}
+
+void ControlBarTests::overlaysClearTheFadingBar()
+{
+    const QStringList photos = makeFolder("fading", 2);
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
+    QVERIFY(openPhoto(window, photos.first()));
+    auto *bar = window->findChild<BomControlBar *>();
+    auto *toast = window->findChild<BomToast *>();
+    auto *indicator = window->findChild<QVLoadingIndicator *>();
+    // A slow fade, to look at it part-way
+    bar->setTimings(10000, 10000, 400);
+    indicator->setLoading(true);
+    QTRY_VERIFY(indicator->isVisible());
+
+    // Through the bar's fade in and out, with and without a note: 10 or more between them all
+    for (bool withNote : { false, true }) {
+        if (withNote)
+            window->showToast(QStringLiteral("Moved to Trash"), QStringLiteral("Undo"), {}, 0);
+        int partWay = 0;
+        const auto check = [&]() {
+            const qreal amount = bar->revealAmount();
+            if (amount > 0 && amount < 1)
+                ++partWay;
+            if (bar->isHidden())
+                return;
+            const QRect barRect = bar->barRect();
+            const QRect pill = indicator->pillRect();
+            const QString where = QStringLiteral("amount %1").arg(amount);
+            if (withNote) {
+                QVERIFY2(gapAbove(toast->geometry(), barRect) >= 10, qPrintable(where));
+                QVERIFY2(gapAbove(pill, toast->geometry()) >= 10, qPrintable(where));
+            } else {
+                QVERIFY2(gapAbove(pill, barRect) >= 10, qPrintable(where));
+            }
+        };
+        bar->reveal();
+        while (bar->revealAmount() < 1.0) {
+            check();
+            QTest::qWait(8);
+        }
+        bar->conceal();
+        while (!bar->isHidden()) {
+            check();
+            QTest::qWait(8);
+        }
+        QVERIFY2(partWay >= 4, qPrintable(QString::number(partWay)));
+
+        // Hidden: back to their own places
+        const QRect area = window->findChild<QVGraphicsView *>()->contentRect();
+        if (withNote) {
+            QCOMPARE(toast->y(), bar->barRect().top() + (46 - 34) / 2);
+            QCOMPARE(gapAbove(indicator->pillRect(), toast->geometry()), 10);
+            toast->dismiss();
+        } else {
+            QCOMPARE(indicator->pillRect().top() + 28, area.top() + area.height() - 24);
+        }
+    }
+
+    indicator->setLoading(false);
     closeWindow(window);
 }
 
@@ -1231,6 +1524,81 @@ void ControlBarTests::shareFallsBackToOpenWith()
     menu->close();
     QTRY_VERIFY(!visibleMenu());
 
+    closeWindow(window);
+}
+
+void ControlBarTests::shareMenuOpensWhatItShows()
+{
+    const QStringList photos = makeFolder("sharemenu", 1);
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
+    QVERIFY(openPhoto(window, photos.first()));
+    auto *bar = window->findChild<BomControlBar *>();
+    // The window's own lookup of the apps for this photo, done
+    QTest::qWait(1500);
+
+    OpenWith::OpenWithItem viewer;
+    viewer.name = QStringLiteral("Viewer A");
+    viewer.exec = QStringLiteral("viewer-a");
+    viewer.isDefault = true;
+    OpenWith::OpenWithItem editor;
+    editor.name = QStringLiteral("Editor B");
+    editor.exec = QStringLiteral("editor-b");
+    window->populateOpenWithMenu({ viewer, editor });
+
+    QTest::mouseMove(window->windowHandle(), QPoint(200, 200));
+    QTest::mouseMove(window->windowHandle(), QPoint(214, 206));
+    QTest::mouseClick(window->windowHandle(), Qt::LeftButton, Qt::NoModifier,
+                      centreInWindow(bar->button(Button::Share)));
+    QMenu *menu = nullptr;
+    QTRY_VERIFY((menu = visibleMenu()) != nullptr);
+
+    // Each app entry shows the app it opens (the one it carries), then "Other..."
+    const QString other = qvApp->getActionManager().getAction("openwithother")->text();
+    const auto apps = [&]() {
+        QStringList names;
+        const auto actions = menu->actions();
+        for (const QAction *action : actions) {
+            if (action->data().userType() != qMetaTypeId<OpenWith::OpenWithItem>())
+                continue;
+            const auto item = action->data().value<OpenWith::OpenWithItem>();
+            if (action->text() != item.name)
+                return QStringList{ QStringLiteral("mismatch: ") + action->text() };
+            names.append(item.exec);
+        }
+        return names;
+    };
+    QCOMPARE(apps(), QStringList({ "viewer-a", "editor-b" }));
+    QCOMPARE(menu->actions().constLast()->text(), other);
+
+    // The window's Open With entries taken over by another lookup for this photo while the menu
+    // is open: it shows (and would open) the new apps, never one app under another's name
+    OpenWith::OpenWithItem other1;
+    other1.name = QStringLiteral("Editor C");
+    other1.exec = QStringLiteral("editor-c");
+    window->populateOpenWithMenu({ other1 });
+    QCOMPARE(apps(), QStringList({ "editor-c" }));
+    QCOMPARE(menu->actions().constLast()->text(), other);
+
+    // Another photo showing closes it
+    window->openFile(photos.first());
+    QTRY_VERIFY(!visibleMenu());
+
+    closeWindow(window);
+}
+
+void ControlBarTests::noTestPoseInOrdinaryBuilds()
+{
+    // main() set the test-identity poses' variables; builds without QV_TEST_IDENTITY ignore them
+    QVERIFY(qEnvironmentVariableIsSet("BOM_TEST_BAR"));
+    const QStringList photos = makeFolder("nopose", 1);
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
+    QVERIFY(openPhoto(window, photos.first()));
+    QTest::qWait(800);
+    QVERIFY(window->findChild<BomControlBar *>()->isHidden());
+    QVERIFY(window->findChild<BomToast *>()->isHidden());
+    QVERIFY(!window->findChild<QVLoadingIndicator *>()->isVisible());
     closeWindow(window);
 }
 
@@ -1330,6 +1698,15 @@ void ControlBarTests::renderPreviews()
                     bar->conceal();
                     QVERIFY(save(window, QStringLiteral("loading-%1.png").arg(stem)));
                     indicator->setLoading(false);
+                } else {
+                    // Narrow: the note and the loading pill as they fit
+                    window->showToast(noteText, noteAction, {}, 0);
+                    auto *indicator = window->findChild<QVLoadingIndicator *>();
+                    indicator->setLoading(true);
+                    QTRY_VERIFY(indicator->isVisible());
+                    QTest::qWait(200);
+                    QVERIFY(save(window, QStringLiteral("loading-toast-%1.png").arg(stem)));
+                    indicator->setLoading(false);
                 }
                 closeWindow(window);
             }
@@ -1348,6 +1725,13 @@ int main(int argc, char *argv[])
         return 1;
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+
+    // The poses for screenshots exist only in test-identity builds: with them set, an ordinary
+    // build must behave as ever (noTestPoseInOrdinaryBuilds, and every test here)
+    qputenv("BOM_TEST_BAR", "pinned");
+    qputenv("BOM_TEST_BAR_HOVER", "rotate");
+    qputenv("BOM_TEST_TOAST", "Moved to Trash|Undo");
+    qputenv("BOM_TEST_LOADING", "1");
 
     QVApplication app(argc, argv);
     ControlBarTests controlBarTests;

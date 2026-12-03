@@ -22,8 +22,9 @@
 namespace {
 
 // Spacing, as in the approved PoC: 6 from the bar's ends to the buttons, 2 between neighbours and
-// 2 + 11 between groups, with a hairline separator 20 tall in the middle of that gap. The compact
-// bar has 4, none and 9.
+// 2 + 11 between groups, with a hairline separator 20 tall in the middle of that gap. Spec §6.1's
+// "구분선 앞뒤 11" is read as that 11 (13 in all), the approved look; 11 on each side would make
+// the bar about 20 wider than the approved shots. The compact bar has 4, none and 9.
 constexpr int Padding = 6;
 constexpr int Gap = 2;
 constexpr int GroupGap = 13;
@@ -128,6 +129,14 @@ public:
     }
 
     bool isHovered() const { return hovered; }
+
+    void setHovered(bool newHovered)
+    {
+        if (newHovered == hovered)
+            return;
+        hovered = newHovered;
+        update();
+    }
 
     bool hasKeyboardFocus() const { return hasFocus() && focusFromKeyboard; }
 
@@ -258,14 +267,6 @@ protected:
     }
 
 private:
-    void setHovered(bool newHovered)
-    {
-        if (newHovered == hovered)
-            return;
-        hovered = newHovered;
-        update();
-    }
-
     BomControlBar *bar;
     BomGlyph glyph;
     bool showsLabel = false;
@@ -302,9 +303,12 @@ BomControlBar::BomControlBar(QWidget *parent) : QWidget(parent)
     face = new BomFloatingFace(
             this, [this](QPainter &painter, const QRectF &pill) { paintFace(painter, pill); });
 
+    // To the millisecond: a coarse timer may fire up to 5% early, 2.1 s instead of 2.2
     idleTimer.setSingleShot(true);
+    idleTimer.setTimerType(Qt::PreciseTimer);
     idleTimer.setInterval(IdleMsec);
     leaveTimer.setSingleShot(true);
+    leaveTimer.setTimerType(Qt::PreciseTimer);
     leaveTimer.setInterval(LeaveMsec);
     const auto timedOut = [this]() {
         if (isHeld())
@@ -444,6 +448,16 @@ QAbstractButton *BomControlBar::button(Button which) const
     return buttons[int(which)];
 }
 
+void BomControlBar::setButtonHovered(Button which, bool hovered)
+{
+    buttons[int(which)]->setHovered(hovered);
+}
+
+bool BomControlBar::isButtonHovered(Button which) const
+{
+    return buttons[int(which)]->isHovered();
+}
+
 void BomControlBar::setTimings(int idleMsec, int leaveMsec, int newFadeMsec)
 {
     idleTimer.setInterval(idleMsec);
@@ -466,6 +480,9 @@ void BomControlBar::applyVisible(bool visible)
     QWidget::setVisible(visible);
     if (face)
         face->follow();
+    // What stacks above the bar while it shows goes back down once it is gone, and up at once
+    // when it starts to come
+    emit placementChanged();
 }
 
 void BomControlBar::hideNow()

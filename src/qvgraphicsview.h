@@ -74,7 +74,6 @@ public:
     const QMovie &getLoadedMovie() const { return imageCore.getLoadedMovie(); }
     bool isLoading() const { return imageCore.isLoading(); }
     QString getNavigationTargetPath() const { return imageCore.getNavigationTargetPath(); }
-    int getNavigationTargetIndex() const { return imageCore.getNavigationTargetIndex(); }
     bool isPausedForLoad() const { return imageCore.isPausedForLoad(); }
 
 signals:
@@ -145,6 +144,10 @@ private:
     void endTrackpadGesture();
     void smartZoom(const QPoint &pos);
     void placeLoadingIndicator();
+    // Whether the photo area, less the titlebar over its top, has room to fit the photo in (at
+    // least a pixel each way). Without it the view leaves its scale and scroll as they are and
+    // fits again once there is room.
+    bool hasPhotoArea() const;
 
     QGraphicsPixmapItem *loadedPixmapItem;
 

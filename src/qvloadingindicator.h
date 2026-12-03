@@ -8,7 +8,8 @@
 // A small "Loading…" pill near the bottom of the view while a file takes a while to load, e.g.
 // while a cloud drive downloads it. It appears only after a short delay so that quick loads don't
 // flash it, and it fades in and out. It is drawn like the bar (spec §6.2): 28 high, in the bar's
-// fill with its hairline edge and a soft shadow, so the two read as one family.
+// fill with its hairline edge and a soft shadow, so the two read as one family. In an area too
+// narrow for its words it is round, with the spinner alone.
 class QVLoadingIndicator : public QWidget
 {
     Q_OBJECT
@@ -45,6 +46,9 @@ private:
     qreal opacity = 0;
     int spinAngle = 0;
     bool isLoading = false;
+    // The pill with its words, and the width it has now: that, or round with the spinner alone
+    // where the area is too narrow for the words
+    int labelledWidth = 0;
     int pillWidth = 0;
     QRect placementArea;
     int placementBottom = -1;
@@ -56,6 +60,8 @@ private:
     constexpr static int RIGHT_PADDING = 13;
     constexpr static int SPINNER_SIZE = 14;
     constexpr static int SPACING = 8;
+    // The least room kept between the pill and the sides of its area
+    constexpr static int SIDE_MARGIN = 8;
     // Room around the pill for its shadow (blur 12 and 6 down)
     constexpr static int SHADOW_ROOM = 26;
 };

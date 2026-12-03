@@ -27,6 +27,9 @@ constexpr qreal ShadowOffset = 6;
 // The dot, a little quieter than the words
 constexpr qreal DotOpacity = 0.45;
 
+// The least room kept at the ends when a narrow photo area squeezes the note
+constexpr int MinimumPadding = 6;
+
 QFont messageFont(const QPaintDevice *device)
 {
     return BomTheme::font(device, 13, 500);
@@ -64,6 +67,13 @@ public:
     int textWidth() const
     {
         return qCeil(QFontMetricsF(actionFont(this)).horizontalAdvance(text()));
+    }
+
+    // What it shows: its text, or that text shortened to fit the note
+    void setShownText(const QString &text)
+    {
+        shownText = text;
+        update();
     }
 
 protected:
@@ -107,7 +117,7 @@ protected:
         const QFontMetricsF metrics(font);
         painter.setFont(font);
         painter.setPen(colors.canvas);
-        painter.drawText(QPointF(ActionPadding, baselineIn(0, metrics)), text());
+        painter.drawText(QPointF(ActionPadding, baselineIn(0, metrics)), shownText);
     }
 
     void keyPressEvent(QKeyEvent *event) override
@@ -133,6 +143,7 @@ protected:
 
 private:
     BomToast *toast;
+    QString shownText;
     bool focusFromKeyboard = false;
 };
 
@@ -142,6 +153,9 @@ BomToast::BomToast(QWidget *parent) : QWidget(parent)
 
     action = new BomToastAction(this);
     action->installEventFilter(this);
+    // A press belongs to the note it began on: a click whose press began on a note since
+    // replaced runs nothing
+    connect(action, &QAbstractButton::pressed, this, [this]() { pressedNote = note; });
     connect(action, &QAbstractButton::clicked, this, &BomToast::triggerAction);
 
     face = new BomFloatingFace(
@@ -174,6 +188,10 @@ BomToast::~BomToast()
 void BomToast::showMessage(const QString &text, const QString &actionText,
                            std::function<void()> onAction, int msec)
 {
+    // A new note: whatever press is under way on the old one's action is over
+    ++note;
+    cancelPress();
+
     message = text;
     callback = std::move(onAction);
     duration = msec;
@@ -237,28 +255,51 @@ void BomToast::setVisible(bool visible)
 void BomToast::relayout()
 {
     const QFontMetricsF metrics(messageFont(this));
+    const QFontMetricsF actionMetrics(actionFont(this));
     const bool hasAction = !action->text().isEmpty();
-    const int actionWidth = hasAction ? action->textWidth() : 0;
-    const int dotWidth = hasAction ? qCeil(metrics.horizontalAdvance(dot())) : 0;
-    const int around = 2 * Padding + (hasAction ? 2 * DotSpacing + dotWidth + actionWidth : 0);
+    const int dotWidth = qCeil(metrics.horizontalAdvance(dot()));
+    // Room for some of the words, or they go: an ellipsis and a character or two
+    const int leastText = qCeil(metrics.horizontalAdvance(QString(QChar(0x2026)))) * 3;
 
-    // Words that don't fit end in an ellipsis
-    const int textRoom = qMax(0, maximumWidth - around);
+    // Within the widest it may be: the words shortened with an ellipsis; too narrow even for
+    // that beside the action, the action alone, with less room at the ends and at last shortened
+    // too. The action stays.
+    int padding = Padding;
+    QString shownAction = action->text();
+    int actionWidth = hasAction ? action->textWidth() : 0;
+    const int actionPart = hasAction ? 2 * DotSpacing + dotWidth + actionWidth : 0;
     shownMessage = message;
-    if (qCeil(metrics.horizontalAdvance(shownMessage)) > textRoom)
-        shownMessage = metrics.elidedText(message, Qt::ElideRight, textRoom);
-    const int textWidth = qCeil(metrics.horizontalAdvance(shownMessage));
+    int textWidth = qCeil(metrics.horizontalAdvance(shownMessage));
+    if (2 * padding + textWidth + actionPart > maximumWidth) {
+        const int textRoom = maximumWidth - 2 * padding - actionPart;
+        if (!hasAction || textRoom >= leastText) {
+            shownMessage = metrics.elidedText(message, Qt::ElideRight, qMax(0, textRoom));
+        } else {
+            shownMessage.clear();
+            padding = qBound(int(MinimumPadding), (maximumWidth - actionWidth) / 2, int(Padding));
+            if (2 * padding + actionWidth > maximumWidth) {
+                shownAction = actionMetrics.elidedText(action->text(), Qt::ElideRight,
+                                                       qMax(0, maximumWidth - 2 * padding));
+                actionWidth = qCeil(actionMetrics.horizontalAdvance(shownAction));
+            }
+        }
+        textWidth = qCeil(metrics.horizontalAdvance(shownMessage));
+    }
+    showsDot = hasAction && !shownMessage.isEmpty();
 
-    textLeft = Padding;
-    dotLeft = Padding + textWidth + DotSpacing;
+    textLeft = padding;
+    dotLeft = padding + textWidth + DotSpacing;
+    int width = 2 * padding + textWidth;
     if (hasAction) {
-        const int actionLeft = Padding + textWidth + DotSpacing + dotWidth + DotSpacing;
+        const int actionLeft = showsDot ? dotLeft + dotWidth + DotSpacing : padding;
+        action->setShownText(shownAction);
         action->setGeometry(actionLeft - ActionPadding, 0, actionWidth + 2 * ActionPadding, Height);
+        width = actionLeft + actionWidth + padding;
     }
     if (action->isHidden() == hasAction)
         action->setVisible(hasAction);
 
-    const QSize newSize(around + textWidth, Height);
+    const QSize newSize(width, Height);
     if (newSize != size()) {
         resize(newSize);
         setMask(bomPillRegion(newSize));
@@ -293,7 +334,7 @@ void BomToast::paintFace(QPainter &painter, const QRectF &pill)
     painter.setPen(colors.canvas);
     painter.drawText(QPointF(pill.left() + textLeft, baseline), shownMessage);
 
-    if (!action->isHidden()) {
+    if (showsDot) {
         QColor dotColor = colors.canvas;
         dotColor.setAlphaF(DotOpacity);
         painter.setPen(dotColor);
@@ -356,8 +397,25 @@ void BomToast::restartCountdown()
     dismissTimer.start(duration);
 }
 
+void BomToast::cancelPress()
+{
+    if (!action->isDown())
+        return;
+    // A release well off the action: QAbstractButton forgets the press and comes up, no click
+    const QPoint away(-action->width(), -action->height());
+    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(away),
+                        QPointF(action->mapTo(action->window(), away)),
+                        QPointF(action->mapToGlobal(away)), Qt::LeftButton, Qt::NoButton,
+                        Qt::NoModifier);
+    QCoreApplication::sendEvent(action, &release);
+    action->setDown(false);
+}
+
 void BomToast::triggerAction()
 {
+    // Pressed on a note since replaced: not this note's action
+    if (pressedNote != note)
+        return;
     // Closed first, so the action can show a note of its own
     const std::function<void()> run = callback;
     dismiss();

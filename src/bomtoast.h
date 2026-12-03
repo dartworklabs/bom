@@ -81,6 +81,8 @@ private:
     // Starts the countdown unless the pointer or the focus holds the note
     void restartCountdown();
     void triggerAction();
+    // Lets a press on the action come up without clicking
+    void cancelPress();
 
     BomToastAction *action;
     QPointer<BomFloatingFace> face;
@@ -98,9 +100,14 @@ private:
     bool showing = false;
     bool hovered = false;
 
-    // Where the text and the dot sit, in the note's coordinates
+    // Which note this is, counting from the first, and the note the action's press began on
+    quint64 note = 0;
+    quint64 pressedNote = 0;
+
+    // Where the text and the dot sit, in the note's coordinates, and whether the dot shows
     qreal textLeft = 0;
     qreal dotLeft = 0;
+    bool showsDot = false;
 };
 
 #endif // BOMTOAST_H

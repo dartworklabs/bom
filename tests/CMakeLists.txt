@@ -139,6 +139,12 @@ qview_add_test(themetests ThemeTests tst_themetests.cpp)
 qview_add_test(controlbartests ControlBarTests tst_controlbartests.cpp HEADLESS)
 set_tests_properties(ControlBarTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
+# The photo window posed for screenshots from environment variables, which only builds for manual
+# testing have: built as one (QV_TEST_IDENTITY), offscreen like the bar's tests
+qview_add_test(testposetests TestPoseTests tst_testposetests.cpp HEADLESS)
+target_compile_definitions(testposetests PRIVATE QV_TEST_IDENTITY)
+set_tests_properties(TestPoseTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
 # The empty window's guide, the shared glyphs and shadows, and no welcome dialog
 qview_add_test(emptyviewtests EmptyViewTests tst_emptyviewtests.cpp)
 

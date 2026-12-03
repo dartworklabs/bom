@@ -779,6 +779,17 @@ void QVGraphicsView::setLoadingIndicatorBottom(int y)
     placeLoadingIndicator();
 }
 
+bool QVGraphicsView::hasPhotoArea() const
+{
+#ifdef COCOA_LOADED
+    const int obscuredHeight = QVCocoaFunctions::getObscuredHeight(window()->windowHandle());
+#else
+    const int obscuredHeight = 0;
+#endif
+    const QRect area = contentRect();
+    return area.width() >= 1 && area.height() - obscuredHeight >= 1;
+}
+
 void QVGraphicsView::placeLoadingIndicator()
 {
     const QRect area = contentRect();
@@ -801,7 +812,7 @@ void QVGraphicsView::updateLoadedPixmapItem()
 
 void QVGraphicsView::resetScale()
 {
-    if (!getCurrentFileDetails().isPixmapLoaded)
+    if (!getCurrentFileDetails().isPixmapLoaded || !hasPhotoArea())
         return;
 
     fitInViewMarginless(loadedPixmapItem);
@@ -955,6 +966,10 @@ void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
 
 void QVGraphicsView::fitInViewMarginless(const QRectF &rect)
 {
+    // Nothing to fit into (the insets take the whole view): change nothing
+    if (!hasPhotoArea())
+        return;
+
 #ifdef COCOA_LOADED
     int obscuredHeight = QVCocoaFunctions::getObscuredHeight(window()->windowHandle());
 #else
@@ -1063,6 +1078,8 @@ void QVGraphicsView::centerOn(const QPointF &pos)
     // The middle of the photo area: the viewport less the titlebar over its top and the insets
     qreal width = viewport()->width() - photoInsets.left() - photoInsets.right();
     qreal height = viewport()->height() - obscuredHeight - photoInsets.top() - photoInsets.bottom();
+    if (width < 1 || height < 1)
+        return;
     QPointF viewPoint = transform().map(pos);
 
     if (isRightToLeft()) {

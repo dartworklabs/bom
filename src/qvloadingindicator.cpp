@@ -32,7 +32,8 @@ QVLoadingIndicator::QVLoadingIndicator(QWidget *parent) : QWidget(parent)
     setAccessibleName(text);
 
     const int textWidth = qCeil(QFontMetricsF(textFont(this)).horizontalAdvance(text));
-    pillWidth = LEFT_PADDING + SPINNER_SIZE + SPACING + textWidth + RIGHT_PADDING;
+    labelledWidth = LEFT_PADDING + SPINNER_SIZE + SPACING + textWidth + RIGHT_PADDING;
+    pillWidth = labelledWidth;
     setFixedSize(pillWidth + 2 * SHADOW_ROOM, PILL_HEIGHT + 2 * SHADOW_ROOM);
 
     showDelayTimer.setSingleShot(true);
@@ -105,6 +106,13 @@ void QVLoadingIndicator::updatePosition()
         return;
     const QRect area = placementArea.isValid() ? placementArea : parent->rect();
     const int bottom = placementBottom >= 0 ? placementBottom : parent->height() - BOTTOM_MARGIN;
+    const int width =
+            labelledWidth + 2 * SIDE_MARGIN <= area.width() ? labelledWidth : int(PILL_HEIGHT);
+    if (width != pillWidth) {
+        pillWidth = width;
+        setFixedSize(pillWidth + 2 * SHADOW_ROOM, PILL_HEIGHT + 2 * SHADOW_ROOM);
+        update();
+    }
     const int spare = area.width() - pillWidth;
     const int left = area.left() + (spare >= 0 ? spare / 2 : -((1 - spare) / 2));
     move(left - SHADOW_ROOM, bottom - PILL_HEIGHT - SHADOW_ROOM);
@@ -149,9 +157,11 @@ void QVLoadingIndicator::paintEvent(QPaintEvent *event)
     painter.drawRoundedRect(edge, edge.height() / 2, edge.height() / 2);
 
     // Spinner: a faint ring with a quarter arc going around it, in the glyphs' stroke
+    const bool round = pillWidth < labelledWidth;
+    const qreal spinnerLeft =
+            round ? pill.center().x() - SPINNER_SIZE / 2.0 : pill.left() + LEFT_PADDING;
     const QRectF spinnerRect =
-            QRectF(pill.left() + LEFT_PADDING, pill.center().y() - SPINNER_SIZE / 2.0, SPINNER_SIZE,
-                   SPINNER_SIZE)
+            QRectF(spinnerLeft, pill.center().y() - SPINNER_SIZE / 2.0, SPINNER_SIZE, SPINNER_SIZE)
                     .adjusted(1, 1, -1, -1);
     QColor ringColor = colors.ink;
     ringColor.setAlphaF(0.16);
@@ -160,6 +170,8 @@ void QVLoadingIndicator::paintEvent(QPaintEvent *event)
     painter.setPen(QPen(colors.ink, 1.6, Qt::SolidLine, Qt::RoundCap));
     painter.drawArc(spinnerRect, -spinAngle * 16, 90 * 16);
 
+    if (round)
+        return;
     const QFont font = textFont(this);
     const QFontMetricsF metrics(font);
     painter.setFont(font);
