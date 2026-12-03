@@ -49,6 +49,8 @@ enum class BomGlyph {
     FlipHorizontal,
     FlipVertical,
     FullScreen,
+    // Two arrows pointing in: Resize…
+    Shrink,
     First,
     Last,
     Shuffle,

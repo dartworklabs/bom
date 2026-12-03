@@ -83,6 +83,10 @@ set(PROJECT_SOURCES
     src/bomnotices.cpp
     src/bominfopanel.cpp
     src/photometadata.cpp
+    src/bomeditcontrols.cpp
+    src/photoresize.cpp
+    src/bomresizer.cpp
+    src/bomresizewindow.cpp
 )
 
 # Header files
@@ -121,6 +125,10 @@ set(PROJECT_HEADERS
     src/bomnotices.h
     src/bominfopanel.h
     src/photometadata.h
+    src/bomeditcontrols.h
+    src/photoresize.h
+    src/bomresizer.h
+    src/bomresizewindow.h
 )
 
 # UI form files
@@ -161,6 +169,8 @@ elseif(APPLE)
     if(NOT NO_COCOA)
         list(APPEND PROJECT_SOURCES src/qvcocoafunctions.mm src/defaultappmac.mm
              src/qvcocoaphotoinfo.mm)
+        # Resize…'s ImageIO writer
+        list(APPEND PROJECT_SOURCES src/qvcocoaresize.mm)
         list(APPEND PROJECT_HEADERS src/qvcocoafunctions.h)
     endif()
 elseif(UNIX AND NOT APPLE)

@@ -40,6 +40,10 @@ set(TEST_SOURCES
     ../src/bomnotices.cpp
     ../src/bominfopanel.cpp
     ../src/photometadata.cpp
+    ../src/bomeditcontrols.cpp
+    ../src/photoresize.cpp
+    ../src/bomresizer.cpp
+    ../src/bomresizewindow.cpp
 )
 
 # Add platform-specific sources (qvcocoaphotoinfo.mm needs no window, so HEADLESS tests keep it)
@@ -51,6 +55,8 @@ elseif(APPLE)
     if(NOT NO_COCOA)
         list(APPEND TEST_SOURCES ../src/qvcocoafunctions.mm ../src/defaultappmac.mm
              ../src/qvcocoaphotoinfo.mm)
+        # Resize…'s ImageIO writer needs no window either
+        list(APPEND TEST_SOURCES ../src/qvcocoaresize.mm)
     endif()
 elseif(UNIX AND NOT APPLE)
     if(NOT NO_X11)
@@ -318,8 +324,23 @@ if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
     set_tests_properties(UpdateNoticeTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 endif()
 
+# Resize… (spec §6.15): sizes, copy names, the work against a stand-in Trash (Undo, stopping, a
+# folder without a Trash) and the window. It shows windows, so it runs offscreen without the Cocoa
+# functions (photos go through Qt's writer).
+qview_add_test(resizetests ResizeTests tst_resizetests.cpp HEADLESS)
+set_tests_properties(ResizeTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+# Again where points are pixels, as on macOS: the window as captured, 460 wide
+add_test(NAME ResizeTests72 COMMAND resizetests)
+set_tests_properties(ResizeTests72 PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FONT_DPI=72")
+# ImageIO's smaller photos keep what the photo says (date taken, camera, place) and come out upright
+# at exactly their size; on photos the test writes, no windows
+if(APPLE AND NOT NO_COCOA)
+    qview_add_test(resizefiletests ResizeFileTests tst_resizefiletests.cpp HEADLESS)
+    target_link_libraries(resizefiletests PRIVATE "-framework CoreGraphics")
+endif()
+
 if(TARGET kocatalog)
-    foreach(KO_TEST deletetests updatenoticetests)
+    foreach(KO_TEST deletetests updatenoticetests resizetests)
         if(TARGET ${KO_TEST})
             add_dependencies(${KO_TEST} kocatalog)
             target_compile_definitions(${KO_TEST} PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")

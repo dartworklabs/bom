@@ -211,6 +211,7 @@ void MenuTests::symbolsHaveAFallbackOnTheDeploymentTarget()
     const QStringList onTarget = {
         "1.magnifyingglass",
         "arrow.clockwise",
+        "arrow.down.right.and.arrow.up.left",
         "arrow.left.and.right.righttriangle.left.righttriangle.right",
         "arrow.up.and.down.righttriangle.up.righttriangle.down",
         "arrow.up.forward.app",
@@ -321,9 +322,10 @@ void MenuTests::menuOrderMatchesSpec()
     };
 #endif
     QCOMPARE(keysByMenu.value("&File"), file);
+    // Edit: Resize… after Rename… (spec §6.12, §6.15)
     QCOMPARE(keysByMenu.value("&Edit"),
-             QStringList(
-                     { "undo", "-", "copy", "paste", "rename", "-", "delete", "deletepermanent" }));
+             QStringList({ "undo", "-", "copy", "paste", "rename", "resize", "-", "delete",
+                           "deletepermanent" }));
     // View: left before right
     QCOMPARE(keysByMenu.value("&View"),
              QStringList({ "zoomin", "zoomout", "resetzoom", "originalsize", "-", "rotateleft",
@@ -336,15 +338,15 @@ void MenuTests::menuOrderMatchesSpec()
                            "resetspeed", "increasespeed", "-", "saveframeas", "-", "options" }));
     QCOMPARE(keysByMenu.value("&Help"), QStringList({ "about", "-", "github" }));
 
-    // The right-click menus (spec §6.12). On a photo: Share | the rotations (Resize comes after
-    // them) | Rename, Copy | Show in Finder, Open With, Info | Move to Trash, and for an animated
-    // image only (hidden otherwise), Pause and Next Frame. On the empty window: Open Photo, Recent.
+    // The right-click menus (spec §6.12). On a photo: Share | the rotations and Resize | Rename and
+    // Copy | Show in Finder, Open With, Info | Move to Trash, and for an animated image only
+    // (hidden otherwise), Pause and Next Frame. On the empty window: Open Photo, Recent.
     const QMenu *contextMenu = window->findChild<QMenu *>("contextMenu");
     QVERIFY(contextMenu);
     QCOMPARE(keysOf(contextMenu),
-             QStringList({ "share", "-", "rotateleft", "rotateright", "-", "rename", "copy", "-",
-                           "opencontainingfolder", "openwith", "showfileinfo", "-", "delete", "-",
-                           "pause", "nextframe" }));
+             QStringList({ "share", "-", "rotateleft", "rotateright", "resize", "-", "rename",
+                           "copy", "-", "opencontainingfolder", "openwith", "showfileinfo", "-",
+                           "delete", "-", "pause", "nextframe" }));
     const QMenu *emptyContextMenu = window->findChild<QMenu *>("emptyContextMenu");
     QVERIFY(emptyContextMenu);
     QCOMPARE(keysOf(emptyContextMenu), QStringList({ "open", "recents" }));
@@ -393,6 +395,7 @@ void MenuTests::wording()
         { "&Open...", "열기(&O)…" },
         { "Open &URL...", "URL 열기(&U)…" },
         { "R&ename...", "이름 바꾸기(&E)…" },
+        { "Re&size...", "크기 조절(&S)…" },
         { "Save Frame &As...", "프레임 저장(&A)…" },
         { "Setting&s...", "설정…" },
         { "Preference&s...", "환경설정(&S)…" },

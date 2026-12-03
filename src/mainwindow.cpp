@@ -7,6 +7,7 @@
 #include "bomtheme.h"
 #include "bomtoast.h"
 #include "menusymbols.h"
+#include "bomresizewindow.h"
 #include "qvapplication.h"
 #include "qvcocoafunctions.h"
 #include "qvrenamedialog.h"
@@ -247,6 +248,28 @@ static QVCocoaFunctions::TrashResult moveFileToTrash(const QString &filePath)
 }
 #endif
 
+// Resize…'s Replace the Original puts originals in the Trash as deleting does: the macOS way (and
+// the tests' stand-in), else Qt's, which can't tell a location without a Trash from other failures
+static QVCocoaFunctions::TrashResult moveFileToTrashForResize(const QString &filePath)
+{
+#if defined COCOA_LOADED || defined QV_BUILDING_TESTS
+    return moveFileToTrash(filePath);
+#else
+    QVCocoaFunctions::TrashResult result;
+#  if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+    QFile file(filePath);
+    result.success = file.moveToTrash();
+    if (result.success)
+        result.pathInTrash = file.fileName();
+    else
+        result.errorDescription = file.errorString();
+#  else
+    result.trashUnsupported = true;
+#  endif
+    return result;
+#endif
+}
+
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
@@ -376,7 +399,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     contextMenu->addSeparator();
     actionManager.addCloneOfAction(contextMenu, "rotateleft");
     actionManager.addCloneOfAction(contextMenu, "rotateright");
-    // Resize… comes here, after the rotations (spec §6.15)
+    // Resize…, after the rotations (spec §6.15)
+    actionManager.addCloneOfAction(contextMenu, "resize");
     contextMenu->addSeparator();
     actionManager.addCloneOfAction(contextMenu, "rename");
     actionManager.addCloneOfAction(contextMenu, "copy");
@@ -403,6 +427,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     });
     // Its SF Symbols on macOS, also in its submenus as they open; they go on as it pops up
     ActionManager::keepMenuSymbols(contextMenu, false);
+
+    // Resize… (spec §6.15): its originals go to the Trash, and come back, as deleting has them
+    resizer = new BomResizer(this);
+    resizer->setTrash(&moveFileToTrashForResize, &fileIdentity, &trashItemIdentity);
+    connect(resizer, &BomResizer::finished, this, &MainWindow::resizeFinished);
 
     emptyContextMenu = new QMenu(this);
     emptyContextMenu->setObjectName("emptyContextMenu");
@@ -2418,4 +2447,72 @@ QString MainWindow::getActionFilePath() const
 QColor MainWindow::getBackgroundColor() const
 {
     return customBackgroundColor.isValid() ? customBackgroundColor : BomTheme::palette().canvas;
+}
+
+void MainWindow::openResizeWindow()
+{
+    // A photo showing: not a file that couldn't be opened, nor an empty window
+    const auto &details = getCurrentFileDetails();
+    if (!details.isPixmapLoaded || details.errorData.hasError || resizer->isRunning())
+        return;
+
+    // What the window knows already: nothing is read from the photo again to open it
+    BomResizeWindow::Source source;
+    PhotoResize::Photo &photo = source.photo;
+    photo.path = details.fileInfo.absoluteFilePath();
+    photo.fileName = details.fileInfo.fileName();
+    photo.baseName = details.fileInfo.completeBaseName();
+    photo.suffix = details.fileInfo.suffix();
+    photo.format = PhotoResize::normalizedFormat(details.format);
+    photo.size = details.orientationSwapsSize ? details.baseImageSize.transposed()
+                                              : details.baseImageSize;
+    photo.bytes = details.fileInfo.size();
+    const bool vector = photo.format == "svg" || photo.format == "svgz";
+    photo.resizable = !details.isMovieLoaded && !vector && !photo.size.isEmpty();
+    const QPixmap &pixmap = graphicsView->getLoadedPixmap();
+    if (!pixmap.isNull()) {
+        source.thumbnail =
+                pixmap.scaled(160, 160, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation)
+                        .toImage();
+    }
+    for (const auto &file : details.folderFileInfoList)
+        source.folder << file.absoluteFilePath;
+
+    auto *window = new BomResizeWindow(this, source, resizer);
+    window->open();
+}
+
+void MainWindow::resizeFinished(const BomResizer::Result &result)
+{
+    if (result.cancelled || result.done == 0)
+        return;
+
+    // A photo replaced while it shows: the smaller one now
+    const QString shown = getCurrentFileDetails().fileInfo.absoluteFilePath();
+    if (result.replaced && result.paths.contains(shown))
+        graphicsView->reloadFile();
+
+    const quint64 id = result.id;
+    showToast(BomResizer::doneText(result), result.undoable ? undoText() : QString(),
+              [this, id]() { undoResize(id); });
+
+    // Some it couldn't do: said once the Resize window has closed
+    if (!result.failures.isEmpty())
+        QTimer::singleShot(0, this, [this, result]() { BomResizer::showFailures(result, this); });
+}
+
+void MainWindow::undoResize(quint64 id)
+{
+    const BomResizer::UndoResult result = resizer->undo(id);
+    const QString shown = getCurrentFileDetails().fileInfo.absoluteFilePath();
+    const int index = static_cast<int>(result.paths.indexOf(shown));
+    if (index >= 0) {
+        // A copy showing is gone: its photo instead. An original put back: it shows again.
+        if (index < result.sources.size())
+            openFile(result.sources.at(index));
+        else
+            graphicsView->reloadFile();
+    }
+    if (result.left > 0)
+        showToast(BomResizer::undoLeftText(result), QString(), {});
 }
