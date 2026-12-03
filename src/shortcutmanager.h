@@ -65,7 +65,8 @@ public:
     // Older versions saved every shortcut whenever their settings were confirmed, so a saved
     // shortcut that is what an older version had as its default is one the user kept. Once for each
     // change of the defaults (spec §6.10), such a saved shortcut is removed and follows the new
-    // default; anything else saved, an empty one too, is the user's and stays.
+    // default; anything else saved is the user's and stays, a cleared one too (even where an
+    // older default had no keys).
     void forgetKeptFormerDefaults();
 
     void updateShortcuts();

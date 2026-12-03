@@ -85,8 +85,14 @@ void ShortcutManager::forgetKeptFormerDefaults()
     const auto defaults = formerDefaults();
     settings.beginGroup("shortcuts");
     for (auto it = defaults.cbegin(); it != defaults.cend(); ++it) {
-        if (settings.contains(it.key())
-            && it.value().contains(settings.value(it.key()).toStringList()))
+        if (!settings.contains(it.key()))
+            continue;
+        const QStringList saved = settings.value(it.key()).toStringList();
+        // Cleared by the user ([] or [""]) stays cleared, also where an older default had no keys
+        // (Full Screen has none in Qt's X11 scheme)
+        if (saved.join(QString()).isEmpty())
+            continue;
+        if (it.value().contains(saved))
             settings.remove(it.key());
     }
     settings.endGroup();

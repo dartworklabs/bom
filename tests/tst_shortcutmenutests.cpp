@@ -42,6 +42,8 @@ private slots:
     void keptDefaultsMove_data();
     void keptDefaultsMove();
     void keptDefaultsMoveOnce();
+    void clearedStaysClearedOnEveryKeyboardScheme_data();
+    void clearedStaysClearedOnEveryKeyboardScheme();
     void userKeyWinsOverNewDefault();
     void advancedSettingsListsNewDefaults();
     void barTooltipsFollowShortcuts();
@@ -50,6 +52,7 @@ private slots:
     void emptyWindowMenu();
     void photoMenuItemsDoTheirActions();
     void animationItemsDoTheirActions();
+    void pauseFollowsTheAnimationShown();
     void emptyMenuItemsDoTheirActions();
     void shareFromMenuPointsAtTheClick();
     void renderContextMenus();
@@ -520,9 +523,17 @@ void ShortcutMenuTests::keptDefaultsMove_data()
     QTest::newRow("Rename kept its keys")
             << "rename" << QVariant(oldRename) << true
             << QStringList({ key(Qt::CTRL | Qt::Key_Return), key(Qt::Key_F2) });
-    QTest::newRow("Reload kept its keys") << "reloadfile" << QVariant(refresh) << true << newReload;
+    // (where the platform had no keys for them, what is saved is empty: cleared, so it stays)
+    QTest::newRow("Reload kept its keys") << "reloadfile" << QVariant(refresh) << !refresh.isEmpty()
+                                          << (refresh.isEmpty() ? refresh : newReload);
     QTest::newRow("Full Screen kept its keys")
-            << "fullscreen" << QVariant(oldFullScreen) << true << newFullScreen;
+            << "fullscreen" << QVariant(oldFullScreen) << !oldFullScreen.isEmpty()
+            << (oldFullScreen.isEmpty() ? oldFullScreen : newFullScreen);
+    // Cleared by the user: stays cleared, F doesn't come back
+    QTest::newRow("Full Screen cleared (no keys)")
+            << "fullscreen" << QVariant(QStringList()) << false << QStringList();
+    QTest::newRow("Full Screen cleared (an empty key)")
+            << "fullscreen" << QVariant(QStringList(QString())) << false << QStringList(QString());
 
     // The user's own: stays, also where it holds an old default among others, and cleared ones
     QTest::newRow("Rotate Right of the user's")
@@ -604,6 +615,48 @@ void ShortcutMenuTests::keptDefaultsMoveOnce()
     }
     QSettings settings;
     QCOMPARE(settings.value("shortcuts/rotateright").toStringList(), QStringList(key(Qt::Key_Up)));
+}
+
+void ShortcutMenuTests::clearedStaysClearedOnEveryKeyboardScheme_data()
+{
+    QTest::addColumn<QString>("scheme");
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<QStringList>("cleared");
+    for (const char *scheme : { "mac", "windows", "x11", "gnome", "kde" }) {
+        for (const char *name : { "fullscreen", "reloadfile", "rotateright", "mirror" }) {
+            QTest::addRow("%s, %s, no keys", scheme, name) << scheme << name << QStringList();
+            QTest::addRow("%s, %s, an empty key", scheme, name)
+                    << scheme << name << QStringList(QString());
+        }
+    }
+}
+
+void ShortcutMenuTests::clearedStaysClearedOnEveryKeyboardScheme()
+{
+    QFETCH(QString, scheme);
+    QFETCH(QString, name);
+    QFETCH(QStringList, cleared);
+
+    // As an older version left it, the item cleared by the user. Where the platform had no keys for
+    // it (Full Screen in Qt's X11 scheme), the cleared value is the old default too: it still
+    // stays, and the new default (F) doesn't come in.
+    {
+        QSettings settings;
+        settings.remove(ShortcutManager::defaultsVersionKey);
+        settings.setValue("shortcuts/" + name, cleared);
+    }
+    const auto previous = ShortcutManager::setKeyBindings(schemeBindings(scheme));
+    QStringList shortcuts;
+    {
+        ShortcutManager manager;
+        shortcuts = entry(manager.getShortcutsList(), name).shortcuts;
+    }
+    ShortcutManager::setKeyBindings(previous);
+
+    QSettings settings;
+    QVERIFY(settings.contains("shortcuts/" + name));
+    QCOMPARE(settings.value("shortcuts/" + name).toStringList(), cleared);
+    QCOMPARE(shortcuts.join(QString()), QString());
 }
 
 void ShortcutMenuTests::userKeyWinsOverNewDefault()
@@ -908,6 +961,79 @@ void ShortcutMenuTests::animationItemsDoTheirActions()
 
     pause->trigger();
     QTRY_COMPARE(graphicsView->getLoadedMovie().state(), QMovie::Running);
+
+    closeWindow(window);
+}
+
+void ShortcutMenuTests::pauseFollowsTheAnimationShown()
+{
+    QAction *library = qvApp->getActionManager().getAction("pause");
+    // Its icon as it was, however this test ends
+    struct IconKeeper
+    {
+        QAction *action;
+        QIcon icon;
+        ~IconKeeper() { action->setIcon(icon); }
+    } keeper{ library, library->icon() };
+#ifdef Q_OS_MACOS
+    // macOS menus show SF Symbols, not the actions' icons: stand in the Windows and Linux glyph
+    library->setIcon(glyphIcon(BomGlyph::Pause));
+#endif
+    const qint64 icon = library->icon().cacheKey();
+    QVERIFY(!library->icon().isNull());
+
+    const QString first = writeAnimation("first.gif");
+    const QString second = writeAnimation("second.gif");
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    QVERIFY(openFile(window, first));
+    QTRY_VERIFY(window->getCurrentFileDetails().isMovieLoaded);
+    auto *graphicsView = window->findChild<QVGraphicsView *>();
+    const auto state = [graphicsView]() { return graphicsView->getLoadedMovie().state(); };
+    QAction *pause = actionIn(window->findChild<QMenu *>("contextMenu"), "pause");
+    const QString resume = QStringLiteral("Res&ume");
+    // Every Pause of the window (the menu bar's too) says the same, with its own icon (Bom's glyph
+    // on Windows and Linux) whether it says Pause or Resume
+    const auto sayAll = [window, icon](const QString &text) {
+        const auto clones = qvApp->getActionManager().getAllClonesOfAction("pause", window);
+        if (clones.size() < 3)
+            return false;
+        for (const QAction *clone : clones) {
+            if (clone->text() != text || clone->icon().cacheKey() != icon)
+                return false;
+        }
+        return true;
+    };
+    QCOMPARE(state(), QMovie::Running);
+    QVERIFY(sayAll(library->text()));
+
+    // Paused: Resume
+    pause->trigger();
+    QTRY_COMPARE(state(), QMovie::Paused);
+    QVERIFY(sayAll(resume));
+
+    // Another animation, playing: Pause again as soon as it shows, and choosing it pauses that one
+    QVERIFY(openFile(window, second));
+    QTRY_VERIFY(window->getCurrentFileDetails().isMovieLoaded);
+    QTRY_COMPARE(state(), QMovie::Running);
+    QVERIFY(sayAll(library->text()));
+    QVERIFY(rightClick(window));
+    QVERIFY(sayAll(library->text()));
+    closeMenus();
+    pause->trigger();
+    QTRY_COMPARE(state(), QMovie::Paused);
+    QVERIFY(sayAll(resume));
+    pause->trigger();
+    QTRY_COMPARE(state(), QMovie::Running);
+    QVERIFY(sayAll(library->text()));
+
+    // Paused another way: the menu says Resume as it opens
+    graphicsView->setPaused(true);
+    QCOMPARE(state(), QMovie::Paused);
+    QVERIFY(rightClick(window));
+    QCOMPARE(pause->text(), resume);
+    closeMenus();
+    graphicsView->setPaused(false);
 
     closeWindow(window);
 }

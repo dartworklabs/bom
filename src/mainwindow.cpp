@@ -410,6 +410,8 @@ void MainWindow::contextMenuEvent(QContextMenuEvent *event)
     // when it couldn't be opened)
     QMenu *menu = emptyView->isHidden() ? contextMenu : emptyContextMenu;
     contextMenuPoint = event->pos();
+    // Pause or Resume, as the animation is now
+    updatePauseActions();
 
     // Show native menu on macOS with cocoa framework loaded
 #ifdef COCOA_LOADED
@@ -808,10 +810,12 @@ void MainWindow::disableActions()
         menu->setEnabled(getCurrentFileDetails().isPixmapLoaded);
     }
 
-    // The right-click menu's Pause and Next Frame only for an animated image
+    // The right-click menu's Pause and Next Frame only for an animated image, and Pause in the
+    // words for the one showing now (a new one plays)
     const QList<QAction *> &animationActions = animationContextActions;
     for (QAction *action : animationActions)
         action->setVisible(getCurrentFileDetails().isMovieLoaded);
+    updatePauseActions();
 
     // The bar's buttons follow the actions they stand for; Share, the Open With menu
     const auto isActionEnabled = [this](const QString &key) {
@@ -1614,22 +1618,26 @@ void MainWindow::pause()
     if (!getCurrentFileDetails().isMovieLoaded)
         return;
 
-    const auto pauseActions = qvApp->getActionManager().getAllClonesOfAction("pause", this);
-
     // Paused only while another file loads counts as playing: the user wants it paused
-    if (graphicsView->getLoadedMovie().state() == QMovie::Running
-        || graphicsView->isPausedForLoad()) {
-        graphicsView->setPaused(true);
-        for (const auto &pauseAction : pauseActions) {
-            pauseAction->setText(tr("Res&ume"));
-            pauseAction->setIcon(QIcon::fromTheme("media-playback-start"));
-        }
-    } else {
-        graphicsView->setPaused(false);
-        for (const auto &pauseAction : pauseActions) {
-            pauseAction->setText(tr("Pause"));
-            pauseAction->setIcon(QIcon::fromTheme("media-playback-pause"));
-        }
+    graphicsView->setPaused(graphicsView->getLoadedMovie().state() == QMovie::Running
+                            || graphicsView->isPausedForLoad());
+    updatePauseActions();
+}
+
+void MainWindow::updatePauseActions()
+{
+    // Paused only while another file loads counts as playing, as for pause()
+    const bool paused = getCurrentFileDetails().isMovieLoaded
+            && graphicsView->getLoadedMovie().state() != QMovie::Running
+            && !graphicsView->isPausedForLoad();
+    const QAction *libraryPause = qvApp->getActionManager().getAction("pause");
+    const auto pauseActions = qvApp->getActionManager().getAllClonesOfAction("pause", this);
+    for (QAction *pauseAction : pauseActions) {
+        pauseAction->setText(paused ? tr("Res&ume") : libraryPause->text());
+        // Its own icon whatever it says: Bom's glyph on Windows and Linux (macOS menus keep their
+        // SF Symbol, which keepMenuSymbols puts back after a change)
+        if (pauseAction->icon().cacheKey() != libraryPause->icon().cacheKey())
+            pauseAction->setIcon(libraryPause->icon());
     }
 }
 

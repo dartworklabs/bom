@@ -208,6 +208,9 @@ private:
 
     void showErrorMessage(const QString &text, const QString &informativeText = {});
 
+    // Pause says Resume while the animation showing is paused (by the user), Pause otherwise
+    void updatePauseActions();
+
 #ifdef COCOA_LOADED
     void askDeleteImmediately(const QString &filePath, const QString &identity,
                               const QString &reason);
