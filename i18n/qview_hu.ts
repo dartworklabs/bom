@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="323"/>
+        <location filename="../src/defaultapp.cpp" line="389"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">Fotók megnyitása a Bom alkalmazással</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="328"/>
+        <location filename="../src/defaultapp.cpp" line="394"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">A fotók egy másik alkalmazásban nyílnak meg.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="333"/>
+        <location filename="../src/defaultapp.cpp" line="399"/>
         <source>Not Now</source>
         <translation type="unfinished">Most nem</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="340"/>
+        <location filename="../src/defaultapp.cpp" line="406"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 fotótípus még mindig egy másik alkalmazásban nyílik meg.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="341"/>
+        <location filename="../src/defaultapp.cpp" line="407"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 fotótípus még mindig egy másik alkalmazásban nyílik meg.</translation>
     </message>
@@ -1684,7 +1684,7 @@ A beállításoknál újra engedélyezheted őket.</translation>
     </message>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
-        <location filename="../src/bomsettingswindow.cpp" line="323"/>
+        <location filename="../src/bomsettingswindow.cpp" line="324"/>
         <source>Unknown</source>
         <translation type="unfinished">Ismeretlen</translation>
     </message>

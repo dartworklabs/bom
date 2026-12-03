@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="323"/>
+        <location filename="../src/defaultapp.cpp" line="389"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">Otvaraj fotografije aplikacijom Bom</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="328"/>
+        <location filename="../src/defaultapp.cpp" line="394"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">Fotografije se otvaraju u drugoj aplikaciji.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="333"/>
+        <location filename="../src/defaultapp.cpp" line="399"/>
         <source>Not Now</source>
         <translation type="unfinished">Ne sada</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="340"/>
+        <location filename="../src/defaultapp.cpp" line="406"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 vrsta fotografija i dalje se otvara u drugoj aplikaciji.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="341"/>
+        <location filename="../src/defaultapp.cpp" line="407"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">Vrste fotografija koje se i dalje otvaraju u drugoj aplikaciji: %1.</translation>
     </message>
@@ -1700,7 +1700,7 @@ Mogu se ponovo aktivirati u dijaloškom okviru opcija.</translation>
     </message>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
-        <location filename="../src/bomsettingswindow.cpp" line="323"/>
+        <location filename="../src/bomsettingswindow.cpp" line="324"/>
         <source>Unknown</source>
         <translation type="unfinished">Nepoznato</translation>
     </message>

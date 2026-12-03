@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="323"/>
+        <location filename="../src/defaultapp.cpp" line="389"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">Buka Foto dengan Bom</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="328"/>
+        <location filename="../src/defaultapp.cpp" line="394"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">Foto terbuka di aplikasi lain.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="333"/>
+        <location filename="../src/defaultapp.cpp" line="399"/>
         <source>Not Now</source>
         <translation type="unfinished">Nanti Saja</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="340"/>
+        <location filename="../src/defaultapp.cpp" line="406"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 jenis foto masih terbuka di aplikasi lain.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="341"/>
+        <location filename="../src/defaultapp.cpp" line="407"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 jenis foto masih terbuka di aplikasi lain.</translation>
     </message>
@@ -1684,7 +1684,7 @@ Anda dapat mengaktifkannya kembali dalam dialog opsi.</translation>
     </message>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
-        <location filename="../src/bomsettingswindow.cpp" line="323"/>
+        <location filename="../src/bomsettingswindow.cpp" line="324"/>
         <source>Unknown</source>
         <translation type="unfinished">Tidak diketahui</translation>
     </message>
