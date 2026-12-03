@@ -5,6 +5,7 @@
 #include "bomtheme.h"
 
 #include <QAbstractButton>
+#include <QCoreApplication>
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QFocusEvent>
