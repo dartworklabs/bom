@@ -524,6 +524,237 @@
     </message>
 </context>
 <context>
+    <name>BomRenameWindow</name>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="42"/>
+        <location filename="../src/bomrenamewindow.cpp" line="67"/>
+        <location filename="../src/bomrenamewindow.cpp" line="432"/>
+        <source>Rename</source>
+        <extracomment>The Rename… window&apos;s title, and its main button when it renames one photo</extracomment>
+        <translation type="unfinished">Přejmenovat</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="76"/>
+        <location filename="../src/bomrenamewindow.cpp" line="608"/>
+        <source>This Photo</source>
+        <extracomment>The Rename… window&apos;s choice of what to rename: the photo showing</extracomment>
+        <translation type="unfinished">Tato fotka</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="79"/>
+        <location filename="../src/bomrenamewindow.cpp" line="608"/>
+        <source>All %n in Folder</source>
+        <extracomment>The Rename… window&apos;s choice of what to rename: every photo in the photo&apos;s folder</extracomment>
+        <translation type="unfinished">
+            <numerusform>Všechny %n ve složce</numerusform>
+            <numerusform>Všechny %n ve složce</numerusform>
+            <numerusform>Všech %n ve složce</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="91"/>
+        <source>Date Taken + Number</source>
+        <extracomment>A rule of the Rename… window: the date the photo was taken, then a number</extracomment>
+        <translation type="unfinished">Datum pořízení + číslo</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="93"/>
+        <source>Date Taken</source>
+        <extracomment>A rule of the Rename… window: the date (and time) the photo was taken</extracomment>
+        <translation type="unfinished">Datum pořízení</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="95"/>
+        <source>Words + Number</source>
+        <extracomment>A rule of the Rename… window: words the user types, then a number</extracomment>
+        <translation type="unfinished">Text + číslo</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="97"/>
+        <source>Date Taken + Original Name</source>
+        <extracomment>A rule of the Rename… window: the date the photo was taken, then its name now</extracomment>
+        <translation type="unfinished">Datum pořízení + původní název</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="143"/>
+        <source>Underscore</source>
+        <extracomment>What the Rename… window puts between the parts of a name: &quot;_&quot;</extracomment>
+        <translation type="unfinished">Podtržítko</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="145"/>
+        <source>Hyphen</source>
+        <extracomment>What the Rename… window puts between the parts of a name: &quot;-&quot;</extracomment>
+        <translation type="unfinished">Spojovník</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="147"/>
+        <source>Space</source>
+        <extracomment>What the Rename… window puts between the parts of a name: &quot; &quot;</extracomment>
+        <translation type="unfinished">Mezera</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="149"/>
+        <source>None</source>
+        <extracomment>What the Rename… window puts between the parts of a name: nothing</extracomment>
+        <translation type="unfinished">Nic</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="161"/>
+        <source>Rule</source>
+        <extracomment>The Rename… window&apos;s row that picks the rule</extracomment>
+        <translation type="unfinished">Pravidlo</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="163"/>
+        <source>Words</source>
+        <extracomment>The Rename… window&apos;s row for the words that start each name</extracomment>
+        <translation type="unfinished">Text</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="166"/>
+        <source>Date Style</source>
+        <extracomment>The Rename… window&apos;s row for how the date is written, each choice shown with the photo&apos;s own date</extracomment>
+        <translation type="unfinished">Formát data</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="168"/>
+        <source>Start At</source>
+        <extracomment>The Rename… window&apos;s row for the first photo&apos;s number</extracomment>
+        <translation type="unfinished">Začít od</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="170"/>
+        <source>Digits</source>
+        <extracomment>The Rename… window&apos;s row for how many digits a number has (001)</extracomment>
+        <translation type="unfinished">Číslic</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="172"/>
+        <source>Between</source>
+        <extracomment>The Rename… window&apos;s row for what goes between the parts of a name</extracomment>
+        <translation type="unfinished">Oddělovač</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="181"/>
+        <source>Preview</source>
+        <extracomment>The heading over the Rename… window&apos;s list of names now and after</extracomment>
+        <translation type="unfinished">Náhled</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="189"/>
+        <source>Same name</source>
+        <extracomment>A tag on a line of the Rename… window&apos;s list whose new name another photo would get too</extracomment>
+        <translation type="unfinished">Stejný název</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="191"/>
+        <source>Unchanged</source>
+        <extracomment>In place of a new name in the Rename… window&apos;s list, when the name stays as it is</extracomment>
+        <translation type="unfinished">Beze změny</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="208"/>
+        <source>Add a Number</source>
+        <extracomment>The fix offered when names would clash in the Rename… window: a number after each name</extracomment>
+        <translation type="unfinished">Přidat číslo</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="225"/>
+        <source>Cancel</source>
+        <extracomment>The Rename… window&apos;s button that closes it without renaming anything</extracomment>
+        <translation type="unfinished">Zrušit</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="240"/>
+        <source>Name Pattern</source>
+        <extracomment>The heading over the Rename… window&apos;s rule and its fields</extracomment>
+        <translation type="unfinished">Vzor názvu</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="341"/>
+        <source>%n photos in “%1”</source>
+        <extracomment>Under the Rename… window&apos;s title: how many photos, and their folder&apos;s name</extracomment>
+        <translation type="unfinished">
+            <numerusform>%n fotka v „%1“</numerusform>
+            <numerusform>%n fotky v „%1“</numerusform>
+            <numerusform>%n fotek v „%1“</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="388"/>
+        <source>Reading photos…</source>
+        <extracomment>Over the Rename… window&apos;s list while the photos&apos; dates are being read</extracomment>
+        <translation type="unfinished">Načítání fotek…</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="391"/>
+        <source>%n will change</source>
+        <extracomment>Over the Rename… window&apos;s list: how many photos get a new name</extracomment>
+        <translation type="unfinished">
+            <numerusform>Změní se %n</numerusform>
+            <numerusform>Změní se %n</numerusform>
+            <numerusform>Změní se %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="394"/>
+        <source>No change</source>
+        <extracomment>Over the Rename… window&apos;s list when no photo would get a new name</extracomment>
+        <translation type="unfinished">Žádná změna</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="400"/>
+        <source>Photos without a date taken use the date they were changed.</source>
+        <extracomment>A note under the Rename… window&apos;s list</extracomment>
+        <translation type="unfinished">Fotky bez data pořízení použijí datum změny.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="404"/>
+        <source>Numbers follow the photo order.</source>
+        <extracomment>A note under the Rename… window&apos;s list: numbers go in the order the photos show in</extracomment>
+        <translation type="unfinished">Čísla jdou v pořadí fotek.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="414"/>
+        <source>%n photos would get the same name.</source>
+        <extracomment>Under the Rename… window&apos;s list when new names would clash</extracomment>
+        <translation type="unfinished">
+            <numerusform>%n fotka by dostala stejný název.</numerusform>
+            <numerusform>%n fotky by dostaly stejný název.</numerusform>
+            <numerusform>%n fotek by dostalo stejný název.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="430"/>
+        <source>Rename %n</source>
+        <extracomment>The Rename… window&apos;s main button for the folder&apos;s photos</extracomment>
+        <translation type="unfinished">
+            <numerusform>Přejmenovat %n</numerusform>
+            <numerusform>Přejmenovat %n</numerusform>
+            <numerusform>Přejmenovat %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="554"/>
+        <source>Some photos changed while this window was open, so nothing was renamed. Check the list and try again.</source>
+        <extracomment>Under the Rename… window&apos;s list when a photo was moved, changed or replaced, or a new name was taken, after the list was made</extracomment>
+        <translation type="unfinished">Některé fotky se změnily, zatímco bylo okno otevřené, proto se nic nepřejmenovalo. Zkontrolujte seznam a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="558"/>
+        <source>Couldn&apos;t rename “%1” (%2), and some photos couldn&apos;t get their names back. Check the folder.</source>
+        <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
+        <translation type="unfinished">„%1“ nelze přejmenovat (%2) a některým fotkám se nepodařilo vrátit názvy. Zkontrolujte složku.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="563"/>
+        <source>Couldn&apos;t rename “%1” (%2). Every photo keeps its name.</source>
+        <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
+        <translation type="unfinished">„%1“ nelze přejmenovat (%2). Všechny fotky si ponechávají své názvy.</translation>
+    </message>
+</context>
+<context>
     <name>DefaultAppController</name>
     <message>
         <location filename="../src/defaultapp.cpp" line="411"/>
@@ -743,6 +974,40 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
         <source>Couldn&apos;t find it in the Recycle Bin</source>
         <extracomment>A note on Windows after Undo when the photo it would put back is no longer in the Recycle Bin</extracomment>
         <translation type="unfinished">V koši se to nenašlo</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1928"/>
+        <source>A photo was changed, moved or renamed again since, so every name stays as it is.</source>
+        <extracomment>Why Undo after renaming photos didn&apos;t put their names back</extracomment>
+        <translation type="unfinished">Fotka byla mezitím změněna, přesunuta nebo znovu přejmenována, proto všechny názvy zůstávají, jak jsou.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1935"/>
+        <source>Some photos couldn&apos;t get their names back. Check the folder.</source>
+        <extracomment>After Undo of a rename failed halfway and some names couldn&apos;t be put back either</extracomment>
+        <translation type="unfinished">Některým fotkám se nepodařilo vrátit názvy. Zkontrolujte složku.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1939"/>
+        <source>Couldn&apos;t undo the rename.</source>
+        <extracomment>When Undo after renaming photos couldn&apos;t put their names back</extracomment>
+        <translation type="unfinished">Přejmenování nelze vrátit zpět.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1976"/>
+        <source>Renamed</source>
+        <extracomment>The note after renaming one photo</extracomment>
+        <translation type="unfinished">Přejmenováno</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/mainwindow.cpp" line="1979"/>
+        <source>Renamed %n Photos</source>
+        <extracomment>The note after renaming several photos at once</extracomment>
+        <translation type="unfinished">
+            <numerusform>Přejmenována %n fotka</numerusform>
+            <numerusform>Přejmenovány %n fotky</numerusform>
+            <numerusform>Přejmenováno %n fotek</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -1489,33 +1754,27 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
 <context>
     <name>QVRenameDialog</name>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="14"/>
         <source>Rename...</source>
-        <translation>Přejmenovat…</translation>
+        <translation type="vanished">Přejmenovat…</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="15"/>
         <source>File name:</source>
-        <translation>Název souboru:</translation>
+        <translation type="vanished">Název souboru:</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="26"/>
-        <location filename="../src/qvrenamedialog.cpp" line="45"/>
         <source>Error</source>
-        <translation>Chyba</translation>
+        <translation type="vanished">Chyba</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="26"/>
         <source>Could not rename %1:
 No write permission or file is read-only.</source>
-        <translation>Nepodařilo se přejmenovat %1:
+        <translation type="vanished">Nepodařilo se přejmenovat %1:
 Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="45"/>
         <source>Could not rename %1:
 (Check that all characters are valid)</source>
-        <translation>Nepodařilo se přejmenovat %1:
+        <translation type="vanished">Nepodařilo se přejmenovat %1:
 (Zkontrolujte platnost všech znaků)</translation>
     </message>
 </context>
