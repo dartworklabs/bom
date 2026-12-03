@@ -28,7 +28,8 @@ constexpr int CardRadius = 10;
 void themeWindow(QWidget *window);
 
 // Gives push buttons (by their property bomKind: "primary" ink pill, "secondary" soft pill (the
-// default), "text" muted text, "swatch" a colour dot and its name), a button box with its buttons,
+// default), "chip" a white pill for a card, "text" muted text, "swatch" a colour dot and its
+// name), a button box with its buttons,
 // spin boxes (a white chip with chevrons) and a scroll area's scroll bars (thin, except on macOS,
 // whose own are) Bom's look. They draw with Fusion underneath, the same on every platform; no other
 // widget's style changes.
@@ -157,8 +158,7 @@ private:
     QStringList reservedTexts;
 };
 
-// A whole card that is a button: its text on the left and › on the right, or for an action that
-// stays in the window no ›, and maybe a short muted note on the right
+// A whole card that is a button: its text on the left and › on the right
 class BomRowButton : public QPushButton
 {
     Q_OBJECT
@@ -166,22 +166,12 @@ class BomRowButton : public QPushButton
 public:
     explicit BomRowButton(QWidget *parent = nullptr);
 
-    void setShowsChevron(bool showsChevron);
-
-    // Muted, at the right; shortened to the room the text leaves
-    void setTrailingText(const QString &text);
-    QString trailingText() const { return trailing; }
-
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
 protected:
     bool event(QEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
-
-private:
-    bool chevron = true;
-    QString trailing;
 };
 
 // The sidebar of Advanced Settings: a list of pages, each with a line icon, the chosen one on a

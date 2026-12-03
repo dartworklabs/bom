@@ -41,10 +41,9 @@ BomPillButton::BomPillButton(Style style, QWidget *parent)
             QOverload<>::of(&QWidget::update));
 }
 
-void BomPillButton::setPillStyle(Style newStyle)
+void BomPillButton::setTextColor(const QColor &color)
 {
-    style = newStyle;
-    updateGeometry();
+    textColor = color;
     update();
 }
 
@@ -191,9 +190,6 @@ void BomPillButton::paintEvent(QPaintEvent *event)
     const bool lit = enabled && (isDown() || hovered);
     QColor fill;
     QColor foreground;
-    // Over the fill: the chip's hover face and edge
-    QColor overlay;
-    QColor edge;
     switch (style) {
     case Style::Ink:
         fill = !enabled    ? colors.faint
@@ -206,18 +202,13 @@ void BomPillButton::paintEvent(QPaintEvent *event)
         fill = lit ? colors.softHover : colors.soft;
         foreground = enabled ? colors.ink : colors.faint;
         break;
-    case Style::Chip:
-        fill = colors.chip;
-        if (lit)
-            overlay = colors.hover;
-        edge = colors.wellEdge;
-        foreground = enabled ? colors.ink : colors.faint;
-        break;
     case Style::Text:
         fill = lit ? colors.hover : QColor(Qt::transparent);
         foreground = enabled ? colors.muted : colors.faint;
         break;
     }
+    if (enabled && textColor.isValid())
+        foreground = textColor;
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
@@ -226,17 +217,6 @@ void BomPillButton::paintEvent(QPaintEvent *event)
     painter.setPen(Qt::NoPen);
     painter.setBrush(fill);
     painter.drawRoundedRect(pill, radius, radius);
-    if (overlay.isValid()) {
-        painter.setBrush(overlay);
-        painter.drawRoundedRect(pill, radius, radius);
-    }
-    if (edge.isValid()) {
-        painter.setPen(QPen(edge, 1));
-        painter.setBrush(Qt::NoBrush);
-        const QRectF inside = pill.adjusted(0.5, 0.5, -0.5, -0.5);
-        painter.drawRoundedRect(inside, inside.height() / 2, inside.height() / 2);
-        painter.setPen(Qt::NoPen);
-    }
 
     if (showsFocusRing()) {
         painter.setPen(QPen(palette().color(QPalette::Highlight), 2));

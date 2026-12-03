@@ -33,16 +33,33 @@ public:
     }
 };
 
-const QString broadImageType = QStringLiteral("public.image");
+// On a worker thread: the photo types the system knows that this app isn't the default viewer of
+QStringList typesNotOpenedBy(const DefaultAppBackend &backend)
+{
+    QStringList types;
+    const QString app = backend.appIdentifier();
+    if (app.isEmpty())
+        return types;
+    const QStringList photoTypes = DefaultApp::photoContentTypes();
+    for (const QString &type : photoTypes) {
+        if (!backend.knowsType(type))
+            continue;
+        if (backend.defaultViewer(type).compare(app, Qt::CaseInsensitive) != 0)
+            types << type;
+    }
+    return types;
+}
 
 } // namespace
 
 QStringList DefaultApp::photoContentTypes()
 {
-    // The order is the order of the requests: the common photos first. Keep it the same as the
-    // concrete types in dist/mac/Info.plist.in (InfoPlistTests compares them). Apple's PICT
-    // (com.apple.pict) isn't one: Bom reads Softimage's PIC, which macOS takes for PICT by the
-    // .pic extension, so that one stays with the extensions.
+    // The owner's choice (2026-12-03): photo formats and RAW, not SVG, PSD, icons, EXR, HDR, DDS
+    // or the netpbm and X11 formats, which Info.plist declares for Open With only. The order is
+    // the order of the requests, the common ones first. The RAW types are the system's types for
+    // the extensions Bom's RAW reader (kimg_raw, LibRaw) declares; extensions macOS has no type
+    // for, or another type (.sti), are left out. Keep it the same as the first document type in
+    // dist/mac/Info.plist.in; InfoPlistTests checks both against the readers.
     return {
         QStringLiteral("public.jpeg"),
         QStringLiteral("public.heic"),
@@ -53,18 +70,32 @@ QStringList DefaultApp::photoContentTypes()
         QStringLiteral("public.avif"),
         QStringLiteral("public.jpeg-xl"),
         QStringLiteral("public.tiff"),
-        QStringLiteral("public.camera-raw-image"),
         QStringLiteral("com.microsoft.bmp"),
-        QStringLiteral("public.svg-image"),
-        QStringLiteral("com.adobe.photoshop-image"),
-        QStringLiteral("com.truevision.tga-image"),
-        QStringLiteral("com.sgi.sgi-image"),
-        QStringLiteral("com.microsoft.ico"),
-        QStringLiteral("com.apple.icns"),
-        QStringLiteral("com.ilm.openexr-image"),
-        QStringLiteral("public.radiance"),
-        QStringLiteral("public.pbm"),
-        QStringLiteral("public.xbitmap-image"),
+        QStringLiteral("public.jpeg-2000"),
+        // RAW
+        QStringLiteral("com.adobe.raw-image"),
+        QStringLiteral("com.canon.cr2-raw-image"),
+        QStringLiteral("com.canon.cr3-raw-image"),
+        QStringLiteral("com.canon.crw-raw-image"),
+        QStringLiteral("com.nikon.raw-image"),
+        QStringLiteral("com.nikon.nrw-raw-image"),
+        QStringLiteral("com.sony.arw-raw-image"),
+        QStringLiteral("com.sony.sr2-raw-image"),
+        QStringLiteral("com.sony.raw-image"),
+        QStringLiteral("com.fuji.raw-image"),
+        QStringLiteral("com.olympus.raw-image"),
+        QStringLiteral("com.panasonic.rw2-raw-image"),
+        QStringLiteral("com.panasonic.raw-image"),
+        QStringLiteral("com.pentax.raw-image"),
+        QStringLiteral("com.leica.rwl-raw-image"),
+        QStringLiteral("com.samsung.raw-image"),
+        QStringLiteral("com.hasselblad.3fr-raw-image"),
+        QStringLiteral("com.hasselblad.fff-raw-image"),
+        QStringLiteral("com.phaseone.raw-image"),
+        QStringLiteral("com.leafamerica.raw-image"),
+        QStringLiteral("com.konicaminolta.raw-image"),
+        QStringLiteral("com.kodak.raw-image"),
+        QStringLiteral("com.epson.raw-image"),
     };
 }
 
@@ -105,60 +136,95 @@ DefaultAppController::DefaultAppController(std::unique_ptr<DefaultAppBackend> ne
                                            QObject *parent)
     : QObject(parent), backend(std::move(newBackend))
 {
+    // One question at a time
+    pool.setMaxThreadCount(1);
     promptDismissed = QSettings().value(dismissedKey(), false).toBool();
 
     // The user may have picked another app in Finder while Bom was in the back
     if (auto *application = qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
         connect(application, &QGuiApplication::applicationStateChanged, this,
                 [this](Qt::ApplicationState state) {
-                    if (state == Qt::ApplicationActive && queried && !working && query())
-                        emit changed();
+                    if (state == Qt::ApplicationActive && answered && !working)
+                        check();
                 });
     }
 }
 
-DefaultAppController::~DefaultAppController() = default;
+DefaultAppController::~DefaultAppController()
+{
+    // A worker still asking posts its answer to this object, so it must finish first
+    pool.waitForDone();
+}
 
 void DefaultAppController::setBackend(std::unique_ptr<DefaultAppBackend> newBackend)
 {
-    // A run of the old backend ends here; its late answers are dropped
+    // A run or check of the old backend ends here; its late answers are dropped
     ++generation;
     backend = std::move(newBackend);
-    queried = false;
+    answered = false;
     pending.clear();
     working = false;
     runQueue.clear();
     runDeclined = false;
+    finishing = false;
     typesLeft = -1;
     emit changed();
 }
 
-QStringList DefaultAppController::typesToChange()
+void DefaultAppController::check()
 {
-    ensureQueried();
-    return pending;
+    if (checking) {
+        checkAgain = true;
+        return;
+    }
+    checking = true;
+    checkingGeneration = generation;
+    const std::shared_ptr<DefaultAppBackend> asked = backend;
+    const quint64 checkGeneration = generation;
+    pool.start([this, asked, checkGeneration]() {
+        const QStringList types = asked ? typesNotOpenedBy(*asked) : QStringList();
+        // The controller waits for this worker before it goes, so it is still there
+        QMetaObject::invokeMethod(
+                this, [this, checkGeneration, types]() { answer(checkGeneration, types); },
+                Qt::QueuedConnection);
+    });
 }
 
-bool DefaultAppController::offersAction()
+void DefaultAppController::answer(quint64 checkGeneration, const QStringList &types)
 {
-    return working || !typesToChange().isEmpty();
-}
+    checking = false;
+    const bool again = checkAgain;
+    checkAgain = false;
+    if (again)
+        check();
+    if (checkGeneration != generation)
+        return;
 
-bool DefaultAppController::offersPrompt()
-{
-    return !promptDismissed && offersAction();
+    bool notify = !answered || types != pending;
+    if (typesLeft >= 0 && types != pending)
+        typesLeft = types.size();
+    answered = true;
+    pending = types;
+    // The check that ends a run started after its last request; one asked for meanwhile comes
+    // after it, so wait for that
+    if (finishing && !again) {
+        finishing = false;
+        working = false;
+        typesLeft = pending.size();
+        notify = true;
+    }
+    if (notify)
+        emit changed();
 }
 
 void DefaultAppController::makeDefault()
 {
-    if (working)
-        return;
-    ensureQueried();
-    if (pending.isEmpty())
+    if (working || !answered || pending.isEmpty() || !backend)
         return;
     working = true;
     runQueue = pending;
     runDeclined = false;
+    finishing = false;
     typesLeft = -1;
     emit changed();
     setNext();
@@ -176,8 +242,8 @@ void DefaultAppController::dismissPrompt()
 void DefaultAppController::refresh()
 {
     promptDismissed = QSettings().value(dismissedKey(), false).toBool();
-    queried = false;
     emit changed();
+    check();
 }
 
 QString DefaultAppController::actionText()
@@ -195,14 +261,19 @@ QString DefaultAppController::notNowText()
     return tr("Not Now");
 }
 
+QString DefaultAppController::typesLeftText(int count)
+{
+    // Two sentences rather than a plural form: English has no catalog of its own to supply one
+    if (count == 1)
+        return tr("1 photo type still opens in another app.");
+    return tr("%1 photo types still open in another app.").arg(count);
+}
+
 QString DefaultAppController::statusText() const
 {
     if (working || typesLeft <= 0 || pending.isEmpty())
         return {};
-    // Two sentences rather than a plural form: English has no catalog of its own to supply one
-    if (typesLeft == 1)
-        return tr("1 photo type still opens in another app.");
-    return tr("%1 photo types still open in another app.").arg(typesLeft);
+    return typesLeftText(typesLeft);
 }
 
 QString DefaultAppController::dismissedKey()
@@ -210,38 +281,15 @@ QString DefaultAppController::dismissedKey()
     return QStringLiteral("defaultapp/promptdismissed");
 }
 
-void DefaultAppController::ensureQueried()
-{
-    if (!queried)
-        query();
-}
-
-bool DefaultAppController::query()
-{
-    QStringList types;
-    const QString app = backend ? backend->appIdentifier() : QString();
-    if (!app.isEmpty()) {
-        const QStringList photoTypes = DefaultApp::photoContentTypes();
-        for (const QString &type : photoTypes) {
-            if (type == broadImageType || !backend->knowsType(type))
-                continue;
-            if (backend->defaultViewer(type).compare(app, Qt::CaseInsensitive) != 0)
-                types << type;
-        }
-    }
-    queried = true;
-    const bool differs = types != pending;
-    pending = types;
-    // What a run left behind follows what the system says now
-    if (differs && typesLeft >= 0)
-        typesLeft = pending.size();
-    return differs;
-}
-
 void DefaultAppController::setNext()
 {
     if (runQueue.isEmpty() || runDeclined || !backend) {
-        finishRun();
+        // What the system says now, whatever each request answered
+        finishing = true;
+        if (checking)
+            checkAgain = true;
+        else
+            check();
         return;
     }
     const QString type = runQueue.takeFirst();
@@ -259,14 +307,4 @@ void DefaultAppController::setNext()
             self->runDeclined = true;
         self->setNext();
     });
-}
-
-void DefaultAppController::finishRun()
-{
-    working = false;
-    runQueue.clear();
-    // What the system says now, whatever each request answered
-    query();
-    typesLeft = pending.size();
-    emit changed();
 }

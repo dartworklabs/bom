@@ -890,7 +890,11 @@ void SettingsWindowTests::keyboardAndAccessibility()
     // it; three cards of 40-high rows; the caption under them at 12 pt
     QCOMPARE(settingsWindow->windowTitle(), QString("Settings"));
     QVERIFY(!settingsWindow->findChild<QLabel *>("titleLabel"));
-    QCOMPARE(settingsWindow->findChildren<BomCard *>().count(), 2);
+    // (the default app card shows only where Bom can be and isn't the default photo viewer)
+    int cards = 0;
+    for (const BomCard *card : settingsWindow->findChildren<BomCard *>())
+        cards += card->isVisibleTo(settingsWindow) ? 1 : 0;
+    QCOMPARE(cards, 2);
     for (QWidget *control : order) {
         // Popups sit in rows; switches and the advanced row are rows
         QWidget *row = qobject_cast<BomPopup *>(control) ? control->parentWidget() : control;

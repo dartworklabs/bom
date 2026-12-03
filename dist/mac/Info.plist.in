@@ -26,10 +26,10 @@
 	<string>Fork of qView © 2018-2025 jurplel and qView contributors, maintained by dartworklabs. GPLv3.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
-		<!-- The photo types Bom asks to be the default viewer of ("Open Photos with Bom"), the
-		     same as DefaultApp::photoContentTypes() in src/defaultapp.cpp. Alternate: Bom is one
-		     of the apps that can open them and becomes the default only when the user says so.
-		     Not com.apple.pict: Bom's .pic is Softimage PIC, which it reads by extension below. -->
+		<!-- The photo types Bom asks to be the default viewer of ("Open Photos with Bom"): the
+		     photo formats and each camera's RAW type Bom reads, the same as
+		     DefaultApp::photoContentTypes() in src/defaultapp.cpp. Alternate: Bom is one of the
+		     apps that can open them and becomes the default only when the user says so. -->
 		<dict>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
@@ -46,8 +46,44 @@
 				<string>public.avif</string>
 				<string>public.jpeg-xl</string>
 				<string>public.tiff</string>
-				<string>public.camera-raw-image</string>
 				<string>com.microsoft.bmp</string>
+				<string>public.jpeg-2000</string>
+				<string>com.adobe.raw-image</string>
+				<string>com.canon.cr2-raw-image</string>
+				<string>com.canon.cr3-raw-image</string>
+				<string>com.canon.crw-raw-image</string>
+				<string>com.nikon.raw-image</string>
+				<string>com.nikon.nrw-raw-image</string>
+				<string>com.sony.arw-raw-image</string>
+				<string>com.sony.sr2-raw-image</string>
+				<string>com.sony.raw-image</string>
+				<string>com.fuji.raw-image</string>
+				<string>com.olympus.raw-image</string>
+				<string>com.panasonic.rw2-raw-image</string>
+				<string>com.panasonic.raw-image</string>
+				<string>com.pentax.raw-image</string>
+				<string>com.leica.rwl-raw-image</string>
+				<string>com.samsung.raw-image</string>
+				<string>com.hasselblad.3fr-raw-image</string>
+				<string>com.hasselblad.fff-raw-image</string>
+				<string>com.phaseone.raw-image</string>
+				<string>com.leafamerica.raw-image</string>
+				<string>com.konicaminolta.raw-image</string>
+				<string>com.kodak.raw-image</string>
+				<string>com.epson.raw-image</string>
+			</array>
+		</dict>
+		<!-- Other types Bom reads, for Open With only: it never asks to be their default viewer.
+		     The RAW family is here as a declaration; macOS keeps the default app per camera type.
+		     Not com.apple.pict: Bom's .pic is Softimage PIC, which it reads by extension below. -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.camera-raw-image</string>
 				<string>public.svg-image</string>
 				<string>com.adobe.photoshop-image</string>
 				<string>com.truevision.tga-image</string>
@@ -56,13 +92,15 @@
 				<string>com.apple.icns</string>
 				<string>com.ilm.openexr-image</string>
 				<string>public.radiance</string>
+				<string>com.microsoft.dds</string>
 				<string>public.pbm</string>
 				<string>public.xbitmap-image</string>
 			</array>
 		</dict>
-		<!-- Every extension Bom has opened, kept apart (a dictionary with LSItemContentTypes ignores
-		     its extensions): the formats with no system type, and those an older macOS has no type
-		     for yet (AVIF before macOS 13, JPEG XL before 14). -->
+		<!-- Every extension Bom has opened, as before and at the same (default) rank, kept apart (a
+		     dictionary with LSItemContentTypes ignores its extensions): the formats with no system
+		     type, and those an older macOS has no type for yet (AVIF before macOS 13, JPEG XL
+		     before 14). -->
 		<dict>
 			<key>CFBundleTypeExtensions</key>
 			<array>
@@ -112,8 +150,6 @@
 			</array>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
-			<key>LSHandlerRank</key>
-			<string>Alternate</string>
 		</dict>
 		<!-- Any other image, only so that Bom is in Open With for it; Bom never asks to be its
 		     default viewer -->

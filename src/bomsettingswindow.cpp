@@ -4,9 +4,11 @@
 #include "defaultapp.h"
 #include "qvapplication.h"
 
+#include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QPushButton>
 #include <QStandardItemModel>
 #include <QVBoxLayout>
 
@@ -86,23 +88,55 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
     updateCheckbox = nullptr;
 #endif
 
-    // Pressing it asks the system, which may ask the user per type; the row stays until every type
-    // is Bom's, and says how many are left after a run that didn't get them all
-    defaultAppButton = new BomRowButton;
+    // While Bom doesn't open photos, a card like the empty window's offer: why on the left, muted,
+    // and the action as a pill on the right. Pressing it asks the system, which may ask the user
+    // per type; the card stays until every type is Bom's, and says how many are left after a run
+    // that didn't get them all.
+    defaultAppLabel = new QLabel(DefaultAppController::promptText());
+    defaultAppLabel->setObjectName("defaultAppLabel");
+    defaultAppLabel->setFont(rowFont);
+    defaultAppLabel->setProperty("bomMuted", true);
+    {
+        // As wide as its longest wording, so a run's result never resizes the window
+        const QFontMetrics metrics(rowFont);
+        int widest = 0;
+        for (const QString &text :
+             { DefaultAppController::promptText(), DefaultAppController::typesLeftText(1),
+               DefaultAppController::typesLeftText(88) })
+            widest = qMax(widest, metrics.horizontalAdvance(text));
+        defaultAppLabel->setMinimumWidth(widest);
+    }
+    defaultAppButton = new QPushButton(DefaultAppController::actionText());
     defaultAppButton->setObjectName("defaultAppButton");
-    defaultAppButton->setText(DefaultAppController::actionText());
-    defaultAppButton->setFont(rowFont);
+    // On the card's well the soft pill wouldn't show (spec §6.1): the white chip
+    defaultAppButton->setProperty("bomKind", "chip");
+    defaultAppButton->setFont(BomTheme::font(13, 600, -0.005));
     defaultAppButton->setAccessibleName(defaultAppButton->text());
-    defaultAppButton->setShowsChevron(false);
+    // Return in this window shouldn't change the default apps
     defaultAppButton->setAutoDefault(false);
+    BomControls::applyStyle(defaultAppButton);
     connect(defaultAppButton, &QPushButton::clicked, this,
             [] { DefaultAppController::instance()->makeDefault(); });
+    auto *defaultAppRow = new BomRow;
+    auto *defaultAppRowLayout = new QHBoxLayout(defaultAppRow);
+    // The pill as far from the card's right edge as from its top and bottom
+    defaultAppRowLayout->setContentsMargins(BomControls::RowInset, 0,
+                                            (BomControls::RowHeight - 28) / 2, 0);
+    defaultAppRowLayout->setSpacing(10);
+    defaultAppRowLayout->addWidget(defaultAppLabel);
+    defaultAppRowLayout->addStretch(1);
+    defaultAppRowLayout->addWidget(defaultAppButton);
+    auto *defaultAppCard = new BomCard;
+    defaultAppCard->setObjectName("defaultAppCard");
+    auto *defaultAppCardLayout = new QVBoxLayout(defaultAppCard);
+    defaultAppCardLayout->setContentsMargins(0, 0, 0, 0);
+    defaultAppCardLayout->addWidget(defaultAppRow);
     defaultAppArea = new QWidget;
     defaultAppArea->setObjectName("defaultAppArea");
     auto *defaultAppLayout = new QVBoxLayout(defaultAppArea);
     defaultAppLayout->setContentsMargins(0, 0, 0, 14);
     defaultAppLayout->setSpacing(0);
-    defaultAppLayout->addWidget(defaultAppButton);
+    defaultAppLayout->addWidget(defaultAppCard);
     defaultAppArea->hide();
 
     advancedButton = new BomRowButton;
@@ -161,7 +195,7 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
             switchesLayout->addWidget(checkbox);
     }
 
-    // Three cards (four while the default app row shows), then the caption under the last
+    // Three cards (four while the default app card shows), then the caption under the last
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(20, 20, 20, 16);
     layout->setSpacing(0);
@@ -199,19 +233,19 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
     applyTheme();
     syncDefaultApp();
     fitSize();
+    // Ask the system again, off the GUI thread; the card shows when the answer says so
+    DefaultAppController::instance()->check();
 }
 
 void BomSettingsWindow::syncDefaultApp()
 {
     auto *controller = DefaultAppController::instance();
     const bool offered = controller->offersAction();
-    // On the right, muted like a popup's value: why the row is there, or what a run left
+    // Why the card is there, or what a run left
     const QString status = controller->statusText();
-    const QString note = status.isEmpty() ? DefaultAppController::promptText() : status;
+    defaultAppLabel->setText(status.isEmpty() ? DefaultAppController::promptText() : status);
     defaultAppButton->setEnabled(!controller->isWorking());
-    defaultAppButton->setTrailingText(note);
-    defaultAppButton->setToolTip(note);
-    defaultAppButton->setAccessibleDescription(note);
+    defaultAppButton->setAccessibleDescription(defaultAppLabel->text());
     // Hidden explicitly from the start, so isHidden() says what the window shows
     if (offered == !defaultAppArea->isHidden())
         return;

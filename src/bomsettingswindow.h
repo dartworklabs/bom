@@ -10,10 +10,11 @@ class BomRowButton;
 class BomSwitch;
 class QComboBox;
 class QLabel;
+class QPushButton;
 
 // The Settings window (spec §6.6, the owner's candidate A): the few settings ordinary users change,
 // as rows on grouped cards, each saved the moment it changes, and a row to the advanced dialog for
-// everything else. While Bom doesn't open photos, a row above it makes it (spec §6.9). It follows
+// everything else. While Bom doesn't open photos, a card above it makes it (spec §6.9). It follows
 // the settings as they change anywhere, and Bom's light or dark look.
 class BomSettingsWindow : public QDialog
 {
@@ -52,7 +53,8 @@ private:
     BomSwitch *updateCheckbox;
     // Its card and the space under it, hidden together
     QWidget *defaultAppArea;
-    BomRowButton *defaultAppButton;
+    QLabel *defaultAppLabel;
+    QPushButton *defaultAppButton;
     BomRowButton *advancedButton;
     QLabel *captionLabel;
 };

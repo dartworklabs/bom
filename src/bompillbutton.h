@@ -6,7 +6,7 @@
 #include <QAbstractButton>
 
 // A fully round button in Bom's colours (spec §6.1): the ink pill (ink fill, canvas text) or the
-// grey pill (soft fill, softHover under the mouse), and the chip and text pills of the smaller
+// grey pill (soft fill, softHover under the mouse), and the text pill, a link, of the smaller
 // prompts. While disabled it is drawn faint. It can carry a glyph before or after its text,
 // or show only its glyph in a round button where there is no room for words. Space and Return
 // press it. Only its rounded shape counts as the button: a click must start and end inside it, and
@@ -15,9 +15,8 @@
 class BomPillButton : public QAbstractButton
 {
 public:
-    // Chip is the white (dark grey in dark) pill with a fine edge for a card's well, where the grey
-    // pill wouldn't show; Text is muted words with no fill until the mouse is over them, a link
-    enum class Style { Ink, Soft, Chip, Text };
+    // Text is muted words with no fill until the mouse is over them, a link
+    enum class Style { Ink, Soft, Text };
 
     // Which palette it draws with: the theme's, or always the light or dark one (on a background
     // colour the user picked)
@@ -25,8 +24,9 @@ public:
 
     explicit BomPillButton(Style style, QWidget *parent = nullptr);
 
-    void setPillStyle(Style style);
-    Style pillStyle() const { return style; }
+    // The words' colour in place of the palette's (the text pill's muted), for a background of the
+    // user's own where that wouldn't read; an invalid colour goes back to the palette's
+    void setTextColor(const QColor &color);
 
     void setLeadingGlyph(BomGlyph glyph);
     void setTrailingGlyph(BomGlyph glyph);
@@ -88,6 +88,7 @@ private:
     bool focusFromKeyboard = false;
     bool iconOnly = false;
     bool hovered = false;
+    QColor textColor;
 };
 
 #endif // BOMPILLBUTTON_H

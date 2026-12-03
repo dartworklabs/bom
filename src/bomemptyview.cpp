@@ -199,7 +199,8 @@ void BomEmptyView::setBackgroundColor(const QColor &color)
                                                                 : BomPillButton::Tone::Light;
     openPill->setTone(tone);
     recentPill->setTone(tone);
-    prompt->setTone(tone);
+    // The prompt's link is bare words on the canvas, like the formats line
+    prompt->setTone(tone, backgroundColor.isValid() ? quietColor() : QColor());
     update();
 }
 

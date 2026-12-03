@@ -245,7 +245,16 @@ public:
 
         QColor fill;
         QColor ink = enabled ? t.ink : t.faint;
-        if (kind == QLatin1String("text")) {
+        // A chip's edge, and its face under the mouse
+        QColor edge;
+        QColor overlay;
+        if (kind == QLatin1String("chip")) {
+            // On a card's well, where the soft pill wouldn't show (spec §6.1 chip, well-edge)
+            fill = t.chip;
+            edge = t.wellEdge;
+            if (enabled && (hover || down))
+                overlay = t.hover;
+        } else if (kind == QLatin1String("text")) {
             fill = hover || down ? t.hover : QColor(Qt::transparent);
             ink = enabled ? t.muted : t.faint;
         } else if (kind == QLatin1String("primary") && enabled) {
@@ -265,6 +274,16 @@ public:
         painter->setPen(Qt::NoPen);
         painter->setBrush(fill);
         painter->drawRoundedRect(r, radius, radius);
+        if (overlay.isValid()) {
+            painter->setBrush(overlay);
+            painter->drawRoundedRect(r, radius, radius);
+        }
+        if (edge.isValid()) {
+            painter->setPen(QPen(edge, 1));
+            painter->setBrush(Qt::NoBrush);
+            painter->drawRoundedRect(r, radius, radius);
+            painter->setPen(Qt::NoPen);
+        }
         if (kind == QLatin1String("swatch")) {
             // The colour is the button's icon
             const QImage swatch = button->icon.pixmap(16, 16).toImage();
@@ -905,24 +924,10 @@ BomRowButton::BomRowButton(QWidget *parent) : QPushButton(parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 }
 
-void BomRowButton::setShowsChevron(bool showsChevron)
-{
-    chevron = showsChevron;
-    updateGeometry();
-    update();
-}
-
-void BomRowButton::setTrailingText(const QString &text)
-{
-    trailing = text;
-    update();
-}
-
 QSize BomRowButton::sizeHint() const
 {
-    // The trailing note isn't counted: it takes what room is left
-    return { BomControls::RowInset + textWidth(font(), withoutMnemonic(text()))
-                     + (chevron ? TrailingGap + 12 : 0) + BomControls::RowInset,
+    return { BomControls::RowInset + textWidth(font(), withoutMnemonic(text())) + TrailingGap + 12
+                     + BomControls::RowInset,
              BomControls::RowHeight };
 }
 
@@ -959,26 +964,16 @@ void BomRowButton::paintEvent(QPaintEvent *event)
         painter.drawRoundedRect(r.adjusted(1, 1, -1, -1), BomControls::CardRadius - 1,
                                 BomControls::CardRadius - 1);
     }
-    const int end = width() - BomControls::RowInset - (chevron ? TrailingGap + 12 : 0);
-    const QString label = withoutMnemonic(text());
-    const QRect textRect(BomControls::RowInset, 0, end - BomControls::RowInset, height());
+    const QRect textRect(BomControls::RowInset, 0,
+                         width() - 2 * BomControls::RowInset - TrailingGap - 12, height());
     painter.setFont(font());
     painter.setPen(enabled ? t.ink : t.faint);
     painter.drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter,
-                     painter.fontMetrics().elidedText(label, Qt::ElideRight, textRect.width()));
-    if (!trailing.isEmpty()) {
-        const int start = BomControls::RowInset + textWidth(font(), label) + TrailingGap;
-        const QRect noteRect(start, 0, qMax(0, end - start), height());
-        painter.setPen(t.muted);
-        painter.drawText(
-                noteRect, Qt::AlignRight | Qt::AlignVCenter,
-                painter.fontMetrics().elidedText(trailing, Qt::ElideRight, noteRect.width()));
-    }
-    if (chevron) {
-        drawGlyph(painter, BomGlyph::ChevronRight,
-                  QRectF(width() - BomControls::RowInset - 12, height() / 2.0 - 6, 12, 12),
-                  enabled ? t.muted : t.faint, 1.6);
-    }
+                     painter.fontMetrics().elidedText(withoutMnemonic(text()), Qt::ElideRight,
+                                                      textRect.width()));
+    drawGlyph(painter, BomGlyph::ChevronRight,
+              QRectF(width() - BomControls::RowInset - 12, height() / 2.0 - 6, 12, 12),
+              enabled ? t.muted : t.faint, 1.6);
     if (BomControls::hasKeyboardFocus(this))
         BomControls::paintFocusRing(&painter, r, BomControls::CardRadius);
 }

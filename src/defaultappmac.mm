@@ -1,23 +1,19 @@
 #include "defaultapp.h"
 
-#include <QCoreApplication>
-#include <QMetaObject>
+#include <QThreadPool>
 
 #import <AppKit/AppKit.h>
 #import <CoreServices/CoreServices.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#include <dispatch/dispatch.h>
 
 namespace {
 
-// Hands the result to the main thread, after the caller has returned; an answer that comes after
-// the app has shut down is dropped
-void deliver(const DefaultAppBackend::Callback &done, const DefaultAppBackend::Result &result)
+// Hands the result to the main thread through the main queue, so nothing of Qt's is touched on the
+// thread the answer came on; the controller there checks that it is still around
+void deliverOnMain(const DefaultAppBackend::Callback &done, const DefaultAppBackend::Result &result)
 {
-    QCoreApplication *application = QCoreApplication::instance();
-    if (!application)
-        return;
-    QMetaObject::invokeMethod(
-            application, [done, result]() { done(result); }, Qt::QueuedConnection);
+    dispatch_async(dispatch_get_main_queue(), ^{ done(result); });
 }
 
 DefaultAppBackend::Result failure(const QString &error)
@@ -25,6 +21,19 @@ DefaultAppBackend::Result failure(const QString &error)
     DefaultAppBackend::Result result;
     result.error = error;
     return result;
+}
+
+// The app's bundle identifier, or empty outside an app bundle: only an app bundle can be a default
+// app, so not a program built for tests
+QString bundleIdentifier()
+{
+    @autoreleasepool {
+        NSBundle *bundle = [NSBundle mainBundle];
+        if (![bundle.bundlePath.pathExtension.lowercaseString isEqualToString:@"app"]
+            || !bundle.bundleIdentifier)
+            return {};
+        return QString::fromNSString(bundle.bundleIdentifier);
+    }
 }
 
 // Whether the error says the user turned down the change when macOS asked
@@ -38,92 +47,105 @@ bool isDeclined(NSError *error)
 }
 
 // LaunchServices: NSWorkspace from macOS 12, which asks the user when macOS wants to, and the
-// older LaunchServices calls before it
+// older LaunchServices calls before it. The questions run on the controller's worker thread and
+// the change on one of Qt's pool threads, each in its own autorelease pool.
 class MacDefaultAppBackend : public DefaultAppBackend
 {
 public:
-    QString appIdentifier() const override
-    {
-        // Only an app bundle can be a default app, so not a program built for tests
-        NSBundle *bundle = [NSBundle mainBundle];
-        if (![bundle.bundlePath.pathExtension.lowercaseString isEqualToString:@"app"]
-            || !bundle.bundleIdentifier)
-            return {};
-        return QString::fromNSString(bundle.bundleIdentifier);
-    }
+    QString appIdentifier() const override { return bundleIdentifier(); }
 
     bool knowsType(const QString &type) const override
     {
-        if (@available(macOS 11.0, *)) {
-            UTType *contentType = [UTType typeWithIdentifier:type.toNSString()];
-            return contentType && contentType.declared;
-        }
+        @autoreleasepool {
+            if (@available(macOS 11.0, *)) {
+                UTType *contentType = [UTType typeWithIdentifier:type.toNSString()];
+                return contentType && contentType.declared;
+            }
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-        return UTTypeIsDeclared((CFStringRef)type.toNSString());
+            return UTTypeIsDeclared((CFStringRef)type.toNSString());
 #pragma clang diagnostic pop
+        }
     }
 
     QString defaultViewer(const QString &type) const override
     {
-        if (@available(macOS 12.0, *)) {
-            UTType *contentType = [UTType typeWithIdentifier:type.toNSString()];
-            if (!contentType)
-                return {};
-            NSURL *appUrl =
-                    [[NSWorkspace sharedWorkspace] URLForApplicationToOpenContentType:contentType];
-            if (!appUrl)
-                return {};
-            return QString::fromNSString([NSBundle bundleWithURL:appUrl].bundleIdentifier);
-        }
+        @autoreleasepool {
+            if (@available(macOS 12.0, *)) {
+                UTType *contentType = [UTType typeWithIdentifier:type.toNSString()];
+                if (!contentType)
+                    return {};
+                NSURL *appUrl = [[NSWorkspace sharedWorkspace]
+                        URLForApplicationToOpenContentType:contentType];
+                if (!appUrl)
+                    return {};
+                return QString::fromNSString([NSBundle bundleWithURL:appUrl].bundleIdentifier);
+            }
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-        CFStringRef handler = LSCopyDefaultRoleHandlerForContentType((CFStringRef)type.toNSString(),
-                                                                     kLSRolesViewer);
+            CFStringRef handler = LSCopyDefaultRoleHandlerForContentType(
+                    (CFStringRef)type.toNSString(), kLSRolesViewer);
 #pragma clang diagnostic pop
-        if (!handler)
-            return {};
-        const QString identifier = QString::fromCFString(handler);
-        CFRelease(handler);
-        return identifier;
+            if (!handler)
+                return {};
+            const QString identifier = QString::fromCFString(handler);
+            CFRelease(handler);
+            return identifier;
+        }
     }
 
     void setDefaultViewer(const QString &type, const Callback &done) override
     {
-        const QString app = appIdentifier();
+        // Off the GUI thread: the type and bundle lookups, and before macOS 12 the change itself
+        QThreadPool::globalInstance()->start([type, done]() {
+            @autoreleasepool {
+                change(type, done);
+            }
+        });
+    }
+
+private:
+    // On a pool thread
+    static void change(const QString &type, const Callback &done)
+    {
+        const QString app = bundleIdentifier();
         if (app.isEmpty()) {
-            deliver(done, failure(QStringLiteral("Bom isn't running from an app bundle")));
+            deliverOnMain(done, failure(QStringLiteral("Bom isn't running from an app bundle")));
             return;
         }
         // A build for manual testing must not become the user's photo viewer
         if (!DefaultApp::mayChangeDefaults()) {
-            deliver(done,
-                    failure(QStringLiteral("Builds for manual testing don't change default apps "
-                                           "(set BOM_TEST_ALLOW_DEFAULT_APP=1 to let them)")));
+            deliverOnMain(done,
+                          failure(QStringLiteral("Builds for manual testing don't change default "
+                                                 "apps (set BOM_TEST_ALLOW_DEFAULT_APP=1 to let "
+                                                 "them)")));
             return;
         }
 
         if (@available(macOS 12.0, *)) {
             UTType *contentType = [UTType typeWithIdentifier:type.toNSString()];
             if (!contentType) {
-                deliver(done, failure(QStringLiteral("macOS doesn't know this type")));
+                deliverOnMain(done, failure(QStringLiteral("macOS doesn't know this type")));
                 return;
             }
-            // macOS may ask the user first; the answer comes on another queue
-            const Callback callback = done;
-            [[NSWorkspace sharedWorkspace]
-                    setDefaultApplicationAtURL:[NSBundle mainBundle].bundleURL
-                             toOpenContentType:contentType
-                             completionHandler:^(NSError *error) {
-                                 Result result;
-                                 result.ok = error == nil;
-                                 if (error) {
-                                     result.declined = isDeclined(error);
-                                     result.error =
-                                             QString::fromNSString(error.localizedDescription);
-                                 }
-                                 deliver(callback, result);
-                             }];
+            NSURL *appUrl = [NSBundle mainBundle].bundleURL;
+            // Asked from the main queue (the blocks keep the type and URL); macOS may ask the user
+            // first, and answers on a queue of its own
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [[NSWorkspace sharedWorkspace]
+                        setDefaultApplicationAtURL:appUrl
+                                 toOpenContentType:contentType
+                                 completionHandler:^(NSError *error) {
+                                     Result result;
+                                     result.ok = error == nil;
+                                     if (error) {
+                                         result.declined = isDeclined(error);
+                                         result.error =
+                                                 QString::fromNSString(error.localizedDescription);
+                                     }
+                                     deliverOnMain(done, result);
+                                 }];
+            });
             return;
         }
 
@@ -136,7 +158,7 @@ public:
         result.ok = status == noErr;
         if (!result.ok)
             result.error = QStringLiteral("LaunchServices error %1").arg(status);
-        deliver(done, result);
+        deliverOnMain(done, result);
     }
 };
 

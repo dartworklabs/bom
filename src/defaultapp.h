@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QStringList>
+#include <QThreadPool>
 
 #include <functional>
 #include <memory>
@@ -11,8 +12,10 @@
 // system through, and the state the Settings window and the empty window show.
 namespace DefaultApp {
 
-// The photo types (uniform type identifiers) Bom asks to be the default viewer of: the concrete
-// types Info.plist declares Bom a viewer of (dist/mac/Info.plist.in), never the broad public.image
+// The photo types (uniform type identifiers) Bom asks to be the default viewer of: the common
+// photo formats and each camera's RAW type it reads, all of them concrete types Info.plist declares
+// (dist/mac/Info.plist.in). Never public.image, nor the RAW family public.camera-raw-image: macOS
+// keeps the default app per concrete type, so a family's default doesn't say what opens a file.
 QStringList photoContentTypes();
 
 // Whether this build may change which app opens photos. A build for manual testing
@@ -39,6 +42,10 @@ public:
 
     virtual ~DefaultAppBackend() = default;
 
+    // The three questions may take a while (LaunchServices reads its database and the apps'
+    // bundles), so the controller asks them on a worker thread, never the GUI's: they must be safe
+    // to call from any thread.
+
     // This app's identifier as the system knows it (the bundle identifier on macOS), or empty
     // where it can't be a default app: on other systems, or a program outside an app bundle
     virtual QString appIdentifier() const = 0;
@@ -49,8 +56,9 @@ public:
     // The identifier of the app that opens files of the type, or empty if none does
     virtual QString defaultViewer(const QString &type) const = 0;
 
-    // Asks the system to make this app the default viewer of the type. The system may ask the user
-    // first. Calls done once, on the main thread, after this has returned.
+    // Asks the system to make this app the default viewer of the type; the system may ask the user
+    // first. Called on the main thread, it returns at once and does any work that may block
+    // elsewhere. Calls done once, on the main thread, after it has returned.
     virtual void setDefaultViewer(const QString &type, const Callback &done) = 0;
 };
 
@@ -65,8 +73,9 @@ std::unique_ptr<DefaultAppBackend> createMacDefaultAppBackend();
 #endif
 
 // Whether Bom opens photos, and making it: one for the whole app, so every window shows the same.
-// It asks the system the first time something wants to know, and again when the app comes to the
-// front, as the user may have changed the default app meanwhile.
+// It knows nothing until asked to check(), which asks the system on a worker thread and emits
+// changed() when the answer is in. It checks again when the app comes to the front, as the user
+// may have changed the default app meanwhile.
 class DefaultAppController : public QObject
 {
     Q_OBJECT
@@ -81,38 +90,46 @@ public:
     // Puts another backend in place (tests) and forgets what the old one said
     void setBackend(std::unique_ptr<DefaultAppBackend> backend);
 
-    // The photo types the system knows whose default viewer isn't this app; a type the system
-    // doesn't know is left out. Nothing where the app can't be a default app.
-    QStringList typesToChange();
+    // Asks the system again, off the GUI thread; the last answer stands until the new one is in.
+    // A check already on the way is followed by one more.
+    void check();
+
+    // Whether an answer is in since the backend was set, and whether a check of this backend is on
+    // the way (one of a backend since replaced doesn't count: it will be followed by another)
+    bool hasAnswer() const { return answered; }
+    bool isChecking() const { return checking && checkingGeneration == generation; }
+
+    // By the last answer: the photo types the system knows whose default viewer isn't this app (a
+    // type the system doesn't know is left out). Nothing where the app can't be a default app.
+    QStringList typesToChange() const { return pending; }
 
     // Whether the Settings window offers "Open Photos with Bom": there is something to change, or
     // it is being changed
-    bool offersAction();
+    bool offersAction() const { return working || !pending.isEmpty(); }
 
     // Whether the empty window asks too: the same, unless the user said Not Now there
-    bool offersPrompt();
+    bool offersPrompt() const { return !promptDismissed && offersAction(); }
 
     bool isWorking() const { return working; }
 
-    // Whether it has asked the system since the last refresh, so the questions above answer at once
-    bool hasAnswer() const { return queried; }
-
-    // Starts making this app the default viewer of each type to change, one after the other, and
-    // never public.image. The first type the user declines ends the run. Afterwards it asks the
-    // system again and says how many types are left (statusText()). Does nothing while working.
+    // Starts making this app the default viewer of each type to change, one after the other. The
+    // first type the user declines ends the run. Afterwards it checks again and says how many types
+    // are left (statusText()). Does nothing while working, or before the first answer.
     void makeDefault();
 
     // The user said Not Now in the empty window, which then never asks again; kept in the settings
     void dismissPrompt();
     bool isPromptDismissed() const { return promptDismissed; }
 
-    // Forgets what the system said and reads Not Now from the settings again
+    // Reads Not Now from the settings again and checks again
     void refresh();
 
     // The words the Settings window and the empty window share
     static QString actionText();
     static QString promptText();
     static QString notNowText();
+    // How many photo types other apps still open, in words
+    static QString typesLeftText(int count);
 
     // After a run that left types to other apps: how many, in words; else empty
     QString statusText() const;
@@ -125,25 +142,30 @@ signals:
     void changed();
 
 private:
-    // Asks the system unless it has since the last refresh
-    void ensureQueried();
-    // Asks the system now; true if the answer differs from the last one
-    bool query();
+    // On the GUI thread: an answer from a check of this generation
+    void answer(quint64 checkGeneration, const QStringList &types);
     void setNext();
-    void finishRun();
 
-    std::unique_ptr<DefaultAppBackend> backend;
-    bool queried = false;
+    // Shared with the worker that asks it, which may outlive a backend swap
+    std::shared_ptr<DefaultAppBackend> backend;
+    // Runs the checks one at a time; waited for when the controller goes
+    QThreadPool pool;
+    bool answered = false;
+    bool checking = false;
+    quint64 checkingGeneration = 0;
+    bool checkAgain = false;
     QStringList pending;
     bool promptDismissed = false;
 
     bool working = false;
-    // The run: the types still to ask for, and whether the user declined one
+    // The run: the types still to ask for, whether the user declined one, and whether its last
+    // check is on the way
     QStringList runQueue;
     bool runDeclined = false;
+    bool finishing = false;
     // Types other apps still open after the last run, or -1 before any
     int typesLeft = -1;
-    // Tells a late answer from a run a new backend has replaced
+    // Tells a late answer from a backend that has since been replaced
     quint64 generation = 0;
 };
 
