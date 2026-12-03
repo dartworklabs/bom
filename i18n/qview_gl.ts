@@ -119,6 +119,11 @@
         <translation>Amosar &amp;información do ficheiro</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Compartir...</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>&amp;Mover ao lixo</translation>
@@ -487,6 +492,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>Modo pantalla c&amp;hea</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">Abrir &amp;foto...</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1504,6 +1514,11 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>Amosar información do ficheiro</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Compartir</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>

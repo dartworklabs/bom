@@ -119,6 +119,11 @@
         <translation>Datei-&amp;Informationen anzeigen</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Teilen&#xa0;…</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>In den Papierkorb &amp;verschieben</translation>
@@ -487,6 +492,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>&amp;Vollbildmodus aktvieren</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">&amp;Foto öffnen&#xa0;…</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1522,6 +1532,11 @@ Keine Schreibberechtigung oder Datei ist schreibgeschützt.</translation>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>Datei-Informationen anzeigen</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Teilen</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>

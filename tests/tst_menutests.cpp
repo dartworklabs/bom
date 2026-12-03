@@ -46,7 +46,7 @@ private:
     // A menu's items by key, "-" for a separator
     static QStringList keysOf(const QMenu *menu);
 
-    // Every menu of the menu bar and the context menu, with their submenus
+    // Every menu of the menu bar and the context menus, with their submenus
     QList<QMenu *> allMenus() const;
 
     QMenuBar *menuBar = nullptr;
@@ -117,7 +117,8 @@ QList<QMenu *> MenuTests::allMenus() const
         if (action->menu())
             pending << action->menu();
     }
-    pending << window->findChild<QMenu *>("contextMenu");
+    pending << window->findChild<QMenu *>("contextMenu")
+            << window->findChild<QMenu *>("emptyContextMenu");
     while (!pending.isEmpty()) {
         QMenu *menu = pending.takeFirst();
         if (!menu)
@@ -156,13 +157,13 @@ void MenuTests::cleanupTestCase()
 
 void MenuTests::everyMenuItemHasAnIcon()
 {
-    // Every item of the menu bar's menus and of the context menu, and every submenu, has an SF
+    // Every item of the menu bar's menus and of the context menus, and every submenu, has an SF
     // Symbol and a line icon; only the recent files and the apps under Open With, which show their
     // own icons, have none. An action added to a menu without one fails here.
     static const QRegularExpression ownIcon(QStringLiteral("^(recent|openwith)\\d+$"));
     QStringList checked;
     const auto menus = allMenus();
-    QVERIFY(menus.count() >= 10);
+    QVERIFY(menus.count() >= 11);
     for (const QMenu *menu : menus) {
         const auto actions = menu->actions();
         for (const QAction *action : actions) {
@@ -185,7 +186,7 @@ void MenuTests::everyMenuItemHasAnIcon()
         }
     }
     for (const char *key : { "open", "recents", "openwith", "mirror", "flip", "slideshow", "github",
-                             "view", "tools", "help", "clearrecents", "openwithother" })
+                             "clearrecents", "openwithother", "share", "pause", "nextframe" })
         QVERIFY2(checked.contains(QLatin1String(key)), key);
 
 #ifdef COCOA_LOADED
@@ -245,6 +246,7 @@ void MenuTests::symbolsHaveAFallbackOnTheDeploymentTarget()
         "shuffle",
         "speedometer",
         "square.and.arrow.down",
+        "square.and.arrow.up",
         "tortoise",
         "trash",
         "wrench.and.screwdriver",
@@ -334,17 +336,18 @@ void MenuTests::menuOrderMatchesSpec()
                            "resetspeed", "increasespeed", "-", "saveframeas", "-", "options" }));
     QCOMPARE(keysByMenu.value("&Help"), QStringList({ "about", "-", "github" }));
 
-    // The context menu's Tools and View submenus are the same
+    // The right-click menus (spec §6.12). On a photo: Share | the rotations (Resize comes after
+    // them) | Rename, Copy | Show in Finder, Open With, Info | Move to Trash, and for an animated
+    // image only (hidden otherwise), Pause and Next Frame. On the empty window: Open Photo, Recent.
     const QMenu *contextMenu = window->findChild<QMenu *>("contextMenu");
     QVERIFY(contextMenu);
-    const auto contextActions = contextMenu->actions();
-    for (const QAction *action : contextActions) {
-        const QString key = ActionManager::actionKey(action);
-        if (key == QLatin1String("tools"))
-            QCOMPARE(keysOf(action->menu()), keysByMenu.value("&Tools"));
-        else if (key == QLatin1String("view"))
-            QCOMPARE(keysOf(action->menu()), keysByMenu.value("&View"));
-    }
+    QCOMPARE(keysOf(contextMenu),
+             QStringList({ "share", "-", "rotateleft", "rotateright", "-", "rename", "copy", "-",
+                           "opencontainingfolder", "openwith", "showfileinfo", "-", "delete", "-",
+                           "pause", "nextframe" }));
+    const QMenu *emptyContextMenu = window->findChild<QMenu *>("emptyContextMenu");
+    QVERIFY(emptyContextMenu);
+    QCOMPARE(keysOf(emptyContextMenu), QStringList({ "open", "recents" }));
 }
 
 void MenuTests::wording()
@@ -395,19 +398,28 @@ void MenuTests::wording()
         { "Preference&s...", "환경설정(&S)…" },
         { "Other Application...", "다른 응용 프로그램…" },
         { "Other...", "기타…" },
+        { "&Share...", "공유(&S)…" },
     };
     for (auto it = ellipses.cbegin(); it != ellipses.cend(); ++it) {
         QCOMPARE(korean.translate("ActionManager", it.key().toUtf8().constData()), it.value());
     }
+    // the empty window's right-click menu opens a photo in its button's words
+    const QHash<QString, QString> windowEllipses = { { "Open &Photo...", "사진 열기(&P)…" } };
+    for (auto it = windowEllipses.cbegin(); it != windowEllipses.cend(); ++it)
+        QCOMPARE(korean.translate("MainWindow", it.key().toUtf8().constData()), it.value());
     // and every item of these menus that has one in English is among them
     const auto menus = allMenus();
     for (const QMenu *menu : menus) {
         const auto actions = menu->actions();
         for (const QAction *action : actions) {
             if (action->text().contains(QLatin1String("...")))
-                QVERIFY2(ellipses.contains(action->text()), qPrintable(action->text()));
+                QVERIFY2(ellipses.contains(action->text())
+                                 || windowEllipses.contains(action->text()),
+                         qPrintable(action->text()));
         }
     }
+    // Share in the shortcut list, as the bar says it
+    QCOMPARE(korean.translate("ShortcutManager", "Share"), QString("공유"));
 }
 
 void MenuTests::gitHubItemOpensTheRepository()
@@ -627,17 +639,24 @@ void MenuTests::symbolsComeBackAfterChanges()
     QVERIFY(view);
     QVERIFY(applied.contains(view));
     QMenu *contextMenu = window->findChild<QMenu *>("contextMenu");
+    QMenu *emptyContextMenu = window->findChild<QMenu *>("emptyContextMenu");
     QVERIFY(!applied.contains(contextMenu));
+    QVERIFY(!applied.contains(emptyContextMenu));
 
-    // Again as a menu opens: the menu bar's, the context menu's and a submenu of it
-    QMenu *contextTools = nullptr;
-    const auto contextActions = contextMenu->actions();
-    for (const QAction *action : contextActions) {
-        if (ActionManager::actionKey(action) == QLatin1String("tools"))
-            contextTools = action->menu();
-    }
-    QVERIFY(contextTools);
-    for (QMenu *menu : { view, contextMenu, contextTools }) {
+    // Again as a menu opens: the menu bar's, the context menus and a submenu of each
+    const auto submenuOf = [](const QMenu *menu, const char *key) -> QMenu * {
+        const auto actions = menu->actions();
+        for (const QAction *action : actions) {
+            if (ActionManager::actionKey(action) == QLatin1String(key))
+                return action->menu();
+        }
+        return nullptr;
+    };
+    QMenu *contextOpenWith = submenuOf(contextMenu, "openwith");
+    QMenu *contextRecents = submenuOf(emptyContextMenu, "recents");
+    QVERIFY(contextOpenWith);
+    QVERIFY(contextRecents);
+    for (QMenu *menu : { view, contextMenu, contextOpenWith, emptyContextMenu, contextRecents }) {
         applied.clear();
         emit menu->aboutToShow();
         QCOMPARE(applied, QList<QMenu *>({ menu }));

@@ -123,9 +123,9 @@ public:
 
     void toggleFullScreen();
 
-    // Share: macOS's share menu pointing at anchor (the bar's Share button by default), elsewhere
-    // the Open With menu above it
-    void sharePhoto(QWidget *anchor = nullptr);
+    // Share: macOS's share menu pointing at anchorRect in anchor (the whole of the bar's Share
+    // button by default), elsewhere the Open With menu above it
+    void sharePhoto(QWidget *anchor = nullptr, const QRect &anchorRect = QRect());
 
     // A note over the photo, 10 above the bar (or in its place while it is hidden), with an action
     // such as "Undo" after it. A new note replaces the one showing.
@@ -201,7 +201,7 @@ private:
 
     // The apps that open the file shown (or that couldn't be opened), then "Other...", as a menu
     // next to anchor: Share's menu where there is no share menu, and Open in Another App's
-    void showOpenWithMenu(QWidget *anchor);
+    void showOpenWithMenu(QWidget *anchor, const QRect &anchorRect = QRect());
 
     // Places the bar in the photo area, the note above it and the "Loading…" pill above both
     void layoutOverlays();
@@ -222,6 +222,9 @@ private:
     void fitShareMenu(const QSize &room);
 
     void showErrorMessage(const QString &text, const QString &informativeText = {});
+
+    // Pause says Resume while the animation showing is paused (by the user), Pause otherwise
+    void updatePauseActions();
 
 #ifdef COCOA_LOADED
     void askDeleteImmediately(const QString &filePath, const QString &identity,
@@ -254,7 +257,13 @@ private:
 
     bool layingOutOverlays = false;
 
+    // The right-click menus (spec §6.12): on a photo, and on the empty window
     QMenu *contextMenu;
+    QMenu *emptyContextMenu;
+    // The photo menu's items for animated images, and the separator above them
+    QList<QAction *> animationContextActions;
+    // Where the last right-click menu opened, for Share from it
+    QPoint contextMenuPoint;
     QMenu *virtualMenu;
 
     QTimer *slideshowTimer;

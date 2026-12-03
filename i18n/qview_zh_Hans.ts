@@ -119,6 +119,11 @@
         <translation>显示文件信息(&amp;I)</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">共享(&amp;S)...</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>移至废纸篓(&amp;M)</translation>
@@ -487,6 +492,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>进入全屏(&amp;U)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">打开照片(&amp;P)...</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1526,6 +1536,11 @@ No write permission or file is read-only.</source>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>查看文件信息</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">共享</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>

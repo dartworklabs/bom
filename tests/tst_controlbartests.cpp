@@ -15,6 +15,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QScreen>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -973,9 +974,8 @@ void ControlBarTests::tooltipsAndNames()
              QStringLiteral("Info (%1)").arg(shortcutOf("showfileinfo")));
     QVERIFY(!shortcutOf("nextfile").isEmpty());
 
-    // Share has no action, so no shortcut, today (shortcut changes are PR 10's): its tooltip is
-    // its name alone. Once an action for it comes, the bar's tooltip should name its shortcut.
-    QVERIFY(!qvApp->getActionManager().getActionLibrary().contains(QStringLiteral("share")));
+    // Share's action has no key unless the user gives it one: its tooltip is its name alone
+    QVERIFY(shortcutOf("share").isEmpty());
     QCOMPARE(bar->button(Button::Share)->toolTip(), QStringLiteral("Share"));
 
     // The names, for screen readers and the icon-only bar
