@@ -797,14 +797,17 @@ void MainWindow::disableActions()
 
 void MainWindow::updateInfoButton()
 {
-    // "On" while the panel is open and has room to show; usable where it has room, for a photo,
-    // and also to close it when left open over a file that couldn't be opened
-    const auto clones = qvApp->getActionManager().getAllClonesOfAction("showfileinfo", this);
-    const bool actionEnabled = !clones.isEmpty() && clones.first()->isEnabled();
+    // The bar's Info, the File menu's item and its shortcut alike: "on" while the panel is open and
+    // has room to show; usable where it has room, for a photo, and also to close the panel left
+    // open over a file that couldn't be opened. Without room none of them changes whether it is
+    // open, so it comes back as it was when the window widens.
     const bool room = infoPanel->hasRoom();
+    const bool usable = room && (getCurrentFileDetails().isPixmapLoaded || infoPanel->isOpen());
     controlBar->setInfoOpen(infoPanel->isOpen() && room);
-    controlBar->button(BomControlBar::Button::Info)
-            ->setEnabled(room && (actionEnabled || infoPanel->isOpen()));
+    controlBar->button(BomControlBar::Button::Info)->setEnabled(usable);
+    const auto clones = qvApp->getActionManager().getAllClonesOfAction("showfileinfo", this);
+    for (QAction *clone : clones)
+        clone->setEnabled(usable);
 }
 
 void MainWindow::requestPopulateOpenWithMenu()
@@ -1157,6 +1160,10 @@ void MainWindow::showInFolder(const QString &path)
 
 void MainWindow::toggleInfoPanel()
 {
+    // Like the bar's Info: not where the window has no room for the panel (whether it was open
+    // stays as it was, for when the window widens)
+    if (!infoPanel->hasRoom())
+        return;
     setInfoPanelOpen(!isInfoPanelOpen());
 }
 
@@ -1945,17 +1952,16 @@ void MainWindow::fillShareMenu()
         action->deleteLater();
     }
 
-    // Another app, for the photo still showing
+    // Another app, for the file the menu is for
     if (!otherEntry) {
         const QAction *other = qvApp->getActionManager().getAction("openwithother");
         otherEntry = shareMenu->addAction(other ? other->icon() : QIcon(),
                                           other ? other->text() : QString());
         otherEntry->setData(QStringLiteral("other"));
-        connect(otherEntry, &QAction::triggered, this, [this, path]() {
-            if (QVImageCore::isSameFilePath(getCurrentFileDetails().fileInfo.absoluteFilePath(),
-                                            path))
-                OpenWith::showOpenWithDialog(this);
-        });
+        // The chooser for the file the menu was opened for: the photo showing, or the info
+        // panel's while it still names the last photo for a moment
+        connect(otherEntry, &QAction::triggered, this,
+                [this, path]() { OpenWith::showOpenWithDialog(this, path); });
     }
 
     // Before it, the apps found for this very file (as many as Open With lists), once the lookup

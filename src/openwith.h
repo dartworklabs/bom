@@ -26,6 +26,10 @@ public:
 
     static void showOpenWithDialog(QWidget *parent);
 
+    // The same for a file of its own (the photo the share menu was opened for), whatever the window
+    // shows by then. The chooser keeps the file in its "openWithFile" property.
+    static void showOpenWithDialog(QWidget *parent, const QString &filePath);
+
     static void openWithExecutable(const QString &executablePath, const QString &filePath);
 
     static void openWithExecutable(const QString &executablePath, const QStringList &args,

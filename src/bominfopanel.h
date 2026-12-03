@@ -8,6 +8,7 @@
 #include <QHash>
 #include <QKeySequence>
 #include <QList>
+#include <QPointer>
 #include <QSet>
 #include <QSize>
 #include <QStringList>
@@ -192,6 +193,7 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void changeEvent(QEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
     void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;
 
@@ -218,7 +220,9 @@ private:
     void setShown(bool shown);
     void scheduleGeocode();
     void geocodeNow();
-    void placeFound(const QString &key, const QString &place);
+    void placeFound(const QString &key, quint64 token, const QString &place);
+    // Open, shown, and its window on the screen: not hidden, not minimized, not covered (exposed)
+    bool isOnScreen() const;
     // Stops every lookup under way; what they still answer is ignored
     void cancelLookups();
     QString placeKey() const;
@@ -243,9 +247,20 @@ private:
     // The paths being read
     QSet<QString> reading;
 
-    // Place names found, by place key, and the lookups under way with what cancels them
+    // Place names found, by place key, and the lookups under way: each with its own token, which
+    // only its own answer carries, and what cancels it. Closing, hiding, minimizing or another
+    // photo drops them all, so an answer to a dropped lookup matches nothing, also when the same
+    // photo is looked up again.
+    struct Lookup
+    {
+        quint64 token = 0;
+        std::function<void()> cancel;
+    };
     QHash<QString, QString> places;
-    QHash<QString, std::function<void()>> lookingUp;
+    QHash<QString, Lookup> lookingUp;
+    quint64 lastLookupToken = 0;
+    // The window whose minimizing it watches
+    QPointer<QWidget> watchedWindow;
 
     QTimer holdTimer;
     QTimer geocodeTimer;

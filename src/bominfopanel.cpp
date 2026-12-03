@@ -26,6 +26,7 @@
 #include <QRegularExpression>
 #include <QResizeEvent>
 #include <QThreadPool>
+#include <QWindow>
 #include <QtMath>
 
 namespace {
@@ -621,7 +622,28 @@ void BomInfoPanel::resizeEvent(QResizeEvent *event)
 void BomInfoPanel::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
+    // Its window's minimizing counts as leaving the screen
+    QWidget *topLevel = window();
+    if (topLevel != this && topLevel != watchedWindow) {
+        if (watchedWindow)
+            watchedWindow->removeEventFilter(this);
+        watchedWindow = topLevel;
+        topLevel->installEventFilter(this);
+    }
     scheduleGeocode();
+}
+
+bool BomInfoPanel::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == watchedWindow && event->type() == QEvent::WindowStateChange) {
+        if (watchedWindow->isMinimized()) {
+            geocodeTimer.stop();
+            cancelLookups();
+        } else {
+            scheduleGeocode();
+        }
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void BomInfoPanel::hideEvent(QHideEvent *event)
@@ -890,12 +912,27 @@ void BomInfoPanel::scheduleGeocode()
     geocodeTimer.start();
 }
 
+bool BomInfoPanel::isOnScreen() const
+{
+    if (!open || !shown || !isVisible())
+        return false;
+    const QWidget *topLevel = window();
+    if (topLevel->isMinimized())
+        return false;
+    const QWindow *handle = topLevel->windowHandle();
+    return !handle || handle->isExposed();
+}
+
 void BomInfoPanel::geocodeNow()
 {
-    // Only while the panel is open and on the screen with this photo (also not while its window
-    // is hidden)
+    // Only while the panel is open and on the screen with this photo: not while its window is
+    // hidden, minimized or covered. Visible but minimized or covered, it looks again later.
     if (!geocoder || !open || !shown || !isVisible())
         return;
+    if (!isOnScreen()) {
+        geocodeTimer.start();
+        return;
+    }
     const PhotoMetadata *metadata = knownMetadata();
     if (!metadata || !metadata->hasLocation)
         return;
@@ -903,33 +940,38 @@ void BomInfoPanel::geocodeNow()
     if (places.contains(key) || lookingUp.contains(key))
         return;
     const QPointer<BomInfoPanel> guard(this);
+    const quint64 token = ++lastLookupToken;
     // Inserted first: a lookup that answers at once (with nothing) still finds itself
-    lookingUp.insert(key, {});
-    const std::function<void()> cancel = geocoder(metadata->latitude, metadata->longitude,
-                                                  uiLanguage, [guard, key](const QString &place) {
-                                                      if (guard)
-                                                          guard->placeFound(key, place);
-                                                  });
-    if (lookingUp.contains(key))
-        lookingUp[key] = cancel;
+    lookingUp.insert(key, { token, {} });
+    const std::function<void()> cancel =
+            geocoder(metadata->latitude, metadata->longitude, uiLanguage,
+                     [guard, key, token](const QString &place) {
+                         if (guard)
+                             guard->placeFound(key, token, place);
+                     });
+    const auto lookup = lookingUp.find(key);
+    if (lookup != lookingUp.end() && lookup->token == token)
+        lookup->cancel = cancel;
 }
 
 void BomInfoPanel::cancelLookups()
 {
-    const QHash<QString, std::function<void()>> underWay = lookingUp;
+    const QHash<QString, Lookup> underWay = lookingUp;
     lookingUp.clear();
-    for (const std::function<void()> &cancel : underWay) {
-        if (cancel)
-            cancel();
+    for (const Lookup &lookup : underWay) {
+        if (lookup.cancel)
+            lookup.cancel();
     }
 }
 
-void BomInfoPanel::placeFound(const QString &key, const QString &place)
+void BomInfoPanel::placeFound(const QString &key, quint64 token, const QString &place)
 {
-    // A lookup cancelled (closed, hidden, another photo) answers into nothing
-    if (!lookingUp.contains(key))
+    // Only the answer to the lookup under way for that place: one dropped (closed, hidden,
+    // minimized, another photo) answers into nothing, even after the same place is asked again
+    const auto lookup = lookingUp.find(key);
+    if (lookup == lookingUp.end() || lookup->token != token)
         return;
-    lookingUp.remove(key);
+    lookingUp.erase(lookup);
     // Kept by photo and point, also when that photo isn't the one shown any more; a failed lookup
     // is tried again when the photo shows again
     if (!place.isEmpty())

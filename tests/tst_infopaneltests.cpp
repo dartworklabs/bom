@@ -10,6 +10,7 @@
 #include "qvgraphicsview.h"
 
 #include <QAbstractButton>
+#include <QDialog>
 #include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
 #include <QImageReader>
@@ -262,6 +263,10 @@ private slots:
     void stuckReadDoesNotHoldUpTheNext();
     void closingWithAReadUnderWay();
     void placeLookupsOnlyWhileOnScreen();
+    void cancelledAnswerAfterReopening();
+    void noLookupWhileMinimized();
+    void shareOtherActsOnThePanelsPhoto();
+    void menuAndShortcutFollowTheRoom();
     void staleOrClosedPlaceLookupIgnored();
     void noFlickerWithinTheHold();
     void slowReadShowsWhatIsKnownFirst();
@@ -757,11 +762,26 @@ void InfoPanelTests::barFitsNarrowWindowWithPanel()
         // Words only where the window is 660 wide and the area has room for them
         if (width < 660)
             QVERIFY2(bar->layoutMode() != BomControlBar::Layout::Labelled, qPrintable(where));
-        // Beside the panel, the icons-only bar at least
-        if (room)
-            QVERIFY2(bar->layoutMode() == BomControlBar::Layout::Labelled
-                             || bar->layoutMode() == BomControlBar::Layout::IconsOnly,
-                     qPrintable(where));
+        // Whatever layout the bar takes (beside the panel the compact one too, where the words and
+        // gaps don't fit), every button it shows lies whole inside it, apart from the others
+        const QRect inside(QPoint(), barRect.size());
+        QList<QRect> parts;
+        for (BomControlBar::Button button :
+             { BomControlBar::Button::Previous, BomControlBar::Button::Next,
+               BomControlBar::Button::Rotate, BomControlBar::Button::Share,
+               BomControlBar::Button::Delete, BomControlBar::Button::Info }) {
+            if (!bar->button(button)->isHidden())
+                parts.append(bar->button(button)->geometry());
+        }
+        if (!bar->positionRect().isEmpty())
+            parts.append(bar->positionRect());
+        for (int i = 0; i < parts.size(); ++i) {
+            QVERIFY2(inside.contains(parts.at(i)), qPrintable(where));
+            for (int j = i + 1; j < parts.size(); ++j)
+                QVERIFY2(!parts.at(i).intersects(parts.at(j)), qPrintable(where));
+        }
+        QVERIFY2(!bar->button(BomControlBar::Button::Previous)->isHidden(), qPrintable(where));
+        QVERIFY2(!bar->button(BomControlBar::Button::Next)->isHidden(), qPrintable(where));
     };
     for (int width = smallest; width <= 1440; width += width < 900 ? 1 : 9) {
         check(width);
@@ -1435,6 +1455,183 @@ void InfoPanelTests::placeLookupsOnlyWhileOnScreen()
     geocoder->requests.at(3).done(QStringLiteral("Sydney, Australia"));
     QCoreApplication::processEvents();
     QCOMPARE(geocoder->cancelledCount(), 4);
+}
+
+void InfoPanelTests::cancelledAnswerAfterReopening()
+{
+    // The reviewer's sequence: a lookup is cancelled (closed), the panel opens again on the same
+    // photo and asks again, and only then the cancelled lookup answers. Only the new lookup's
+    // answer counts, and the cancelled one is neither shown nor kept.
+    const QString photo = makePhoto("reopen", "a.png");
+    fake->set("a.png", metadataAt(37.5665, 126.978));
+    MainWindow *window = showWindow(QSize(1000, 700));
+    QVERIFY(window);
+    useFakes(window, BomInfoPanel::HoldMsec, 20);
+    BomInfoPanel *panel = panelOf(window);
+    panel->setLanguage(QStringLiteral("en"));
+    QVERIFY(openPhoto(window, photo));
+    window->setInfoPanelOpen(true);
+    QTRY_COMPARE(geocoder->requests.size(), 1);
+    window->setInfoPanelOpen(false);
+    QVERIFY(geocoder->requests.at(0).cancelled);
+    window->setInfoPanelOpen(true);
+    QTRY_COMPARE(geocoder->requests.size(), 2);
+    QVERIFY(!geocoder->requests.at(1).cancelled);
+
+    geocoder->requests.at(0).done(QStringLiteral("Old cancelled answer"));
+    QCoreApplication::processEvents();
+    QCOMPARE(valueOf(panel, "Location"), QStringLiteral("37.5665° N, 126.9780° E"));
+    // The new lookup still counts
+    geocoder->requests.at(1).done(QStringLiteral("Seoul, South Korea"));
+    QTRY_COMPARE(valueOf(panel, "Location"), QStringLiteral("Seoul, South Korea"));
+    // And the cancelled answer wasn't kept: closed and opened again, the name is the new one
+    window->setInfoPanelOpen(false);
+    window->setInfoPanelOpen(true);
+    QTRY_COMPARE(valueOf(panel, "Location"), QStringLiteral("Seoul, South Korea"));
+    QTest::qWait(60);
+    QCOMPARE(geocoder->requests.size(), 2);
+    closeWindow(window);
+}
+
+void InfoPanelTests::noLookupWhileMinimized()
+{
+    const QString photo = makePhoto("minimized", "a.png");
+    fake->set("a.png", metadataAt(37.5665, 126.978));
+    MainWindow *window = showWindow(QSize(1000, 700));
+    QVERIFY(window);
+    useFakes(window, BomInfoPanel::HoldMsec, 20);
+    BomInfoPanel *panel = panelOf(window);
+    QVERIFY(openPhoto(window, photo));
+
+    // Opened while the window is minimized: nothing is looked up until it is back on the screen
+    window->showMinimized();
+    QTRY_VERIFY(window->isMinimized());
+    window->setInfoPanelOpen(true);
+    QTRY_VERIFY(panel->isShown());
+    QTest::qWait(200);
+    QCOMPARE(geocoder->requests.size(), 0);
+    window->showNormal();
+    QTRY_VERIFY(!window->isMinimized());
+    QTRY_COMPARE(geocoder->requests.size(), 1);
+
+    // Minimized while a lookup is under way: it is cancelled; back on the screen, asked again
+    window->showMinimized();
+    QTRY_VERIFY(window->isMinimized());
+    QVERIFY(geocoder->requests.at(0).cancelled);
+    QTest::qWait(100);
+    QCOMPARE(geocoder->requests.size(), 1);
+    window->showNormal();
+    QTRY_COMPARE(geocoder->requests.size(), 2);
+    closeWindow(window);
+}
+
+void InfoPanelTests::shareOtherActsOnThePanelsPhoto()
+{
+    // The reviewer's case through the window's own Share: the canvas shows B while the panel still
+    // names A; Share… there opens the share menu for A (Open With here, without Cocoa), and its
+    // Other… opens the chooser for A, not for B
+    const QString first = makePhoto("other", "A.png");
+    const QString second = makePhoto("other", "B.png");
+    MainWindow *window = showWindow(QSize(1000, 700));
+    QVERIFY(window);
+    useFakes(window, 5000);
+    BomInfoPanel *panel = panelOf(window);
+    QVERIFY(openPhoto(window, first));
+    window->setInfoPanelOpen(true);
+    QTRY_VERIFY(panel->isShown());
+    fake->hold("B.png");
+    QVERIFY(openPhoto(window, second));
+    QCOMPARE(panel->titleText(), QStringLiteral("A.png"));
+
+    panel->shareButton()->click();
+    QMenu *menu = nullptr;
+    QTRY_VERIFY((menu = visibleMenu()) != nullptr);
+    QAction *other = nullptr;
+    const auto actions = menu->actions();
+    for (QAction *action : actions) {
+        if (action->data().toString() == QLatin1String("other"))
+            other = action;
+    }
+    QVERIFY(other);
+    other->trigger();
+    menu->close();
+    QWidget *chooser = nullptr;
+    const auto findChooser = [&]() {
+        const auto dialogs = window->findChildren<QDialog *>();
+        for (QDialog *dialog : dialogs) {
+            if (dialog->property("openWithFile").isValid())
+                chooser = dialog;
+        }
+        return chooser != nullptr;
+    };
+    QTRY_VERIFY(findChooser());
+    QCOMPARE(chooser->property("openWithFile").toString(), QFileInfo(first).absoluteFilePath());
+    chooser->close();
+    chooser->deleteLater();
+    fake->release("B.png");
+    closeWindow(window);
+}
+
+void InfoPanelTests::menuAndShortcutFollowTheRoom()
+{
+    // The File menu's item and its shortcut do what the bar's Info does: nothing where the window
+    // has no room for the panel, which comes back as it was when the window widens
+    const QString photo = makePhoto("menuroom", "photo.png");
+    MainWindow *window = showWindow(QSize(1000, 700));
+    QVERIFY(window);
+    useFakes(window);
+    BomInfoPanel *panel = panelOf(window);
+    auto *bar = window->findChild<BomControlBar *>();
+    QVERIFY(openPhoto(window, photo));
+    window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(window));
+    QAction *menuItem = nullptr;
+    const auto menuActions = ActionManager::getAllNestedActions(window->menuBar()->actions());
+    for (QAction *action : menuActions) {
+        if (action->data().toStringList().value(0) == QLatin1String("showfileinfo"))
+            menuItem = action;
+    }
+    QVERIFY(menuItem);
+    const auto infoClones = qvApp->getActionManager().getAllClonesOfAction("showfileinfo", window);
+    const auto allMatch = [&](bool enabled) {
+        for (const QAction *clone : infoClones) {
+            if (clone->isEnabled() != enabled)
+                return false;
+        }
+        return bar->button(BomControlBar::Button::Info)->isEnabled() == enabled;
+    };
+
+    QTest::keyClick(window, Qt::Key_I);
+    QTRY_VERIFY(panel->isShown());
+    QVERIFY(allMatch(true));
+
+    // Narrow: everything off and unusable; the menu item and the key change nothing
+    window->resize(500, 700);
+    QTRY_VERIFY(!panel->isShown());
+    QVERIFY(allMatch(false));
+    QVERIFY(!bar->isInfoOpen());
+    ActionManager::actionTriggered(menuItem, window);
+    QTest::keyClick(window, Qt::Key_I);
+    QVERIFY(window->isInfoPanelOpen());
+    // Wide again: it comes back, open as it was
+    window->resize(1000, 700);
+    QTRY_VERIFY(panel->isShown());
+    QVERIFY(allMatch(true));
+    QVERIFY(bar->isInfoOpen());
+
+    // Closed, then narrow: it stays closed through the narrow window and after
+    QTest::keyClick(window, Qt::Key_I);
+    QTRY_VERIFY(!window->isInfoPanelOpen());
+    window->resize(500, 700);
+    QTRY_VERIFY(allMatch(false));
+    ActionManager::actionTriggered(menuItem, window);
+    QTest::keyClick(window, Qt::Key_I);
+    window->resize(1000, 700);
+    QTRY_VERIFY(allMatch(true));
+    QTest::qWait(150);
+    QVERIFY(!window->isInfoPanelOpen());
+    QVERIFY(!panel->isVisible());
+    closeWindow(window);
 }
 
 void InfoPanelTests::noFlickerWithinTheHold()
