@@ -3,6 +3,7 @@
 #include "qvoptionsdialog.h"
 #include "qvcocoafunctions.h"
 #include "updatechecker.h"
+#include "imageformats.h"
 
 #include <QFileOpenEvent>
 #include <QSettings>
@@ -29,12 +30,6 @@ QVApplication::QVApplication(int &argc, char **argv) : QApplication(argc, argv)
 
     defineFilterLists();
 
-    // Check for updates
-    // TODO: move this to after first window show event
-    if (getSettingsManager().getBool("updatenotifications")) {
-        checkUpdates(true);
-    }
-
     // Block any erroneous icons from showing up on mac and windows
     // (this is overridden in some cases)
 #if defined Q_OS_MACOS || defined Q_OS_WIN
@@ -57,10 +52,17 @@ QVApplication::QVApplication(int &argc, char **argv) : QApplication(argc, argv)
     dockMenu->setAsDockMenu();
 #endif
 
-    // Build menu bar
+    // Build menu bar. The first one is made while Qt's plugin paths are empty on macOS (see
+    // ActionManager::buildMenuBar), so it comes before the update check starts using plugins.
     menuBar = actionManager.buildMenuBar();
     connect(menuBar, &QMenuBar::triggered, this,
             [](QAction *triggeredAction) { ActionManager::actionTriggered(triggeredAction); });
+
+    // Check for updates
+    // TODO: move this to after first window show event
+    if (getSettingsManager().getBool("updatenotifications")) {
+        checkUpdates(true);
+    }
 
     // Set mac-specific application settings
 #ifdef COCOA_LOADED
@@ -315,19 +317,23 @@ void QVApplication::hideIncompatibleActions()
 
 void QVApplication::defineFilterLists()
 {
-    const auto &byteArrayFormats = QImageReader::supportedImageFormats();
+    // From the plugins' metadata: asking QImageReader would load every image format plugin
+    const QStringList suffixes = ImageFormats::readableSuffixes();
 
     auto filterString = tr("Supported Images") + " (";
-    fileExtensionList.reserve(byteArrayFormats.size() - 1);
+    fileExtensionList.reserve(suffixes.size());
 
     const auto addExtension = [&](const QString &extension) {
+        // Once each: a plugin may list an extension added below for another one
+        if (fileExtensionList.contains(extension))
+            return;
         filterString += "*" + extension + " ";
         fileExtensionList << extension;
     };
 
     // Build the filterlist, filterstring, and filterregexplist in one loop
-    for (const auto &byteArray : byteArrayFormats) {
-        const auto fileExtension = "." + QString::fromUtf8(byteArray);
+    for (const auto &suffix : suffixes) {
+        const auto fileExtension = "." + suffix;
         // Qt 5.15 seems to have added pdf support for QImageReader but it is super broken in Bom
         if (fileExtension == ".pdf")
             continue;
@@ -352,11 +358,10 @@ void QVApplication::defineFilterLists()
     filterString += ")";
 
     // Build mime type list
-    const auto &byteArrayMimeTypes = QImageReader::supportedMimeTypes();
-    mimeTypeNameList.reserve(byteArrayMimeTypes.size() - 1);
-    for (const auto &byteArray : byteArrayMimeTypes) {
+    const QStringList mimeTypes = ImageFormats::readableMimeTypes();
+    mimeTypeNameList.reserve(mimeTypes.size());
+    for (const QString &mime : mimeTypes) {
         // Qt 5.15 seems to have added pdf support for QImageReader but it is super broken in Bom
-        const QString mime = QString::fromUtf8(byteArray);
         if (mime == "application/pdf")
             continue;
 
