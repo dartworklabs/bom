@@ -394,6 +394,91 @@
     </message>
 </context>
 <context>
+    <name>BomInfoPanel</name>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="665"/>
+        <source>Date Taken</source>
+        <translation type="unfinished">Pildistamise kuupäev</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="667"/>
+        <source>Date Modified</source>
+        <translation type="unfinished">Muutmise kuupäev</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="672"/>
+        <source>Dimensions</source>
+        <translation type="unfinished">Mõõtmed</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="675"/>
+        <source>File</source>
+        <translation type="unfinished">Fail</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="679"/>
+        <source>Camera</source>
+        <translation type="unfinished">Kaamera</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="683"/>
+        <source>Location</source>
+        <translation type="unfinished">Asukoht</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="693"/>
+        <source>Folder</source>
+        <translation type="unfinished">Kaust</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="851"/>
+        <source>Info</source>
+        <translation type="unfinished">Teave</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="852"/>
+        <source>Close</source>
+        <translation type="unfinished">Sulge</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="858"/>
+        <source>Show in Maps</source>
+        <translation type="unfinished">Näita Kaartides</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="862"/>
+        <source>Show in Finder</source>
+        <translation type="unfinished">Näita Finderis</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="864"/>
+        <source>Show in Explorer</source>
+        <translation type="unfinished">Näita Exploreris</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="866"/>
+        <source>Open Containing Folder</source>
+        <translation type="unfinished">Ava sisalduv kaust</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="868"/>
+        <source>Share…</source>
+        <translation type="unfinished">Jaga…</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="896"/>
+        <source>%1 at %2</source>
+        <extracomment>How a date and a time of day go together, as in &quot;December 2, 2026 at 7:39 PM&quot;</extracomment>
+        <translation type="unfinished">%1 kell %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="924"/>
+        <source>%1 MP</source>
+        <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
+        <translation type="unfinished">%1 MP</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
     <message>
         <location filename="../src/mainwindow.cpp" line="242"/>
@@ -692,76 +777,56 @@ Puuduvad kirjutamise õigused või fail on vaid lugemisõigustega.</translation>
 <context>
     <name>QVInfoDialog</name>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="20"/>
         <source>File Info</source>
-        <translation>Failiteave</translation>
+        <translation type="vanished">Failiteave</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="26"/>
         <source>Name:</source>
-        <translation>Nimi:</translation>
+        <translation type="vanished">Nimi:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="36"/>
-        <location filename="../src/qvinfodialog.ui" line="65"/>
-        <location filename="../src/qvinfodialog.ui" line="85"/>
-        <location filename="../src/qvinfodialog.ui" line="114"/>
-        <location filename="../src/qvinfodialog.ui" line="143"/>
-        <location filename="../src/qvinfodialog.ui" line="163"/>
-        <location filename="../src/qvinfodialog.ui" line="183"/>
-        <location filename="../src/qvinfodialog.ui" line="203"/>
         <source>error</source>
-        <translation>viga</translation>
+        <translation type="vanished">viga</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="52"/>
         <source>Type:</source>
-        <translation>Tüüp:</translation>
+        <translation type="vanished">Tüüp:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="75"/>
         <source>Location:</source>
-        <translation>Asukoht:</translation>
+        <translation type="vanished">Asukoht:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="101"/>
         <source>Size:</source>
-        <translation>Suurus:</translation>
+        <translation type="vanished">Suurus:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="130"/>
         <source>Modified:</source>
-        <translation>Muudetud:</translation>
+        <translation type="vanished">Muudetud:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="153"/>
         <source>Dimensions:</source>
-        <translation>Mõõdud:</translation>
+        <translation type="vanished">Mõõdud:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="173"/>
         <source>Aspect Ratio:</source>
-        <translation>Kuvasuhe:</translation>
+        <translation type="vanished">Kuvasuhe:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="193"/>
         <source>Frames:</source>
-        <translation>Kaadreid:</translation>
+        <translation type="vanished">Kaadreid:</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.ui" line="213"/>
         <source>Refresh</source>
-        <translation>Värskenda andmeid</translation>
+        <translation type="vanished">Värskenda andmeid</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.cpp" line="62"/>
         <source>%1 (%2 bytes)</source>
-        <translation>%1 (%2 baiti)</translation>
+        <translation type="vanished">%1 (%2 baiti)</translation>
     </message>
     <message>
-        <location filename="../src/qvinfodialog.cpp" line="64"/>
         <source>%1 x %2 (%3 MP)</source>
-        <translation>%1 x %2 (%3 MPix)</translation>
+        <translation type="vanished">%1 x %2 (%3 MPix)</translation>
     </message>
 </context>
 <context>

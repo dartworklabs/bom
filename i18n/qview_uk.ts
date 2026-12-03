@@ -405,6 +405,91 @@
     </message>
 </context>
 <context>
+    <name>BomInfoPanel</name>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="665"/>
+        <source>Date Taken</source>
+        <translation type="unfinished">Дата зйомки</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="667"/>
+        <source>Date Modified</source>
+        <translation type="unfinished">Дата зміни</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="672"/>
+        <source>Dimensions</source>
+        <translation type="unfinished">Розміри</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="675"/>
+        <source>File</source>
+        <translation type="unfinished">Файл</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="679"/>
+        <source>Camera</source>
+        <translation type="unfinished">Камера</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="683"/>
+        <source>Location</source>
+        <translation type="unfinished">Місце</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="693"/>
+        <source>Folder</source>
+        <translation type="unfinished">Тека</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="851"/>
+        <source>Info</source>
+        <translation type="unfinished">Інформація</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="852"/>
+        <source>Close</source>
+        <translation type="unfinished">Закрити</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="858"/>
+        <source>Show in Maps</source>
+        <translation type="unfinished">Показати в Картах</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="862"/>
+        <source>Show in Finder</source>
+        <translation type="unfinished">Показати у Finder</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="864"/>
+        <source>Show in Explorer</source>
+        <translation type="unfinished">Показати в Провіднику</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="866"/>
+        <source>Open Containing Folder</source>
+        <translation type="unfinished">Відкрити теку з файлом</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="868"/>
+        <source>Share…</source>
+        <translation type="unfinished">Поділитися…</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="896"/>
+        <source>%1 at %2</source>
+        <extracomment>How a date and a time of day go together, as in &quot;December 2, 2026 at 7:39 PM&quot;</extracomment>
+        <translation type="unfinished">%1 о %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bominfopanel.cpp" line="924"/>
+        <source>%1 MP</source>
+        <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
+        <translation type="unfinished">%1 Мп</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
     <message>
         <location filename="../src/mainwindow.cpp" line="242"></location>
@@ -722,12 +807,12 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/qvinfodialog.ui" line="20"></location>
         <source>File Info</source>
-        <translation>Інформація про файл</translation>
+        <translation type="vanished">Інформація про файл</translation>
     </message>
     <message>
         <location filename="../src/qvinfodialog.ui" line="26"></location>
         <source>Name:</source>
-        <translation>Назва:</translation>
+        <translation type="vanished">Назва:</translation>
     </message>
     <message>
         <location filename="../src/qvinfodialog.ui" line="36"></location>
@@ -739,57 +824,57 @@ No write permission or file is read-only.</source>
         <location filename="../src/qvinfodialog.ui" line="183"></location>
         <location filename="../src/qvinfodialog.ui" line="203"></location>
         <source>error</source>
-        <translation>помилка</translation>
+        <translation type="vanished">помилка</translation>
     </message>
     <message>
         <location filename="../src/qvinfodialog.ui" line="52"></location>
         <source>Type:</source>
-        <translation>Тип:</translation>
+        <translation type="vanished">Тип:</translation>
     </message>
     <message>
         <location filename="../src/qvinfodialog.ui" line="75"></location>
         <source>Location:</source>
-        <translation>Розташування:</translation>
+        <translation type="vanished">Розташування:</translation>
     </message>
     <message>
         <location filename="../src/qvinfodialog.ui" line="101"></location>
         <source>Size:</source>
-        <translation>Розмір:</translation>
+        <translation type="vanished">Розмір:</translation>
     </message>
     <message>
         <location filename="../src/qvinfodialog.ui" line="130"></location>
         <source>Modified:</source>
-        <translation>Змінено:</translation>
+        <translation type="vanished">Змінено:</translation>
     </message>
     <message>
         <location filename="../src/qvinfodialog.ui" line="153"></location>
         <source>Dimensions:</source>
-        <translation>Розміри:</translation>
+        <translation type="vanished">Розміри:</translation>
     </message>
     <message>
         <location filename="../src/qvinfodialog.ui" line="173"></location>
         <source>Aspect Ratio:</source>
-        <translation>Співвідношення сторін:</translation>
+        <translation type="vanished">Співвідношення сторін:</translation>
     </message>
     <message>
         <location filename="../src/qvinfodialog.ui" line="193"></location>
         <source>Frames:</source>
-        <translation>Кадри:</translation>
+        <translation type="vanished">Кадри:</translation>
     </message>
     <message>
         <location filename="../src/qvinfodialog.ui" line="213"></location>
         <source>Refresh</source>
-        <translation>Оновити</translation>
+        <translation type="vanished">Оновити</translation>
     </message>
     <message>
         <location filename="../src/qvinfodialog.cpp" line="62"></location>
         <source>%1 (%2 bytes)</source>
-        <translation>%1 (%2 байт)</translation>
+        <translation type="vanished">%1 (%2 байт)</translation>
     </message>
     <message>
         <location filename="../src/qvinfodialog.cpp" line="64"></location>
         <source>%1 x %2 (%3 MP)</source>
-        <translation>%1 x %2 (%3 МП)</translation>
+        <translation type="vanished">%1 x %2 (%3 МП)</translation>
     </message>
 </context>
 <context>
