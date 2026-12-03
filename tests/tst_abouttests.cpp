@@ -7,6 +7,8 @@
 #include "qvapplication.h"
 #include "updatechecker.h"
 
+#include <QAbstractTextDocumentLayout>
+#include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirIterator>
@@ -16,6 +18,7 @@
 #include <QPainter>
 #include <QPointer>
 #include <QScrollBar>
+#include <QSet>
 #include <QSettings>
 #include <QStyleHints>
 #include <QTemporaryDir>
@@ -141,20 +144,60 @@ QString versionAlone()
     return QStringLiteral("Version %1").arg(shownVersion());
 }
 
-// Whether a bundled file matches one of the notices' patterns
-bool listed(const BomNotices::Notices &notices, const QString &path)
+// The components of a build's notices that list each file of the app
+QMap<QString, QStringList> owners(const BomNotices::Notices &notices)
+{
+    QMap<QString, QStringList> owners;
+    for (const BomNotices::Group &group : notices.groups) {
+        for (const BomNotices::Component &component : group.components) {
+            for (const QString &path : component.bundle)
+                owners[path].append(component.name);
+        }
+    }
+    return owners;
+}
+
+// The first component of a build's notices with this name
+BomNotices::Component component(const BomNotices::Notices &notices, const QString &name)
 {
     for (const BomNotices::Group &group : notices.groups) {
         for (const BomNotices::Component &component : group.components) {
-            for (const QString &pattern : component.bundle) {
-                const QRegularExpression wildcard(QRegularExpression::anchoredPattern(
-                        QRegularExpression::wildcardToRegularExpression(pattern)));
-                if (wildcard.match(path).hasMatch() || path == pattern)
-                    return true;
-            }
+            if (component.name == name)
+                return component;
         }
     }
-    return false;
+    return {};
+}
+
+// The files of a bundle list in tests/data
+QStringList bundleList(const QString &name)
+{
+    QFile file(QStringLiteral(QV_TESTS_DATA_DIR "/") + name);
+    QStringList files;
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+        return files;
+    while (!file.atEnd()) {
+        const QString line = QString::fromUtf8(file.readLine()).trimmed();
+        if (!line.isEmpty() && !line.startsWith(QLatin1Char('#')))
+            files.append(line);
+    }
+    return files;
+}
+
+// The SPDX license ids of an expression, without their -only, -or-later or + suffixes
+QSet<QString> licenseIds(const QString &expression)
+{
+    static const QRegularExpression separators(QStringLiteral("[\\s()]+"));
+    static const QRegularExpression suffix(QStringLiteral("(-only|-or-later|\\+)$"));
+    QSet<QString> ids;
+    const QStringList tokens = expression.split(separators, Qt::SkipEmptyParts);
+    for (QString token : tokens) {
+        if (token == QLatin1String("AND") || token == QLatin1String("OR")
+            || token == QLatin1String("WITH"))
+            continue;
+        ids.insert(token.remove(suffix));
+    }
+    return ids;
 }
 
 } // namespace
@@ -197,9 +240,11 @@ private slots:
     void themeSwitchKeepsTheLink();
     void closesFromKeyboard();
     void latoIsGone();
+    void noticesListWhatIsBundled_data();
     void noticesListWhatIsBundled();
     void noticesTextsAreComplete();
     void noticesFromTheKeyboard();
+    void noticesKeepTheLinkOnThemeChange();
     void noticesWindowFollowsTheme();
     void themeSwitchRepaints();
     void creditsBreakBetweenSentences();
@@ -481,8 +526,8 @@ void AboutTests::layoutMatchesDesign()
     const qreal middle = (repository->x() + notices->geometry().right() + 1) / 2.0;
     QVERIFY(qAbs(middle - 180) <= 0.5);
 
-    // The credits: small and muted, a line every 18 (the last baseline, 26 above the bottom, is
-    // checked in textSitsOnItsBaselines)
+    // The credits: small, a line every 18 (the last baseline, 26 above the bottom, is checked in
+    // textSitsOnItsBaselines), the first credit muted and the license line faint
     const QList<QLabel *> credits = dialog->creditLabels();
     QVERIFY(credits.size() >= 2);
     for (int i = 0; i < credits.size(); ++i) {
@@ -492,8 +537,12 @@ void AboutTests::layoutMatchesDesign()
         QCOMPARE(line->geometry().width(), 312);
         if (i > 0)
             QCOMPARE(line->y() - credits.at(i - 1)->y(), 18);
-        QCOMPARE(line->palette().color(QPalette::WindowText), BomTheme::palette().muted);
+        QCOMPARE(line->palette().color(QPalette::WindowText),
+                 line->property("creditParagraph").toInt() == 0 ? BomTheme::palette().muted
+                                                                : BomTheme::palette().faint);
     }
+    QCOMPARE(credits.last()->palette().color(QPalette::WindowText), BomTheme::palette().faint);
+    QCOMPARE(credits.first()->palette().color(QPalette::WindowText), BomTheme::palette().muted);
     QCOMPARE(version->palette().color(QPalette::WindowText), BomTheme::palette().muted);
 
     // Nothing is cut off or on top of anything else
@@ -905,44 +954,113 @@ void AboutTests::latoIsGone()
     }
 }
 
+void AboutTests::noticesListWhatIsBundled_data()
+{
+    QTest::addColumn<QString>("profile");
+    QTest::addColumn<QString>("bundle");
+    QTest::addColumn<QString>("kdeVersion");
+    QTest::addColumn<QString>("otherKdeVersion");
+    QTest::addColumn<QString>("frameworkVersion");
+    QTest::addColumn<QString>("jpegVersion");
+    QTest::newRow("release") << "qt6" << "macos-bundle-files.txt" << "6.14.0" << "5.116"
+                             << "A" << "3.1.0";
+    QTest::newRow("legacy") << "qt5" << "macos-legacy-bundle-files.txt" << "5.116.0" << "6.14"
+                            << "5" << "2.0.5";
+}
+
 void AboutTests::noticesListWhatIsBundled()
 {
-    const BomNotices::Notices notices = BomNotices::load();
+    QFETCH(QString, profile);
+    QFETCH(QString, bundle);
+    QFETCH(QString, kdeVersion);
+    QFETCH(QString, otherKdeVersion);
+    QFETCH(QString, frameworkVersion);
+    QFETCH(QString, jpegVersion);
+
+    // Each macOS build has notices of its own; this app shows the ones of the Qt it was built with
+    QVERIFY(BomNotices::profiles().contains(profile));
+    QCOMPARE(BomNotices::currentProfile(), QT_VERSION_MAJOR == 5 ? "qt5" : "qt6");
+    const BomNotices::Notices notices = BomNotices::load(profile);
+    QCOMPARE(notices.profile.id, profile);
     QVERIFY(notices.groups.size() >= 4);
 
-    // Every library and plugin of the macOS release (as CI built it) is in the notices. The
-    // packaging script checks the same against each app it signs (dist/scripts/check-notices.py).
-    QFile manifest(QStringLiteral(QV_TESTS_DATA_DIR "/macos-bundle-files.txt"));
-    QVERIFY(manifest.open(QIODevice::ReadOnly | QIODevice::Text));
-    int files = 0;
-    while (!manifest.atEnd()) {
-        const QString line = QString::fromUtf8(manifest.readLine()).trimmed();
-        if (line.isEmpty() || line.startsWith(QLatin1Char('#')))
-            continue;
-        ++files;
-        QVERIFY2(listed(notices, line),
-                 qPrintable(line + QStringLiteral(" is not in the notices")));
+    // Every library and plugin the build's app carries (as CI built it) is listed by exactly one
+    // component, and the notices list nothing it doesn't carry. The packaging script checks the
+    // same against each app it signs (dist/scripts/check-notices.py, which CheckNoticesTests
+    // tests).
+    const QStringList files = bundleList(bundle);
+    QVERIFY(files.size() >= 40);
+    const QMap<QString, QStringList> listed = owners(notices);
+    for (const QString &file : files) {
+        QVERIFY2(listed.value(file).size() == 1,
+                 qPrintable(file + QStringLiteral(" is listed by: ")
+                            + listed.value(file).join(QStringLiteral(", "))));
     }
-    QVERIFY(files >= 40);
-
-    // Each Qt module the app links is named
+    for (auto it = listed.begin(); it != listed.end(); ++it)
+        QVERIFY2(files.contains(it.key()), qPrintable(it.key() + " is not in the app"));
+    // A library compiled into a plugin is inside one the build carries
     QStringList names;
     for (const BomNotices::Group &group : notices.groups) {
-        for (const BomNotices::Component &component : group.components)
+        for (const BomNotices::Component &component : group.components) {
             names.append(component.name);
+            for (const QString &stem : component.inside) {
+                bool carried = false;
+                for (const QString &file : files)
+                    carried = carried || file == stem || file.startsWith(stem + QLatin1Char('.'));
+                QVERIFY2(carried, qPrintable(component.name + " is inside " + stem));
+            }
+        }
     }
+
+    // Each Qt module the app links is listed, as the build's framework has it
     for (const char *module :
          { "QtCore", "QtGui", "QtWidgets", "QtSvg", "QtNetwork", "QtDBus", "QtPrintSupport" }) {
-        QVERIFY2(listed(notices,
-                        QStringLiteral("Frameworks/%1.framework").arg(QLatin1String(module))),
+        QVERIFY2(listed.contains(QStringLiteral("Frameworks/%1.framework/Versions/%2/%1")
+                                         .arg(QLatin1String(module), frameworkVersion)),
                  module);
     }
-    // And the third-party code inside them that the review found, among the rest
-    for (const char *name : { "FreeType", "HarfBuzz", "libpng", "PCRE2", "KImageFormats",
-                              "KArchive", "libheif", "libde265", "x265", "LibRaw", "libjxl",
-                              "libavif", "libaom", "OpenEXR", "QtApng", "Comfortaa" }) {
+    // And the third-party code inside them that the reviews found, among the rest
+    for (const char *name :
+         { "FreeType", "HarfBuzz", "libpng", "libjpeg-turbo", "libtiff", "libwebp", "PCRE2",
+           "KImageFormats", "KArchive", "libheif", "libde265", "x265", "LibRaw", "libjxl",
+           "libavif", "libaom", "OpenEXR", "QtApng", "Comfortaa" }) {
         QVERIFY2(names.contains(QLatin1String(name)), name);
     }
+
+    // At the build's own versions, with sources at them: KDE's libraries and Qt's JPEG
+    for (const char *name : { "KImageFormats", "KArchive" }) {
+        const BomNotices::Component kde = component(notices, QLatin1String(name));
+        QCOMPARE(kde.version, kdeVersion);
+        QVERIFY2(kde.source.endsWith(QStringLiteral("-%1.tar.xz").arg(kdeVersion)),
+                 qPrintable(kde.source));
+    }
+    QCOMPARE(component(notices, QStringLiteral("libjpeg-turbo")).version, jpegVersion);
+    for (const BomNotices::Group &group : notices.groups) {
+        for (const BomNotices::Component &component : group.components) {
+            QVERIFY2(!component.version.startsWith(otherKdeVersion)
+                             && !component.source.contains(otherKdeVersion),
+                     qPrintable(component.name + " " + component.version));
+        }
+    }
+
+    // The plugin archives the build is made with, at the checksums download-plugins.ps1 pins
+    QFile downloader(QStringLiteral(QV_TESTS_DATA_DIR "/../../dist/scripts/download-plugins.ps1"));
+    QVERIFY(downloader.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QString script = QString::fromUtf8(downloader.readAll());
+    QCOMPARE(notices.profile.plugins.size(), 2);
+    for (const BomNotices::Archive &archive : notices.profile.plugins) {
+        QVERIFY2(script.contains(QStringLiteral("'%1' = '%2'").arg(archive.name, archive.sha256)),
+                 qPrintable(archive.name));
+        QVERIFY(notices.profile.sourceNote.contains(archive.name));
+        QVERIFY(notices.profile.sourceNote.contains(archive.sha256));
+    }
+    // And how to replace its libraries, x265's source with them
+    const QString replacing = notices.profile.replacing.join(QLatin1Char(' '));
+    QVERIFY(replacing.contains(QStringLiteral("`codesign --force --deep --sign - Bom.app`")));
+    QVERIFY(replacing.contains(
+            QStringLiteral("https://bitbucket.org/multicoreware/x265_git/get/4.1.tar.gz")));
+    QVERIFY(replacing.contains(
+            QStringLiteral("8f54ef5453e7e76ff01e15988bf243e7247c5eb5/ports/x265")));
 
     // The Material Icons font is listed exactly while the app carries it (PR 7 removes it; the
     // notices entry goes with it)
@@ -961,59 +1079,111 @@ void AboutTests::noticesListWhatIsBundled()
 
 void AboutTests::noticesTextsAreComplete()
 {
-    const BomNotices::Notices notices = BomNotices::load();
-
-    // Every text a component names is bundled, from upstream, and not empty; no text is left
-    // over
+    // In each build's notices, every component has the texts of the licenses it is used under
+    // (a public domain part asks for none), and a source at its version
     QSet<QString> used;
-    for (const BomNotices::Group &group : notices.groups) {
-        for (const BomNotices::Component &component : group.components) {
-            QVERIFY2(!component.license.isEmpty(), qPrintable(component.name));
-            QVERIFY2(!component.texts.isEmpty(), qPrintable(component.name));
-            for (const QString &id : component.texts) {
-                QVERIFY2(notices.texts.contains(id), qPrintable(component.name + " " + id));
-                used.insert(id);
+    QMap<QString, BomNotices::Text> texts;
+    for (const QString &profile : BomNotices::profiles()) {
+        const BomNotices::Notices notices = BomNotices::load(profile);
+        for (const BomNotices::Group &group : notices.groups) {
+            for (const BomNotices::Component &component : group.components) {
+                const QString name = profile + QLatin1Char(' ') + component.name;
+                QVERIFY2(!component.license.isEmpty(), qPrintable(name));
+                QSet<QString> needed = licenseIds(
+                        component.usedUnder.isEmpty() ? component.license : component.usedUnder);
+                needed.remove(QStringLiteral("LicenseRef-Public-Domain"));
+                QSet<QString> given;
+                for (const QString &id : component.texts) {
+                    QVERIFY2(notices.texts.contains(id), qPrintable(name + " " + id));
+                    const QStringList spdx = notices.texts.value(id).spdx;
+                    for (const QString &license : spdx)
+                        given.insert(license);
+                    used.insert(id);
+                }
+                const QSet<QString> &neededIds = needed;
+                for (const QString &license : neededIds) {
+                    QVERIFY2(given.contains(license),
+                             qPrintable(name + " has no text of " + license));
+                }
+                if (!component.source.isEmpty()) {
+                    QVERIFY2(!component.version.isEmpty()
+                                     && component.source.contains(
+                                             component.version.section(QLatin1Char(' '), 0, 0)),
+                             qPrintable(name + " " + component.source));
+                }
+                // Bom and each component under the GPL or LGPL give the exact source
+                const bool copyleft = component.license.contains(QStringLiteral("GPL"))
+                        && !component.license.startsWith(QStringLiteral("FTL"))
+                        && !component.license.startsWith(QStringLiteral("AFL"));
+                if (copyleft && component.name != QStringLiteral("qView")) {
+                    QVERIFY2(component.source.startsWith(QStringLiteral("https://")),
+                             qPrintable(name));
+                }
             }
         }
+        for (const BomNotices::Text &text : notices.texts)
+            texts.insert(text.id, text);
     }
-    for (const BomNotices::Text &text : notices.texts) {
-        QVERIFY2(used.contains(text.id), qPrintable(text.id + QStringLiteral(" is not used")));
+
+    // Every text is the file the notices name, byte for byte, from upstream at a fixed version;
+    // no text is left over. (CheckNoticesTests checks each text is the license it says it is.)
+    QCOMPARE(texts.size(), used.size());
+    const QMap<QString, BomNotices::Text> &allTexts = texts;
+    for (const BomNotices::Text &text : allTexts) {
+        QFile file(QStringLiteral(":/notices/licenses/") + text.file);
+        QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(text.file));
+        QCOMPARE(QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256).toHex(),
+                 text.sha256.toLatin1());
+        QVERIFY2(!BomNotices::textContent(text).trimmed().isEmpty(), qPrintable(text.file));
         QVERIFY2(!text.from.isEmpty(), qPrintable(text.id));
-        QVERIFY2(BomNotices::textContent(text).size() > 100, qPrintable(text.file));
+        for (const QString &from : text.from) {
+            QVERIFY2(from.startsWith(QStringLiteral("https://"))
+                             && !from.contains(QStringLiteral("/master/"))
+                             && !from.contains(QStringLiteral("/main/")),
+                     qPrintable(text.id + " " + from));
+        }
     }
     QDir licenses(QStringLiteral(":/notices/licenses"));
     for (const QString &file : licenses.entryList(QDir::Files)) {
         bool named = false;
-        for (const BomNotices::Text &text : notices.texts)
+        for (const BomNotices::Text &text : allTexts)
             named = named || text.file == file;
         QVERIFY2(named, qPrintable(file));
     }
+    const QStringList licenseFiles = licenses.entryList(QDir::Files);
+    QCOMPARE(licenseFiles.size(), texts.size());
 
-    // The license texts the copyleft and the attribution licenses need are all there
-    for (const char *id : { "GPL-3.0", "GPL-2.0", "LGPL-3.0", "LGPL-2.1", "LGPL-2.0", "Apache-2.0",
-                            "MPL-2.0", "FTL", "Unicode-3.0", "CC0-1.0" }) {
-        QVERIFY2(notices.texts.contains(QLatin1String(id)), id);
-    }
-    QVERIFY(BomNotices::textContent(notices.texts.value(QStringLiteral("GPL-3.0")))
-                    .contains(QStringLiteral("GNU GENERAL PUBLIC LICENSE")));
-    QVERIFY(BomNotices::textContent(notices.texts.value(QStringLiteral("LGPL-3.0")))
-                    .contains(QStringLiteral("GNU LESSER GENERAL PUBLIC LICENSE")));
+    // The copyleft licenses' own texts, whole
+    const auto text = [&](const char *id) {
+        return BomNotices::textContent(texts.value(QLatin1String(id)));
+    };
+    QVERIFY(text("GPL-3.0").contains(QStringLiteral("Version 3, 29 June 2007")));
+    QVERIFY(text("GPL-2.0").contains(QStringLiteral("Version 2, June 1991")));
+    QVERIFY(text("LGPL-3.0").contains(QStringLiteral("GNU LESSER GENERAL PUBLIC LICENSE")));
+    QVERIFY(text("LGPL-2.1").contains(QStringLiteral("Version 2.1, February 1999")));
+    QVERIFY(text("LGPL-2.0").contains(QStringLiteral("GNU LIBRARY GENERAL PUBLIC LICENSE")));
+    QVERIFY(text("x265-COPYING").contains(QStringLiteral("GNU GENERAL PUBLIC LICENSE")));
 
-    // Bom and each component under the GPL or LGPL give the exact source, at a version
-    for (const BomNotices::Group &group : notices.groups) {
-        for (const BomNotices::Component &component : group.components) {
-            const bool copyleft = component.license.contains(QStringLiteral("GPL"))
-                    && !component.license.startsWith(QStringLiteral("FTL"))
-                    && !component.license.startsWith(QStringLiteral("AFL"));
-            if (!copyleft || component.name == QStringLiteral("qView"))
-                continue;
-            QVERIFY2(component.source.startsWith(QStringLiteral("https://")),
-                     qPrintable(component.name));
-            QVERIFY2(!component.version.isEmpty() && component.source.contains(component.version),
-                     qPrintable(component.name + " " + component.source));
-        }
-    }
+    // The licenses as upstream grants them: libheif and libde265 under the LGPL, version 3 or
+    // later, x265 under the GPL, version 2 or later
+    const BomNotices::Notices release = BomNotices::load(QStringLiteral("qt6"));
+    QCOMPARE(component(release, QStringLiteral("libheif")).license,
+             QStringLiteral("LGPL-3.0-or-later"));
+    QCOMPARE(component(release, QStringLiteral("libde265")).license,
+             QStringLiteral("LGPL-3.0-or-later"));
+    QCOMPARE(component(release, QStringLiteral("x265")).license,
+             QStringLiteral("GPL-2.0-or-later"));
+    // Qt 6.8.3's JPEG code: the version of its source, why the library says 3.0.3, the IJG's
+    // attribution and Qt's copyright file for it
+    const BomNotices::Component jpeg = component(release, QStringLiteral("libjpeg-turbo"));
+    QCOMPARE(jpeg.version, QStringLiteral("3.1.0"));
+    QVERIFY(jpeg.note.contains(QStringLiteral("3.0.3")));
+    QVERIFY(jpeg.about.contains(QStringLiteral(
+            "This software is based in part on the work of the Independent JPEG Group.")));
+    QVERIFY(jpeg.texts.contains(QStringLiteral("qt-libjpeg-copyright")));
+
     // Bom's own source at this version's tag, Qt's at the version it runs on
+    const BomNotices::Notices notices = BomNotices::load();
     QStringList sources;
     for (const BomNotices::Group &group : notices.groups) {
         for (const BomNotices::Component &component : group.components)
@@ -1023,7 +1193,8 @@ void AboutTests::noticesTextsAreComplete()
             QStringLiteral("https://github.com/dartworklabs/bom/tree/v" QV_VERSION_STRING)));
     const QString qt = QString::fromLatin1(qVersion());
     bool qtSource = false;
-    for (const QString &source : sources)
+    const QStringList &allSources = sources;
+    for (const QString &source : allSources)
         qtSource =
                 qtSource || source.endsWith(QStringLiteral("qt-everywhere-src-%1.tar.xz").arg(qt));
     QVERIFY(qtSource);
@@ -1077,6 +1248,63 @@ void AboutTests::noticesFromTheKeyboard()
     QTRY_VERIFY(!window || !window->isVisible());
 }
 
+void AboutTests::noticesKeepTheLinkOnThemeChange()
+{
+    auto dialog = makeDialog();
+    dialog->show();
+    QVERIFY(QTest::qWaitForWindowExposed(dialog));
+    dialog->noticesButton()->click();
+    auto *notices = static_cast<BomNoticesWindow *>(dialog->noticesWindow());
+    QVERIFY(notices);
+    QTRY_COMPARE(QGuiApplication::focusWindow(), notices->windowHandle());
+    QTextBrowser *browser = notices->textBrowser();
+    QTRY_VERIFY(browser->hasFocus());
+    const auto picked = [browser] { return browser->textCursor().charFormat().anchorHref(); };
+
+    // On the list: someone on Bom's source with the keyboard stays on it when the appearance
+    // changes, and Return opens it
+    const QUrl bomSource(
+            QStringLiteral("https://github.com/dartworklabs/bom/tree/v" QV_VERSION_STRING));
+    QTest::keyClick(browser, Qt::Key_Tab);
+    QCOMPARE(picked(), bomSource.toString());
+    setOption("appearance", 2);
+    QTRY_COMPARE(browser->palette().color(QPalette::Base), QColor("#161616"));
+    QVERIFY(browser->hasFocus());
+    QCOMPARE(picked(), bomSource.toString());
+    QTest::keyClick(browser, Qt::Key_Return);
+    QCOMPARE(urlSpy.urls.size(), 1);
+    QCOMPARE(urlSpy.urls.last(), bomSource);
+    // Tab goes on from there
+    QTest::keyClick(browser, Qt::Key_Tab);
+    QVERIFY(!picked().isEmpty());
+    QVERIFY(picked() != bomSource.toString());
+
+    // On a text's page: Tab past the way back to where upstream has the text, the appearance
+    // changes back, Return opens it
+    QVERIFY(notices->showText(QStringLiteral("x265-COPYING")));
+    QTest::keyClick(browser, Qt::Key_Tab);
+    QCOMPARE(picked(), BomNoticesWindow::indexLink());
+    QTest::keyClick(browser, Qt::Key_Tab);
+    const QString from = picked();
+    QVERIFY2(from.startsWith(
+                     QStringLiteral("https://bitbucket.org/multicoreware/x265_git/raw/4.1/")),
+             qPrintable(from));
+    setOption("appearance", 1);
+    QTRY_COMPARE(browser->palette().color(QPalette::Base), QColor("#FFFFFF"));
+    QCOMPARE(notices->shownText(), QStringLiteral("x265-COPYING"));
+    QTest::keyClick(browser, Qt::Key_Return);
+    QCOMPARE(urlSpy.urls.size(), 2);
+    QCOMPARE(urlSpy.urls.last(), QUrl(from));
+
+    // And the way back, after one more change
+    QTest::keyClick(browser, Qt::Key_Backtab);
+    QCOMPARE(picked(), BomNoticesWindow::indexLink());
+    setOption("appearance", 2);
+    QTRY_COMPARE(browser->palette().color(QPalette::Base), QColor("#161616"));
+    QTest::keyClick(browser, Qt::Key_Return);
+    QVERIFY(notices->shownText().isEmpty());
+}
+
 void AboutTests::noticesWindowFollowsTheme()
 {
     auto dialog = makeDialog();
@@ -1104,6 +1332,15 @@ void AboutTests::noticesWindowFollowsTheme()
     }
     QVERIFY(links > 50);
 
+    // The command that signs the app again is on a line of its own, whole, in the fixed-width font
+    const QTextBlock command =
+            browser->document()->find(QStringLiteral("codesign --force")).block();
+    QVERIFY(command.isValid());
+    QCOMPARE(command.text(), QStringLiteral("codesign --force --deep --sign - Bom.app"));
+    QCOMPARE(command.layout()->lineCount(), 1);
+    const QFont commandFont = command.begin().fragment().charFormat().font();
+    QVERIFY2(QFontInfo(commandFont).fixedPitch(), qPrintable(QFontInfo(commandFont).family()));
+
     QImage image = renderTwice(notices);
     QCOMPARE(colorAt(image, QPointF(4, notices->height() - 4)), QColor("#FFFFFF"));
 
@@ -1112,7 +1349,8 @@ void AboutTests::noticesWindowFollowsTheme()
     bool fixed = false;
     for (QTextBlock block = browser->document()->begin(); block.isValid(); block = block.next()) {
         const QTextCharFormat format = block.begin().fragment().charFormat();
-        fixed = fixed || format.font().pointSizeF() == 11.0;
+        fixed = fixed
+                || (format.font().pointSizeF() == 11.0 && QFontInfo(format.font()).fixedPitch());
     }
     QVERIFY(fixed);
 
@@ -1172,8 +1410,12 @@ void AboutTests::themeSwitchRepaints()
     QCOMPARE(colorAt(image, pillPoint), QColor("#232323"));
     QCOMPARE(wordmarkInk(image, false), QColor("#F2EEEC"));
     QCOMPARE(dialog->versionLabel()->palette().color(QPalette::WindowText), QColor("#9A9A96"));
-    for (QLabel *line : dialog->creditLabels())
-        QCOMPARE(line->palette().color(QPalette::WindowText), QColor("#9A9A96"));
+    // The first credit muted, the license line faint
+    for (QLabel *line : dialog->creditLabels()) {
+        const bool first = line->property("creditParagraph").toInt() == 0;
+        QCOMPARE(line->palette().color(QPalette::WindowText),
+                 first ? QColor("#9A9A96") : QColor("#6B6B68"));
+    }
 
     // And back
     setOption("appearance", 1);
@@ -1199,16 +1441,24 @@ void AboutTests::creditsBreakBetweenSentences()
     // All the words, in order, each credit starting on a line of its own
     QCOMPARE(lines.join(QLatin1Char(' ')), first + QLatin1Char(' ') + second);
 
-    // The first credit takes at most two lines (at 72 and 96 DPI); when it needs two it breaks
-    // after its first sentence if that costs no line. A credit that needs more than one line
-    // breaks into lines of about the same length, so no word is left alone on a line.
+    // The first credit muted, the license line under it faint, as the approved design draws them
+    int firstLines = 0;
+    for (QLabel *line : dialog->creditLabels()) {
+        const bool inFirst = line->property("creditParagraph").toInt() == 0;
+        firstLines += inFirst ? 1 : 0;
+        QCOMPARE(line->palette().color(QPalette::WindowText),
+                 inFirst ? QColor("#858582") : QColor("#A6A6A3"));
+    }
+    QCOMPARE(lines.mid(0, firstLines).join(QLatin1Char(' ')), first);
+
+    // The first credit takes at most two lines at 72 DPI, as on macOS (at 12pt it is wider than
+    // the window, so not one), and three at 96; when it needs two it breaks after its first
+    // sentence if that costs no line. A credit that needs more than one line breaks into lines of
+    // about the same length, so no word is left alone on a line.
     const QFontMetricsF metrics(dialog->creditLabels().first()->font(),
                                 dialog->creditLabels().first());
     const QString firstSentence = QStringLiteral("Based on qView by jurplel and contributors.");
-    int firstLines = 1;
-    while (firstLines < lines.size() && lines.mid(0, firstLines).join(QLatin1Char(' ')) != first)
-        ++firstLines;
-    QVERIFY2(firstLines <= 2, qPrintable(lines.join(QLatin1Char('|'))));
+    QVERIFY2(firstLines <= (atDesignDpi() ? 2 : 3), qPrintable(lines.join(QLatin1Char('|'))));
     if (metrics.horizontalAdvance(first) <= 312)
         QCOMPARE(lines.value(0), first);
     else if (metrics.horizontalAdvance(firstSentence) <= 312)
@@ -1285,6 +1535,19 @@ void AboutTests::everyCatalogFits()
             const QStringList found = clipped(dialog);
             for (const QString &problem : found)
                 problems.append(file + QStringLiteral(": ") + problem);
+            // In Korean, as in English, the first credit takes at most two lines at 72 DPI and
+            // three at 96, muted, and the license line is faint
+            if (file == QLatin1String("qview_ko.qm")) {
+                int firstLines = 0;
+                for (QLabel *line : dialog->creditLabels()) {
+                    const bool inFirst = line->property("creditParagraph").toInt() == 0;
+                    firstLines += inFirst ? 1 : 0;
+                    QCOMPARE(line->palette().color(QPalette::WindowText),
+                             inFirst ? BomTheme::palette().muted : BomTheme::palette().faint);
+                }
+                QVERIFY(firstLines >= 1);
+                QVERIFY2(firstLines <= (atDesignDpi() ? 2 : 3), qPrintable(file));
+            }
             delete dialog.data();
         }
         QCoreApplication::removeTranslator(&translator);
@@ -1342,9 +1605,35 @@ void AboutTests::renderPreviews()
                     auto *notices = static_cast<BomNoticesWindow *>(dialog->noticesWindow());
                     QVERIFY(renderTwice(notices).save(QDir(outputDir).filePath(
                             QStringLiteral("notices-%1-%2%3.png").arg(language.first, tone, dpi))));
+                    // The source code and how to replace the libraries, further down
+                    QTextBrowser *browser = notices->textBrowser();
+                    const QTextBlock replacing =
+                            browser->document()
+                                    ->find(QStringLiteral("Replacing the bundled"))
+                                    .block();
+                    QVERIFY(replacing.isValid());
+                    browser->verticalScrollBar()->setValue(
+                            qRound(browser->document()
+                                           ->documentLayout()
+                                           ->blockBoundingRect(replacing)
+                                           .top()
+                                   - 260));
+                    QVERIFY(renderTwice(notices).save(
+                            QDir(outputDir).filePath(QStringLiteral("notices-replacing-%1-%2%3.png")
+                                                             .arg(language.first, tone, dpi))));
                     QVERIFY(notices->showText(QStringLiteral("libjxl-LICENSE")));
                     QVERIFY(renderTwice(notices).save(
                             QDir(outputDir).filePath(QStringLiteral("notices-text-%1-%2%3.png")
+                                                             .arg(language.first, tone, dpi))));
+                    QVERIFY(notices->showText(QStringLiteral("qt-libjpeg-copyright")));
+                    QVERIFY(renderTwice(notices).save(
+                            QDir(outputDir).filePath(QStringLiteral("notices-text-jpeg-%1-%2%3.png")
+                                                             .arg(language.first, tone, dpi))));
+                    // The legacy Intel build's notices
+                    BomNoticesWindow legacy(nullptr, QStringLiteral("qt5"));
+                    legacy.setWindowTitle(notices->windowTitle());
+                    QVERIFY(renderTwice(&legacy).save(
+                            QDir(outputDir).filePath(QStringLiteral("notices-legacy-%1-%2%3.png")
                                                              .arg(language.first, tone, dpi))));
                 }
                 delete dialog.data();

@@ -10,8 +10,8 @@
 class QTextBrowser;
 
 // The open source notices bundled with Bom (resources/notices/notices.json and the license texts
-// next to it): every component the app carries, under which licenses, the license and notice
-// texts as upstream wrote them, and where each copyleft component's source is.
+// next to it): for each macOS build, every component the app carries, under which licenses, the
+// license and notice texts as upstream wrote them, and where each copyleft component's source is.
 namespace BomNotices {
 
 // A license or notice text
@@ -21,9 +21,13 @@ struct Text
     // Short, for links ("LGPL-3.0", "libjxl LICENSE"), and the heading of its page
     QString label;
     QString title;
-    // Its file under :/notices/licenses/, and where upstream has it
+    // Its file under :/notices/licenses/, and where upstream has it, at a fixed version (the
+    // same text can be in more than one place)
     QString file;
-    QString from;
+    QStringList from;
+    // The SPDX licenses it is the text of (none for a notice), and the SHA-256 of its file
+    QStringList spdx;
+    QString sha256;
 };
 
 struct Component
@@ -31,15 +35,20 @@ struct Component
     QString name;
     QString version;
     QString about;
-    // The SPDX license expression it is used under
+    // The SPDX license expression it is under, the one of its choices it is used under, and a
+    // note on either
     QString license;
+    QString usedUnder;
+    QString note;
     QString copyright;
     // Ids of the texts that go with it
     QStringList texts;
     // Its exact source, for the copyleft ones (and Bom)
     QString source;
-    // Files of the macOS app (under Bom.app/Contents) it is in, as wildcard patterns
+    // The files of the app (under Bom.app/Contents) that are it, and the ones it is compiled
+    // into (without their extension)
     QStringList bundle;
+    QStringList inside;
 };
 
 struct Group
@@ -49,16 +58,41 @@ struct Group
     QList<Component> components;
 };
 
+// A plugin archive a build is made with, and its checksum (dist/scripts/download-plugins.ps1
+// checks it)
+struct Archive
+{
+    QString name;
+    QString sha256;
+};
+
+// One build: the macOS release (qt6) or the legacy Intel release (qt5)
+struct Profile
+{
+    QString id;
+    QString title;
+    QList<Archive> plugins;
+    // Where its plugins come from, and how to replace its libraries
+    QString sourceNote;
+    QStringList replacing;
+};
+
 struct Notices
 {
     QStringList intro;
-    QString sourceNote;
+    Profile profile;
+    // The build's components, and the texts they name
     QList<Group> groups;
     QMap<QString, Text> texts;
 };
 
-// The notices, with {bomVersion}, {repo}, {qtVersion} and {qtSeries} filled in for this build
-Notices load();
+// The builds the notices describe, and the one this app is (by the Qt it was built with)
+QStringList profiles();
+QString currentProfile();
+
+// A build's notices, with {bomVersion}, {repo}, {qtVersion}, {qtSeries} and {profileTitle}
+// filled in for this app
+Notices load(const QString &profile = currentProfile());
 
 // A text's words, as its file has them (with Windows line ends read as plain ones)
 QString textContent(const Text &text);
@@ -71,7 +105,8 @@ QString textContent(const Text &text);
 class BomNoticesWindow : public QDialog
 {
 public:
-    explicit BomNoticesWindow(QWidget *parent = nullptr);
+    explicit BomNoticesWindow(QWidget *parent = nullptr,
+                              const QString &profile = BomNotices::currentProfile());
 
     // The list of components
     void showIndex();
@@ -92,6 +127,8 @@ protected:
 
 private:
     void applyTheme();
+    // Writes the page again, where it was and with the same link picked
+    void refresh();
     void render();
     void openLink(const QUrl &url);
     QString indexHtml() const;

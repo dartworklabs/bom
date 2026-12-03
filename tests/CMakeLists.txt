@@ -153,6 +153,14 @@ foreach(target abouttests aboutnightlytests)
     endif()
 endforeach()
 
+# The packaging gate for the open source notices (dist/scripts/check-notices.py), on stub apps
+# from the bundle lists in data/ and on notices wrong in one way each
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME CheckNoticesTests
+             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_check_notices.py)
+endif()
+
 # First-run import of qView's settings
 add_executable(legacysettingstests tst_legacysettingstests.cpp ../src/legacysettings.cpp)
 target_include_directories(legacysettingstests PRIVATE ../src)

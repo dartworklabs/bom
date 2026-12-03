@@ -185,6 +185,17 @@ void setTextColor(QLabel *label, const QColor &color)
     label->setPalette(palette);
 }
 
+// Which credit a credit line belongs to
+const char *const CreditParagraphProperty = "creditParagraph";
+
+// The first credit (who made Bom) is muted, the license line under it fainter, as the approved
+// design draws them
+QColor creditColor(int paragraph)
+{
+    const BomTheme::Palette colors = BomTheme::palette();
+    return paragraph == 0 ? colors.muted : colors.faint;
+}
+
 // A label's words as it lays them out at this width: how far below its top the first baseline
 // is, and how tall they are. The fonts the words need decide both: a line of Hangul, set in a
 // fallback font, has a smaller ascent than the system font, a line of Bengali is taller.
@@ -400,16 +411,17 @@ void QVAboutDialog::setCredits(const QStringList &paragraphs)
     credits.clear();
 
     const QFont font = smallFont(this);
-    const QColor muted = BomTheme::palette().muted;
-    for (const QString &paragraph : paragraphs) {
-        const QStringList lines = wrapLines(paragraph, font, this, Width - 2 * Margin);
+    for (int paragraph = 0; paragraph < paragraphs.size(); ++paragraph) {
+        const QStringList lines =
+                wrapLines(paragraphs.at(paragraph), font, this, Width - 2 * Margin);
         for (const QString &line : lines) {
             auto *label = new QLabel(line, this);
             label->setObjectName(QStringLiteral("credit%1").arg(credits.size()));
+            label->setProperty(CreditParagraphProperty, paragraph);
             label->setTextFormat(Qt::PlainText);
             label->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
             label->setFont(font);
-            setTextColor(label, muted);
+            setTextColor(label, creditColor(paragraph));
             label->show();
             credits.append(label);
         }
@@ -429,7 +441,7 @@ void QVAboutDialog::applyTheme()
     setTextColor(versionLine, colors.muted);
     const QList<QLabel *> &creditLines = credits;
     for (QLabel *label : creditLines)
-        setTextColor(label, colors.muted);
+        setTextColor(label, creditColor(label->property(CreditParagraphProperty).toInt()));
 
     updateText();
     update();

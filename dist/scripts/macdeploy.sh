@@ -36,14 +36,17 @@ if [[ (-f "$IMF_DIR/kimg_tga.dylib" || -f "$IMF_DIR/kimg_tga.so") && -f "$IMF_DI
     rm "$IMF_DIR/libqtga.dylib"
 fi
 
-echo "Checking that the open source notices list every library and plugin"
-if ! python3 "$SCRIPT_DIR/check-notices.py" "$APP" "$SCRIPT_DIR/../../resources/notices/notices.json"; then
-    # The notices describe the Qt 6 release; the legacy Qt 5 build only warns
-    if [[ -d "$APP/Contents/Frameworks/QtCore.framework/Versions/5" ]]; then
-        echo "::warning::The Qt 5 app carries files the open source notices don't list"
-    else
-        exit 1
-    fi
+# The notices have a list for each build: the release (Qt 6) and the legacy Intel one (Qt 5,
+# told by its frameworks). Each app must carry exactly the libraries and plugins its list names.
+if [[ -d "$APP/Contents/Frameworks/QtCore.framework/Versions/5" ]]; then
+    NOTICES_PROFILE=qt5
+else
+    NOTICES_PROFILE=qt6
+fi
+echo "Checking that the open source notices of the $NOTICES_PROFILE build list every library and plugin"
+if ! python3 "$SCRIPT_DIR/check-notices.py" --profile "$NOTICES_PROFILE" "$APP" "$SCRIPT_DIR/../../resources/notices/notices.json"; then
+    echo "::error::$APP doesn't match its open source notices ($NOTICES_PROFILE build): update resources/notices/notices.json, its license texts and dist/scripts/download-plugins.ps1 together (see the problems above)"
+    exit 1
 fi
 
 echo "Running codesign"

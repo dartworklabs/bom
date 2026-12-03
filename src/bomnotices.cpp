@@ -10,7 +10,9 @@
 #include <QKeyEvent>
 #include <QRegularExpression>
 #include <QScrollBar>
+#include <QSet>
 #include <QShortcut>
+#include <QTextBlock>
 #include <QTextBrowser>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -31,6 +33,12 @@ QString readFile(const QString &path)
     if (!file.open(QIODevice::ReadOnly))
         return {};
     return QString::fromUtf8(file.readAll());
+}
+
+QJsonObject root()
+{
+    return QJsonDocument::fromJson(readFile(QStringLiteral(":/notices/notices.json")).toUtf8())
+            .object();
 }
 
 // The values the notices leave open: this build's version and repository, and the Qt it runs on
@@ -77,6 +85,27 @@ QString withLinks(const QString &text)
     return html;
 }
 
+// The fixed-width font, for CSS: the system's, then ones every Mac has, should the system's not
+// be a real font (offscreen it is only the "monospace" alias)
+QString fixedFamilies()
+{
+    return QStringLiteral("'%1', Menlo, Monaco, 'Courier New', monospace")
+            .arg(QFontDatabase::systemFont(QFontDatabase::FixedFont).family());
+}
+
+// A paragraph for HTML: `words` alone are a command, on a line of its own in the fixed-width font,
+// unbroken so it can be copied whole; anything else is text with links
+QString paragraphHtml(const QString &words, const QString &paragraph)
+{
+    static const QRegularExpression command(QStringLiteral("^`([^`]+)`$"));
+    const QRegularExpressionMatch match = command.match(words);
+    if (!match.hasMatch())
+        return paragraph.arg(withLinks(words));
+    return QStringLiteral("<pre style=\"font-family: %1; font-size: 13pt; margin-bottom: 10px; "
+                          "white-space: pre;\">%2</pre>")
+            .arg(fixedFamilies(), match.captured(1).toHtmlEscaped());
+}
+
 // An address as people read it: without the scheme
 QString shownAddress(const QString &address)
 {
@@ -85,30 +114,105 @@ QString shownAddress(const QString &address)
     return shown;
 }
 
-} // namespace
-
-BomNotices::Notices BomNotices::load()
+// Where each link to href starts, in the order of the page (a link split over formats is one)
+QList<int> linkStarts(const QTextDocument *document, const QString &href)
 {
-    Notices notices;
-    const QJsonObject root =
-            QJsonDocument::fromJson(readFile(QStringLiteral(":/notices/notices.json")).toUtf8())
-                    .object();
-    notices.intro = strings(root.value(QLatin1String("intro")));
-    notices.sourceNote = string(root, "sourceNote");
+    QList<int> starts;
+    for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
+        bool inLink = false;
+        for (auto it = block.begin(); !it.atEnd(); ++it) {
+            const QTextCharFormat format = it.fragment().charFormat();
+            const bool here = format.isAnchor() && format.anchorHref() == href;
+            if (here && !inLink)
+                starts.append(it.fragment().position());
+            inLink = here;
+        }
+    }
+    return starts;
+}
 
-    const QJsonObject texts = root.value(QLatin1String("texts")).toObject();
-    for (auto it = texts.begin(); it != texts.end(); ++it) {
-        const QJsonObject object = it.value().toObject();
-        Text text;
-        text.id = it.key();
-        text.label = string(object, "label");
-        text.title = string(object, "title");
-        text.file = string(object, "file");
-        text.from = string(object, "from");
-        notices.texts.insert(text.id, text);
+// The text browser, which can put the keyboard back on a link after the page is written again
+class NoticesBrowser : public QTextBrowser
+{
+public:
+    using QTextBrowser::QTextBrowser;
+
+    // The link the keyboard is on (Tab picks one, Return opens it): its address and which of the
+    // links to that address it is. An empty address when there is none.
+    QPair<QString, int> pickedLink() const
+    {
+        const QTextCursor cursor = textCursor();
+        if (!cursor.hasSelection())
+            return {};
+        QTextCursor start(document());
+        start.setPosition(cursor.selectionStart() + 1);
+        const QString href = start.charFormat().anchorHref();
+        if (href.isEmpty())
+            return {};
+        return { href,
+                 static_cast<int>(linkStarts(document(), href).indexOf(cursor.selectionStart())) };
     }
 
-    const QJsonArray groups = root.value(QLatin1String("groups")).toArray();
+    // Puts the keyboard back on that link, as Tab would from just before it
+    void pickLink(const QPair<QString, int> &link)
+    {
+        if (link.first.isEmpty() || link.second < 0)
+            return;
+        const QList<int> starts = linkStarts(document(), link.first);
+        if (link.second >= starts.size())
+            return;
+        const int start = starts.at(link.second);
+        QTextCursor before(document());
+        if (start > 0) {
+            before.setPosition(start - 1);
+            before.setPosition(start, QTextCursor::KeepAnchor);
+        }
+        setTextCursor(before);
+        // The link is there, so this picks it and keeps the focus
+        focusNextPrevChild(true);
+    }
+};
+
+} // namespace
+
+QStringList BomNotices::profiles()
+{
+    return root().value(QLatin1String("profiles")).toObject().keys();
+}
+
+QString BomNotices::currentProfile()
+{
+#if QT_VERSION_MAJOR == 5
+    return QStringLiteral("qt5");
+#else
+    return QStringLiteral("qt6");
+#endif
+}
+
+BomNotices::Notices BomNotices::load(const QString &profile)
+{
+    Notices notices;
+    const QJsonObject json = root();
+
+    const QJsonObject profileObject =
+            json.value(QLatin1String("profiles")).toObject().value(profile).toObject();
+    notices.profile.id = profile;
+    notices.profile.title = string(profileObject, "title");
+    notices.profile.sourceNote = string(profileObject, "sourceNote");
+    notices.profile.replacing = strings(profileObject.value(QLatin1String("replacing")));
+    const QJsonArray archives = profileObject.value(QLatin1String("plugins")).toArray();
+    for (const QJsonValue &archive : archives) {
+        notices.profile.plugins.append(
+                { string(archive.toObject(), "name"), string(archive.toObject(), "sha256") });
+    }
+
+    notices.intro = strings(json.value(QLatin1String("intro")));
+    for (QString &intro : notices.intro)
+        intro.replace(QStringLiteral("{profileTitle}"), notices.profile.title);
+
+    // The build's components
+    QSet<QString> used;
+    const QJsonArray groups = json.value(QLatin1String("groups")).toArray();
     for (const QJsonValue &groupValue : groups) {
         const QJsonObject groupObject = groupValue.toObject();
         Group group;
@@ -117,18 +221,45 @@ BomNotices::Notices BomNotices::load()
         const QJsonArray components = groupObject.value(QLatin1String("components")).toArray();
         for (const QJsonValue &componentValue : components) {
             const QJsonObject object = componentValue.toObject();
+            const QStringList builds = strings(object.value(QLatin1String("builds")));
+            if (!builds.isEmpty() && !builds.contains(profile))
+                continue;
             Component component;
             component.name = string(object, "name");
             component.version = string(object, "version");
             component.about = string(object, "about");
             component.license = string(object, "license");
+            component.usedUnder = string(object, "usedUnder");
+            component.note = string(object, "note");
             component.copyright = string(object, "copyright");
             component.texts = strings(object.value(QLatin1String("texts")));
             component.source = string(object, "source");
             component.bundle = strings(object.value(QLatin1String("bundle")));
+            component.inside = strings(object.value(QLatin1String("inside")));
+            const QStringList &ids = component.texts;
+            for (const QString &id : ids)
+                used.insert(id);
             group.components.append(component);
         }
-        notices.groups.append(group);
+        if (!group.components.isEmpty())
+            notices.groups.append(group);
+    }
+
+    // And the texts they name
+    const QJsonObject texts = json.value(QLatin1String("texts")).toObject();
+    for (auto it = texts.begin(); it != texts.end(); ++it) {
+        if (!used.contains(it.key()))
+            continue;
+        const QJsonObject object = it.value().toObject();
+        Text text;
+        text.id = it.key();
+        text.label = string(object, "label");
+        text.title = string(object, "title");
+        text.file = string(object, "file");
+        text.from = strings(object.value(QLatin1String("from")));
+        text.spdx = strings(object.value(QLatin1String("spdx")));
+        text.sha256 = string(object, "sha256");
+        notices.texts.insert(text.id, text);
     }
     return notices;
 }
@@ -137,20 +268,26 @@ QString BomNotices::textContent(const Text &text)
 {
     QString content = readFile(QStringLiteral(":/notices/licenses/") + text.file);
     content.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    // A byte order mark is not part of the words
+    if (content.startsWith(QChar(0xFEFF)))
+        content.remove(0, 1);
     return content;
 }
 
-BomNoticesWindow::BomNoticesWindow(QWidget *parent) : QDialog(parent), notices(BomNotices::load())
+BomNoticesWindow::BomNoticesWindow(QWidget *parent, const QString &profile)
+    : QDialog(parent), notices(BomNotices::load(profile))
 {
     setObjectName(QStringLiteral("openSourceNotices"));
     setWindowFlag(Qt::WindowContextHelpButtonHint, false);
     resize(WindowWidth, WindowHeight);
     setMinimumSize(360, 320);
 
-    browser = new QTextBrowser(this);
+    browser = new NoticesBrowser(this);
     browser->setObjectName(QStringLiteral("noticesText"));
     browser->setFrameShape(QFrame::NoFrame);
     browser->setOpenLinks(false);
+    // Checksums and addresses are long words; they break rather than run off the side
+    browser->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
     connect(browser, &QTextBrowser::anchorClicked, this, &BomNoticesWindow::openLink);
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -207,11 +344,8 @@ void BomNoticesWindow::keyPressEvent(QKeyEvent *event)
 void BomNoticesWindow::changeEvent(QEvent *event)
 {
     // The list starts with the window's title
-    if (event->type() == QEvent::WindowTitleChange && currentText.isEmpty()) {
-        const int scroll = browser->verticalScrollBar()->value();
-        render();
-        browser->verticalScrollBar()->setValue(scroll);
-    }
+    if (event->type() == QEvent::WindowTitleChange && currentText.isEmpty())
+        refresh();
     QDialog::changeEvent(event);
 }
 
@@ -227,9 +361,17 @@ void BomNoticesWindow::applyTheme()
     palette.setColor(QPalette::LinkVisited, colors.ink);
     setPalette(palette);
 
-    // The page keeps its place when the colours change
+    // The page keeps its place, and the keyboard its link, when the colours change
+    refresh();
+}
+
+void BomNoticesWindow::refresh()
+{
+    auto *noticesBrowser = static_cast<NoticesBrowser *>(browser);
+    const QPair<QString, int> picked = noticesBrowser->pickedLink();
     const int scroll = browser->verticalScrollBar()->value();
     render();
+    noticesBrowser->pickLink(picked);
     browser->verticalScrollBar()->setValue(scroll);
 }
 
@@ -294,8 +436,15 @@ QString BomNoticesWindow::indexHtml() const
         }
     }
     html += QStringLiteral("</ul>");
-    if (!notices.sourceNote.isEmpty())
-        html += paragraph.arg(withLinks(notices.sourceNote));
+    if (!notices.profile.sourceNote.isEmpty())
+        html += paragraph.arg(withLinks(notices.profile.sourceNote));
+
+    // How to use the app with libraries of one's own (LGPL-3.0, section 4)
+    if (!notices.profile.replacing.isEmpty()) {
+        html += section.arg(QStringLiteral("Replacing the bundled libraries"));
+        for (const QString &words : notices.profile.replacing)
+            html += paragraphHtml(words, paragraph);
+    }
 
     for (const BomNotices::Group &group : notices.groups) {
         html += section.arg(group.title.toHtmlEscaped());
@@ -308,7 +457,12 @@ QString BomNoticesWindow::indexHtml() const
                 entry += QLatin1Char(' ') + component.version.toHtmlEscaped();
             if (!component.about.isEmpty())
                 entry += QStringLiteral(" \u00B7 ") + withLinks(component.about);
-            entry += QStringLiteral("<br/>") + component.license.toHtmlEscaped();
+            QString license = component.license;
+            if (!component.usedUnder.isEmpty())
+                license += QStringLiteral(", used under ") + component.usedUnder;
+            if (!component.note.isEmpty())
+                license += QStringLiteral("; ") + component.note;
+            entry += QStringLiteral("<br/>") + license.toHtmlEscaped();
             if (!component.copyright.isEmpty())
                 entry += QStringLiteral(" \u00B7 ") + component.copyright.toHtmlEscaped();
             QStringList links;
@@ -330,19 +484,20 @@ QString BomNoticesWindow::indexHtml() const
 
 QString BomNoticesWindow::textHtml(const BomNotices::Text &text) const
 {
-    // The text as its file has it, in the system's fixed-width font, its lines kept
-    const QFont fixed = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    // Where upstream has it: an address, or a file of Qt's or Bom's source
-    const QString from = text.from.startsWith(QLatin1String("https://"))
-            ? QStringLiteral("<a href=\"%1\">%2</a>")
-                      .arg(text.from.toHtmlEscaped(), shownAddress(text.from).toHtmlEscaped())
-            : text.from.toHtmlEscaped();
+    // The text as its file has it, in the system's fixed-width font, its lines kept. Where upstream
+    // has it, at the version shipped:
+    QStringList from;
+    for (const QString &address : text.from) {
+        from.append(QStringLiteral("<a href=\"%1\">%2</a>")
+                            .arg(address.toHtmlEscaped(), shownAddress(address).toHtmlEscaped()));
+    }
     return QStringLiteral("<p style=\"margin-bottom: 12px;\"><a href=\"%1\">\u2190 %2</a></p>"
                           "<p style=\"font-size: 17pt; font-weight: 600; margin-bottom: 4px;\">"
                           "%3</p>"
-                          "<p style=\"margin-bottom: 14px;\">%4</p>"
-                          "<pre style=\"font-family: '%5'; font-size: 11pt; "
+                          "<p style=\"line-height: 135%; margin-bottom: 14px;\">%4</p>"
+                          "<pre style=\"font-family: %5; font-size: 11pt; "
                           "white-space: pre-wrap;\">%6</pre>")
-            .arg(indexLink(), windowTitle().toHtmlEscaped(), text.title.toHtmlEscaped(), from,
-                 fixed.family(), BomNotices::textContent(text).toHtmlEscaped());
+            .arg(indexLink(), windowTitle().toHtmlEscaped(), text.title.toHtmlEscaped(),
+                 from.join(QStringLiteral("<br/>")), fixedFamilies(),
+                 BomNotices::textContent(text).toHtmlEscaped());
 }
