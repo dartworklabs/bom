@@ -241,6 +241,17 @@ QString getPreloadKey(const QString &cacheKey, unsigned reloadCount)
     return cacheKey + "\n" + QString::number(reloadCount);
 }
 
+// What pixels of this size and depth (bits) cost in the cache: KiB, at least 1
+qint64 getCacheCost(qint64 width, qint64 height, int depth)
+{
+    return qMax(width * height * depth / 8 / 1024, qint64(1));
+}
+
+qint64 getCacheCost(const QImage &image)
+{
+    return getCacheCost(image.width(), image.height(), image.depth());
+}
+
 // Converts an animation frame the same way readFile converts still images
 QImage convertFrameToColorSpace(QImage frame, const QColorSpace &targetColorSpace)
 {
@@ -519,7 +530,8 @@ QVImageCore::ReadData QVImageCore::readFile(const QString &fileName,
 QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
                                                      const QColorSpace &targetColorSpace,
                                                      int svgSize, unsigned reloadCount,
-                                                     const FileVersion *expectedVersion)
+                                                     const FileVersion *expectedVersion,
+                                                     qint64 maxCacheCost)
 {
     QFileInfo fileInfo(fileName);
     // Taken before reading, so a file that changes meanwhile isn't cached as the newer version
@@ -667,8 +679,35 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
         return readData;
     }
 
-    QImage readImage;
     const bool isSvg = imageReader.format() == "svg" || imageReader.format() == "svgz";
+
+    // Too large to decode within the limit, by the size in the file's header. Every image ends up
+    // with 4 bytes a pixel (prepareReadImage), and turning it by the file's orientation keeps its
+    // area. An animation decodes its first frame here, the size the header gives; the movie
+    // decodes the others as it plays. Opening the file and reading the header also has a cloud
+    // drive download it. An SVG is rendered at the screen's size whatever its own, so what grows
+    // with it is parsing the file: its file size stands for its cost.
+    if (maxCacheCost >= 0) {
+        const QSize headerSize = isSvg ? QSize() : imageReader.size();
+        // Unknown without decoding in some formats: decoded then, and held to the limit after
+        qint64 cost = 0;
+        if (isSvg)
+            cost = fileVersion.size / 1024;
+        else if (headerSize.isValid())
+            cost = getCacheCost(headerSize.width(), headerSize.height(), 32);
+        if (cost > maxCacheCost) {
+            ReadData readData = { QImage(),         fileInfo.absoluteFilePath(),
+                                  fileVersion.size, headerSize,
+                                  targetColorSpace, {} };
+            readData.reloadCount = reloadCount;
+            readData.sourceFilePath = QFileInfo(sourceFileName).absoluteFilePath();
+            readData.isSvg = isSvg;
+            readData.skippedForSize = true;
+            return readData;
+        }
+    }
+
+    QImage readImage;
     QElapsedTimer svgRenderTimer;
     if (isSvg) {
         svgRenderTimer.start();
@@ -1250,8 +1289,10 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
     if (fileVersion.size < 0)
         return;
 
-    if (fileVersion.size / 1024 > QVImageCore::imageCache.maxCost() / 2)
-        return;
+    // A preload takes at most half the cache, so it doesn't push out the images around it. The
+    // decoded size decides, which only the file's header tells: the preload reads it, off this
+    // thread, as opening a file on a cloud drive can wait for it to download.
+    const qint64 maxCacheCost = QVImageCore::imageCache.maxCost() / 2;
 
     preloadFilesInProgress.append(preloadKey);
     qCDebug(lcColorSpace) << "preloading" << filePath << "for"
@@ -1259,14 +1300,20 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
 
     auto *cacheFutureWatcher = new QFutureWatcher<ReadData>();
     connect(cacheFutureWatcher, &QFutureWatcher<ReadData>::finished, this,
-            [cacheFutureWatcher, this, preloadKey]() {
+            [cacheFutureWatcher, this, preloadKey, maxCacheCost]() {
                 const ReadData readData = cacheFutureWatcher->result();
                 const QString &path = readData.absoluteFilePath;
+                // Decoded pixels are held to the limit too: those of a file whose header didn't
+                // tell their size, and an SVG's, whose file was held to it
+                const auto cachePreload = [this, maxCacheCost](const ReadData &preloadData) {
+                    if (getCacheCost(preloadData.image) <= maxCacheCost)
+                        addToCache(std::move(preloadData));
+                };
                 // Clear the bookkeeping first: finishing a load can start the next one, which may
                 // wait on another preload
                 preloadFilesInProgress.removeAll(preloadKey);
                 if (waitingOnPreloadKey != preloadKey) {
-                    addToCache(std::move(readData));
+                    cachePreload(readData);
                     cacheFutureWatcher->deleteLater();
                     return;
                 }
@@ -1278,19 +1325,19 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
                     cacheFutureWatcher->deleteLater();
                     return;
                 }
-                // The file was reloaded or rewritten after this read started, or it was read for
-                // another display or setting. Read it again for the load waiting on it (that
-                // result is shown as it is), or take the version on disk from the cache if it is
-                // there for this display. Taken before this read goes into the cache, which could
-                // push it out.
+                // The file was too large for a preload to decode, it was reloaded or rewritten
+                // after this read started, or it was read for another display or setting. Read it
+                // again for the load waiting on it (that result is shown as it is), or take the
+                // version on disk from the cache if it is there for this display. Taken before
+                // this read goes into the cache, which could push it out.
                 const QColorSpace targetColorSpace = getTargetColorSpace();
                 const FileVersion fileVersion = getFileVersion(path);
-                if (readData.reloadCount != fileReloadCounts.value(path)
+                if (readData.skippedForSize || readData.reloadCount != fileReloadCounts.value(path)
                     || readData.targetColorSpace != targetColorSpace
                     || readData.fileVersion != fileVersion) {
                     auto *cachedData = QVImageCore::imageCache.take(
                             getPixmapCacheKey(path, fileVersion, targetColorSpace));
-                    addToCache(std::move(readData));
+                    cachePreload(readData);
                     if (cachedData) {
                         const ReadData currentData = *cachedData;
                         delete cachedData;
@@ -1309,10 +1356,11 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
     // A file replaced before this read opens it (e.g. while it waits for a thread) isn't decoded:
     // a load of the new version doesn't wait on this preload and reads it itself
     const int svgSize = largestDimension;
-    cacheFutureWatcher->setFuture(QtConcurrent::run([filePath, fileVersion, targetColorSpace,
-                                                     svgSize, reloadCount]() {
-        return readFileOfVersion(filePath, targetColorSpace, svgSize, reloadCount, &fileVersion);
-    }));
+    cacheFutureWatcher->setFuture(QtConcurrent::run(
+            [filePath, fileVersion, targetColorSpace, svgSize, reloadCount, maxCacheCost]() {
+                return readFileOfVersion(filePath, targetColorSpace, svgSize, reloadCount,
+                                         &fileVersion, maxCacheCost);
+            }));
 }
 
 void QVImageCore::addToCache(const ReadData &&readData)
@@ -1328,11 +1376,9 @@ void QVImageCore::addToCache(const ReadData &&readData)
 
     QString cacheKey = getPixmapCacheKey(readData.absoluteFilePath, readData.fileVersion,
                                          readData.targetColorSpace);
-    qint64 pixmapMemoryBytes = static_cast<qint64>(readData.image.width()) * readData.image.height()
-            * readData.image.depth() / 8;
-
-    qint64 pixmapMemoryKiB = qMax(pixmapMemoryBytes / 1024, 1LL);
-    QVImageCore::imageCache.insert(cacheKey, new ReadData(std::move(readData)), pixmapMemoryKiB);
+    // What a preload compares with its limit
+    const qint64 cost = getCacheCost(readData.image);
+    QVImageCore::imageCache.insert(cacheKey, new ReadData(std::move(readData)), cost);
 }
 
 QString QVImageCore::getPixmapCacheKey(const QString &absoluteFilePath,

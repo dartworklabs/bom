@@ -119,8 +119,10 @@ add_dependencies(imageformatstests fakeheifplugin)
 target_compile_definitions(imageformatstests PRIVATE
     "FAKE_HEIF_PLUGIN=\"$<TARGET_FILE:fakeheifplugin>\"")
 
-# How decoded images are prepared for the cache and the window's pixmap; needs no screen
-qview_add_test(imagecoretests ImageCoreTests tst_imagecoretests.cpp)
+# How decoded images are prepared for the cache and the window's pixmap, and which images are
+# preloaded; needs no screen. It starts the app, whose Cocoa functions would write its macOS
+# defaults.
+qview_add_test(imagecoretests ImageCoreTests tst_imagecoretests.cpp HEADLESS)
 set_tests_properties(ImageCoreTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # Starting the app and opening its first window load no image format plugin on macOS; needs no
