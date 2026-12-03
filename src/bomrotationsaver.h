@@ -63,8 +63,11 @@ public:
 
     // Takes back the turns of that group: the file gets the orientation it had before them back.
     // Returns how many quarter turns clockwise (0–3) the group turned the photo, for the screen to
-    // take back, or -1 when that group can't be undone any more.
-    int undo(const QString &path, quint64 group);
+    // take back, or -1 when that group can't be undone any more. Undo only ever writes to the file
+    // its group's last write left: when the file at path is no longer that one (another program
+    // wrote it, or put another file there), nothing is written, -1 is returned and photoChanged
+    // set; the group is over. (A write still on its way is checked when the Undo is written.)
+    int undo(const QString &path, quint64 group, bool *photoChanged = nullptr);
 
     // Starts writing what waits for files other than path, without waiting for it
     void flushOthers(const QString &path);
@@ -82,6 +85,12 @@ public:
     // Turns of path are waiting, or being written
     bool isBusy(const QString &path) const;
 
+    // A photo in folder shows: Bom's own turned copies left there by a crash or a failed save,
+    // older than an hour and with their photo still there, are removed
+    // (PhotoRotation::removeStaleCopies), and copies that couldn't be removed earlier are tried
+    // again. Off the GUI thread, once per folder in a row; not where nothing is ever saved.
+    void folderShown(const QString &folder);
+
     enum : int { DefaultCoalesceMsec = 400 };
 
 signals:
@@ -92,9 +101,11 @@ signals:
                      const QVImageCore::FileVersion &version);
     // The turns of a group are saved: the note offers Undo
     void rotationSaved(const QString &path, quint64 group);
-    // Turns couldn't be saved (or an Undo couldn't put the file back): they are on screen only
+    // Turns couldn't be saved: they are on screen only
     void rotationNotSaved(const QString &path, quint64 group,
                           PhotoRotation::SaveResult::Status status);
+    // An Undo couldn't put the file back (Changed: the file is no longer the one saved)
+    void undoNotSaved(const QString &path, quint64 group, PhotoRotation::SaveResult::Status status);
 
 private:
     struct Photo
@@ -146,6 +157,7 @@ private:
     QTimer coalesceTimer;
     QString coalescingPath;
     quint64 lastGroup = 0;
+    QString lastSweptFolder;
 
     // The write under way, on pool's one thread
     QThreadPool pool;

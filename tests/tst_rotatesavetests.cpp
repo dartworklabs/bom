@@ -301,6 +301,8 @@ private slots:
     void everyWayToRotateSaves();
     void undoAfterRotateThenDelete();
     void koreanWords();
+    void undoLeavesAChangedPhoto();
+    void staleCopiesGoWhenTheFolderShows();
     void renderPreviews();
 
 private:
@@ -1096,12 +1098,126 @@ void RotateSaveTests::koreanWords()
     QCoreApplication::installTranslator(&translator);
     const QString rotated = MainWindow::rotatedText();
     const QString notSaved = MainWindow::notSavedRotatedText();
+    const QString notUndone = MainWindow::notUndoneText();
     const QString undo = MainWindow::undoText();
     QCoreApplication::removeTranslator(&translator);
     // Appendix A
     QCOMPARE(rotated, QString::fromUtf8("돌렸어요"));
     QCOMPARE(undo, QString::fromUtf8("실행 취소"));
     QCOMPARE(notSaved, QString::fromUtf8("이 파일은 돌린 채로 저장할 수 없어 보기에서만 돌렸어요"));
+    QCOMPARE(notUndone, QString::fromUtf8("사진이 바뀌어서 되돌릴 수 없어요"));
+}
+
+void RotateSaveTests::undoLeavesAChangedPhoto()
+{
+    const QStringList photos = makeFolder("undochanged", 2);
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    QVERIFY(useFake(window));
+    auto *toast = window->findChild<BomToast *>();
+    QVERIFY(openPhoto(window, photos.at(0)));
+
+    // Saved; then another program writes the photo. Undo leaves it, and the screen too.
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QImage written = quarters(QSize(80, 60));
+    written.fill(Qt::black);
+    QVERIFY(written.save(photos.at(0)));
+    const QByteArray theirs = readFile(photos.at(0));
+    toast->actionButton()->click();
+    QVERIFY(noteIs(window, MainWindow::notUndoneText()));
+    QVERIFY(toast->actionText().isEmpty());
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    QTest::qWait(200);
+    QCOMPARE(fake.callCount(), 1);
+    QCOMPARE(readFile(photos.at(0)), theirs);
+
+    // Changed only as the Undo is being written (after the check above): it says so too
+    QVERIFY(openPhoto(window, photos.at(1)));
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    {
+        QMutexLocker locker(&fake.mutex);
+        fake.answer = Status::Changed;
+    }
+    toast->actionButton()->click();
+    QTRY_VERIFY(noteIs(window, MainWindow::notUndoneText()));
+    QCOMPARE(fake.callCount(), 3);
+    QCOMPARE(fake.call(2).orientation, 1);
+
+    closeWindow(window);
+}
+
+void RotateSaveTests::staleCopiesGoWhenTheFolderShows()
+{
+    // Bom's turned copies left by a crash or a failed save: removed when an hour old and their
+    // photo is still there, by exactly their name; nothing else
+    const QString folder = dataDir.filePath("stale");
+    QVERIFY(QDir().mkpath(folder));
+    QVERIFY(quarters().save(QDir(folder).filePath("photo.jpg"), "JPG"));
+    QVERIFY(quarters().save(QDir(folder).filePath("other.png")));
+    const QDateTime twoHoursAgo = QDateTime::currentDateTime().addSecs(-2 * 3600);
+    const auto make = [&](const QString &name, bool old) {
+        QFile file(QDir(folder).filePath(name));
+        if (!file.open(QIODevice::WriteOnly) || file.write("staged") != 6 || !file.flush())
+            return false;
+        return !old || file.setFileTime(twoHoursAgo, QFileDevice::FileModificationTime);
+    };
+    const QStringList removable = { ".photo.jpg.bom-rotate-AbC123",
+                                    ".photo.jpg.bom-rotate-zz9ZZ0" };
+    const QStringList kept = {
+        ".photo.jpg.bom-rotate-new123", // less than an hour old (made below as new)
+        ".gone.jpg.bom-rotate-AbC123", // its photo isn't there: maybe the only copy
+        ".photo.jpg.bom-rotate-AbC12", // five characters, not six
+        ".photo.jpg.bom-rotate-AbC1234", // seven
+        "photo.jpg.bom-rotate-AbC123", // not hidden
+        ".photo.jpg.bom-rotate-AbC123.jpg", // something after
+        ".photo.jpg.bom-rotated-AbC123", // another word
+        ".photo.jpg.bom-rotate-Ab-123", // not letters and digits
+    };
+    for (const QString &name : removable)
+        QVERIFY(make(name, true));
+    QVERIFY(make(kept.first(), false));
+    for (int i = 1; i < kept.size(); ++i)
+        QVERIFY(make(kept.at(i), true));
+    // A folder of that name, and a link of that name to the photo
+    QVERIFY(QDir(folder).mkdir(".photo.jpg.bom-rotate-Dir123"));
+    QVERIFY(QFile::link(QDir(folder).filePath("photo.jpg"),
+                        QDir(folder).filePath(".photo.jpg.bom-rotate-Lnk123")));
+    const auto names = [&folder]() {
+        QStringList all = QDir(folder).entryList(QDir::AllEntries | QDir::Hidden | QDir::System
+                                                 | QDir::NoDotAndDotDot);
+        all.sort();
+        return all;
+    };
+    QStringList expected = names();
+    for (const QString &name : removable)
+        expected.removeAll(name);
+
+    // Where nothing is ever saved (no writer), they stay
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    window->findChild<BomRotationSaver *>()->folderShown(folder);
+    QVERIFY(openPhoto(window, QDir(folder).filePath("photo.jpg")));
+    QTest::qWait(300);
+    QCOMPARE(names().size(), expected.size() + removable.size());
+    closeWindow(window);
+
+    // Where turns are saved, a photo there showing removes the old copies of its photos
+    window = showWindow();
+    QVERIFY(window);
+    QVERIFY(useFake(window));
+    QVERIFY(openPhoto(window, QDir(folder).filePath("other.png")));
+    QTRY_COMPARE(names(), expected);
+    QVERIFY(QFileInfo(QDir(folder).filePath("photo.jpg")).isFile());
+    closeWindow(window);
+
+    // The names alone
+    QString photoNameStart;
+    QVERIFY(PhotoRotation::isCopyName(".IMG_0001.HEIC.bom-rotate-q1W2e3", &photoNameStart));
+    QCOMPARE(photoNameStart, QStringLiteral("IMG_0001.HEIC"));
+    QCOMPARE(PhotoRotation::copyNamePrefix(QString(50, QLatin1Char('a'))),
+             QLatin1Char('.') + QString(40, QLatin1Char('a')));
 }
 
 void RotateSaveTests::renderPreviews()

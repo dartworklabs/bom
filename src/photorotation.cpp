@@ -1,9 +1,45 @@
 #include "photorotation.h"
 
 #include <QBuffer>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QImageReader>
+#include <QMutex>
+#include <QRegularExpression>
+
+#ifdef Q_OS_UNIX
+#  include <sys/stat.h>
+#  include <unistd.h>
+#endif
 
 namespace {
+
+// Copies a failed save couldn't remove, waiting to be tried again
+struct CopyToRemove
+{
+    QString path;
+    quint64 inode;
+    quint64 device;
+};
+QMutex copiesToRemoveMutex;
+QList<CopyToRemove> copiesToRemove;
+
+#ifdef Q_OS_UNIX
+// Whether path is a regular file (not followed if a link), and which
+bool regularFileAt(const QString &path, quint64 *inode = nullptr, quint64 *device = nullptr)
+{
+    struct stat st;
+    if (::lstat(QFile::encodeName(path).constData(), &st) != 0 || !S_ISREG(st.st_mode))
+        return false;
+    if (inode)
+        *inode = st.st_ino;
+    if (device)
+        *device = quint64(st.st_dev);
+    return true;
+}
+#endif
 
 // By quarter turns clockwise, unmirrored and mirrored (mirrored left to right first)
 constexpr int plainOrientations[4] = { 1, 6, 3, 8 };
@@ -122,6 +158,82 @@ bool PhotoRotation::readerShows(const QByteArray &data, const QByteArray &origin
     if (!before.isValid() || !after.isValid())
         return false;
     return after == (turns % 2 ? before.transposed() : before);
+}
+
+QString PhotoRotation::copyNamePrefix(const QString &photoFileName)
+{
+    return QLatin1Char('.') + photoFileName.left(40);
+}
+
+bool PhotoRotation::isCopyName(const QString &fileName, QString *photoNameStart)
+{
+    static const QRegularExpression pattern(QStringLiteral("^\\.(.+)\\.bom-rotate-[A-Za-z0-9]{6}$"),
+                                            QRegularExpression::DotMatchesEverythingOption);
+    const QRegularExpressionMatch match = pattern.match(fileName);
+    if (!match.hasMatch())
+        return false;
+    if (photoNameStart)
+        *photoNameStart = match.captured(1);
+    return true;
+}
+
+QStringList PhotoRotation::removeStaleCopies(const QString &folder, qint64 maxAgeSeconds)
+{
+    QStringList removed;
+#ifdef Q_OS_UNIX
+    const QDir dir(folder);
+    const QStringList names =
+            dir.entryList(QDir::Files | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
+    const QDateTime staleBefore = QDateTime::currentDateTimeUtc().addSecs(-maxAgeSeconds);
+    for (const QString &name : names) {
+        QString photoNameStart;
+        if (!isCopyName(name, &photoNameStart))
+            continue;
+        const QString path = dir.filePath(name);
+        const QFileInfo info(path);
+        if (!regularFileAt(path) || info.lastModified().toUTC() > staleBefore)
+            continue;
+        // A photo it was made for is still there, so it isn't the only copy of one
+        bool photoThere = false;
+        for (const QString &other : names) {
+            if (other != name && !isCopyName(other) && other.left(40) == photoNameStart
+                && regularFileAt(dir.filePath(other))) {
+                photoThere = true;
+                break;
+            }
+        }
+        if (photoThere && ::unlink(QFile::encodeName(path).constData()) == 0)
+            removed.append(name);
+    }
+#else
+    Q_UNUSED(folder)
+    Q_UNUSED(maxAgeSeconds)
+#endif
+    return removed;
+}
+
+void PhotoRotation::rememberCopyToRemove(const QString &path, quint64 inode, quint64 device)
+{
+    QMutexLocker locker(&copiesToRemoveMutex);
+    copiesToRemove.append({ path, inode, device });
+}
+
+int PhotoRotation::retryRemovingCopies()
+{
+    QMutexLocker locker(&copiesToRemoveMutex);
+#ifdef Q_OS_UNIX
+    for (int i = copiesToRemove.size() - 1; i >= 0; --i) {
+        const CopyToRemove &copy = copiesToRemove.at(i);
+        quint64 inode = 0;
+        quint64 device = 0;
+        // Gone, or another file now: nothing of Bom's to remove there any more
+        const bool same = regularFileAt(copy.path, &inode, &device) && inode == copy.inode
+                && device == copy.device;
+        if (!same || ::unlink(QFile::encodeName(copy.path).constData()) == 0)
+            copiesToRemove.removeAt(i);
+    }
+#endif
+    return copiesToRemove.size();
 }
 
 int PhotoRotation::SaveResult::turns() const

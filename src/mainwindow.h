@@ -178,6 +178,8 @@ public:
     // only and nothing is said)
     static QString rotatedText();
     static QString notSavedRotatedText();
+    // The note when that Undo finds the photo changed since it was saved, and leaves it
+    static QString notUndoneText();
 
     // Which item a "gio info" listing of a trash:/// item describes (Linux with a Qt older than
     // 5.15, which deletes through gio): its device and inode with its size and modification time,

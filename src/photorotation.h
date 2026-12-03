@@ -38,6 +38,25 @@ QImageIOHandler::Transformations transformation(int orientation);
 bool readerShows(const QByteArray &data, const QByteArray &original, int orientation,
                  int originalOrientation);
 
+// Bom's own turned copies, which wait beside a photo while it is saved turned:
+// ".<the photo's name, at most 40 characters>.bom-rotate-XXXXXX" (6 letters or digits)
+QString copyNamePrefix(const QString &photoFileName);
+// Whether a file name is exactly a copy's, and the start of the photo's name it holds
+bool isCopyName(const QString &fileName, QString *photoNameStart = nullptr);
+
+// Removes in folder Bom's turned copies left behind (a crash, a failed save) that are older than
+// maxAgeSeconds, and only while a photo they were made for is still there (a copy could otherwise
+// be the only one): regular files named exactly as copies are, nothing else. Returns the names
+// removed.
+QStringList removeStaleCopies(const QString &folder, qint64 maxAgeSeconds = 3600);
+
+// A copy a failed save couldn't remove (its folder no longer writable, say): it is tried again by
+// retryRemovingCopies, and only while that path is still the same file (inode and device), so a
+// file that later took its name stays. Any thread.
+void rememberCopyToRemove(const QString &path, quint64 inode, quint64 device);
+// Tries again; returns how many are still left to remove
+int retryRemovingCopies();
+
 // What saving a turn did
 struct SaveResult
 {

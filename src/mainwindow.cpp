@@ -358,6 +358,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(rotationSaver, &BomRotationSaver::rotationSaved, this, &MainWindow::showRotationNote);
     connect(rotationSaver, &BomRotationSaver::rotationNotSaved, this,
             [this]() { showToast(notSavedRotatedText(), QString(), {}); });
+    connect(rotationSaver, &BomRotationSaver::undoNotSaved, this,
+            [this](const QString &, quint64, PhotoRotation::SaveResult::Status status) {
+                showToast(status == PhotoRotation::SaveResult::Status::Changed
+                                  ? notUndoneText()
+                                  : notSavedRotatedText(),
+                          QString(), {});
+            });
 
     // The info panel on the right, over everything else there (spec §6.3). While it shows, the
     // photo keeps clear of it, and the bar centres in what is left.
@@ -870,8 +877,11 @@ void MainWindow::fileChanged()
     populateOpenWithTimer->start();
     disableActions();
 
-    // Turns of the photo that showed before are written now, without their pause
+    // Turns of the photo that showed before are written now, without their pause; and Bom's own
+    // turned copies left in this folder by a crash or a failed save go
     rotationSaver->flushOthers(getCurrentFileDetails().fileInfo.absoluteFilePath());
+    if (!getCurrentFileDetails().fileInfo.filePath().isEmpty())
+        rotationSaver->folderShown(getCurrentFileDetails().fileInfo.absolutePath());
 
     updateInfoPanel();
     // The share menu was for the photo that was showing
@@ -2010,7 +2020,14 @@ void MainWindow::undoRotation(const QString &path, quint64 group)
         noteRotationPath.clear();
         noteRotationGroup = 0;
     }
-    const int quarterTurns = rotationSaver->undo(path, group);
+    bool photoChanged = false;
+    const int quarterTurns = rotationSaver->undo(path, group, &photoChanged);
+    // Another program wrote the photo, or put another one there, since it was saved: Undo would
+    // write over that, so nothing changes, on screen either
+    if (photoChanged) {
+        showToast(notUndoneText(), QString(), {});
+        return;
+    }
     if (quarterTurns <= 0)
         return;
     // The photo, if it shows, turns back at once; its file follows
@@ -2033,6 +2050,13 @@ QString MainWindow::notSavedRotatedText()
     //: The note after rotating a photo whose file can't be saved rotated (it is read-only, or a
     //: kind of file that can't keep a rotation): the photo is rotated on screen only
     return tr("Can't save this file rotated, so it's only rotated on screen");
+}
+
+QString MainWindow::notUndoneText()
+{
+    //: The note when Undo after rotating a photo can't put it back, as another app changed the
+    //: photo (or put another file in its place) since it was saved rotated
+    return tr("The photo changed, so it can't be undone");
 }
 
 void MainWindow::mirror()

@@ -116,9 +116,12 @@ public:
     // the turned copy goes to a new file beside it, is read back and checked, and then takes the
     // file's place in one step if the file is still the version read (NSFileManager's replace,
     // which keeps its permissions, creation date, Finder tags and other extended attributes). Its
-    // modification date is the new one, so sync clients see the change (owner, 2026-12-04). On any
-    // failure the new file goes and the file stays as it was. It can wait on a cloud or network
-    // volume, so it is for a worker thread.
+    // modification date is the new one, so sync clients see the change (owner, 2026-12-04). A path
+    // that is a symbolic link turns the file it leads to, and only while it still leads there. The
+    // version returned is that of the file this save put there (unknown if something else took its
+    // place right after), which is what an Undo may write to. On any failure the new file goes (or
+    // later, when it can't be removed now) and the file stays as it was. It can wait on a cloud or
+    // network volume, so it is for a worker thread.
     static PhotoRotation::SaveResult saveOrientation(const QString &path,
                                                      const QVImageCore::FileVersion &expected,
                                                      int quarterTurns, int orientation);
@@ -129,6 +132,10 @@ public:
     // end the process there.
     using BeforeReplace = std::function<bool(const QString &path, const QString &copyPath)>;
     static void setBeforeReplaceForTests(BeforeReplace beforeReplace);
+    // Called with the file just after the turned copy took its place, before it is told apart
+    // from anything that arrived there since; tests put another file there meanwhile
+    using AfterReplace = std::function<void(const QString &path)>;
+    static void setAfterReplaceForTests(AfterReplace afterReplace);
 #endif
 };
 

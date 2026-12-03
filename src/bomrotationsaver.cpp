@@ -141,8 +141,10 @@ quint64 BomRotationSaver::group(const QString &path) const
     return photos.value(path).group;
 }
 
-int BomRotationSaver::undo(const QString &path, quint64 group)
+int BomRotationSaver::undo(const QString &path, quint64 group, bool *photoChanged)
 {
+    if (photoChanged)
+        *photoChanged = false;
     const auto it = photos.find(path);
     // Only the group still standing, once its first write told the orientation before it
     if (it == photos.end() || it->group != group || group == 0 || it->undone
@@ -151,6 +153,15 @@ int BomRotationSaver::undo(const QString &path, quint64 group)
 
     Photo &photo = *it;
     photo.undone = true;
+    // Only the file its last write left there: not one another program wrote or put there since
+    // (an unknown version, when the save couldn't tell its file afterwards, matches none). With a
+    // write on its way the file can't be told yet; the Undo's own write checks it.
+    if (!photo.hasPending && !photo.inFlight
+        && QVImageCore::getFileVersion(path) != photo.version) {
+        if (photoChanged)
+            *photoChanged = true;
+        return -1;
+    }
     // Turns not written yet are dropped; whatever is being written is put back after it
     photo.hasPending = true;
     photo.pendingTurns = 0;
@@ -272,7 +283,9 @@ void BomRotationSaver::finish(const Job &job, const SaveResult &result)
         emit fileWritten(job.path, 0, job.expected); // as it was
     if (!speaks)
         return;
-    if (result.isSaved())
+    if (job.isUndo)
+        emit undoNotSaved(job.path, job.group, result.status);
+    else if (result.isSaved())
         emit rotationSaved(job.path, job.group);
     else
         emit rotationNotSaved(job.path, job.group, result.status);
@@ -329,6 +342,20 @@ void BomRotationSaver::forget(const QString &path)
         coalesceTimer.stop();
         coalescingPath.clear();
     }
+}
+
+void BomRotationSaver::folderShown(const QString &folder)
+{
+    // Bom's copies only ever exist where it saves turns
+    if (!writer || folder.isEmpty() || folder == lastSweptFolder)
+        return;
+    lastSweptFolder = folder;
+    // On the writes' own thread, after any write under way
+    const QFuture<void> sweep = QtConcurrent::run(&pool, [folder]() {
+        PhotoRotation::retryRemovingCopies();
+        PhotoRotation::removeStaleCopies(folder);
+    });
+    Q_UNUSED(sweep)
 }
 
 bool BomRotationSaver::isBusy(const QString &path) const

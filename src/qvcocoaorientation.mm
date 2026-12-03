@@ -1,5 +1,6 @@
 #include "qvcocoafunctions.h"
 
+#include <QDebug>
 #include <QFile>
 #include <QFileInfo>
 #include <QScopeGuard>
@@ -148,11 +149,47 @@ QString errorText(int error)
     return QString::fromLocal8Bit(std::strerror(error));
 }
 
+// The version of the regular file at path, never through a link there (unknown for a link)
+QVImageCore::FileVersion versionNotFollowing(const QString &path)
+{
+    const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0)
+        return {};
+    const QVImageCore::FileVersion version = QVImageCore::getOpenFileVersion(fd);
+    ::close(fd);
+    return version;
+}
+
+// Whether a regular file is at path, which one, and whether it is (inode, device)
+bool fileAt(const QString &path, quint64 inode, quint64 device)
+{
+    struct stat st;
+    return ::lstat(QFile::encodeName(path).constData(), &st) == 0 && S_ISREG(st.st_mode)
+            && quint64(st.st_ino) == inode && quint64(st.st_dev) == device;
+}
+
+// Removes Bom's staged copy at path if it is still that file; when it can't (its folder no longer
+// writable, say), it is removed later (PhotoRotation::retryRemovingCopies)
+void removeStagedCopy(const QByteArray &path, quint64 inode, quint64 device)
+{
+    const QString name = QFile::decodeName(path);
+    if (!fileAt(name, inode, device))
+        return;
+    if (::unlink(path.constData()) != 0)
+        PhotoRotation::rememberCopyToRemove(name, inode, device);
+}
+
 #ifdef QV_BUILDING_TESTS
 QVCocoaFunctions::BeforeReplace &beforeReplaceForTests()
 {
     static QVCocoaFunctions::BeforeReplace beforeReplace;
     return beforeReplace;
+}
+
+QVCocoaFunctions::AfterReplace &afterReplaceForTests()
+{
+    static QVCocoaFunctions::AfterReplace afterReplace;
+    return afterReplace;
 }
 #endif
 
@@ -162,6 +199,11 @@ QVCocoaFunctions::BeforeReplace &beforeReplaceForTests()
 void QVCocoaFunctions::setBeforeReplaceForTests(BeforeReplace beforeReplace)
 {
     beforeReplaceForTests() = std::move(beforeReplace);
+}
+
+void QVCocoaFunctions::setAfterReplaceForTests(AfterReplace afterReplace)
+{
+    afterReplaceForTests() = std::move(afterReplace);
 }
 #endif
 
@@ -259,20 +301,26 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
                                   int orientation)
 {
     SaveResult result;
+    // Copies earlier saves couldn't remove get another try
+    PhotoRotation::retryRemovingCopies();
+
     // A photo opened through a symbolic link turns where it is: replacing the link itself would
-    // leave the photo as it was
+    // leave the photo as it was. The link is followed once, here; just before the turned copy
+    // takes the file's place, the link must still lead to the same file.
     const QFileInfo shownInfo(shownPath);
-    const QString path = shownInfo.isSymLink() ? shownInfo.canonicalFilePath() : shownPath;
+    const bool throughLink = shownInfo.isSymLink();
+    const QString path = throughLink ? shownInfo.canonicalFilePath() : shownPath;
     if (path.isEmpty()) {
         result.status = SaveResult::Status::Changed;
         result.detail = QStringLiteral("The link leads nowhere");
         return result;
     }
     const QByteArray nativePath = QFile::encodeName(path);
-    const int fd = ::open(nativePath.constData(), O_RDONLY | O_CLOEXEC);
+    // The file itself, never through a link at its place
+    const int fd = ::open(nativePath.constData(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
     if (fd < 0) {
         const int openError = errno;
-        if (openError == ENOENT || openError == ENOTDIR)
+        if (openError == ENOENT || openError == ENOTDIR || openError == ELOOP)
             result.status = SaveResult::Status::Changed;
         result.detail = errorText(openError);
         return result;
@@ -342,9 +390,9 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
 
     // The turned copy in a new file beside it, hidden, named after it; never over another file
     const QFileInfo info(path);
-    QByteArray copyPath =
-            QFile::encodeName(info.absolutePath() + QStringLiteral("/.") + info.fileName().left(40)
-                              + QStringLiteral(".bom-rotate-XXXXXX"));
+    QByteArray copyPath = QFile::encodeName(info.absolutePath() + QLatin1Char('/')
+                                            + PhotoRotation::copyNamePrefix(info.fileName())
+                                            + QStringLiteral(".bom-rotate-XXXXXX"));
     const int copyFd = ::mkstemp(copyPath.data());
     if (copyFd < 0) {
         const int createError = errno;
@@ -354,12 +402,22 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
         result.detail = QStringLiteral("Couldn't make the copy: %1").arg(errorText(createError));
         return result;
     }
-    // Removed on every way out, unless it took the file's place (or a failed replace might have
-    // left the original under its name)
+    // Which file the copy is, to tell it from anything that later has its name or the file's
+    struct stat staged;
+    if (::fstat(copyFd, &staged) != 0) {
+        ::close(copyFd);
+        ::unlink(copyPath.constData());
+        result.detail = QStringLiteral("Couldn't look at the copy");
+        return result;
+    }
+    const quint64 stagedInode = quint64(staged.st_ino);
+    const quint64 stagedDevice = quint64(staged.st_dev);
+    // Removed on every way out while it is still the copy, unless a failed replace might have left
+    // the original where it was; removed later when it can't be now
     bool keepCopy = false;
-    const auto removeCopy = qScopeGuard([&copyPath, &keepCopy]() {
+    const auto removeCopy = qScopeGuard([&]() {
         if (!keepCopy)
-            ::unlink(copyPath.constData());
+            removeStagedCopy(copyPath, stagedInode, stagedDevice);
     });
     const bool written =
             writeAll(copyFd, changed.constData(), changed.size()) && ::fsync(copyFd) == 0;
@@ -390,8 +448,13 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
     }
 #endif
 
-    // Still the version read, or something else wrote it meanwhile: then it stays as that wrote it
-    if (QVImageCore::getFileVersion(path) != version) {
+    // Still the file read, by the way it was reached: the link (if it was one) still leads to it,
+    // or the path shown is still no link; and the file is still a regular file of the version
+    // read, not a link to one. Otherwise something else changed it meanwhile, and it stays so.
+    const bool sameWay = throughLink
+            ? QFileInfo(shownPath).isSymLink() && QFileInfo(shownPath).canonicalFilePath() == path
+            : !QFileInfo(shownPath).isSymLink();
+    if (!sameWay || versionNotFollowing(path) != version) {
         result.status = SaveResult::Status::Changed;
         result.detail = QStringLiteral("Changed while it was being turned");
         return result;
@@ -410,19 +473,60 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
                                                                        options:0
                                                               resultingItemURL:&resultUrl
                                                                          error:&replaceError];
-        // Took the file's place: nothing is left under the copy's name
-        keepCopy = replaced;
         if (!replaced) {
             result.detail = QStringLiteral("Couldn't replace it: %1")
                                     .arg(QString::fromNSString(replaceError.localizedDescription));
-            // The copy goes only while the file is still there as it was: should a failed replace
-            // ever leave the original elsewhere (at the copy's name), nothing is deleted
-            if (QVImageCore::getFileVersion(path) != version) {
+            // The copy goes (now or later) only while the file is still there as it was: should a
+            // failed replace ever leave the original elsewhere, nothing is removed and where it may
+            // be is told
+            if (versionNotFollowing(path) != version) {
                 keepCopy = true;
-                result.detail += QStringLiteral("; the file isn't where it was, nothing removed");
+                // Where Foundation says the original went, under this key (documented, but not
+                // declared in the headers)
+                const id originalAt = replaceError.userInfo[@"NSFileOriginalItemLocationKey"];
+                const QString originalPath = [originalAt isKindOfClass:[NSURL class]]
+                        ? QString::fromNSString(static_cast<NSURL *>(originalAt).path)
+                        : QStringLiteral("(not told)");
+                result.detail += QStringLiteral("; the file isn't where it was, nothing removed; "
+                                                "the original may be at %1, the copy at %2")
+                                         .arg(originalPath, QFile::decodeName(copyPath));
+                qWarning().noquote() << "Rotating" << path << "-" << result.detail;
             }
             return result;
         }
+    }
+
+#ifdef QV_BUILDING_TESTS
+    if (const AfterReplace &afterReplace = afterReplaceForTests())
+        afterReplace(path);
+#endif
+
+    result.status = SaveResult::Status::Saved;
+    result.orientation = now;
+    // The file now there, if it is the one this save put there: the copy itself, or (where the
+    // replace keeps the file and swaps its contents) the bytes checked. Only that file gets the
+    // creation date back and gives the version an Undo may write to; another file that took its
+    // place meanwhile is left alone, and no Undo can touch it (an unknown version matches none).
+    const int savedFd = ::open(nativePath.constData(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    if (savedFd < 0) {
+        result.detail = QStringLiteral("Something else took its place");
+        return result;
+    }
+    const auto closeSaved = qScopeGuard([savedFd]() { ::close(savedFd); });
+    struct stat savedStat;
+    bool isSaved = ::fstat(savedFd, &savedStat) == 0 && S_ISREG(savedStat.st_mode);
+    if (isSaved
+        && (quint64(savedStat.st_ino) != stagedInode
+            || quint64(savedStat.st_dev) != stagedDevice)) {
+        isSaved = savedStat.st_size == changed.size();
+        if (isSaved) {
+            QByteArray there(changed.size(), Qt::Uninitialized);
+            isSaved = readAll(savedFd, there.data(), there.size()) && there == changed;
+        }
+    }
+    if (!isSaved) {
+        result.detail = QStringLiteral("Something else took its place");
+        return result;
     }
 
     // Its creation date to the nanosecond (the replace keeps whole seconds), so sorting by it
@@ -431,10 +535,9 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
     attributes.bitmapcount = ATTR_BIT_MAP_COUNT;
     attributes.commonattr = ATTR_CMN_CRTIME;
     struct timespec created = before.st_birthtimespec;
-    ::setattrlist(nativePath.constData(), &attributes, &created, sizeof(created), 0);
-
-    result.status = SaveResult::Status::Saved;
-    result.orientation = now;
-    result.version = QVImageCore::getFileVersion(path);
+    if (::fsetattrlist(savedFd, &attributes, &created, sizeof(created), 0) != 0)
+        result.detail =
+                QStringLiteral("Its creation date couldn't be put back: %1").arg(errorText(errno));
+    result.version = QVImageCore::getOpenFileVersion(savedFd);
     return result;
 }

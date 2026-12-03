@@ -15,6 +15,8 @@
 #include <QTransform>
 #include <QUrl>
 
+#include <cstdio>
+
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/xattr.h>
@@ -250,6 +252,11 @@ private slots:
     void failureBeforeTheReplaceLeavesTheFile();
     void endingBeforeTheReplaceLeavesTheFile();
     void linkTurnsThePhotoItLeadsTo();
+    void retargetedLinkStaysAsItWas();
+    void fileTurnedIntoALinkStaysAsItWas();
+    void undoOnlyWritesTheFileItSaved();
+    void anotherFileRightAfterTheSwapGetsNoUndo();
+    void refusedReplaceRemovesTheCopyLater();
     void reorientedDataIsCheckedInMemory();
 
 private:
@@ -269,6 +276,7 @@ void RotationFileTests::initTestCase()
 void RotationFileTests::cleanup()
 {
     QVCocoaFunctions::setBeforeReplaceForTests({});
+    QVCocoaFunctions::setAfterReplaceForTests({});
     // No test leaves a turned copy behind, but the one that ends the process before the replace
     QCOMPARE(copiesIn(dir.path()), QStringList());
 }
@@ -655,6 +663,150 @@ void RotationFileTests::linkTurnsThePhotoItLeadsTo()
     QCOMPARE(QFileInfo(link).canonicalFilePath(), QFileInfo(target).canonicalFilePath());
     QCOMPARE(readWithImageIO(readFile(target)).orientation, 6);
     QCOMPARE(result.version, QVImageCore::getFileVersion(link));
+}
+
+void RotationFileTests::retargetedLinkStaysAsItWas()
+{
+    // The link leads to A when the save starts and to B before the turned copy would take A's
+    // place: neither turns, and for an Undo through the link likewise
+    const QByteArray originalA = makePhoto(CFSTR("public.jpeg"), 1);
+    const QByteArray originalB = makePhoto(CFSTR("public.jpeg"), 3);
+    const QString a = photo(QStringLiteral("a.jpg"), originalA);
+    const QString b = photo(QStringLiteral("b.jpg"), originalB);
+    const QString link = dir.filePath(QStringLiteral("retargeted.jpg"));
+    QVERIFY(QFile::link(a, link));
+    const auto removeLink = qScopeGuard([&link]() { QFile::remove(link); });
+    const auto retarget = [&link](const QString &to) {
+        return QFile::remove(link) && QFile::link(to, link);
+    };
+
+    QVCocoaFunctions::setBeforeReplaceForTests(
+            [&](const QString &, const QString &) { return retarget(b); });
+    const SaveResult result =
+            QVCocoaFunctions::saveOrientation(link, QVImageCore::getFileVersion(link), 1, 0);
+    QCOMPARE(result.status, Status::Changed);
+    QVERIFY(readFile(a) == originalA);
+    QVERIFY(readFile(b) == originalB);
+    QCOMPARE(QFileInfo(link).canonicalFilePath(), QFileInfo(b).canonicalFilePath());
+
+    // Saved through the link to A; the link then leads to B: Undo writes to neither
+    QVCocoaFunctions::setBeforeReplaceForTests({});
+    QVERIFY(retarget(a));
+    const SaveResult saved =
+            QVCocoaFunctions::saveOrientation(link, QVImageCore::getFileVersion(link), 1, 0);
+    QVERIFY2(saved.isSaved(), qPrintable(saved.detail));
+    const QByteArray turnedA = readFile(a);
+    QVERIFY(retarget(b));
+    const SaveResult undone =
+            QVCocoaFunctions::saveOrientation(link, saved.version, 0, saved.previousOrientation);
+    QCOMPARE(undone.status, Status::Changed);
+    QVERIFY(readFile(a) == turnedA);
+    QVERIFY(readFile(b) == originalB);
+}
+
+void RotationFileTests::fileTurnedIntoALinkStaysAsItWas()
+{
+    // The photo itself becomes a link to the very same file (moved away under another name) while
+    // its copy is made: the file it was is still of the version read, but the link isn't turned
+    // into a file, and the photo stays as it was
+    const QByteArray original = makePhoto(CFSTR("public.jpeg"), 1);
+    const QString path = photo(QStringLiteral("becomes-link.jpg"), original);
+    const QString moved = dir.filePath(QStringLiteral("moved-away.jpg"));
+    QVCocoaFunctions::setBeforeReplaceForTests([&](const QString &file, const QString &) {
+        return QFile::rename(file, moved) && QFile::link(moved, file);
+    });
+    const auto removeBoth = qScopeGuard([&]() {
+        QFile::remove(path);
+        QFile::remove(moved);
+    });
+
+    const SaveResult result =
+            QVCocoaFunctions::saveOrientation(path, QVImageCore::getFileVersion(path), 1, 0);
+    QCOMPARE(result.status, Status::Changed);
+    QVERIFY(QFileInfo(path).isSymLink());
+    QVERIFY(readFile(moved) == original);
+}
+
+void RotationFileTests::undoOnlyWritesTheFileItSaved()
+{
+    // Saved, then another program puts another photo at its path (a sync client, say): Undo
+    // writes nothing there
+    const QByteArray original = makePhoto(CFSTR("public.jpeg"), 1);
+    const QString path = photo(QStringLiteral("synced.jpg"), original);
+    const SaveResult saved =
+            QVCocoaFunctions::saveOrientation(path, QVImageCore::getFileVersion(path), 1, 0);
+    QVERIFY2(saved.isSaved(), qPrintable(saved.detail));
+    QCOMPARE(saved.version, QVImageCore::getFileVersion(path));
+
+    const QByteArray other = makePhoto(CFSTR("public.jpeg"), 3);
+    const QString arriving = photo(QStringLiteral("arriving.jpg"), other);
+    QVERIFY(::rename(QFile::encodeName(arriving).constData(), QFile::encodeName(path).constData())
+            == 0);
+    const SaveResult undone =
+            QVCocoaFunctions::saveOrientation(path, saved.version, 0, saved.previousOrientation);
+    QCOMPARE(undone.status, Status::Changed);
+    QVERIFY(readFile(path) == other);
+}
+
+void RotationFileTests::anotherFileRightAfterTheSwapGetsNoUndo()
+{
+    // Another photo arrives at the path the moment after the turned copy took it: that photo is
+    // left alone (its creation date too), the save gives no version an Undo could write to, and
+    // an Undo with it writes nothing
+    const QByteArray original = makePhoto(CFSTR("public.jpeg"), 1);
+    const QString path = photo(QStringLiteral("swapped.jpg"), original);
+    const QByteArray other = makePhoto(CFSTR("public.jpeg"), 3);
+    const QString arriving = photo(QStringLiteral("right-after.jpg"), other);
+    const FileTimes arrivingTimes = timesOf(arriving);
+    QVCocoaFunctions::setAfterReplaceForTests([&](const QString &file) {
+        ::rename(QFile::encodeName(arriving).constData(), QFile::encodeName(file).constData());
+    });
+
+    const SaveResult saved =
+            QVCocoaFunctions::saveOrientation(path, QVImageCore::getFileVersion(path), 1, 0);
+    QCOMPARE(saved.status, Status::Saved);
+    QVERIFY(saved.version.size < 0);
+    QVERIFY(readFile(path) == other);
+    QVERIFY(timesOf(path).created == arrivingTimes.created);
+
+    QVCocoaFunctions::setAfterReplaceForTests({});
+    const SaveResult undone =
+            QVCocoaFunctions::saveOrientation(path, saved.version, 0, saved.previousOrientation);
+    QCOMPARE(undone.status, Status::Changed);
+    QVERIFY(readFile(path) == other);
+    QCOMPARE(readWithImageIO(readFile(path)).orientation, 3);
+}
+
+void RotationFileTests::refusedReplaceRemovesTheCopyLater()
+{
+    // The folder stops taking changes after the copy is written: the system refuses the replace,
+    // the photo stays byte for byte, and the copy, which can't be removed then either, goes as
+    // soon as it can
+    const QString folder = dir.filePath(QStringLiteral("refused"));
+    QVERIFY(QDir().mkpath(folder));
+    const QByteArray original = makePhoto(CFSTR("public.jpeg"), 1);
+    const QString path = QDir(folder).filePath(QStringLiteral("photo.jpg"));
+    QVERIFY(writeFile(path, original));
+    const QByteArray nativeFolder = QFile::encodeName(folder);
+    const auto restore =
+            qScopeGuard([&nativeFolder]() { ::chmod(nativeFolder.constData(), 0755); });
+    QVCocoaFunctions::setBeforeReplaceForTests([&nativeFolder](const QString &, const QString &) {
+        return ::chmod(nativeFolder.constData(), 0555) == 0;
+    });
+
+    const SaveResult result =
+            QVCocoaFunctions::saveOrientation(path, QVImageCore::getFileVersion(path), 1, 0);
+    QCOMPARE(result.status, Status::Failed);
+    QVERIFY2(result.detail.contains(QLatin1String("Couldn't replace")), qPrintable(result.detail));
+    QVERIFY(readFile(path) == original);
+    QCOMPARE(copiesIn(folder).size(), 1);
+    QCOMPARE(PhotoRotation::retryRemovingCopies(), 1);
+
+    // Writable again: the next try removes it, and only it
+    QCOMPARE(::chmod(nativeFolder.constData(), 0755), 0);
+    QCOMPARE(PhotoRotation::retryRemovingCopies(), 0);
+    QCOMPARE(copiesIn(folder), QStringList());
+    QVERIFY(readFile(path) == original);
 }
 
 void RotationFileTests::reorientedDataIsCheckedInMemory()
