@@ -1,5 +1,6 @@
 #include <QtTest>
 
+#include "bomnotices.h"
 #include "bompillbutton.h"
 #include "bomtheme.h"
 #include "qvaboutdialog.h"
@@ -7,11 +8,14 @@
 #include "updatechecker.h"
 
 #include <QDesktopServices>
+#include <QDir>
 #include <QDirIterator>
 #include <QFontMetricsF>
 #include <QLabel>
+#include <QNetworkProxy>
 #include <QPainter>
 #include <QPointer>
+#include <QScrollBar>
 #include <QSettings>
 #include <QStyleHints>
 #include <QTemporaryDir>
@@ -19,8 +23,6 @@
 #include <QTextBrowser>
 #include <QTextDocument>
 #include <QTranslator>
-
-#include <memory>
 
 namespace {
 
@@ -57,19 +59,11 @@ private:
     QByteArray data;
     qint64 position = 0;
 };
-
-// What the update check finds when GitHub answers with this body
-QVersionNumber checkedVersion(const QByteArray &body)
-{
-    TestUpdateChecker checker;
-    FakeReply reply(body);
-    checker.readReply(&reply);
-    return checker.getLatestVersion();
-}
 #endif // QV_DISABLE_ONLINE_VERSION_CHECK
 
-// Stands in for a language whose words run long: every About string three times over, without
-// sentence ends
+// Stands in for a language whose words run long: every About sentence three times over, without
+// sentence ends, and the pills' words half as long again (a pill's words stay on one line, so a
+// translation must fit the window; everyCatalogFits holds the real ones to that)
 class LongTranslator : public QTranslator
 {
 public:
@@ -82,6 +76,10 @@ public:
             return {};
         QString text = QString::fromUtf8(sourceText);
         text.remove(QLatin1Char('.'));
+        if (text == QLatin1String("GitHub"))
+            return QStringLiteral("GitHub GitHub");
+        if (text == QLatin1String("Open Source Notices"))
+            return QStringLiteral("Open Source Notices and Licenses");
         return text + QLatin1Char(' ') + text + QLatin1Char(' ') + text;
     }
 
@@ -102,10 +100,10 @@ public:
             return {};
         const QString source = QString::fromUtf8(sourceText);
         if (source == QLatin1String("Version %1"))
-            return QStringLiteral("버전 %1");
+            return QStringLiteral("\uBC84\uC804 %1");
         if (source.startsWith(QLatin1String("GPL-3.0")))
-            return QStringLiteral("GPL-3.0 · © 2018–2025 jurplel과 qView "
-                                  "기여자들");
+            return QStringLiteral("GPL-3.0 \u00B7 \u00A9 2018\u20132025 jurplel\uACFC qView "
+                                  "\uAE30\uC5EC\uC790\uB4E4");
         return {};
     }
 
@@ -128,6 +126,37 @@ protected:
     }
 };
 
+// The version as the window shows it: a nightly build adds its build number
+QString shownVersion()
+{
+#ifdef NIGHTLY
+    return QStringLiteral(QV_VERSION_STRING " (" NIGHTLY ")");
+#else
+    return QStringLiteral(QV_VERSION_STRING);
+#endif
+}
+
+QString versionAlone()
+{
+    return QStringLiteral("Version %1").arg(shownVersion());
+}
+
+// Whether a bundled file matches one of the notices' patterns
+bool listed(const BomNotices::Notices &notices, const QString &path)
+{
+    for (const BomNotices::Group &group : notices.groups) {
+        for (const BomNotices::Component &component : group.components) {
+            for (const QString &pattern : component.bundle) {
+                const QRegularExpression wildcard(QRegularExpression::anchoredPattern(
+                        QRegularExpression::wildcardToRegularExpression(pattern)));
+                if (wildcard.match(path).hasMatch() || path == pattern)
+                    return true;
+            }
+        }
+    }
+    return false;
+}
+
 } // namespace
 
 // Records the web pages the app asks to open instead of opening them
@@ -142,7 +171,7 @@ public slots:
     void open(const QUrl &url) { urls.append(url); }
 };
 
-// The About window (spec §6.5): its fixed layout, what the version line says in each update state,
+// The About window (spec §6.5): its layout, what the version line says in each update state,
 // where its pills and link go, the open source notices, and no Lato font left
 class AboutTests : public QObject
 {
@@ -160,16 +189,22 @@ private slots:
     void textSitsOnItsBaselines();
     void versionStates_data();
     void versionStates();
+    void nightlyNamesItsBuild();
     void disabledCheckShowsOnlyVersion();
+    void knownFailureShowsAtOnce();
     void pillsOpenTheirTargets();
     void keyboardReachesEverything();
+    void themeSwitchKeepsTheLink();
     void closesFromKeyboard();
     void latoIsGone();
-    void noticesListBundledComponents();
+    void noticesListWhatIsBundled();
+    void noticesTextsAreComplete();
+    void noticesFromTheKeyboard();
     void noticesWindowFollowsTheme();
     void themeSwitchRepaints();
     void creditsBreakBetweenSentences();
     void longTranslationsStayInside();
+    void everyCatalogFits();
     void renderPreviews();
 
 private:
@@ -182,8 +217,16 @@ private:
     // The top and bottom rows of a band of the image that differ from the canvas
     static QPair<qreal, qreal> inkRows(const QImage &image, const QRect &band,
                                        const QColor &canvas);
+    // What doesn't show whole: words wider or taller than their label or pill, parts outside the
+    // window or on top of each other. Empty when everything shows.
+    static QStringList clipped(QVAboutDialog *dialog);
+    // The design's numbers are points shown as pixels, as on macOS
+    static bool atDesignDpi();
 
-    QPointer<QVAboutDialog> makeDialog(const QVersionNumber &latest = QVersionNumber());
+    QPointer<QVAboutDialog>
+    makeDialog(UpdateChecker::State state = UpdateChecker::State::NotChecked,
+               const QVersionNumber &latest = QVersionNumber());
+    QVAboutDialog *openedAbout() const;
 
     UrlSpy urlSpy;
     QList<QPointer<QVAboutDialog>> dialogs;
@@ -262,21 +305,97 @@ QPair<qreal, qreal> AboutTests::inkRows(const QImage &image, const QRect &band,
     return { top / ratio, (bottom + 1) / ratio };
 }
 
-QPointer<QVAboutDialog> AboutTests::makeDialog(const QVersionNumber &latest)
+QStringList AboutTests::clipped(QVAboutDialog *dialog)
 {
-    // A null version is "still checking": unlike the default, it doesn't start a check online
-    QPointer<QVAboutDialog> dialog = new QVAboutDialog(latest);
+    QStringList problems;
+    const QRect window(0, 0, dialog->width(), dialog->height());
+    if (dialog->width() != 360)
+        problems.append(QStringLiteral("window %1 wide").arg(dialog->width()));
+    if (dialog->height() < 430)
+        problems.append(QStringLiteral("window %1 tall").arg(dialog->height()));
+
+    QList<QWidget *> parts = { dialog->versionLabel() };
+    for (QLabel *line : dialog->creditLabels())
+        parts.append(line);
+    for (QWidget *part : { dialog->repositoryButton(), dialog->noticesButton() })
+        parts.append(part);
+
+    for (QWidget *part : parts) {
+        const QString name = part->objectName();
+        if (!window.contains(part->geometry()))
+            problems.append(name + QStringLiteral(" outside the window"));
+        if (auto *label = qobject_cast<QLabel *>(part)) {
+            QTextDocument document;
+            document.setDefaultFont(label->font());
+            document.setDocumentMargin(0);
+            if (label->textFormat() == Qt::PlainText)
+                document.setPlainText(label->text());
+            else
+                document.setHtml(label->text());
+            document.setTextWidth(label->width());
+            if (label->textFormat() == Qt::PlainText) {
+                const QFontMetricsF metrics(label->font(), label);
+                if (metrics.horizontalAdvance(label->text()) > label->width() + 0.5)
+                    problems.append(name + QStringLiteral(" too narrow: ") + label->text());
+            } else if (document.idealWidth() > label->width() + 0.5) {
+                problems.append(name + QStringLiteral(" too narrow: ") + label->text());
+            }
+            if (document.size().height() > label->height() + 0.5)
+                problems.append(name + QStringLiteral(" too short: ") + label->text());
+        } else {
+            auto *pill = static_cast<BomPillButton *>(part);
+            if (pill->labelledSizeHint().width() > pill->width())
+                problems.append(name + QStringLiteral(" too narrow for ") + pill->text());
+        }
+    }
+
+    for (int i = 0; i < parts.size(); ++i) {
+        for (int j = i + 1; j < parts.size(); ++j) {
+            if (parts.at(i)->geometry().intersects(parts.at(j)->geometry())) {
+                problems.append(parts.at(i)->objectName() + QStringLiteral(" on ")
+                                + parts.at(j)->objectName());
+            }
+        }
+    }
+    return problems;
+}
+
+bool AboutTests::atDesignDpi()
+{
+    QWidget widget;
+    return widget.logicalDpiY() == 72;
+}
+
+QPointer<QVAboutDialog> AboutTests::makeDialog(UpdateChecker::State state,
+                                               const QVersionNumber &latest)
+{
+    QPointer<QVAboutDialog> dialog = new QVAboutDialog;
+    dialog->setUpdateState(state, latest);
     dialogs.append(dialog);
     return dialog;
 }
 
+QVAboutDialog *AboutTests::openedAbout() const
+{
+    const QWidgetList windows = QApplication::topLevelWidgets();
+    for (QWidget *window : windows) {
+        if (auto *about = qobject_cast<QVAboutDialog *>(window)) {
+            if (about->isVisible())
+                return about;
+        }
+    }
+    return nullptr;
+}
+
 void AboutTests::initTestCase()
 {
-    // main() points QSettings at a temporary INI file before the application reads any settings
+    // main() points QSettings at a temporary INI file before the application reads any settings,
+    // and sends every request to a closed port, so nothing here goes online
     QCOMPARE(QSettings::defaultFormat(), QSettings::IniFormat);
     QSettings settings;
     QCOMPARE(settings.format(), QSettings::IniFormat);
     QVERIFY(!settings.fileName().contains("Library/Preferences"));
+    QCOMPARE(QNetworkProxy::applicationProxy().port(), quint16(9));
 
     QDesktopServices::setUrlHandler(QStringLiteral("https"), &urlSpy, "open");
     QDesktopServices::setUrlHandler(QStringLiteral("http"), &urlSpy, "open");
@@ -298,10 +417,15 @@ void AboutTests::cleanup()
     dialogs.clear();
     for (const QPointer<QVAboutDialog> &dialog : made)
         delete dialog.data();
+    while (QVAboutDialog *about = openedAbout())
+        delete about;
 }
 
 void AboutTests::windowKeepsItsSize()
 {
+    if (!atDesignDpi())
+        QSKIP("The design's 430 is for points shown as pixels; everyCatalogFits covers this DPI");
+
     auto dialog = makeDialog();
     QCOMPARE(dialog->size(), QSize(360, 430));
     QCOMPARE(dialog->minimumSize(), QSize(360, 430));
@@ -318,7 +442,10 @@ void AboutTests::windowKeepsItsSize()
 
 void AboutTests::layoutMatchesDesign()
 {
-    auto dialog = makeDialog(QVersionNumber(1, 0));
+    if (!atDesignDpi())
+        QSKIP("The design's numbers are points shown as pixels");
+
+    auto dialog = makeDialog(UpdateChecker::State::Checked, UpdateChecker::currentVersion());
 
     // The flower: 96, centred, 50 from the top
     QCOMPARE(dialog->iconRect(), QRect(132, 50, 96, 96));
@@ -340,28 +467,22 @@ void AboutTests::layoutMatchesDesign()
     QCOMPARE(version->font().weight(), BomTheme::font(13, 400).weight());
 
     // The pills: grey, 32 high, 13pt text with 15 each side, 22 below the version's last baseline,
-    // 10 apart and centred together, or one above the other if they don't fit side by side
+    // 10 apart and centred together
     auto *repository = static_cast<BomPillButton *>(dialog->repositoryButton());
     auto *notices = static_cast<BomPillButton *>(dialog->noticesButton());
-    const int extraVersionHeight = version->height() - version->heightForWidth(QWIDGETSIZE_MAX);
-    QCOMPARE(repository->geometry().top(), 258 + extraVersionHeight);
+    QCOMPARE(repository->geometry().top(), 258);
+    QCOMPARE(notices->y(), repository->y());
     for (BomPillButton *pill : { repository, notices }) {
         QCOMPARE(pill->height(), 32);
         const QFontMetricsF metrics(BomTheme::font(pill, 13, 600, -0.005));
-        QCOMPARE(pill->width(), qMin(312, qCeil(metrics.horizontalAdvance(pill->text()) + 30)));
+        QCOMPARE(pill->width(), qCeil(metrics.horizontalAdvance(pill->text()) + 30));
     }
-    if (notices->y() == repository->y()) {
-        QCOMPARE(notices->x() - repository->geometry().right() - 1, 10);
-        const qreal middle = (repository->x() + notices->geometry().right() + 1) / 2.0;
-        QVERIFY(qAbs(middle - 180) <= 0.5);
-    } else {
-        QCOMPARE(notices->y(), repository->geometry().bottom() + 1 + 10);
-        QVERIFY(qAbs(repository->geometry().center().x() + 0.5 - 180) <= 0.5);
-        QVERIFY(qAbs(notices->geometry().center().x() + 0.5 - 180) <= 0.5);
-    }
+    QCOMPARE(notices->x() - repository->geometry().right() - 1, 10);
+    const qreal middle = (repository->x() + notices->geometry().right() + 1) / 2.0;
+    QVERIFY(qAbs(middle - 180) <= 0.5);
 
-    // The credits: small and muted, a line every 18 (or the font's line height, where that is
-    // more; the last baseline, 26 above the bottom, is checked in textSitsOnItsBaselines)
+    // The credits: small and muted, a line every 18 (the last baseline, 26 above the bottom, is
+    // checked in textSitsOnItsBaselines)
     const QList<QLabel *> credits = dialog->creditLabels();
     QVERIFY(credits.size() >= 2);
     for (int i = 0; i < credits.size(); ++i) {
@@ -369,26 +490,22 @@ void AboutTests::layoutMatchesDesign()
         QCOMPARE(line->font().pointSizeF(), 12.0);
         QCOMPARE(line->geometry().left(), 24);
         QCOMPARE(line->geometry().width(), 312);
-        const QFontMetricsF metrics(line->font(), line);
         if (i > 0)
-            QCOMPARE(line->y() - credits.at(i - 1)->y(), qMax(18, qCeil(metrics.height())));
+            QCOMPARE(line->y() - credits.at(i - 1)->y(), 18);
         QCOMPARE(line->palette().color(QPalette::WindowText), BomTheme::palette().muted);
     }
     QCOMPARE(version->palette().color(QPalette::WindowText), BomTheme::palette().muted);
 
-    // Top to bottom, nothing touches
-    QVERIFY(dialog->iconRect().bottom() < wordmark.top());
-    QVERIFY(wordmark.bottom() < version->y());
-    QVERIFY(version->geometry().bottom() < repository->y());
-    QVERIFY(qMax(repository->geometry().bottom(), notices->geometry().bottom())
-            < credits.first()->y());
+    // Nothing is cut off or on top of anything else
+    const QStringList problems = clipped(dialog);
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
 }
 
 void AboutTests::inkIsCentred()
 {
     // What shows, not only the boxes: the flower with its shadow, the wordmark's letters, the
     // version and each line of the credits are centred in the window, each pill's words in it
-    auto dialog = makeDialog(QVersionNumber(1, 0));
+    auto dialog = makeDialog(UpdateChecker::State::Checked, UpdateChecker::currentVersion());
     const QImage image = renderTwice(dialog);
     const QColor canvas = BomTheme::palette().canvas;
 
@@ -427,8 +544,8 @@ void AboutTests::textSitsOnItsBaselines_data()
 void AboutTests::textSitsOnItsBaselines()
 {
     // The version line's baseline is 30 below the wordmark (236), the last credit's 26 above the
-    // bottom (404), whatever font the words need: each shows exactly where the same words drawn
-    // straight on that baseline do
+    // bottom, whatever font the words need: each shows exactly where the same words drawn straight
+    // on that baseline do
     QFETCH(bool, hangul);
     HangulTranslator translator;
     if (hangul)
@@ -436,7 +553,7 @@ void AboutTests::textSitsOnItsBaselines()
     auto dialog = makeDialog();
     if (hangul)
         QCoreApplication::removeTranslator(&translator);
-    QCOMPARE(dialog->versionText().startsWith(QStringLiteral("버전")), hangul);
+    QCOMPARE(dialog->versionText().startsWith(QStringLiteral("\uBC84\uC804")), hangul);
 
     const QImage image = renderTwice(dialog);
     const QColor canvas = BomTheme::palette().canvas;
@@ -479,18 +596,19 @@ void AboutTests::versionStates_data()
     QTest::addColumn<bool>("link");
 
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    const QString current = QStringLiteral(QV_VERSION_STRING);
-    // A null reply stands for a check that hasn't come back yet
-    QTest::newRow("checking") << QByteArray() << QStringLiteral("Version %1").arg(current) << false;
+    const QString version = shownVersion();
+    // A null reply stands for no check that has come back
+    QTest::newRow("not checked") << QByteArray() << QStringLiteral("Version %1").arg(version)
+                                 << false;
     QTest::newRow("up to date") << QByteArray(
             R"({"tag_name":"v)" QV_VERSION_STRING
-            R"("})") << QStringLiteral("Version %1 \u00B7 You're up to date").arg(current)
+            R"("})") << QStringLiteral("Version %1 \u00B7 You're up to date").arg(version)
                                 << false;
     QTest::newRow("newer")
             << QByteArray(R"({"tag_name":"v99.10"})")
-            << QStringLiteral("Version %1 \u00B7 Version 99.10 is available").arg(current) << true;
+            << QStringLiteral("Version %1 \u00B7 Version 99.10 is available").arg(version) << true;
     QTest::newRow("failed") << QByteArray(
-            "<html>") << QStringLiteral("Version %1 \u00B7 Couldn't check for updates").arg(current)
+            "<html>") << QStringLiteral("Version %1 \u00B7 Couldn't check for updates").arg(version)
                             << false;
 #endif
 }
@@ -504,38 +622,46 @@ void AboutTests::versionStates()
     QFETCH(QString, text);
     QFETCH(bool, link);
 
-    const QVersionNumber latest = reply.isNull() ? QVersionNumber() : checkedVersion(reply);
-    // Opened with what the check found, and told later, as QVApplication does. A failed check
-    // only arrives later: opened with it, the window checks again (online), which is not for here.
-    const bool failed = latest == UpdateChecker::errorVersion();
-    for (int told = failed ? 1 : 0; told < 2; ++told) {
-        QPointer<QVAboutDialog> dialog;
-        if (told) {
-            dialog = makeDialog();
-            QCOMPARE(dialog->versionText(), QStringLiteral("Version " QV_VERSION_STRING));
-            dialog->setLatestVersion(latest);
-        } else {
-            dialog = makeDialog(latest);
-        }
-        QCOMPARE(dialog->getLatestVersion(), latest);
-        QCOMPARE(dialog->versionText(), text);
-        QCOMPARE(dialog->versionLabel()->accessibleName(), text);
-
-        // Only a newer release makes a link, to the releases page, that the keyboard can reach
-        QLabel *label = dialog->versionLabel();
-        QCOMPARE(label->text().contains(QStringLiteral("<a ")), link);
-        QCOMPARE(bool(label->textInteractionFlags() & Qt::LinksAccessibleByKeyboard), link);
-        QCOMPARE(bool(label->focusPolicy() & Qt::TabFocus), link);
-        if (link) {
-            QVERIFY(label->text().contains(QVAboutDialog::releasesUrl().toString()));
-            // In ink, not a link colour
-            QVERIFY(label->text().contains(BomTheme::palette().ink.name()));
-            emit label->linkActivated(QVAboutDialog::releasesUrl().toString());
-            QCOMPARE(urlSpy.urls.value(0),
-                     QUrl("https://github.com/dartworklabs/bom/releases/latest"));
-            urlSpy.urls.clear();
-        }
+    // What a real checker makes of GitHub's answer, handed to the window as QVApplication does
+    TestUpdateChecker checker;
+    if (!reply.isNull()) {
+        FakeReply fake(reply);
+        checker.readReply(&fake);
     }
+    auto dialog = makeDialog();
+    QCOMPARE(dialog->versionText(), versionAlone());
+    dialog->setUpdateState(checker.getState(), checker.getLatestVersion());
+    QCOMPARE(dialog->versionText(), text);
+    QCOMPARE(dialog->versionLabel()->accessibleName(), text);
+
+    // Only a newer release makes a link, to the releases page, that the keyboard can reach
+    QLabel *label = dialog->versionLabel();
+    QCOMPARE(label->text().contains(QStringLiteral("<a ")), link);
+    QCOMPARE(bool(label->textInteractionFlags() & Qt::LinksAccessibleByKeyboard), link);
+    QCOMPARE(bool(label->focusPolicy() & Qt::TabFocus), link);
+    if (link) {
+        QVERIFY(label->text().contains(QVAboutDialog::releasesUrl().toString()));
+        // In ink, not a link colour
+        QVERIFY(label->text().contains(BomTheme::palette().ink.name()));
+        QCOMPARE(QVAboutDialog::releasesUrl(),
+                 QUrl("https://github.com/dartworklabs/bom/releases/latest"));
+    }
+#endif
+}
+
+void AboutTests::nightlyNamesItsBuild()
+{
+#ifndef NIGHTLY
+    QSKIP("Only for the nightly build of these tests (AboutNightlyTests)");
+#else
+    auto dialog = makeDialog();
+    QCOMPARE(dialog->versionText(), QStringLiteral("Version " QV_VERSION_STRING " (" NIGHTLY ")"));
+#  ifndef QV_DISABLE_ONLINE_VERSION_CHECK
+    dialog->setUpdateState(UpdateChecker::State::Checked, UpdateChecker::currentVersion());
+    QCOMPARE(
+            dialog->versionText(),
+            QStringLiteral("Version " QV_VERSION_STRING " (" NIGHTLY ") \u00B7 You're up to date"));
+#  endif
 #endif
 }
 
@@ -544,53 +670,92 @@ void AboutTests::disabledCheckShowsOnlyVersion()
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
     QSKIP("Only for builds with -DQV_DISABLE_ONLINE_VERSION_CHECK=ON");
 #else
-    // Whatever it is given, even the default that would start a check elsewhere
-    auto plain = new QVAboutDialog();
-    dialogs.append(plain);
-    QCOMPARE(plain->versionText(), QStringLiteral("Version " QV_VERSION_STRING));
-    for (const QVersionNumber &latest :
-         { QVersionNumber(), QVersionNumber(-1), QVersionNumber(1, 0), QVersionNumber(99, 0) }) {
-        auto dialog = makeDialog(latest);
-        QCOMPARE(dialog->versionText(), QStringLiteral("Version " QV_VERSION_STRING));
-        dialog->setLatestVersion(QVersionNumber(99, 1));
-        QCOMPARE(dialog->versionText(), QStringLiteral("Version " QV_VERSION_STRING));
+    // Whatever it is told
+    for (const UpdateChecker::State state :
+         { UpdateChecker::State::NotChecked, UpdateChecker::State::Failed,
+           UpdateChecker::State::Checked }) {
+        auto dialog = makeDialog(state, QVersionNumber(99, 0));
+        QCOMPARE(dialog->versionText(), versionAlone());
         QVERIFY(!dialog->versionLabel()->text().contains(QStringLiteral("<a ")));
     }
+    // And the app never asks
+    qvApp->openAboutDialog();
+    QVAboutDialog *about = openedAbout();
+    QVERIFY(about);
+    QCOMPARE(about->versionText(), versionAlone());
+#endif
+}
+
+void AboutTests::knownFailureShowsAtOnce()
+{
+#ifdef QV_DISABLE_ONLINE_VERSION_CHECK
+    QSKIP("This build has no update check");
+#else
+    // The app's own checker, whose requests go to a closed port (see main()) and so fail
+    const UpdateChecker &checker = qvApp->getUpdateChecker();
+    QCOMPARE(checker.getState(), UpdateChecker::State::NotChecked);
+
+    // Nothing known yet: the version alone while the window asks
+    qvApp->openAboutDialog();
+    QPointer<QVAboutDialog> about = openedAbout();
+    QVERIFY(about);
+    QVERIFY(checker.isChecking());
+    QCOMPARE(about->versionText(), versionAlone());
+    QTRY_COMPARE_WITH_TIMEOUT(checker.getState(), UpdateChecker::State::Failed, 20000);
+    QVERIFY(!checker.isChecking());
+    const QString failed = versionAlone() + QStringLiteral(" \u00B7 Couldn't check for updates");
+    QCOMPARE(about->versionText(), failed);
+    about->close();
+    QTRY_VERIFY(!about);
+
+    // Opened again, the failure shows at once and stays while the window asks once more
+    qvApp->openAboutDialog();
+    about = openedAbout();
+    QVERIFY(about);
+    QCOMPARE(about->versionText(), failed);
+    QVERIFY(checker.isChecking());
+    QTRY_VERIFY_WITH_TIMEOUT(!checker.isChecking(), 20000);
+    QCOMPARE(checker.getState(), UpdateChecker::State::Failed);
+    QCOMPARE(about->versionText(), failed);
+    about->close();
 #endif
 }
 
 void AboutTests::pillsOpenTheirTargets()
 {
-    auto dialog = makeDialog(QVersionNumber(1, 0));
+    auto dialog = makeDialog(UpdateChecker::State::Checked, UpdateChecker::currentVersion());
     dialog->show();
-    QVERIFY(QTest::qWaitForWindowExposed(dialog));
+    dialog->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(dialog));
 
     QAbstractButton *repository = dialog->repositoryButton();
     QCOMPARE(repository->text(), QStringLiteral("GitHub"));
     QTest::mouseClick(repository, Qt::LeftButton, {}, repository->rect().center());
     QCOMPARE(urlSpy.urls, QList<QUrl>{ QUrl("https://github.com/dartworklabs/bom") });
 
-    // The notices open in a window of their own, without going online
+    // The notices open in a window of their own, without going online, on top of the About
+    // window, which waits until they close
     QAbstractButton *noticesPill = dialog->noticesButton();
     QCOMPARE(noticesPill->text(), QStringLiteral("Open Source Notices"));
     QVERIFY(!dialog->noticesWindow());
     QTest::mouseClick(noticesPill, Qt::LeftButton, {}, noticesPill->rect().center());
-    QDialog *notices = dialog->noticesWindow();
+    QPointer<QDialog> notices = dialog->noticesWindow();
     QVERIFY(notices);
     QVERIFY(notices->isVisible());
     QCOMPARE(notices->windowTitle(), QStringLiteral("Open Source Notices"));
+    QCOMPARE(QApplication::activeModalWidget(), notices.data());
+    QTRY_COMPARE(QGuiApplication::focusWindow(), notices->windowHandle());
     QCOMPARE(urlSpy.urls.size(), 1);
 
-    // Pressing it again brings the same window back
+    // Closed from the keyboard, the About window is in charge again and opens them anew
+    QTest::keyClick(notices.data(), Qt::Key_Escape);
+    QTRY_VERIFY(!notices || !notices->isVisible());
+    QCOMPARE(QApplication::activeModalWidget(), dialog.data());
+    dialog->activateWindow();
+    QTRY_COMPARE(QGuiApplication::focusWindow(), dialog->windowHandle());
     QTest::mouseClick(noticesPill, Qt::LeftButton, {}, noticesPill->rect().center());
-    QCOMPARE(dialog->noticesWindow(), notices);
-
-    // Links in the notices open in the browser
-    auto *browser = notices->findChild<QTextBrowser *>();
-    QVERIFY(browser);
-    QVERIFY(!browser->openLinks());
-    emit browser->anchorClicked(QUrl("https://www.qt.io"));
-    QCOMPARE(urlSpy.urls.last(), QUrl("https://www.qt.io"));
+    QTRY_VERIFY(dialog->noticesWindow() && dialog->noticesWindow()->isVisible());
+    dialog->noticesWindow()->close();
 }
 
 void AboutTests::keyboardReachesEverything()
@@ -598,7 +763,7 @@ void AboutTests::keyboardReachesEverything()
     if (QGuiApplication::styleHints()->tabFocusBehavior() != Qt::TabFocusAllControls)
         QSKIP("Tab reaches buttons only when the system lets it");
 
-    auto dialog = makeDialog(QVersionNumber(99, 0));
+    auto dialog = makeDialog(UpdateChecker::State::Checked, QVersionNumber(99, 0));
     dialog->show();
     dialog->activateWindow();
     QVERIFY(QTest::qWaitForWindowActive(dialog));
@@ -648,7 +813,7 @@ void AboutTests::keyboardReachesEverything()
     dialog->noticesWindow()->close();
 
     // Without a link, Tab goes straight to the pills
-    auto upToDate = makeDialog(QVersionNumber(1, 0));
+    auto upToDate = makeDialog(UpdateChecker::State::Checked, UpdateChecker::currentVersion());
     upToDate->show();
     upToDate->activateWindow();
     QVERIFY(QTest::qWaitForWindowActive(upToDate));
@@ -656,12 +821,40 @@ void AboutTests::keyboardReachesEverything()
     QVERIFY(upToDate->repositoryButton()->hasFocus());
 }
 
+void AboutTests::themeSwitchKeepsTheLink()
+{
+#ifdef QV_DISABLE_ONLINE_VERSION_CHECK
+    QSKIP("This build has no update check, so no link");
+#else
+    if (QGuiApplication::styleHints()->tabFocusBehavior() != Qt::TabFocusAllControls)
+        QSKIP("Tab reaches the link only when the system lets it");
+
+    // Someone on the release link with the keyboard stays on it when the appearance changes
+    auto dialog = makeDialog(UpdateChecker::State::Checked, QVersionNumber(99, 0));
+    dialog->show();
+    dialog->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(dialog));
+    QLabel *version = dialog->versionLabel();
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    QCOMPARE(QApplication::focusWidget(), version);
+    QTest::keyClick(version, Qt::Key_Return);
+    QCOMPARE(urlSpy.urls.size(), 1);
+
+    setOption("appearance", 2);
+    QTRY_VERIFY(version->text().contains(BomTheme::paletteFor(true).ink.name()));
+    QCOMPARE(QApplication::focusWidget(), version);
+    QTest::keyClick(version, Qt::Key_Return);
+    QCOMPARE(urlSpy.urls.size(), 2);
+    QCOMPARE(urlSpy.urls.last(), QVAboutDialog::releasesUrl());
+#endif
+}
+
 void AboutTests::closesFromKeyboard()
 {
     // Escape and Command-W (Ctrl+W) close the About window and the notices window
     for (const QKeySequence &keys :
          { QKeySequence(Qt::Key_Escape), QKeySequence(QKeySequence::Close) }) {
-        auto dialog = makeDialog(QVersionNumber(1, 0));
+        auto dialog = makeDialog();
         dialog->show();
         dialog->activateWindow();
         QVERIFY(QTest::qWaitForWindowActive(dialog));
@@ -678,6 +871,7 @@ void AboutTests::closesFromKeyboard()
 
         dialog->activateWindow();
         QVERIFY(QTest::qWaitForWindowActive(dialog));
+        QTRY_COMPARE(QGuiApplication::focusWindow(), dialog->windowHandle());
         QTest::keySequence(dialog.data(), keys);
         QTRY_VERIFY(!dialog || !dialog->isVisible());
     }
@@ -699,7 +893,7 @@ void AboutTests::latoIsGone()
     QVERIFY(count > 0);
 
     // The window's words are in the system font, like the rest of Bom
-    auto dialog = makeDialog(QVersionNumber(1, 0));
+    auto dialog = makeDialog();
     const QString systemFamily = QGuiApplication::font().family();
     QList<QWidget *> parts = { dialog->versionLabel(), dialog->repositoryButton(),
                                dialog->noticesButton() };
@@ -711,122 +905,234 @@ void AboutTests::latoIsGone()
     }
 }
 
-void AboutTests::noticesListBundledComponents()
+void AboutTests::noticesListWhatIsBundled()
 {
-    QFile file(QStringLiteral(":/notices/THIRD_PARTY_NOTICES.md"));
-    QVERIFY(file.open(QIODevice::ReadOnly));
-    const QString markdown = QString::fromUtf8(file.readAll());
+    const BomNotices::Notices notices = BomNotices::load();
+    QVERIFY(notices.groups.size() >= 4);
 
-    // Each component the macOS release carries, with its license, in one paragraph or list item
-    // of the notices as they show
-    QTextDocument document;
-#if QT_CONFIG(textmarkdownreader)
-    document.setMarkdown(markdown);
-#else
-    document.setPlainText(markdown);
-#endif
-    QStringList shown;
-    for (QTextBlock block = document.begin(); block.isValid(); block = block.next())
-        shown.append(block.text().simplified());
-    const QStringList blocks = shown;
-
-    const QList<QPair<QString, QString>> components = {
-        { "Bom", "GPL-3.0" },
-        { "qView", "GPL-3.0" },
-        { "jurplel and qView contributors", "GPL-3.0" },
-        { "Qt", "LGPL-3.0" },
-        { "libjpeg-turbo", "BSD-3-Clause" },
-        { "libtiff", "libtiff License" },
-        { "libwebp", "BSD-3-Clause" },
-        { "KImageFormats", "LGPL-2.1-or-later" },
-        { "KArchive", "LGPL-2.0-or-later" },
-        { "QtApng", "BSD-3-Clause" },
-        { "libheif", "LGPL-3.0-or-later" },
-        { "libde265", "LGPL-3.0-or-later" },
-        { "x265", "GPL-2.0-or-later" },
-        { "libavif", "BSD-2-Clause" },
-        { "libaom", "BSD-2-Clause" },
-        { "libyuv", "BSD-3-Clause" },
-        { "libjxl", "BSD-3-Clause" },
-        { "Highway", "Apache-2.0" },
-        { "Brotli", "MIT" },
-        { "Little CMS", "MIT" },
-        { "LibRaw", "LGPL-2.1-only" },
-        { "OpenEXR", "BSD-3-Clause" },
-        { "Imath", "BSD-3-Clause" },
-        { "libdeflate", "MIT" },
-        { "libpng", "PNG Reference Library License" },
-        { "zlib", "zlib License" },
-        { "Comfortaa", "OFL-1.1" },
-    };
-    for (const auto &component : components) {
-        bool found = false;
-        for (const QString &block : blocks) {
-            if (block.contains(component.first) && block.contains(component.second))
-                found = true;
-        }
-        QVERIFY2(found, qPrintable(component.first + QStringLiteral(" with ") + component.second));
-    }
-
-    // Every item names where it comes from, with a link to it
-    for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
-        if (!block.textList())
+    // Every library and plugin of the macOS release (as CI built it) is in the notices. The
+    // packaging script checks the same against each app it signs (dist/scripts/check-notices.py).
+    QFile manifest(QStringLiteral(QV_TESTS_DATA_DIR "/macos-bundle-files.txt"));
+    QVERIFY(manifest.open(QIODevice::ReadOnly | QIODevice::Text));
+    int files = 0;
+    while (!manifest.atEnd()) {
+        const QString line = QString::fromUtf8(manifest.readLine()).trimmed();
+        if (line.isEmpty() || line.startsWith(QLatin1Char('#')))
             continue;
-        bool linked = false;
-        for (auto it = block.begin(); !it.atEnd(); ++it) {
-            const QTextCharFormat format = it.fragment().charFormat();
-            if (format.isAnchor() && format.anchorHref().startsWith(QStringLiteral("http")))
-                linked = true;
-        }
-        QVERIFY2(linked, qPrintable(block.text()));
+        ++files;
+        QVERIFY2(listed(notices, line),
+                 qPrintable(line + QStringLiteral(" is not in the notices")));
+    }
+    QVERIFY(files >= 40);
+
+    // Each Qt module the app links is named
+    QStringList names;
+    for (const BomNotices::Group &group : notices.groups) {
+        for (const BomNotices::Component &component : group.components)
+            names.append(component.name);
+    }
+    for (const char *module :
+         { "QtCore", "QtGui", "QtWidgets", "QtSvg", "QtNetwork", "QtDBus", "QtPrintSupport" }) {
+        QVERIFY2(listed(notices,
+                        QStringLiteral("Frameworks/%1.framework").arg(QLatin1String(module))),
+                 module);
+    }
+    // And the third-party code inside them that the review found, among the rest
+    for (const char *name : { "FreeType", "HarfBuzz", "libpng", "PCRE2", "KImageFormats",
+                              "KArchive", "libheif", "libde265", "x265", "LibRaw", "libjxl",
+                              "libavif", "libaom", "OpenEXR", "QtApng", "Comfortaa" }) {
+        QVERIFY2(names.contains(QLatin1String(name)), name);
     }
 
-    // Lato is not shipped, so it isn't listed either
-    QVERIFY(!markdown.contains(QStringLiteral("Lato")));
+    // The Material Icons font is listed exactly while the app carries it (PR 7 removes it; the
+    // notices entry goes with it)
+    const bool carriesMaterialIcons =
+            QFile::exists(QStringLiteral(":/fonts/MaterialIconsOutlined-Regular.otf"));
+    QCOMPARE(names.contains(QStringLiteral("Material Icons Outlined")), carriesMaterialIcons);
+    // Bom carries no Comfortaa font file, only the wordmark drawn from it
+    QDirIterator resources(QStringLiteral(":/"), QDirIterator::Subdirectories);
+    while (resources.hasNext()) {
+        const QString path = resources.next();
+        QVERIFY2(!path.contains(QStringLiteral("Comfortaa"), Qt::CaseInsensitive)
+                         || path.startsWith(QStringLiteral(":/notices/")),
+                 qPrintable(path));
+    }
+}
+
+void AboutTests::noticesTextsAreComplete()
+{
+    const BomNotices::Notices notices = BomNotices::load();
+
+    // Every text a component names is bundled, from upstream, and not empty; no text is left
+    // over
+    QSet<QString> used;
+    for (const BomNotices::Group &group : notices.groups) {
+        for (const BomNotices::Component &component : group.components) {
+            QVERIFY2(!component.license.isEmpty(), qPrintable(component.name));
+            QVERIFY2(!component.texts.isEmpty(), qPrintable(component.name));
+            for (const QString &id : component.texts) {
+                QVERIFY2(notices.texts.contains(id), qPrintable(component.name + " " + id));
+                used.insert(id);
+            }
+        }
+    }
+    for (const BomNotices::Text &text : notices.texts) {
+        QVERIFY2(used.contains(text.id), qPrintable(text.id + QStringLiteral(" is not used")));
+        QVERIFY2(!text.from.isEmpty(), qPrintable(text.id));
+        QVERIFY2(BomNotices::textContent(text).size() > 100, qPrintable(text.file));
+    }
+    QDir licenses(QStringLiteral(":/notices/licenses"));
+    for (const QString &file : licenses.entryList(QDir::Files)) {
+        bool named = false;
+        for (const BomNotices::Text &text : notices.texts)
+            named = named || text.file == file;
+        QVERIFY2(named, qPrintable(file));
+    }
+
+    // The license texts the copyleft and the attribution licenses need are all there
+    for (const char *id : { "GPL-3.0", "GPL-2.0", "LGPL-3.0", "LGPL-2.1", "LGPL-2.0", "Apache-2.0",
+                            "MPL-2.0", "FTL", "Unicode-3.0", "CC0-1.0" }) {
+        QVERIFY2(notices.texts.contains(QLatin1String(id)), id);
+    }
+    QVERIFY(BomNotices::textContent(notices.texts.value(QStringLiteral("GPL-3.0")))
+                    .contains(QStringLiteral("GNU GENERAL PUBLIC LICENSE")));
+    QVERIFY(BomNotices::textContent(notices.texts.value(QStringLiteral("LGPL-3.0")))
+                    .contains(QStringLiteral("GNU LESSER GENERAL PUBLIC LICENSE")));
+
+    // Bom and each component under the GPL or LGPL give the exact source, at a version
+    for (const BomNotices::Group &group : notices.groups) {
+        for (const BomNotices::Component &component : group.components) {
+            const bool copyleft = component.license.contains(QStringLiteral("GPL"))
+                    && !component.license.startsWith(QStringLiteral("FTL"))
+                    && !component.license.startsWith(QStringLiteral("AFL"));
+            if (!copyleft || component.name == QStringLiteral("qView"))
+                continue;
+            QVERIFY2(component.source.startsWith(QStringLiteral("https://")),
+                     qPrintable(component.name));
+            QVERIFY2(!component.version.isEmpty() && component.source.contains(component.version),
+                     qPrintable(component.name + " " + component.source));
+        }
+    }
+    // Bom's own source at this version's tag, Qt's at the version it runs on
+    QStringList sources;
+    for (const BomNotices::Group &group : notices.groups) {
+        for (const BomNotices::Component &component : group.components)
+            sources.append(component.source);
+    }
+    QVERIFY(sources.contains(
+            QStringLiteral("https://github.com/dartworklabs/bom/tree/v" QV_VERSION_STRING)));
+    const QString qt = QString::fromLatin1(qVersion());
+    bool qtSource = false;
+    for (const QString &source : sources)
+        qtSource =
+                qtSource || source.endsWith(QStringLiteral("qt-everywhere-src-%1.tar.xz").arg(qt));
+    QVERIFY(qtSource);
+}
+
+void AboutTests::noticesFromTheKeyboard()
+{
+    auto dialog = makeDialog();
+    dialog->show();
+    QVERIFY(QTest::qWaitForWindowExposed(dialog));
+    dialog->noticesButton()->click();
+    auto *notices = static_cast<BomNoticesWindow *>(dialog->noticesWindow());
+    QVERIFY(notices);
+    QTRY_COMPARE(QGuiApplication::focusWindow(), notices->windowHandle());
+    QTextBrowser *browser = notices->textBrowser();
+    QTRY_VERIFY(browser->hasFocus());
+
+    // The list starts with the window's title, not an English heading of its own
+    QVERIFY(browser->document()->toPlainText().startsWith(notices->windowTitle()));
+
+    // Tab picks the first link, Bom's source at this version; Return opens it
+    QTest::keyClick(browser, Qt::Key_Tab);
+    QCOMPARE(browser->textCursor().charFormat().anchorHref(),
+             QStringLiteral("https://github.com/dartworklabs/bom/tree/v" QV_VERSION_STRING));
+    QTest::keyClick(browser, Qt::Key_Return);
+    QCOMPARE(urlSpy.urls.last(),
+             QUrl("https://github.com/dartworklabs/bom/tree/v" QV_VERSION_STRING));
+
+    // Tab on to a license text and Return shows it on its own page
+    QString href;
+    for (int i = 0; i < 40 && !href.startsWith(QStringLiteral("bom-notice:")); ++i) {
+        QTest::keyClick(browser, Qt::Key_Tab);
+        href = browser->textCursor().charFormat().anchorHref();
+    }
+    QVERIFY2(href.startsWith(QStringLiteral("bom-notice:text/")), qPrintable(href));
+    const int listScroll = browser->verticalScrollBar()->value();
+    QTest::keyClick(browser, Qt::Key_Return);
+    const QString id = href.mid(QStringLiteral("bom-notice:text/").size());
+    QCOMPARE(notices->shownText(), id);
+    const BomNotices::Notices data = BomNotices::load();
+    const QString text = BomNotices::textContent(data.texts.value(id)).trimmed();
+    QVERIFY(browser->document()->toPlainText().contains(text.left(200)));
+
+    // Escape goes back to the list where it was, then closes the window
+    QTest::keyClick(browser, Qt::Key_Escape);
+    QVERIFY(notices->shownText().isEmpty());
+    QCOMPARE(browser->verticalScrollBar()->value(), listScroll);
+    QVERIFY(notices->isVisible());
+    QPointer<QDialog> window = notices;
+    QTest::keyClick(browser, Qt::Key_Escape);
+    QTRY_VERIFY(!window || !window->isVisible());
 }
 
 void AboutTests::noticesWindowFollowsTheme()
 {
-    auto dialog = makeDialog(QVersionNumber(1, 0));
+    auto dialog = makeDialog();
     dialog->noticesButton()->click();
-    QDialog *notices = dialog->noticesWindow();
+    auto *notices = static_cast<BomNoticesWindow *>(dialog->noticesWindow());
     QVERIFY(notices);
-    auto *browser = notices->findChild<QTextBrowser *>();
-    QVERIFY(browser);
+    QTextBrowser *browser = notices->textBrowser();
 
-    // The notices as written, readable as they show
-    const QString text = browser->document()->toPlainText();
-    QVERIFY(text.startsWith(QStringLiteral("Open Source Notices")));
-    QVERIFY(text.contains(QStringLiteral("libheif")));
-    QVERIFY(text.contains(QStringLiteral("Comfortaa")));
     QVERIFY(browser->isReadOnly());
-    QCOMPARE(notices->size(), QSize(480, 560));
+    QCOMPARE(notices->size(), QSize(600, 600));
 
-    // One type scale: the title 17pt/600, everything else 13pt, in ink
+    // One type scale: the title 17pt, everything else 13pt; links in ink
     const QTextBlock title = browser->document()->begin();
     QCOMPARE(title.begin().fragment().charFormat().font().pointSizeF(), 17.0);
+    int links = 0;
     for (QTextBlock block = title.next(); block.isValid(); block = block.next()) {
         for (auto it = block.begin(); !it.atEnd(); ++it) {
             const QTextCharFormat format = it.fragment().charFormat();
             QCOMPARE(format.font().pointSizeF(), 13.0);
-            QCOMPARE(format.foreground().color(), BomTheme::palette().ink);
+            if (format.isAnchor()) {
+                ++links;
+                QCOMPARE(format.foreground().color(), BomTheme::palette().ink);
+            }
         }
     }
+    QVERIFY(links > 50);
 
     QImage image = renderTwice(notices);
     QCOMPARE(colorAt(image, QPointF(4, notices->height() - 4)), QColor("#FFFFFF"));
 
+    // A text page keeps the fixed-width text at 11pt
+    QVERIFY(notices->showText(QStringLiteral("LGPL-3.0")));
+    bool fixed = false;
+    for (QTextBlock block = browser->document()->begin(); block.isValid(); block = block.next()) {
+        const QTextCharFormat format = block.begin().fragment().charFormat();
+        fixed = fixed || format.font().pointSizeF() == 11.0;
+    }
+    QVERIFY(fixed);
+
     setOption("appearance", 2);
     QTRY_COMPARE(browser->palette().color(QPalette::Base), QColor("#161616"));
+    QCOMPARE(notices->shownText(), QStringLiteral("LGPL-3.0"));
     image = renderTwice(notices);
     QCOMPARE(colorAt(image, QPointF(4, notices->height() - 4)), QColor("#161616"));
-    QCOMPARE(browser->document()->begin().begin().fragment().charFormat().foreground().color(),
-             QColor("#F2F2F0"));
+    notices->showIndex();
+    for (QTextBlock block = browser->document()->begin(); block.isValid(); block = block.next()) {
+        for (auto it = block.begin(); !it.atEnd(); ++it) {
+            if (it.fragment().charFormat().isAnchor())
+                QCOMPARE(it.fragment().charFormat().foreground().color(), QColor("#F2F2F0"));
+        }
+    }
 }
 
 void AboutTests::themeSwitchRepaints()
 {
-    auto dialog = makeDialog(QVersionNumber(1, 0));
+    auto dialog = makeDialog();
     const QPointF canvasPoint(10, 10);
     QAbstractButton *pill = dialog->repositoryButton();
     const QPointF pillPoint = pill->geometry().topLeft() + QPointF(8, pill->height() / 2.0);
@@ -876,7 +1182,7 @@ void AboutTests::themeSwitchRepaints()
 
 void AboutTests::creditsBreakBetweenSentences()
 {
-    auto dialog = makeDialog(QVersionNumber(1, 0));
+    auto dialog = makeDialog();
     const QString first =
             QStringLiteral("Based on qView by jurplel and contributors. Made by dartworklabs.");
     const QString second =
@@ -893,12 +1199,16 @@ void AboutTests::creditsBreakBetweenSentences()
     // All the words, in order, each credit starting on a line of its own
     QCOMPARE(lines.join(QLatin1Char(' ')), first + QLatin1Char(' ') + second);
 
-    // The first credit, when it is too long for one line in this font, breaks after its first
-    // sentence (if that fits on a line). A sentence that needs more than one line breaks into
-    // lines of about the same length, so no word is left alone on a line.
+    // The first credit takes at most two lines (at 72 and 96 DPI); when it needs two it breaks
+    // after its first sentence if that costs no line. A credit that needs more than one line
+    // breaks into lines of about the same length, so no word is left alone on a line.
     const QFontMetricsF metrics(dialog->creditLabels().first()->font(),
                                 dialog->creditLabels().first());
     const QString firstSentence = QStringLiteral("Based on qView by jurplel and contributors.");
+    int firstLines = 1;
+    while (firstLines < lines.size() && lines.mid(0, firstLines).join(QLatin1Char(' ')) != first)
+        ++firstLines;
+    QVERIFY2(firstLines <= 2, qPrintable(lines.join(QLatin1Char('|'))));
     if (metrics.horizontalAdvance(first) <= 312)
         QCOMPARE(lines.value(0), first);
     else if (metrics.horizontalAdvance(firstSentence) <= 312)
@@ -919,48 +1229,67 @@ void AboutTests::longTranslationsStayInside()
 {
     LongTranslator translator;
     QCoreApplication::installTranslator(&translator);
-    auto dialog = makeDialog(QVersionNumber(99, 0));
+    auto dialog = makeDialog(UpdateChecker::State::Checked, QVersionNumber(99, 0));
     QCoreApplication::removeTranslator(&translator);
 
-    // Everything stays in the window, inside its margins, and nothing overlaps; the window is as
-    // wide as ever and only as much taller as the words need
-    QCOMPARE(dialog->width(), 360);
-    QVERIFY(dialog->height() >= 430);
-    QList<QWidget *> parts = { dialog->versionLabel(), dialog->repositoryButton(),
-                               dialog->noticesButton() };
-    for (QLabel *line : dialog->creditLabels())
-        parts.append(line);
-    QRect previous(0, 0, 360, qCeil(dialog->wordmarkRect().bottom()));
-    for (QWidget *part : parts) {
-        QVERIFY2(QRect(24, 0, 312, dialog->height()).contains(part->geometry()),
-                 qPrintable(part->objectName()));
-        QVERIFY2(part->y() > previous.bottom() || part->geometry().top() == previous.top(),
-                 qPrintable(part->objectName()));
-        if (part->y() > previous.bottom())
-            previous = part->geometry();
-    }
-    for (QLabel *line : dialog->creditLabels()) {
-        const QFontMetricsF metrics(line->font(), line);
-        QVERIFY2(metrics.horizontalAdvance(line->text()) <= 312, qPrintable(line->text()));
-    }
-
-    const QLabel *lastCredit = dialog->creditLabels().last();
-    QVERIFY(lastCredit->geometry().bottom() < dialog->height());
+    // Everything shows whole, in a window as wide as ever and only as much taller as the words
+    // need, with the credits 24 below the pills
+    const QStringList problems = clipped(dialog);
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+    QVERIFY(dialog->height() > 430);
     QVERIFY(qMax(dialog->repositoryButton()->geometry().bottom(),
                  dialog->noticesButton()->geometry().bottom())
                     + 24
             < dialog->creditLabels().first()->y());
 
     // The language changing while it is open lays it out again, and back
-    auto english = makeDialog(QVersionNumber(1, 0));
+    auto english = makeDialog(UpdateChecker::State::Checked, UpdateChecker::currentVersion());
     const int creditLines = static_cast<int>(english->creditLabels().size());
+    const QSize size = english->size();
     QCoreApplication::installTranslator(&translator);
     QTRY_VERIFY(english->creditLabels().size() > creditLines);
-    QVERIFY(english->height() > 430);
+    QVERIFY(english->height() > size.height());
     QCoreApplication::removeTranslator(&translator);
     QTRY_COMPARE(static_cast<int>(english->creditLabels().size()), creditLines);
     QCOMPARE(english->noticesButton()->text(), QStringLiteral("Open Source Notices"));
-    QCOMPARE(english->size(), QSize(360, 430));
+    QCOMPARE(english->size(), size);
+}
+
+void AboutTests::everyCatalogFits()
+{
+    // Each of the app's catalogs, in each update state, at this run's DPI (ctest runs this at 72
+    // and at 96): nothing is cut off, clipped or on top of something else
+    const QDir catalogs(QStringLiteral(QV_TRANSLATIONS_DIR));
+    const QStringList files =
+            catalogs.entryList({ QStringLiteral("qview_*.qm") }, QDir::Files, QDir::Name);
+    if (files.isEmpty())
+        QSKIP("No compiled catalogs (built without Qt Linguist tools)");
+    QVERIFY(files.size() >= 29);
+
+    QList<QPair<UpdateChecker::State, QVersionNumber>> states = {
+        { UpdateChecker::State::NotChecked, QVersionNumber() },
+    };
+#ifndef QV_DISABLE_ONLINE_VERSION_CHECK
+    states.append({ UpdateChecker::State::Checked, UpdateChecker::currentVersion() });
+    states.append({ UpdateChecker::State::Checked, QVersionNumber(1, 10) });
+    states.append({ UpdateChecker::State::Failed, QVersionNumber() });
+#endif
+
+    QStringList problems;
+    for (const QString &file : files) {
+        QTranslator translator;
+        QVERIFY(translator.load(catalogs.filePath(file)));
+        QCoreApplication::installTranslator(&translator);
+        for (const auto &state : states) {
+            auto dialog = makeDialog(state.first, state.second);
+            const QStringList found = clipped(dialog);
+            for (const QString &problem : found)
+                problems.append(file + QStringLiteral(": ") + problem);
+            delete dialog.data();
+        }
+        QCoreApplication::removeTranslator(&translator);
+    }
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QLatin1Char('\n'))));
 }
 
 void AboutTests::renderPreviews()
@@ -978,14 +1307,21 @@ void AboutTests::renderPreviews()
     if (!koreanCatalog.isEmpty())
         languages.append({ "ko", koreanCatalog });
 
-    QList<QPair<QString, QVersionNumber>> states = { { "checking", QVersionNumber() } };
+    struct State
+    {
+        QString name;
+        UpdateChecker::State state;
+        QVersionNumber latest;
+    };
+    QList<State> states = { { "checking", UpdateChecker::State::NotChecked, QVersionNumber() } };
 #ifdef QV_DISABLE_ONLINE_VERSION_CHECK
-    states = { { "nocheck", QVersionNumber() } };
+    states = { { "nocheck", UpdateChecker::State::NotChecked, QVersionNumber() } };
 #else
-    states.append({ "uptodate", UpdateChecker::currentVersion() });
-    states.append({ "available", QVersionNumber(1, 10) });
-    states.append({ "failed", UpdateChecker::errorVersion() });
+    states.append({ "uptodate", UpdateChecker::State::Checked, UpdateChecker::currentVersion() });
+    states.append({ "available", UpdateChecker::State::Checked, QVersionNumber(1, 10) });
+    states.append({ "failed", UpdateChecker::State::Failed, QVersionNumber() });
 #endif
+    const QString dpi = atDesignDpi() ? QString() : QStringLiteral("-96dpi");
 
     for (const auto &language : languages) {
         QTranslator translator;
@@ -996,18 +1332,20 @@ void AboutTests::renderPreviews()
         for (int appearance : { 1, 2 }) {
             setOption("appearance", appearance);
             const QString tone = appearance == 1 ? QStringLiteral("light") : QStringLiteral("dark");
-            for (const auto &state : states) {
-                auto dialog = makeDialog();
-                dialog->setLatestVersion(state.second);
-                QVERIFY(renderTwice(dialog).save(
-                        QDir(outputDir).filePath(QStringLiteral("about-%1-%2-%3.png")
-                                                         .arg(language.first, tone, state.first))));
-                if (state.first == states.first().first) {
+            for (const State &state : states) {
+                auto dialog = makeDialog(state.state, state.latest);
+                QVERIFY(renderTwice(dialog).save(QDir(outputDir).filePath(
+                        QStringLiteral("about-%1-%2-%3%4.png")
+                                .arg(language.first, tone, state.name, dpi))));
+                if (state.name == states.first().name) {
                     dialog->noticesButton()->click();
-                    QVERIFY(renderTwice(dialog->noticesWindow())
-                                    .save(QDir(outputDir).filePath(
-                                            QStringLiteral("notices-%1-%2.png")
-                                                    .arg(language.first, tone))));
+                    auto *notices = static_cast<BomNoticesWindow *>(dialog->noticesWindow());
+                    QVERIFY(renderTwice(notices).save(QDir(outputDir).filePath(
+                            QStringLiteral("notices-%1-%2%3.png").arg(language.first, tone, dpi))));
+                    QVERIFY(notices->showText(QStringLiteral("libjxl-LICENSE")));
+                    QVERIFY(renderTwice(notices).save(
+                            QDir(outputDir).filePath(QStringLiteral("notices-text-%1-%2%3.png")
+                                                             .arg(language.first, tone, dpi))));
                 }
                 delete dialog.data();
             }
@@ -1019,17 +1357,23 @@ void AboutTests::renderPreviews()
 
 int main(int argc, char *argv[])
 {
-    // Settings go to a temporary INI file, never to the app's real settings
+    // Settings go to a temporary INI file, never to the app's real settings, and the startup
+    // update check is off whatever its default becomes
     QTemporaryDir settingsDir;
     if (!settingsDir.isValid())
         return 1;
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings().setValue("options/updatenotifications", false);
 
     // Points are pixels, as on macOS, where the window's numbers come from (unless the run asks
     // for another DPI)
     if (!qEnvironmentVariableIsSet("QT_FONT_DPI"))
         qputenv("QT_FONT_DPI", "72");
+
+    // Every request goes to a closed port, so no test can reach GitHub
+    QNetworkProxy::setApplicationProxy(
+            QNetworkProxy(QNetworkProxy::HttpProxy, QStringLiteral("127.0.0.1"), 9));
 
     QVApplication app(argc, argv);
     AboutTests aboutTests;

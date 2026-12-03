@@ -1,5 +1,6 @@
 #include "qvaboutdialog.h"
 
+#include "bomnotices.h"
 #include "bompillbutton.h"
 #include "bomshadow.h"
 #include "bomtheme.h"
@@ -8,22 +9,16 @@
 
 #include <QAbstractTextDocumentLayout>
 #include <QDesktopServices>
-#include <QFile>
 #include <QFocusEvent>
 #include <QFontMetricsF>
 #include <QLabel>
 #include <QPainter>
 #include <QRegularExpression>
-#include <QScrollBar>
 #include <QShortcut>
 #include <QSvgRenderer>
 #include <QTextBlock>
-#include <QTextBrowser>
-#include <QTextCursor>
 #include <QTextDocument>
 #include <QTextLayout>
-#include <QVBoxLayout>
-#include <QVector>
 #include <QtMath>
 
 namespace {
@@ -38,6 +33,10 @@ constexpr int VersionBaseline = WordmarkTop + WordmarkHeight + 30;
 constexpr int PillsTop = WordmarkTop + WordmarkHeight + 52;
 constexpr int PillHeight = 32;
 constexpr int PillTextPadding = 15;
+// The least room beside a pill's words, and beside a pill or line at the window's edges, before
+// a translation too long for the design's spacing stacks the pills or wraps
+constexpr int MinimumPillTextPadding = 10;
+constexpr int MinimumMargin = 12;
 constexpr int PillGap = 10;
 constexpr int CreditLineSpacing = 18;
 constexpr int LastCreditBaselineFromBottom = 26;
@@ -53,11 +52,6 @@ constexpr int LightShadowAlpha = 72;
 constexpr int DarkShadowAlpha = 140;
 constexpr qreal IconShadowBlur = 12;
 constexpr qreal IconShadowOffset = 6;
-
-// The notices window: its size and the margin around its text
-constexpr int NoticesWidth = 480;
-constexpr int NoticesHeight = 560;
-constexpr int NoticesMargin = 24;
 
 QString separator()
 {
@@ -98,8 +92,8 @@ QStringList layOutLines(const QString &text, const QFont &font, QPaintDevice *de
     return lines;
 }
 
-// A sentence too long for one line, broken where its script allows into lines of about the same
-// length, so no word is left alone on the last one
+// A paragraph too long for one line, in as few lines as it needs, of about the same length, so no
+// word is left alone on the last one
 QStringList breakEvenly(const QString &text, const QFont &font, QPaintDevice *device, int width)
 {
     const QStringList lines =
@@ -125,17 +119,18 @@ QStringList breakEvenly(const QString &text, const QFont &font, QPaintDevice *de
     return layOutLines(text, font, device, wide, QTextOption::WordWrap);
 }
 
-// The lines a paragraph needs at this width: whole sentences share a line where they fit, so a
-// credit breaks between its sentences rather than inside one, and a sentence too long for a line
-// breaks into even lines
+// The lines a paragraph needs at this width: as few as it can, breaking between its sentences
+// when that takes no more lines (so a credit reads sentence by sentence), else into even lines
 QStringList wrapLines(const QString &text, const QFont &font, QPaintDevice *device, int width)
 {
     const QFontMetricsF metrics(font, device);
     if (metrics.horizontalAdvance(text) <= width)
         return { text };
 
+    const QStringList even = breakEvenly(text, font, device, width);
+
     static const QRegularExpression sentenceEnd(QStringLiteral("(?<=[.!?])\\s+"));
-    QStringList lines;
+    QStringList bySentence;
     QString line;
     const QStringList sentences = text.split(sentenceEnd, Qt::SkipEmptyParts);
     for (const QString &sentence : sentences) {
@@ -145,16 +140,14 @@ QStringList wrapLines(const QString &text, const QFont &font, QPaintDevice *devi
             continue;
         }
         if (!line.isEmpty())
-            lines.append(line);
+            bySentence.append(line);
         line = sentence;
-        if (metrics.horizontalAdvance(line) > width) {
-            lines.append(breakEvenly(line, font, device, width));
-            line.clear();
-        }
+        if (metrics.horizontalAdvance(line) > width)
+            return even;
     }
     if (!line.isEmpty())
-        lines.append(line);
-    return lines;
+        bySentence.append(line);
+    return bySentence.size() <= even.size() ? bySentence : even;
 }
 
 // The version line. When it holds a link, Tab lands on the link itself, so Return opens it at
@@ -163,6 +156,15 @@ class VersionLabel : public QLabel
 {
 public:
     using QLabel::QLabel;
+
+    // Picks the link again, as Tab does, after new words: laid out first, so the label knows its
+    // link, and keeping the focus whatever happens
+    void focusLink()
+    {
+        heightForWidth(width());
+        if (!QLabel::focusNextPrevChild(true) || !hasFocus())
+            setFocus(Qt::OtherFocusReason);
+    }
 
 protected:
     void focusInEvent(QFocusEvent *event) override
@@ -183,10 +185,16 @@ void setTextColor(QLabel *label, const QColor &color)
     label->setPalette(palette);
 }
 
-// How far below its top a label puts its first baseline: the ascent of its first line, which the
-// fonts its words need decide. A line of Hangul, set in the fallback font, has a smaller one than
-// the system font's own ascent.
-qreal firstLineAscent(const QLabel *label, int width)
+// A label's words as it lays them out at this width: how far below its top the first baseline
+// is, and how tall they are. The fonts the words need decide both: a line of Hangul, set in a
+// fallback font, has a smaller ascent than the system font, a line of Bengali is taller.
+struct LaidOut
+{
+    qreal ascent;
+    qreal height;
+};
+
+LaidOut layOut(const QLabel *label, int width)
 {
     QTextDocument document;
     document.setDefaultFont(label->font());
@@ -196,150 +204,28 @@ qreal firstLineAscent(const QLabel *label, int width)
     else
         document.setHtml(label->text());
     document.setTextWidth(width);
-    document.documentLayout()->documentSize();
+    const qreal height = document.documentLayout()->documentSize().height();
     const QTextLayout *layout = document.begin().layout();
-    if (!layout || layout->lineCount() == 0)
-        return QFontMetricsF(label->font(), label).ascent();
+    if (!layout || layout->lineCount() == 0) {
+        const QFontMetricsF metrics(label->font(), label);
+        return { metrics.ascent(), metrics.height() };
+    }
     const QTextLine line = layout->lineAt(0);
-    return line.y() + line.ascent();
+    return { line.y() + line.ascent(), height };
 }
 
 // Puts a one-line label where its baseline is at the given height
 void placeLine(QLabel *label, int left, int width, qreal baseline)
 {
+    const LaidOut words = layOut(label, width);
     const QFontMetricsF metrics(label->font(), label);
-    label->setGeometry(left, qRound(baseline - firstLineAscent(label, width)), width,
-                       qCeil(metrics.height()));
+    label->setGeometry(left, qRound(baseline - words.ascent), width,
+                       qCeil(qMax(words.height, metrics.height())));
 }
-
-// The open source notices (resources/notices/THIRD_PARTY_NOTICES.md): read-only, on the canvas,
-// in Bom's type scale. The text is English, like the licenses it names.
-class NoticesWindow : public QDialog
-{
-public:
-    explicit NoticesWindow(QWidget *parent) : QDialog(parent)
-    {
-        setObjectName(QStringLiteral("openSourceNotices"));
-        setWindowFlag(Qt::WindowContextHelpButtonHint, false);
-        resize(NoticesWidth, NoticesHeight);
-        setMinimumSize(QVAboutDialog::Width, 320);
-
-        // On top of the About window, which waits until it closes: application modal like the
-        // About window on mac (a window-modal one would be a sheet on the smaller About window)
-#ifdef Q_OS_MACOS
-        setWindowModality(Qt::ApplicationModal);
-#else
-        setWindowModality(Qt::WindowModal);
-#endif
-
-        QFile file(QStringLiteral(":/notices/THIRD_PARTY_NOTICES.md"));
-        if (file.open(QIODevice::ReadOnly))
-            markdown = QString::fromUtf8(file.readAll());
-
-        browser = new QTextBrowser(this);
-        browser->setObjectName(QStringLiteral("noticesText"));
-        browser->setFrameShape(QFrame::NoFrame);
-        browser->setOpenLinks(false);
-        connect(browser, &QTextBrowser::anchorClicked, this,
-                [](const QUrl &url) { QDesktopServices::openUrl(url); });
-        auto *layout = new QVBoxLayout(this);
-        layout->setContentsMargins(0, 0, 0, 0);
-        layout->addWidget(browser);
-
-        // Escape closes it like any dialog; Command-W (Ctrl+W) too
-        auto *closeShortcut = new QShortcut(QKeySequence::Close, this);
-        connect(closeShortcut, &QShortcut::activated, this, &QWidget::close);
-
-        connect(BomTheme::notifier(), &BomThemeNotifier::changed, this, &NoticesWindow::applyTheme);
-        applyTheme();
-    }
-
-    void applyTheme()
-    {
-        const BomTheme::Palette colors = BomTheme::palette();
-        QPalette palette = this->palette();
-        palette.setColor(QPalette::Window, colors.canvas);
-        palette.setColor(QPalette::WindowText, colors.ink);
-        palette.setColor(QPalette::Base, colors.canvas);
-        palette.setColor(QPalette::Text, colors.ink);
-        palette.setColor(QPalette::Link, colors.ink);
-        palette.setColor(QPalette::LinkVisited, colors.ink);
-        setPalette(palette);
-
-        // The text keeps its place when the colours change
-        const int scroll = browser->verticalScrollBar()->value();
-        QTextDocument *document = browser->document();
-#if QT_CONFIG(textmarkdownreader)
-        document->setMarkdown(markdown);
-#else
-        document->setPlainText(markdown);
-#endif
-        document->setDefaultFont(BomTheme::font(this, 13, 400));
-        document->setDocumentMargin(NoticesMargin);
-        document->setIndentWidth(18);
-        styleDocument(document, colors.ink);
-        // Laid out now, so the scroll bar knows the new length before going back to its place;
-        // the first time that is the top
-        document->documentLayout()->documentSize();
-        browser->moveCursor(QTextCursor::Start);
-        browser->verticalScrollBar()->setValue(scroll);
-    }
-
-private:
-    // One type scale (spec §6.1): the title 17pt/600, section heads and names 13pt/600, the rest
-    // 13pt/400, all in ink; links underlined instead of coloured
-    void styleDocument(QTextDocument *document, const QColor &ink)
-    {
-        struct Range
-        {
-            int start;
-            int length;
-            QTextCharFormat format;
-        };
-        QVector<Range> ranges;
-        QTextCursor cursor(document);
-        for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
-            QTextBlockFormat blockFormat = block.blockFormat();
-            const int level = blockFormat.headingLevel();
-            blockFormat.setTopMargin(level == 2 ? 18 : 0);
-            blockFormat.setBottomMargin(level == 1                 ? 12
-                                                : level == 2       ? 6
-                                                : block.textList() ? 5
-                                                                   : 10);
-            blockFormat.setLineHeight(level > 0 ? 100 : 135, QTextBlockFormat::ProportionalHeight);
-            cursor.setPosition(block.position());
-            cursor.setBlockFormat(blockFormat);
-
-            for (auto it = block.begin(); !it.atEnd(); ++it) {
-                const QTextFragment fragment = it.fragment();
-                if (!fragment.isValid())
-                    continue;
-                QTextCharFormat format = fragment.charFormat();
-                const bool strong = level > 0 || format.fontWeight() > QFont::Normal;
-                format.clearProperty(QTextFormat::FontSizeAdjustment);
-                format.setFont(level == 1 ? BomTheme::font(this, 17, 600, -0.02)
-                                          : BomTheme::font(this, 13, strong ? 600 : 400));
-                format.setForeground(ink);
-                if (format.isAnchor())
-                    format.setFontUnderline(true);
-                ranges.append({ fragment.position(), fragment.length(), format });
-            }
-        }
-        for (const Range &range : ranges) {
-            cursor.setPosition(range.start);
-            cursor.setPosition(range.start + range.length, QTextCursor::KeepAnchor);
-            cursor.setCharFormat(range.format);
-        }
-    }
-
-    QTextBrowser *browser;
-    QString markdown;
-};
 
 } // namespace
 
-QVAboutDialog::QVAboutDialog(const QVersionNumber &givenLatestVersion, QWidget *parent)
-    : QDialog(parent), latestVersion(givenLatestVersion)
+QVAboutDialog::QVAboutDialog(QWidget *parent) : QDialog(parent)
 {
     setAttribute(Qt::WA_DeleteOnClose);
     setWindowFlag(Qt::WindowContextHelpButtonHint, false);
@@ -386,14 +272,6 @@ QVAboutDialog::QVAboutDialog(const QVersionNumber &givenLatestVersion, QWidget *
 
     connect(BomTheme::notifier(), &BomThemeNotifier::changed, this, &QVAboutDialog::applyTheme);
 
-#ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    if (latestVersion == UpdateChecker::errorVersion()) {
-        if (qvApp)
-            qvApp->checkUpdates(false);
-        latestVersion = QVersionNumber();
-    }
-#endif // QV_DISABLE_ONLINE_VERSION_CHECK
-
     retranslate();
     applyTheme();
 
@@ -405,14 +283,10 @@ QVAboutDialog::QVAboutDialog(const QVersionNumber &givenLatestVersion, QWidget *
 
 QVAboutDialog::~QVAboutDialog() = default;
 
-QVersionNumber QVAboutDialog::getLatestVersion() const
+void QVAboutDialog::setUpdateState(UpdateChecker::State state, const QVersionNumber &latestVersion)
 {
-    return latestVersion;
-}
-
-void QVAboutDialog::setLatestVersion(const QVersionNumber &value)
-{
-    latestVersion = value;
+    updateState = state;
+    latestRelease = latestVersion;
     updateText();
 }
 
@@ -575,9 +449,9 @@ void QVAboutDialog::updateText()
     bool hasLink = false;
 
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    if (latestVersion.isNull()) {
-        // Still checking: the version alone, until the check comes back
-    } else if (latestVersion == UpdateChecker::errorVersion()) {
+    if (updateState == UpdateChecker::State::NotChecked) {
+        // No check has come back yet: the version alone
+    } else if (updateState == UpdateChecker::State::Failed) {
         // Quietly, in small text
         const QString failed = tr("Couldn't check for updates");
         plain = version + separator() + failed;
@@ -585,9 +459,9 @@ void QVAboutDialog::updateText()
                 + QStringLiteral("<span style=\"font-size:%1pt\">%2</span>")
                           .arg(QString::number(smallFont(this).pointSizeF()),
                                failed.toHtmlEscaped());
-    } else if (UpdateChecker::isNewerThanCurrent(latestVersion)) {
+    } else if (UpdateChecker::isNewerThanCurrent(latestRelease)) {
         //: %2 is the newer version, e.g. "Version 1.1 is available"
-        const QString available = tr("Version %2 is available").arg(latestVersion.toString());
+        const QString available = tr("Version %2 is available").arg(latestRelease.toString());
         plain = version + separator() + available;
         // A link in ink, underlined: no accent colour on controls (spec §6.1)
         html += separator()
@@ -603,12 +477,19 @@ void QVAboutDialog::updateText()
     }
 #endif // QV_DISABLE_ONLINE_VERSION_CHECK
 
-    versionLine->setText(html);
+    if (html != versionLine->text()) {
+        // New words (or the link's colour for another theme) leave the label's link unpicked;
+        // someone on it with the keyboard stays on it
+        const bool linkPicked = versionLine->hasFocus() && versionLine->hasSelectedText();
+        versionLine->setText(html);
+        // Only a link takes the keyboard focus
+        versionLine->setTextInteractionFlags(hasLink ? Qt::LinksAccessibleByMouse
+                                                             | Qt::LinksAccessibleByKeyboard
+                                                     : Qt::NoTextInteraction);
+        if (linkPicked && hasLink)
+            static_cast<VersionLabel *>(versionLine)->focusLink();
+    }
     versionLine->setAccessibleName(plain);
-    // Only a link takes the keyboard focus
-    versionLine->setTextInteractionFlags(hasLink ? Qt::LinksAccessibleByMouse
-                                                         | Qt::LinksAccessibleByKeyboard
-                                                 : Qt::NoTextInteraction);
     relayout();
 }
 
@@ -619,27 +500,43 @@ void QVAboutDialog::relayout()
     // The version line's first baseline is 30 below the wordmark; a long translation wraps
     const int versionHeight = versionLine->heightForWidth(contentWidth);
     versionLine->setGeometry(Margin,
-                             qRound(VersionBaseline - firstLineAscent(versionLine, contentWidth)),
+                             qRound(VersionBaseline - layOut(versionLine, contentWidth).ascent),
                              contentWidth, versionHeight);
 
-    // The pills sit 22 below the version's last baseline: side by side, or one above the other
-    // when a translation makes them too wide
+    // The pills sit 22 below the version's last baseline: side by side, with less room around
+    // their words if a translation needs it, else one above the other, each as wide as its words
     const int extraVersionHeight =
             qMax(0, versionHeight - versionLine->heightForWidth(QWIDGETSIZE_MAX));
     const int pillsTop = PillsTop + extraVersionHeight;
-    const int repositoryWidth = qMin(repositoryPill->sizeHint().width(), contentWidth);
-    const int noticesWidth = qMin(noticesPill->sizeHint().width(), contentWidth);
-    const int rowWidth = repositoryWidth + PillGap + noticesWidth;
+    const auto widthWith = [](BomPillButton *pill, int padding) {
+        pill->setPillHeight(PillHeight, padding);
+        return pill->sizeHint().width();
+    };
+    int padding = PillTextPadding;
+    while (padding > MinimumPillTextPadding
+           && widthWith(repositoryPill, padding) + PillGap + widthWith(noticesPill, padding)
+                   > contentWidth)
+        --padding;
+    const int rowWidth =
+            widthWith(repositoryPill, padding) + PillGap + widthWith(noticesPill, padding);
     if (rowWidth <= contentWidth) {
         const int left = (Width - rowWidth) / 2;
+        const int repositoryWidth = repositoryPill->sizeHint().width();
         repositoryPill->setGeometry(left, pillsTop, repositoryWidth, PillHeight);
-        noticesPill->setGeometry(left + repositoryWidth + PillGap, pillsTop, noticesWidth,
-                                 PillHeight);
+        noticesPill->setGeometry(left + repositoryWidth + PillGap, pillsTop,
+                                 noticesPill->sizeHint().width(), PillHeight);
     } else {
-        repositoryPill->setGeometry((Width - repositoryWidth) / 2, pillsTop, repositoryWidth,
-                                    PillHeight);
-        noticesPill->setGeometry((Width - noticesWidth) / 2, pillsTop + PillHeight + PillGap,
-                                 noticesWidth, PillHeight);
+        int top = pillsTop;
+        for (BomPillButton *pill : { repositoryPill, noticesPill }) {
+            int ownPadding = PillTextPadding;
+            while (ownPadding > MinimumPillTextPadding
+                   && widthWith(pill, ownPadding) > contentWidth)
+                --ownPadding;
+            // A pill that still doesn't fit may reach closer to the window's edges
+            const int width = qMin(widthWith(pill, ownPadding), Width - 2 * MinimumMargin);
+            pill->setGeometry((Width - width) / 2, top, width, PillHeight);
+            top += PillHeight + PillGap;
+        }
     }
 
     // The credits keep to the bottom, a line every 18 (more if the font's lines are taller). A
@@ -651,11 +548,16 @@ void QVAboutDialog::relayout()
     int lineSpacing = CreditLineSpacing;
     if (creditLines > 0) {
         const QFontMetricsF creditMetrics(credits.first()->font(), credits.first());
-        lineSpacing = qMax(lineSpacing, qCeil(creditMetrics.height()));
+        const QList<QLabel *> &lines = credits;
+        for (QLabel *line : lines) {
+            lineSpacing =
+                    qMax(lineSpacing,
+                         qCeil(qMax(layOut(line, contentWidth).height, creditMetrics.height())));
+        }
         const qreal firstBaseline =
                 Height - LastCreditBaselineFromBottom - (creditLines - 1) * lineSpacing;
         const int overlap = qCeil(pillsBottom + 1 + CreditsMinimumGap
-                                  - (firstBaseline - creditMetrics.ascent()));
+                                  - (firstBaseline - layOut(credits.first(), contentWidth).ascent));
         height += qMax(0, overlap);
     }
     setFixedSize(Width, height);
@@ -669,9 +571,16 @@ void QVAboutDialog::relayout()
 void QVAboutDialog::openNotices()
 {
     if (!notices) {
-        notices = new NoticesWindow(this);
+        notices = new BomNoticesWindow(this);
         notices->setAttribute(Qt::WA_DeleteOnClose);
         notices->setWindowTitle(noticesPill->text());
+        // On top of the About window, which waits until it closes: application modal like the
+        // About window on mac (a window-modal one would be a sheet on the smaller About window)
+#ifdef Q_OS_MACOS
+        notices->setWindowModality(Qt::ApplicationModal);
+#else
+        notices->setWindowModality(Qt::WindowModal);
+#endif
     }
     notices->show();
     notices->raise();

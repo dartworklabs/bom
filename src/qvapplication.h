@@ -64,6 +64,10 @@ public:
 
     void openAboutDialog(QWidget *parent = nullptr);
 
+#ifndef QV_DISABLE_ONLINE_VERSION_CHECK
+    const UpdateChecker &getUpdateChecker() const { return updateChecker; }
+#endif // QV_DISABLE_ONLINE_VERSION_CHECK
+
     void hideIncompatibleActions();
 
     void defineFilterLists();

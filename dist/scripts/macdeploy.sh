@@ -9,6 +9,7 @@ set -euo pipefail
 APP_NAME=$(grep -m1 '^CMAKE_PROJECT_NAME:' build/CMakeCache.txt | cut -d= -f2)
 VERSION=$(grep -m1 '^CMAKE_PROJECT_VERSION:' build/CMakeCache.txt | cut -d= -f2)
 APP="$APP_NAME.app"
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 # Without a Developer ID certificate (macinstallcert.ps1 sets none) sign ad hoc
 CODESIGN_CERT_NAME=${CODESIGN_CERT_NAME:--}
 
@@ -33,6 +34,16 @@ if [[ (-f "$IMF_DIR/kimg_tga.dylib" || -f "$IMF_DIR/kimg_tga.so") && -f "$IMF_DI
     # Prefer kimageformats TGA plugin which supports more formats
     echo "Removing duplicate TGA plugin"
     rm "$IMF_DIR/libqtga.dylib"
+fi
+
+echo "Checking that the open source notices list every library and plugin"
+if ! python3 "$SCRIPT_DIR/check-notices.py" "$APP" "$SCRIPT_DIR/../../resources/notices/notices.json"; then
+    # The notices describe the Qt 6 release; the legacy Qt 5 build only warns
+    if [[ -d "$APP/Contents/Frameworks/QtCore.framework/Versions/5" ]]; then
+        echo "::warning::The Qt 5 app carries files the open source notices don't list"
+    else
+        exit 1
+    fi
 fi
 
 echo "Running codesign"

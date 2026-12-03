@@ -1,6 +1,8 @@
 #ifndef QVABOUTDIALOG_H
 #define QVABOUTDIALOG_H
 
+#include "updatechecker.h"
+
 #include <QDialog>
 #include <QList>
 #include <QPointer>
@@ -14,22 +16,21 @@ class QSvgRenderer;
 
 // The About window (spec §6.5): the flower on its shadow, the "bom" wordmark, the version with what
 // the update check found, grey pills for the GitHub repository and the open source notices, and
-// the credits at the bottom. It keeps one size and follows Bom's light or dark palette.
+// the credits at the bottom. It is 360 wide, 430 tall unless its words need more, and follows
+// Bom's light or dark palette.
 class QVAboutDialog : public QDialog
 {
     Q_OBJECT
 
 public:
-    // A latest version of UpdateChecker::errorVersion() (nothing checked yet, or the last check
-    // failed) starts a new check, which setLatestVersion() later reports
-    explicit QVAboutDialog(const QVersionNumber &latestVersion = QVersionNumber(-1),
-                           QWidget *parent = nullptr);
+    // It shows the version alone until told what an update check found. Asking for a check is
+    // QVApplication's (openAboutDialog), so the window never goes online by itself.
+    explicit QVAboutDialog(QWidget *parent = nullptr);
     ~QVAboutDialog() override;
 
-    QVersionNumber getLatestVersion() const;
-    // What the update check found: a null version while it runs, UpdateChecker::errorVersion()
-    // when it failed, else the newest release
-    void setLatestVersion(const QVersionNumber &value);
+    // What the last update check that came back found, and the newest release it saw
+    void setUpdateState(UpdateChecker::State state,
+                        const QVersionNumber &latestVersion = QVersionNumber());
 
     // The version line as plain text, e.g. "Version 1.0 · You're up to date"
     QString versionText() const;
@@ -49,7 +50,8 @@ public:
     static QUrl repositoryUrl();
     static QUrl releasesUrl();
 
-    // The window's fixed size (spec §6.5). Only a translation too long for it makes it taller.
+    // The window's size (spec §6.5): always this wide, and this tall unless its words need more
+    // (a long translation, or text at a higher DPI)
     enum : int { Width = 360, Height = 430 };
 
 protected:
@@ -64,7 +66,8 @@ private:
     void openNotices();
     void setCredits(const QStringList &paragraphs);
 
-    QVersionNumber latestVersion;
+    UpdateChecker::State updateState = UpdateChecker::State::NotChecked;
+    QVersionNumber latestRelease;
 
     QSvgRenderer *iconRenderer;
     QSvgRenderer *inkWordmark;
