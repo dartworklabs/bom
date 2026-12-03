@@ -9,72 +9,76 @@
 #include <QFileIconProvider>
 #include <QDesktopServices>
 
+#include <functional>
+
 namespace {
 
 struct MenuIcon
 {
     const char *key;
-    // SF Symbols 1 to 3, so all are there on the deployment target (macOS 12 with Qt 6.8; the
-    // Qt 5 build for older Macs shows none below macOS 11, as there are no symbols there)
-    const char *symbol;
+    // SF Symbols in order of preference: the item shows the first this macOS has. The last is
+    // there on the deployment target (macOS 12 with Qt 6.8; the Qt 5 build for older Macs shows
+    // none below macOS 11, which has no symbols). MenuTests checks this against Apple's list.
+    const char *symbols[2];
     BomGlyph glyph;
 };
 
 // Every item of the menu bar's menus and of the context menu has one (MenuTests checks)
 const MenuIcon menuIcons[] = {
     // File
-    { "newwindow", "macwindow.badge.plus", BomGlyph::WindowPlus },
-    { "open", "folder", BomGlyph::Folder },
-    { "openurl", "link", BomGlyph::Link },
-    { "recents", "clock", BomGlyph::Clock },
-    { "clearrecents", "xmark.circle", BomGlyph::Close },
-    { "openwith", "arrow.up.forward.app", BomGlyph::OpenWith },
-    { "openwithother", "ellipsis.circle", BomGlyph::More },
-    { "opencontainingfolder", "finder", BomGlyph::FinderFolder },
-    { "showfileinfo", "info.circle", BomGlyph::Info },
-    { "reloadfile", "arrow.clockwise", BomGlyph::Reload },
-    { "closewindow", "xmark", BomGlyph::Close },
-    { "closeallwindows", "xmark", BomGlyph::Close },
-    { "quit", "power", BomGlyph::Power },
+    { "newwindow", { "macwindow.badge.plus" }, BomGlyph::WindowPlus },
+    { "open", { "folder" }, BomGlyph::Folder },
+    { "openurl", { "link" }, BomGlyph::Link },
+    { "recents", { "clock" }, BomGlyph::Clock },
+    { "clearrecents", { "xmark.circle" }, BomGlyph::Close },
+    { "openwith", { "arrow.up.forward.app" }, BomGlyph::OpenWith },
+    { "openwithother", { "ellipsis.circle" }, BomGlyph::More },
+    { "opencontainingfolder", { "finder", "folder" }, BomGlyph::FinderFolder },
+    { "showfileinfo", { "info.circle" }, BomGlyph::Info },
+    { "reloadfile", { "arrow.clockwise" }, BomGlyph::Reload },
+    { "closewindow", { "xmark" }, BomGlyph::Close },
+    { "closeallwindows", { "xmark" }, BomGlyph::Close },
+    { "quit", { "power" }, BomGlyph::Power },
     // Edit
-    { "undo", "arrow.uturn.backward", BomGlyph::Undo },
-    { "copy", "doc.on.doc", BomGlyph::Copy },
-    { "paste", "doc.on.clipboard", BomGlyph::Paste },
-    { "rename", "pencil", BomGlyph::Pencil },
-    { "delete", "trash", BomGlyph::Trash },
-    { "deletepermanent", "xmark.bin", BomGlyph::Trash },
+    { "undo", { "arrow.uturn.backward" }, BomGlyph::Undo },
+    { "copy", { "doc.on.doc" }, BomGlyph::Copy },
+    { "paste", { "doc.on.clipboard" }, BomGlyph::Paste },
+    { "rename", { "pencil" }, BomGlyph::Pencil },
+    { "delete", { "trash" }, BomGlyph::Trash },
+    { "deletepermanent", { "xmark.bin" }, BomGlyph::Trash },
     // View
-    { "view", "magnifyingglass", BomGlyph::Search },
-    { "zoomin", "plus.magnifyingglass", BomGlyph::ZoomIn },
-    { "zoomout", "minus.magnifyingglass", BomGlyph::ZoomOut },
-    { "resetzoom", "arrow.up.left.and.down.right.magnifyingglass", BomGlyph::ZoomFit },
-    { "originalsize", "1.magnifyingglass", BomGlyph::ZoomActual },
-    { "rotateleft", "rotate.left", BomGlyph::RotateLeft },
-    { "rotateright", "rotate.right", BomGlyph::Rotate },
-    { "mirror", "arrow.left.and.right.righttriangle.left.righttriangle.right",
+    { "view", { "magnifyingglass" }, BomGlyph::Search },
+    { "zoomin", { "plus.magnifyingglass" }, BomGlyph::ZoomIn },
+    { "zoomout", { "minus.magnifyingglass" }, BomGlyph::ZoomOut },
+    { "resetzoom", { "arrow.up.left.and.down.right.magnifyingglass" }, BomGlyph::ZoomFit },
+    { "originalsize", { "1.magnifyingglass" }, BomGlyph::ZoomActual },
+    { "rotateleft", { "rotate.left" }, BomGlyph::RotateLeft },
+    { "rotateright", { "rotate.right" }, BomGlyph::Rotate },
+    { "mirror",
+      { "arrow.left.and.right.righttriangle.left.righttriangle.right" },
       BomGlyph::FlipHorizontal },
-    { "flip", "arrow.up.and.down.righttriangle.up.righttriangle.down", BomGlyph::FlipVertical },
-    { "fullscreen", "arrow.up.left.and.arrow.down.right", BomGlyph::FullScreen },
+    { "flip", { "arrow.up.and.down.righttriangle.up.righttriangle.down" }, BomGlyph::FlipVertical },
+    { "fullscreen", { "arrow.up.left.and.arrow.down.right" }, BomGlyph::FullScreen },
     // Go
-    { "firstfile", "backward.end", BomGlyph::First },
-    { "previousfile", "chevron.left", BomGlyph::Previous },
-    { "nextfile", "chevron.right", BomGlyph::Next },
-    { "lastfile", "forward.end", BomGlyph::Last },
-    { "randomfile", "shuffle", BomGlyph::Shuffle },
+    { "firstfile", { "backward.end" }, BomGlyph::First },
+    { "previousfile", { "chevron.left" }, BomGlyph::Previous },
+    { "nextfile", { "chevron.right" }, BomGlyph::Next },
+    { "lastfile", { "forward.end" }, BomGlyph::Last },
+    { "randomfile", { "shuffle" }, BomGlyph::Shuffle },
     // Tools
-    { "tools", "wrench.and.screwdriver", BomGlyph::Sliders },
-    { "slideshow", "play.rectangle", BomGlyph::Slideshow },
-    { "pause", "pause", BomGlyph::Pause },
-    { "nextframe", "forward.frame", BomGlyph::NextFrame },
-    { "decreasespeed", "tortoise", BomGlyph::Slower },
-    { "resetspeed", "speedometer", BomGlyph::ResetSpeed },
-    { "increasespeed", "hare", BomGlyph::Faster },
-    { "saveframeas", "square.and.arrow.down", BomGlyph::Save },
-    { "options", "gearshape", BomGlyph::Gear },
+    { "tools", { "wrench.and.screwdriver" }, BomGlyph::Sliders },
+    { "slideshow", { "play.rectangle" }, BomGlyph::Slideshow },
+    { "pause", { "pause" }, BomGlyph::Pause },
+    { "nextframe", { "forward.frame" }, BomGlyph::NextFrame },
+    { "decreasespeed", { "tortoise" }, BomGlyph::Slower },
+    { "resetspeed", { "speedometer" }, BomGlyph::ResetSpeed },
+    { "increasespeed", { "hare" }, BomGlyph::Faster },
+    { "saveframeas", { "square.and.arrow.down" }, BomGlyph::Save },
+    { "options", { "gearshape" }, BomGlyph::Gear },
     // Help
-    { "help", "questionmark.circle", BomGlyph::Question },
-    { "about", "info.circle", BomGlyph::Info },
-    { "github", "globe", BomGlyph::Globe },
+    { "help", { "questionmark.circle" }, BomGlyph::Question },
+    { "about", { "info.circle" }, BomGlyph::Info },
+    { "github", { "globe" }, BomGlyph::Globe },
 };
 
 const MenuIcon *findMenuIcon(const QString &key)
@@ -86,17 +90,43 @@ const MenuIcon *findMenuIcon(const QString &key)
     return nullptr;
 }
 
-// On macOS the menus get SF Symbols on their native items. Qt clears an item's image whenever it
-// updates the item (its text, its state), so they go on again each time the menu opens.
-void keepMenuSymbols(QMenu *menu)
+// What puts the SF Symbols on a menu's native items: QVCocoaFunctions::setMenuSymbols on macOS,
+// nothing elsewhere (Windows and Linux menus show the actions' own icons)
+std::function<void(QMenu *)> &menuSymbolApplier()
 {
 #ifdef COCOA_LOADED
-    QObject::connect(menu, &QMenu::aboutToShow, menu,
-                     [menu] { QVCocoaFunctions::setMenuSymbols(menu); });
-    QVCocoaFunctions::setMenuSymbols(menu);
+    static std::function<void(QMenu *)> applier = [](QMenu *menu) {
+        QVCocoaFunctions::setMenuSymbols(menu);
+    };
 #else
-    Q_UNUSED(menu)
+    static std::function<void(QMenu *)> applier;
 #endif
+    return applier;
+}
+
+void applyMenuSymbols(QMenu *menu)
+{
+    if (const auto &apply = menuSymbolApplier())
+        apply(menu);
+}
+
+// After an action of an open menu changes: once for any number of changes before the event loop
+// runs again, and after Qt has updated the native items for them (a change reaches the menu, which
+// updates its item, before the action tells its own listeners). A closed menu gets them as it
+// opens.
+void applyMenuSymbolsLater(QMenu *menu)
+{
+    if (!menu->property("bomSymbolsOpen").toBool() || menu->property("bomSymbolsPending").toBool())
+        return;
+    menu->setProperty("bomSymbolsPending", true);
+    QMetaObject::invokeMethod(
+            menu,
+            [menu] {
+                menu->setProperty("bomSymbolsPending", false);
+                if (menu->property("bomSymbolsOpen").toBool())
+                    applyMenuSymbols(menu);
+            },
+            Qt::QueuedConnection);
 }
 
 } // namespace
@@ -355,15 +385,8 @@ QMenuBar *ActionManager::buildMenuBar(QWidget *parent)
 
     const auto menuActions = menuBar->actions();
     for (const QAction *menuAction : menuActions) {
-        QMenu *menu = menuAction->menu();
-        if (!menu)
-            continue;
-        keepMenuSymbols(menu);
-        const auto actions = menu->actions();
-        for (const QAction *action : actions) {
-            if (action->menu())
-                keepMenuSymbols(action->menu());
-        }
+        if (QMenu *menu = menuAction->menu())
+            keepMenuSymbols(menu);
     }
 #ifdef COCOA_LOADED
     // The application menu's and the Window menu's own items too
@@ -1033,10 +1056,70 @@ QString ActionManager::actionKey(const QAction *action)
     return data.isEmpty() ? QString() : data.constFirst();
 }
 
-QString ActionManager::menuSymbolName(const QString &key)
+QStringList ActionManager::menuSymbolNames(const QString &key)
 {
-    const MenuIcon *entry = findMenuIcon(key);
-    return entry ? QString::fromLatin1(entry->symbol) : QString();
+    QStringList names;
+    if (const MenuIcon *entry = findMenuIcon(key)) {
+        for (const char *symbol : entry->symbols) {
+            if (symbol)
+                names << QString::fromLatin1(symbol);
+        }
+    }
+    return names;
+}
+
+QVector<QStringList> ActionManager::nativeMenuSymbols(const QList<QAction *> &actions,
+                                                      const QVector<MenuSymbols::Entry> &items)
+{
+    QVector<MenuSymbols::Entry> described;
+    described.reserve(actions.size());
+    for (const QAction *action : actions)
+        described << MenuSymbols::describe(action);
+    const QVector<int> matches = MenuSymbols::match(described, items);
+    QVector<QStringList> symbols(items.size());
+    for (int item = 0; item < items.size(); ++item) {
+        if (matches.at(item) >= 0)
+            symbols[item] = menuSymbolNames(actionKey(actions.at(matches.at(item))));
+    }
+    return symbols;
+}
+
+void ActionManager::keepMenuSymbols(QMenu *menu, bool applyNow)
+{
+    if (!menu || !menuSymbolApplier())
+        return;
+    // Once for each menu: the Window menu is in every window's menu bar
+    if (!menu->property("bomSymbolsKept").toBool()) {
+        menu->setProperty("bomSymbolsKept", true);
+        // Qt clears a native item's image whenever it updates the item (its text, its state): again
+        // as the menu opens, and after an action of it changes while it is open
+        connect(menu, &QMenu::aboutToShow, menu, [menu] {
+            menu->setProperty("bomSymbolsOpen", true);
+            applyMenuSymbols(menu);
+        });
+        connect(menu, &QMenu::aboutToHide, menu,
+                [menu] { menu->setProperty("bomSymbolsOpen", false); });
+        const auto actions = menu->actions();
+        for (QAction *action : actions) {
+            if (!action->isSeparator() && !menuSymbolNames(actionKey(action)).isEmpty())
+                connect(action, &QAction::changed, menu, [menu] { applyMenuSymbolsLater(menu); });
+        }
+    }
+    if (applyNow)
+        applyMenuSymbols(menu);
+    const auto actions = menu->actions();
+    for (const QAction *action : actions) {
+        if (action->menu())
+            keepMenuSymbols(action->menu(), applyNow);
+    }
+}
+
+std::function<void(QMenu *)>
+ActionManager::setMenuSymbolApplier(const std::function<void(QMenu *)> &applier)
+{
+    std::function<void(QMenu *)> previous = menuSymbolApplier();
+    menuSymbolApplier() = applier;
+    return previous;
 }
 
 bool ActionManager::menuGlyph(const QString &key, BomGlyph &glyph)

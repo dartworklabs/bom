@@ -391,9 +391,10 @@ public:
         Q_UNUSED(state)
         const QPalette palette = QGuiApplication::palette();
         QColor color = palette.color(QPalette::Active, QPalette::WindowText);
+        // Fusion and the Windows styles draw a highlighted menu row's icon in Active mode
         if (mode == QIcon::Disabled)
             color = palette.color(QPalette::Disabled, QPalette::WindowText);
-        else if (mode == QIcon::Selected)
+        else if (mode == QIcon::Selected || mode == QIcon::Active)
             color = palette.color(QPalette::Active, QPalette::HighlightedText);
         // A square at the centre; lines 1.4 wide at menu size (16), as light as the menu's text
         const qreal side = qMin(rect.width(), rect.height());

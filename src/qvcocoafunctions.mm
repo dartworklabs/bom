@@ -38,7 +38,11 @@ static NSImage *systemSymbol(NSString *name) API_AVAILABLE(macos(11.0))
 }
 
 // The items AppKit and Qt add to the menu bar by themselves: by their action, or in the
-// application menu (whose About, Settings and Quit Qt can take over) by place and key
+// application menu (whose About, Settings and Quit Qt can take over) by place and key.
+// Services gets none: macOS 26's own apps (Finder, Preview) show none there, and AppKit's own table
+// of images for standard actions has none for it. The Window menu's rows for open windows are left
+// exactly as AppKit draws them (a check for the key window, a diamond for a minimized one): they
+// are the window list, not commands, and their marks carry state.
 static void setStandardMenuSymbols(NSMenu *mainMenu) API_AVAILABLE(macos(11.0))
 {
     if (!mainMenu || mainMenu.numberOfItems == 0)
@@ -77,61 +81,41 @@ static void setStandardMenuSymbols(NSMenu *mainMenu) API_AVAILABLE(macos(11.0))
     }
 }
 
-QString QVCocoaFunctions::nativeMenuTitle(const QString &text)
-{
-    QString title;
-    title.reserve(text.size());
-    for (int i = 0; i < text.size(); ++i) {
-        const QChar c = text.at(i);
-        if (c == u'&') {
-            // Drop it, and keep what it marks (so "&&" is "&")
-            if (++i < text.size())
-                title += text.at(i);
-            continue;
-        }
-        if (c == u'(' && i + 3 < text.size() && text.at(i + 1) == u'&' && text.at(i + 2) != u'&'
-            && text.at(i + 3) == u')') {
-            // "(&X)" as CJK translations write it, with the spaces before it
-            while (!title.isEmpty() && title.at(title.size() - 1).isSpace())
-                title.chop(1);
-            i += 3;
-            continue;
-        }
-        title += c;
-    }
-    return title;
-}
-
 void QVCocoaFunctions::setMenuSymbols(QMenu *menu, bool recursive)
 {
     if (@available(macOS 11.0, *)) {
         NSMenu *nativeMenu = menu->toNSMenu();
         if (!nativeMenu)
             return;
-        // A menu's native items are its actions' less the ones Qt moved to the application menu,
-        // so they are found by title
-        QHash<QString, QAction *> actionsByTitle;
-        const auto actions = menu->actions();
-        for (QAction *action : actions) {
-            if (action->isSeparator())
-                continue;
-            const QString title = nativeMenuTitle(action->text());
-            if (!actionsByTitle.contains(title))
-                actionsByTitle.insert(title, action);
+        // Which item is which action's is told by order, kind, visibility and title together
+        // (MenuSymbols::match), never by title alone
+        NSArray<NSMenuItem *> *nativeItems = nativeMenu.itemArray;
+        QVector<MenuSymbols::Entry> items;
+        items.reserve(int(nativeItems.count));
+        for (NSMenuItem *item in nativeItems) {
+            MenuSymbols::Entry entry;
+            entry.separator = item.separatorItem;
+            entry.visible = !item.hidden;
+            if (!entry.separator)
+                entry.title = QString::fromNSString(item.title);
+            items << entry;
         }
-        for (NSMenuItem *item in nativeMenu.itemArray) {
-            if (item.separatorItem)
-                continue;
-            QAction *action = actionsByTitle.value(QString::fromNSString(item.title));
-            if (!action)
-                continue;
-            const QString symbol = ActionManager::menuSymbolName(ActionManager::actionKey(action));
-            if (!symbol.isEmpty()) {
-                if (NSImage *image = systemSymbol(symbol.toNSString()))
-                    item.image = image;
+        const QList<QAction *> actions = menu->actions();
+        const QVector<QStringList> symbols = ActionManager::nativeMenuSymbols(actions, items);
+        for (int i = 0; i < items.size(); ++i) {
+            // An item with none keeps its image (a recent file's, an app's)
+            for (const QString &name : symbols.at(i)) {
+                if (NSImage *image = systemSymbol(name.toNSString())) {
+                    [nativeItems objectAtIndex:NSUInteger(i)].image = image;
+                    break;
+                }
             }
-            if (recursive && action->menu())
-                setMenuSymbols(action->menu(), true);
+        }
+        if (recursive) {
+            for (const QAction *action : actions) {
+                if (action->menu())
+                    setMenuSymbols(action->menu(), true);
+            }
         }
     }
 }

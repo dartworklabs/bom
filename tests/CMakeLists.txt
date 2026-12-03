@@ -21,6 +21,7 @@ set(TEST_SOURCES
     ../src/imageformats.cpp
     ../src/qvshortcutdialog.cpp
     ../src/actionmanager.cpp
+    ../src/menusymbols.cpp
     ../src/settingsmanager.cpp
     ../src/shortcutmanager.cpp
     ../src/legacysettings.cpp

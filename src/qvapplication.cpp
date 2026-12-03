@@ -82,7 +82,8 @@ QVApplication::QVApplication(int &argc, char **argv) : QApplication(argc, argv)
 #ifdef Q_OS_MACOS
     setAttribute(Qt::AA_DontShowIconsInMenus);
 #endif
-    // Adwaita Qt styles should hide icons for a more consistent look
+    // Adwaita's styles show no icons in menus, GNOME's own convention, so Bom's glyphs stay out of
+    // them there too
     if (style()->objectName() == "adwaita-dark" || style()->objectName() == "adwaita")
         setAttribute(Qt::AA_DontShowIconsInMenus);
 
