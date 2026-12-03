@@ -1337,15 +1337,22 @@ void EmptyViewTests::pillCornersBelongToTheCanvas()
     QTRY_VERIFY(open->isHovered());
     QTest::mouseMove(window, corner);
     QTRY_VERIFY(!open->isHovered());
+    // The pointer back on the pill, where its tooltip shows (Qt sends the canvas a ToolTip event)
+    QTest::mouseMove(window, centre);
+    QTRY_VERIFY(open->isHovered());
     QHelpEvent tipOnPill(QEvent::ToolTip,
                          canvas.graphicsView->viewport()->mapFrom(&canvas.host, centre),
                          canvas.host.mapToGlobal(centre));
     QCoreApplication::sendEvent(canvas.graphicsView->viewport(), &tipOnPill);
     QCOMPARE(QToolTip::text(), open->toolTip());
     QVERIFY(QToolTip::isVisible());
-    // Off the shape, over the canvas, it goes
+    // Off the shape, over the canvas, the guide asks Qt to hide it, which takes Qt 300 ms. Left to
+    // itself the tooltip would stay about 1 s (offscreen on macOS) or 10 s (xcb), so the short
+    // wait checks that the guide asked. The pointer has to really move: Qt drops a move to where
+    // it already is, which is how this once passed on macOS only by that expiry and failed on
+    // Linux.
     QTest::mouseMove(window, corner);
-    QTRY_VERIFY(!QToolTip::isVisible());
+    QTRY_VERIFY_WITH_TIMEOUT(!QToolTip::isVisible(), 700);
 
     // Drops: in a corner the canvas takes it, in the middle the pill, each checked as it lands
     int pillDrops = 0;

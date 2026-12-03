@@ -16,6 +16,7 @@ set(TEST_SOURCES
     ../src/qvinfodialog.cpp
     ../src/qvloadingindicator.cpp
     ../src/qvimagecore.cpp
+    ../src/imageformats.cpp
     ../src/qvshortcutdialog.cpp
     ../src/actionmanager.cpp
     ../src/settingsmanager.cpp
@@ -48,9 +49,16 @@ if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
     list(APPEND TEST_SOURCES ../src/updatechecker.cpp)
 endif()
 
-# One test executable: the test file plus the app's sources
+# One test executable: the test file plus the app's sources. HEADLESS leaves out the Cocoa
+# functions, for tests that make windows offscreen: they need a native window, and they write the
+# app's macOS defaults.
 function(qview_add_test target test_name test_source)
-    add_executable(${target} ${test_source} ${TEST_SOURCES})
+    cmake_parse_arguments(PARSE_ARGV 3 ARG "HEADLESS" "" "")
+    set(sources ${TEST_SOURCES})
+    if(ARG_HEADLESS)
+        list(REMOVE_ITEM sources ../src/qvcocoafunctions.mm)
+    endif()
+    add_executable(${target} ${test_source} ${sources})
 
     # Add include directory for source headers
     target_include_directories(${target} PRIVATE ../src)
@@ -72,7 +80,7 @@ function(qview_add_test target test_name test_source)
     # Platform-specific libraries
     if(WIN32 AND NOT NO_WIN32)
         target_compile_definitions(${target} PRIVATE WIN32_LOADED)
-    elseif(APPLE AND NOT NO_COCOA)
+    elseif(APPLE AND NOT NO_COCOA AND NOT ARG_HEADLESS)
         target_compile_definitions(${target} PRIVATE COCOA_LOADED)
     endif()
 
@@ -98,6 +106,24 @@ function(qview_add_test target test_name test_source)
 endfunction()
 
 qview_add_test(actionmanagertests ActionManagerTests tst_actionmanagertests.cpp)
+
+# The image formats listed at startup, from plugin metadata without loading the plugins
+qview_add_test(imageformatstests ImageFormatsTests tst_imageformatstests.cpp)
+# A plugin with kimageformats HEIF's keys, whose metadata the test reads from the file
+add_library(fakeheifplugin MODULE fakeheifplugin.cpp)
+target_link_libraries(fakeheifplugin PRIVATE Qt${QT_VERSION_MAJOR}::Gui)
+add_dependencies(imageformatstests fakeheifplugin)
+target_compile_definitions(imageformatstests PRIVATE
+    "FAKE_HEIF_PLUGIN=\"$<TARGET_FILE:fakeheifplugin>\"")
+
+# How decoded images are prepared for the cache and the window's pixmap; needs no screen
+qview_add_test(imagecoretests ImageCoreTests tst_imagecoretests.cpp)
+set_tests_properties(ImageCoreTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+# Starting the app and opening its first window load no image format plugin on macOS; needs no
+# screen
+qview_add_test(startuptests StartupTests tst_startuptests.cpp HEADLESS)
+set_tests_properties(StartupTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # The brand SVGs compiled into the app
 qview_add_test(brandtests BrandTests tst_brandtests.cpp)

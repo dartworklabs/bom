@@ -718,10 +718,16 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
 // Converts a decoded image to the target color space; returns the file's own color space
 QColorSpace QVImageCore::prepareReadImage(QImage &readImage, const QColorSpace &targetColorSpace)
 {
+    // Opaque images stay in RGB32, the format of the window's pixmap, so the pixmap can share the
+    // pixels with the cache; an alpha format there makes the pixmap copy them to drop the alpha
+    const QImage::Format format = readImage.hasAlphaChannel()
+            ? QImage::Format::Format_ARGB32_Premultiplied
+            : QImage::Format::Format_RGB32;
+    // convertTo arrived in Qt 5.13; 5.14 is the project's existing cutoff for it
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
-    readImage.convertTo(QImage::Format::Format_ARGB32_Premultiplied);
+    readImage.convertTo(format);
 #else
-    readImage = readImage.convertToFormat(QImage::Format::Format_ARGB32_Premultiplied);
+    readImage = readImage.convertToFormat(format);
 #endif
     // Handle color space information
 
@@ -885,7 +891,7 @@ void QVImageCore::loadPixmap(const ReadData &readData)
         return;
     }
 
-    loadedPixmap = QPixmap::fromImage(matchCurrentRotation(readData.image));
+    loadedPixmap = pixmapForImage(readData.image, currentRotation);
     loadedColorSpace = readData.targetColorSpace;
     loadedFileVersion = readData.fileVersion;
     loadedReloadCount = readData.reloadCount;
@@ -1781,6 +1787,18 @@ QImage QVImageCore::matchCurrentRotation(const QImage &imageToRotate)
     QTransform transform;
     transform.rotate(currentRotation);
     return imageToRotate.transformed(transform);
+}
+
+// Unturned, the pixmap shares the image's pixels, which the cache also holds, when they are in the
+// pixmap's format already: RGB32 for opaque images, as prepareReadImage leaves them
+QPixmap QVImageCore::pixmapForImage(const QImage &image, int rotation)
+{
+    if (!rotation)
+        return QPixmap::fromImage(image);
+
+    QTransform transform;
+    transform.rotate(rotation);
+    return QPixmap::fromImage(image.transformed(transform));
 }
 
 // TODO: Remove this function---extremely inefficient
