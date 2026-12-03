@@ -37,6 +37,10 @@ constexpr int PillTextPadding = 15;
 // a translation too long for the design's spacing stacks the pills or wraps
 constexpr int MinimumPillTextPadding = 10;
 constexpr int MinimumMargin = 12;
+// The pills' words are 13pt; a stacked pill whose words still don't fit the window (a long
+// translation in a wide font, as Linux's at 96 DPI) sets them smaller, down to 10pt
+constexpr qreal PillPointSize = 13;
+constexpr qreal MinimumPillPointSize = 10;
 constexpr int PillGap = 10;
 constexpr int CreditLineSpacing = 18;
 constexpr int LastCreditBaselineFromBottom = 26;
@@ -268,7 +272,7 @@ QVAboutDialog::QVAboutDialog(QWidget *parent) : QDialog(parent)
     noticesPill = new BomPillButton(BomPillButton::Style::Soft, this);
     noticesPill->setObjectName(QStringLiteral("noticesPill"));
     for (BomPillButton *pill : { repositoryPill, noticesPill }) {
-        pill->setLabelPointSize(13);
+        pill->setLabelPointSize(PillPointSize);
         pill->setPillHeight(PillHeight, PillTextPadding);
     }
     connect(repositoryPill, &QAbstractButton::clicked, this,
@@ -524,6 +528,8 @@ void QVAboutDialog::relayout()
         pill->setPillHeight(PillHeight, padding);
         return pill->sizeHint().width();
     };
+    for (BomPillButton *pill : { repositoryPill, noticesPill })
+        pill->setLabelPointSize(PillPointSize);
     int padding = PillTextPadding;
     while (padding > MinimumPillTextPadding
            && widthWith(repositoryPill, padding) + PillGap + widthWith(noticesPill, padding)
@@ -544,8 +550,13 @@ void QVAboutDialog::relayout()
             while (ownPadding > MinimumPillTextPadding
                    && widthWith(pill, ownPadding) > contentWidth)
                 --ownPadding;
-            // A pill that still doesn't fit may reach closer to the window's edges
-            const int width = qMin(widthWith(pill, ownPadding), Width - 2 * MinimumMargin);
+            // A pill that still doesn't fit may reach closer to the window's edges, and past
+            // them its words get smaller
+            const int widest = Width - 2 * MinimumMargin;
+            for (qreal size = PillPointSize - 0.5;
+                 widthWith(pill, ownPadding) > widest && size >= MinimumPillPointSize; size -= 0.5)
+                pill->setLabelPointSize(size);
+            const int width = qMin(widthWith(pill, ownPadding), widest);
             pill->setGeometry((Width - width) / 2, top, width, PillHeight);
             top += PillHeight + PillGap;
         }

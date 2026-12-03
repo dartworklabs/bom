@@ -84,11 +84,14 @@ public:
         if (text == QLatin1String("GitHub"))
             return QStringLiteral("GitHub GitHub");
         if (text == QLatin1String("Open Source Notices"))
-            return QStringLiteral("Open Source Notices and Licenses");
+            return noticesWords;
         return text + QLatin1Char(' ') + text + QLatin1Char(' ') + text;
     }
 
     bool isEmpty() const override { return false; }
+
+    // The notices pill's words
+    QString noticesWords = QStringLiteral("Open Source Notices and Licenses");
 };
 
 // Stands in for Korean: the version and the last credit in Hangul, which takes a fallback font
@@ -1769,6 +1772,38 @@ void AboutTests::longTranslationsStayInside()
     QCoreApplication::removeTranslator(&translator);
     QTRY_COMPARE(static_cast<int>(english->creditLabels().size()), creditLines);
     QCOMPARE(english->noticesButton()->text(), QStringLiteral("Open Source Notices"));
+    QCOMPARE(english->size(), size);
+    const QSize englishPill = english->noticesButton()->size();
+
+    // A pill whose words are wider than the window even on their own line (a long translation in
+    // a wide font, as Linux's at 96 DPI) sets them smaller rather than cut them off, and goes back
+    // when they fit again
+    // (words just wider than the window at 13pt, at this run's DPI, so they fit at 10pt)
+    const auto advance = [&english](const QString &words, qreal size) {
+        return QFontMetricsF(BomTheme::font(english->noticesButton(), size, 600, -0.005))
+                .horizontalAdvance(words);
+    };
+    const int room = QVAboutDialog::Width - 24 - 20;
+    QString words = QStringLiteral("Open Source Notices");
+    const QStringList more = QStringLiteral("and the licenses of every part of the app with "
+                                            "where each part comes from")
+                                     .split(QLatin1Char(' '));
+    for (const QString &word : more) {
+        if (advance(words, 13) > room)
+            break;
+        words += QLatin1Char(' ') + word;
+    }
+    QVERIFY(advance(words, 13) > room);
+    QVERIFY(advance(words, 10) <= room);
+    translator.noticesWords = words;
+    QCoreApplication::installTranslator(&translator);
+    QTRY_COMPARE(english->noticesButton()->text(), translator.noticesWords);
+    const QStringList longPill = clipped(english);
+    QVERIFY2(longPill.isEmpty(), qPrintable(longPill.join(QStringLiteral("; "))));
+    QVERIFY(english->noticesButton()->width() <= QVAboutDialog::Width - 24);
+    QCoreApplication::removeTranslator(&translator);
+    QTRY_COMPARE(english->noticesButton()->text(), QStringLiteral("Open Source Notices"));
+    QCOMPARE(english->noticesButton()->size(), englishPill);
     QCOMPARE(english->size(), size);
 }
 

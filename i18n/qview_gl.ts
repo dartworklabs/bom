@@ -558,51 +558,51 @@ Sen permiso de escritura ou o ficheiro é de só lectura.</translation>
 <context>
     <name>QVAboutDialog</name>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="389"/>
+        <location filename="../src/qvaboutdialog.cpp" line="393"/>
         <source>About Bom</source>
         <translation>Sobre Bom</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="392"/>
+        <location filename="../src/qvaboutdialog.cpp" line="396"/>
         <source>GitHub</source>
         <extracomment>A button in the About window that opens Bom&apos;s GitHub repository</extracomment>
         <translation type="unfinished">GitHub</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="397"/>
+        <location filename="../src/qvaboutdialog.cpp" line="401"/>
         <source>Open Source Notices</source>
         <extracomment>A button in the About window, and the title of the window it opens</extracomment>
         <translation type="unfinished">Avisos de código aberto</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="402"/>
+        <location filename="../src/qvaboutdialog.cpp" line="406"/>
         <source>Based on qView by jurplel and contributors. Made by dartworklabs.</source>
         <translation type="unfinished">Baseado en qView de jurplel e colaboradores. Feito por dartworklabs.</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="403"/>
+        <location filename="../src/qvaboutdialog.cpp" line="407"/>
         <source>GPL-3.0 · © 2018–2025 jurplel and qView contributors</source>
         <translation type="unfinished">GPL-3.0 · © 2018–2025 jurplel e colaboradores de qView</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="458"/>
+        <location filename="../src/qvaboutdialog.cpp" line="462"/>
         <source>Version %1</source>
         <extracomment>%1 is the app&apos;s version, e.g. &quot;Version 1.0&quot;</extracomment>
         <translation type="unfinished">Versión %1</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="468"/>
+        <location filename="../src/qvaboutdialog.cpp" line="472"/>
         <source>Couldn&apos;t check for updates</source>
         <translation type="unfinished">Non se puideron buscar actualizacións</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="476"/>
+        <location filename="../src/qvaboutdialog.cpp" line="480"/>
         <source>Version %2 is available</source>
         <extracomment>%2 is the newer version, e.g. &quot;Version 1.1 is available&quot;</extracomment>
         <translation type="unfinished">Está dispoñible a versión %2</translation>
     </message>
     <message>
-        <location filename="../src/qvaboutdialog.cpp" line="487"/>
+        <location filename="../src/qvaboutdialog.cpp" line="491"/>
         <source>Version %1 · You&apos;re up to date</source>
         <extracomment>%1 is the app&apos;s version, e.g. &quot;Version 1.0 · You&apos;re up to date&quot;</extracomment>
         <translation type="unfinished">Versión %1 · Está actualizado</translation>
