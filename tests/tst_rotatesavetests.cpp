@@ -1180,9 +1180,9 @@ void RotateSaveTests::staleCopiesGoWhenTheFolderShows()
     QVERIFY(make(kept.first(), false));
     for (int i = 1; i < kept.size(); ++i)
         QVERIFY(make(kept.at(i), true));
-    // A folder of that name, and a link of that name to the photo
+    // A folder of that name, and a link of that name to an old file
     QVERIFY(QDir(folder).mkdir(".photo.jpg.bom-rotate-Dir123"));
-    QVERIFY(QFile::link(QDir(folder).filePath("photo.jpg"),
+    QVERIFY(QFile::link(QDir(folder).filePath(".photo.jpg.bom-rotate-AbC12"),
                         QDir(folder).filePath(".photo.jpg.bom-rotate-Lnk123")));
     const auto names = [&folder]() {
         QStringList all = QDir(folder).entryList(QDir::AllEntries | QDir::Hidden | QDir::System
