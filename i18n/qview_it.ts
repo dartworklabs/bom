@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="251"/>
+        <location filename="../src/defaultapp.cpp" line="323"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">Apri le foto con Bom</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="256"/>
+        <location filename="../src/defaultapp.cpp" line="328"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">Le foto si aprono in un’altra app.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="261"/>
+        <location filename="../src/defaultapp.cpp" line="333"/>
         <source>Not Now</source>
         <translation type="unfinished">Non ora</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="268"/>
+        <location filename="../src/defaultapp.cpp" line="340"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 tipo di foto si apre ancora in un’altra app.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="269"/>
+        <location filename="../src/defaultapp.cpp" line="341"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 tipi di foto si aprono ancora in un’altra app.</translation>
     </message>
@@ -1684,7 +1684,7 @@ Puoi riattivarle nella finestra di dialogo delle opzioni.</translation>
     </message>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
-        <location filename="../src/bomsettingswindow.cpp" line="316"/>
+        <location filename="../src/bomsettingswindow.cpp" line="323"/>
         <source>Unknown</source>
         <translation type="unfinished">Sconosciuto</translation>
     </message>

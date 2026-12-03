@@ -371,27 +371,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="251"/>
+        <location filename="../src/defaultapp.cpp" line="323"/>
         <source>Open Photos with Bom</source>
         <translation>사진을 Bom으로 열기</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="256"/>
+        <location filename="../src/defaultapp.cpp" line="328"/>
         <source>Photos open in another app.</source>
         <translation>사진이 다른 앱에서 열려요.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="261"/>
+        <location filename="../src/defaultapp.cpp" line="333"/>
         <source>Not Now</source>
         <translation>나중에</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="268"/>
+        <location filename="../src/defaultapp.cpp" line="340"/>
         <source>1 photo type still opens in another app.</source>
         <translation>사진 형식 1개는 아직 다른 앱에서 열려요.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="269"/>
+        <location filename="../src/defaultapp.cpp" line="341"/>
         <source>%1 photo types still open in another app.</source>
         <translation>사진 형식 %1개는 아직 다른 앱에서 열려요.</translation>
     </message>
@@ -1814,7 +1814,7 @@ You can reenable them in the options dialog.</source>
     </message>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
-        <location filename="../src/bomsettingswindow.cpp" line="316"/>
+        <location filename="../src/bomsettingswindow.cpp" line="323"/>
         <source>Unknown</source>
         <translation>알 수 없음</translation>
     </message>

@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="251"/>
+        <location filename="../src/defaultapp.cpp" line="323"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">用 Bom 打开照片</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="256"/>
+        <location filename="../src/defaultapp.cpp" line="328"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">照片会在其他应用中打开。</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="261"/>
+        <location filename="../src/defaultapp.cpp" line="333"/>
         <source>Not Now</source>
         <translation type="unfinished">以后再说</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="268"/>
+        <location filename="../src/defaultapp.cpp" line="340"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 种照片格式仍在其他应用中打开。</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="269"/>
+        <location filename="../src/defaultapp.cpp" line="341"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 种照片格式仍在其他应用中打开。</translation>
     </message>
@@ -1706,7 +1706,7 @@ You can reenable them in the options dialog.</source>
     </message>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
-        <location filename="../src/bomsettingswindow.cpp" line="316"/>
+        <location filename="../src/bomsettingswindow.cpp" line="323"/>
         <source>Unknown</source>
         <translation type="unfinished">未知</translation>
     </message>

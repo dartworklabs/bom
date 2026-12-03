@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="251"/>
+        <location filename="../src/defaultapp.cpp" line="323"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">Fotos mit Bom öffnen</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="256"/>
+        <location filename="../src/defaultapp.cpp" line="328"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">Fotos werden in einer anderen App geöffnet.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="261"/>
+        <location filename="../src/defaultapp.cpp" line="333"/>
         <source>Not Now</source>
         <translation type="unfinished">Nicht jetzt</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="268"/>
+        <location filename="../src/defaultapp.cpp" line="340"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 Fototyp wird noch in einer anderen App geöffnet.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="269"/>
+        <location filename="../src/defaultapp.cpp" line="341"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 Fototypen werden noch in einer anderen App geöffnet.</translation>
     </message>
@@ -1702,7 +1702,7 @@ Du kannst sie in den Einstellungen wieder aktvieren.</translation>
     </message>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
-        <location filename="../src/bomsettingswindow.cpp" line="316"/>
+        <location filename="../src/bomsettingswindow.cpp" line="323"/>
         <source>Unknown</source>
         <translation type="unfinished">Unbekannt</translation>
     </message>
