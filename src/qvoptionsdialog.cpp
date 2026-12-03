@@ -6,6 +6,8 @@
 #include <QColorDialog>
 #include <QHeaderView>
 #include <QKeyEvent>
+#include <QScrollBar>
+#include <QStandardItemModel>
 #include <QMessageBox>
 #include <QSettings>
 #include <QKeySequence>
@@ -16,6 +18,56 @@ namespace {
 
 // The window's size on the approved screen (spec §6.6, candidate A)
 const QSize defaultSize(780, 640);
+
+// The shortcuts page's key caps column grows from the first to the second for long shortcuts; the
+// names keep at least the third
+constexpr int minimumKeysColumn = 230;
+constexpr int maximumKeysColumn = 360;
+constexpr int minimumNamesColumn = 160;
+
+// The value an item of a combo box stands for: its data where it has some (an item one Qt leaves
+// out shifts the rest, and an unknown stored value has an item of its own), else its index
+int comboValue(const QComboBox *comboBox, int index)
+{
+    const QVariant data = comboBox->itemData(index);
+    return data.isValid() ? data.toInt() : index;
+}
+
+// The items a combo box offers, before any added for an unknown stored value
+int offeredCount(QComboBox *comboBox)
+{
+    if (!comboBox->property("bomOffered").isValid())
+        comboBox->setProperty("bomOffered", comboBox->count());
+    return comboBox->property("bomOffered").toInt();
+}
+
+// What a stored value that isn't one of the choices shows as (as in the Settings window)
+QString unknownChoice()
+{
+    return QCoreApplication::translate("BomSettingsWindow", "Unknown");
+}
+
+// Shows the stored value. One that isn't a choice gets an item of its own after the choices, which
+// can't be picked, so the value stays as it is until one of them is.
+void showComboValue(QComboBox *comboBox, const QVariant &value, bool byData)
+{
+    const int offered = offeredCount(comboBox);
+    while (comboBox->count() > offered)
+        comboBox->removeItem(comboBox->count() - 1);
+    int index = -1;
+    for (int i = 0; i < offered && index < 0; ++i) {
+        if (byData ? comboBox->itemData(i) == value : comboValue(comboBox, i) == value.toInt())
+            index = i;
+    }
+    if (index >= 0) {
+        comboBox->setCurrentIndex(index);
+        return;
+    }
+    comboBox->addItem(unknownChoice(), value);
+    if (auto *model = qobject_cast<QStandardItemModel *>(comboBox->model()))
+        model->item(offered)->setEnabled(false);
+    comboBox->setCurrentIndex(offered);
+}
 
 // A shortcut's key sequences as its key caps show them
 QStringList keyCapsOf(const QStringList &shortcuts)
@@ -74,10 +126,12 @@ QVOptionsDialog::QVOptionsDialog(QWidget *parent) : QDialog(parent), ui(new Ui::
         resize(size().expandedTo(defaultSize));
 #endif
 
+    // Scrolling behavior's items stand for stored values 0 (zoom), 1 (auto) and 2 (scroll), so
+    // that leaving out auto below doesn't make scroll store 1
+    for (int i = 0; i < ui->scrollZoomsComboBox->count(); ++i)
+        ui->scrollZoomsComboBox->setItemData(i, i);
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     // Hide scroll zoom auto-detect option if unsupported
-    // TODO: This causes an issue with saving/loading settings
-    // between different Qt versions.
     ui->scrollZoomsComboBox->removeItem(1);
 #endif
 
@@ -116,6 +170,11 @@ QVOptionsDialog::QVOptionsDialog(QWidget *parent) : QDialog(parent), ui(new Ui::
     // The Settings window saves as soon as something changes; show it here too
     connect(&qvApp->getSettingsManager(), &SettingsManager::settingsUpdated, this,
             &QVOptionsDialog::settingsUpdated);
+    // and shortcuts saved elsewhere
+    connect(&qvApp->getShortcutManager(), &ShortcutManager::shortcutsUpdated, this,
+            &QVOptionsDialog::shortcutsUpdated);
+
+    fitMinimumSize();
 
     connect(BomTheme::notifier(), &BomThemeNotifier::changed, this, &QVOptionsDialog::applyTheme);
     applyTheme();
@@ -144,6 +203,8 @@ void QVOptionsDialog::setUpLook()
     // The background colour's row: its label names the switch, and a click on the row flips it
     ui->bgColorCheckbox->setAccessibleName(ui->bgColorLabel->text());
     ui->bgColorRow->setClickTarget(ui->bgColorCheckbox);
+    // The swatch is a tab stop too; Space or Return opens the colour picker
+    ui->bgColorButton->setAccessibleName(ui->bgColorLabel->text());
     ui->bgColorButton->setProperty("bomKind", QStringLiteral("swatch"));
     ui->bgColorButton->setFont(BomTheme::font(12, 500));
     BomControls::applyStyle(ui->bgColorButton);
@@ -151,8 +212,15 @@ void QVOptionsDialog::setUpLook()
     // Number fields are white chips on their cards
     for (QAbstractSpinBox *spinBox : std::initializer_list<QAbstractSpinBox *>{
                  ui->minWindowResizeSpinBox, ui->maxWindowResizeSpinBox, ui->scaleFactorSpinBox,
-                 ui->slideshowTimerSpinBox })
+                 ui->slideshowTimerSpinBox }) {
         BomControls::applyStyle(spinBox);
+        spinBox->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    }
+
+    // Popups keep room for a stored value that isn't one of their choices
+    const auto popups = findChildren<BomPopup *>();
+    for (BomPopup *popup : popups)
+        popup->setReservedTexts({ unknownChoice() });
 
     for (QAbstractScrollArea *area : std::initializer_list<QAbstractScrollArea *>{
                  ui->windowScrollArea, ui->imageScrollArea, ui->miscScrollArea, ui->shortcutsTable,
@@ -164,7 +232,7 @@ void QVOptionsDialog::setUpLook()
     table->setItemDelegate(new BomKeyCapDelegate(table));
     table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
-    table->horizontalHeader()->resizeSection(1, 230);
+    table->horizontalHeader()->resizeSection(1, minimumKeysColumn);
     table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
     table->viewport()->setAutoFillBackground(false);
     table->setAttribute(Qt::WA_MacShowFocusRect, false);
@@ -316,6 +384,7 @@ void QVOptionsDialog::syncSettings(bool defaults, bool makeConnections)
     syncSpinBox(ui->scaleFactorSpinBox, "scalefactor", defaults, makeConnections);
     // scrollzoom
     syncComboBox(ui->scrollZoomsComboBox, "scrollzoom", defaults, makeConnections);
+    scrollZoomsComboBoxCurrentIndexChanged(ui->scrollZoomsComboBox->currentIndex());
     // fractionalzoom
     syncCheckbox(ui->fractionalZoomCheckbox, "fractionalzoom", defaults, makeConnections);
     // cursorzoom
@@ -397,7 +466,16 @@ void QVOptionsDialog::syncRadioButtons(QList<QRadioButton *> buttons, const QStr
     auto &settingsManager = qvApp->getSettingsManager();
     if (takeSavedValue(key, settingsManager.getInt(key))) {
         auto val = settingsManager.getInt(key, defaults);
-        buttons.value(val)->setChecked(true);
+        if (QRadioButton *button = buttons.value(val)) {
+            button->setChecked(true);
+        } else {
+            // A value that isn't one of them: none is chosen, and it stays until one is
+            for (QRadioButton *other : buttons) {
+                other->setAutoExclusive(false);
+                other->setChecked(false);
+                other->setAutoExclusive(true);
+            }
+        }
         transientSettings.insert(key, val);
     }
 
@@ -415,13 +493,16 @@ void QVOptionsDialog::syncComboBox(QComboBox *comboBox, const QString &key, bool
     auto &settingsManager = qvApp->getSettingsManager();
     if (takeSavedValue(key, settingsManager.getInt(key))) {
         auto val = settingsManager.getInt(key, defaults);
-        comboBox->setCurrentIndex(val);
+        showComboValue(comboBox, val, false);
         transientSettings.insert(key, val);
     }
 
     if (makeConnection) {
         connect(comboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-                [this, key](int index) { modifySetting(key, index); });
+                [this, key, comboBox](int index) {
+                    if (index >= 0)
+                        modifySetting(key, comboValue(comboBox, index));
+                });
     }
 }
 
@@ -431,15 +512,15 @@ void QVOptionsDialog::syncComboBoxData(QComboBox *comboBox, const QString &key, 
     auto &settingsManager = qvApp->getSettingsManager();
     if (takeSavedValue(key, settingsManager.getString(key))) {
         auto val = settingsManager.getString(key, defaults);
-        comboBox->setCurrentIndex(comboBox->findData(val));
+        showComboValue(comboBox, val, true);
         transientSettings.insert(key, val);
     }
 
     if (makeConnection) {
         connect(comboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
                 [this, key, comboBox](int index) {
-                    Q_UNUSED(index)
-                    modifySetting(key, comboBox->currentData());
+                    if (index >= 0)
+                        modifySetting(key, comboBox->currentData());
                 });
     }
 }
@@ -518,13 +599,61 @@ void QVOptionsDialog::syncShortcuts(bool defaults)
 
 void QVOptionsDialog::updateShortcutsTable()
 {
+    int widest = 0;
     for (int i = 0; i < transientShortcuts.length(); i++) {
         const QStringList &shortcuts = transientShortcuts.value(i);
         QTableWidgetItem *item = ui->shortcutsTable->item(i, 1);
-        item->setText(ShortcutManager::stringListToReadableString(shortcuts));
-        item->setData(Qt::UserRole, keyCapsOf(shortcuts));
+        const QString readable = ShortcutManager::stringListToReadableString(shortcuts);
+        item->setText(readable);
+        // All of them, also where the caps don't all fit
+        item->setToolTip(readable);
+        const QStringList caps = keyCapsOf(shortcuts);
+        item->setData(Qt::UserRole, caps);
+        widest = qMax(widest, BomKeyCapDelegate::capsWidth(caps));
     }
+    // The caps' column grows for long ones, up to a point; past it the first ones become "…"
+    const int column =
+            qBound(minimumKeysColumn, widest + 2 * BomControls::RowInset + 4, maximumKeysColumn);
+    ui->shortcutsTable->horizontalHeader()->resizeSection(1, column);
     updateButtonBox();
+}
+
+void QVOptionsDialog::shortcutsUpdated()
+{
+    // A shortcut saved elsewhere replaces what this dialog has for it, an unsaved edit of the same
+    // shortcut too; other edits stay. (Saving here comes through too, with what was just saved.)
+    const auto &shortcutsList = qvApp->getShortcutManager().getShortcutsList();
+    for (int i = 0; i < syncedShortcuts.length() && i < shortcutsList.length(); i++) {
+        const QStringList &now = shortcutsList.at(i).shortcuts;
+        if (now != syncedShortcuts.value(i)) {
+            syncedShortcuts.replace(i, now);
+            transientShortcuts.replace(i, now);
+        }
+    }
+    updateShortcutsTable();
+}
+
+void QVOptionsDialog::fitMinimumSize()
+{
+    // At its smallest the window is as wide as its widest page needs in this language (labels,
+    // popups wide enough for every choice), so nothing is cut off
+    const auto scrollBarWidth = [](const QAbstractScrollArea *area) {
+        const QScrollBar *bar = area->verticalScrollBar();
+        return bar->style()->styleHint(QStyle::SH_ScrollBar_Transient, nullptr, bar)
+                ? 0
+                : bar->sizeHint().width();
+    };
+    int pageWidth = 0;
+    for (QScrollArea *area : { ui->windowScrollArea, ui->imageScrollArea, ui->miscScrollArea }) {
+        pageWidth =
+                qMax(pageWidth, area->widget()->minimumSizeHint().width() + scrollBarWidth(area));
+    }
+    const QMargins margins = ui->shortcutsLayout->contentsMargins();
+    pageWidth = qMax(pageWidth,
+                     margins.left() + margins.right() + minimumNamesColumn + maximumKeysColumn
+                             + scrollBarWidth(ui->shortcutsTable));
+    setMinimumWidth(qMax(minimumWidth(),
+                         BomSidebar::Width + ui->sidebarHairline->minimumWidth() + pageWidth));
 }
 
 void QVOptionsDialog::shortcutCellDoubleClicked(int row, int column)
@@ -630,6 +759,7 @@ void QVOptionsDialog::updateBgColorButton()
     QPixmap newPixmap = QPixmap(32, 32);
     newPixmap.fill(ui->bgColorButton->text());
     ui->bgColorButton->setIcon(QIcon(newPixmap));
+    ui->bgColorButton->setAccessibleDescription(ui->bgColorButton->text());
 }
 
 void QVOptionsDialog::bgColorCheckboxStateChanged(int arg1)
@@ -652,7 +782,7 @@ void QVOptionsDialog::scalingCheckboxStateChanged(int arg1)
 
 void QVOptionsDialog::windowResizeComboBoxCurrentIndexChanged(int index)
 {
-    bool enableRelatedControls = index != 0;
+    bool enableRelatedControls = comboValue(ui->windowResizeComboBox, index) != 0;
     ui->minWindowResizeLabel->setEnabled(enableRelatedControls);
     ui->minWindowResizeSpinBox->setEnabled(enableRelatedControls);
     ui->maxWindowResizeLabel->setEnabled(enableRelatedControls);
@@ -704,6 +834,7 @@ void QVOptionsDialog::languageComboBoxCurrentIndexChanged(int index)
 
 void QVOptionsDialog::scrollZoomsComboBoxCurrentIndexChanged(int index)
 {
-    const bool zoomScrollEnabled = index != 2;
+    // Not when scrolling only scrolls (2)
+    const bool zoomScrollEnabled = comboValue(ui->scrollZoomsComboBox, index) != 2;
     ui->fractionalZoomCheckbox->setEnabled(zoomScrollEnabled);
 }

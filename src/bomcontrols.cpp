@@ -379,6 +379,62 @@ QStyle *bomStyle()
     return style;
 }
 
+#ifdef Q_OS_MACOS
+// The platform's own style, asking for macOS's native list for a popup: the stock style leaves
+// that to the common style, which says no, so QComboBox would show Qt's own list
+class NativePopupStyle : public QProxyStyle
+{
+public:
+    int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget,
+                  QStyleHintReturn *returnData) const override
+    {
+        switch (hint) {
+        case SH_ComboBox_Popup:
+        case SH_ComboBox_UseNativePopup:
+            return 1;
+        default:
+            return QProxyStyle::styleHint(hint, option, widget, returnData);
+        }
+    }
+};
+
+QStyle *nativePopupStyle()
+{
+    static QPointer<QStyle> style;
+    if (!style) {
+        style = new NativePopupStyle;
+        style->setParent(QCoreApplication::instance());
+    }
+    return style;
+}
+#endif
+
+// Where a cell's key caps go, right-aligned, as many as fit; elided is set when some don't
+QVector<QRectF> capRectsFor(const QRect &cell, const QStringList &caps, int inset, bool *elided)
+{
+    const QFontMetricsF metrics(BomTheme::font(12, 500));
+    const qreal height = 22;
+    const qreal top = cell.top() + (cell.height() - height) / 2;
+    const qreal left = cell.left() + 4;
+    QVector<QRectF> rects;
+    qreal x = cell.right() + 1 - inset;
+    bool dropped = false;
+    for (int i = caps.count() - 1; i >= 0; --i) {
+        const qreal width = qMax<qreal>(22, qCeil(metrics.horizontalAdvance(caps.at(i))) + 14);
+        // Room is kept for a "…" cap when the ones before it don't all fit
+        const qreal reserve = i > 0 ? 22 + 6 : 0;
+        if (x - width - reserve < left && !(i == 0 && x - width >= left)) {
+            dropped = true;
+            break;
+        }
+        rects.prepend(QRectF(x - width, top, width, height));
+        x -= width + 6;
+    }
+    if (elided)
+        *elided = dropped;
+    return rects;
+}
+
 // Draws one item of the sidebar
 class SidebarDelegate : public QStyledItemDelegate
 {
@@ -738,6 +794,10 @@ void BomChoiceRow::paintEvent(QPaintEvent *event)
 
 BomPopup::BomPopup(QWidget *parent) : QComboBox(parent)
 {
+#ifdef Q_OS_MACOS
+    // The list is macOS's own menu, as the approved screens and every Mac popup have it
+    setStyle(nativePopupStyle());
+#endif
     setAttribute(Qt::WA_Hover);
     setAttribute(Qt::WA_MacShowFocusRect, false);
     // Layouts hear about added or removed items, which can change the width
@@ -908,6 +968,21 @@ QStringList BomKeyCapDelegate::keyCaps(const QModelIndex &index)
     return index.data(Qt::UserRole).toStringList();
 }
 
+int BomKeyCapDelegate::capsWidth(const QStringList &caps)
+{
+    const QFontMetricsF metrics(BomTheme::font(12, 500));
+    int width = 0;
+    for (const QString &cap : caps)
+        width += qMax(22, qCeil(metrics.horizontalAdvance(cap)) + 14) + 6;
+    return caps.isEmpty() ? 0 : width - 6;
+}
+
+QVector<QRectF> BomKeyCapDelegate::capRects(const QRect &cell, const QStringList &caps,
+                                            bool *elided)
+{
+    return capRectsFor(cell, caps, BomControls::RowInset, elided);
+}
+
 QSize BomKeyCapDelegate::sizeHint(const QStyleOptionViewItem &option,
                                   const QModelIndex &index) const
 {
@@ -952,22 +1027,24 @@ void BomKeyCapDelegate::paint(QPainter *painter, const QStyleOptionViewItem &opt
                                                             textRect.width()));
     } else {
         const QStringList caps = keyCaps(index);
-        const QFont capFont = BomTheme::font(12, 500);
-        painter->setFont(capFont);
-        const QFontMetricsF metrics(capFont);
-        qreal x = cell.right() + 1 - inset;
-        const qreal height = 22;
-        const qreal top = cell.top() + (cell.height() - height) / 2;
-        for (int i = caps.count() - 1; i >= 0; --i) {
-            const QString &cap = caps.at(i);
-            const qreal width = qMax<qreal>(22, qCeil(metrics.horizontalAdvance(cap)) + 14);
-            const QRectF capRect(x - width, top, width, height);
+        painter->setFont(BomTheme::font(12, 500));
+        bool elided = false;
+        QVector<QRectF> rects = capRects(cell, caps, &elided);
+        QStringList shown = caps.mid(caps.count() - rects.count());
+        // Those that don't fit are summed up in a "…" cap before the rest (the cell's tooltip has
+        // them all)
+        if (elided) {
+            const qreal right =
+                    rects.isEmpty() ? cell.right() + 1 - inset : rects.first().left() - 6;
+            rects.prepend(QRectF(right - 22, cell.top() + (cell.height() - 22) / 2.0, 22, 22));
+            shown.prepend(QStringLiteral("…"));
+        }
+        for (int i = 0; i < rects.count(); ++i) {
             painter->setPen(QPen(t.wellEdge, 1));
             painter->setBrush(t.chip);
-            painter->drawRoundedRect(capRect.adjusted(0.5, 0.5, -0.5, -0.5), 6, 6);
+            painter->drawRoundedRect(rects.at(i).adjusted(0.5, 0.5, -0.5, -0.5), 6, 6);
             painter->setPen(enabled ? t.ink : t.faint);
-            painter->drawText(capRect, Qt::AlignCenter, cap);
-            x -= width + 6;
+            painter->drawText(rects.at(i), Qt::AlignCenter, shown.at(i));
         }
         if (caps.isEmpty()) {
             painter->setPen(t.faint);

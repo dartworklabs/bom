@@ -196,8 +196,16 @@ public:
 
     explicit BomKeyCapDelegate(QObject *parent = nullptr);
 
-    // The key caps a cell shows
+    // The key sequences a cell has
     static QStringList keyCaps(const QModelIndex &index);
+
+    // How wide a row of these caps is
+    static int capsWidth(const QStringList &caps);
+
+    // Where the caps that fit in a cell go, right-aligned: the last ones; elided is set when the
+    // rest don't fit, which then share one "…" cap before them
+    static QVector<QRectF> capRects(const QRect &cell, const QStringList &caps,
+                                    bool *elided = nullptr);
 
     QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override;
     void paint(QPainter *painter, const QStyleOptionViewItem &option,

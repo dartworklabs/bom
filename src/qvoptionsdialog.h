@@ -52,6 +52,10 @@ protected:
                            bool makeConnection = false);
     void syncShortcuts(bool defaults = false);
     void updateShortcutsTable();
+    // Shows shortcuts saved elsewhere
+    void shortcutsUpdated();
+    // Sets the smallest width at which every page fits
+    void fitMinimumSize();
     void updateButtonBox();
     void bgColorButtonClicked();
     void updateBgColorButton();

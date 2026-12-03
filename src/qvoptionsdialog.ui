@@ -184,11 +184,7 @@
                   </spacer>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="bgColorButton">
-                   <property name="focusPolicy">
-                    <enum>Qt::NoFocus</enum>
-                   </property>
-                  </widget>
+                  <widget class="QPushButton" name="bgColorButton"/>
                  </item>
                  <item>
                   <widget class="BomSwitch" name="bgColorCheckbox">
