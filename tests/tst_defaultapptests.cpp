@@ -112,10 +112,21 @@ public:
         return threads;
     }
 
+    // How many checks have begun (each asks for the app's identifier first)
+    int scanCount() const
+    {
+        QMutexLocker locker(&mutex);
+        return scans;
+    }
+
+    // A check reads the defaults as they were when it began, as a LaunchServices read that started
+    // before a change wouldn't see it
     QString appIdentifier() const override
     {
         QMutexLocker locker(&mutex);
         threads.insert(QThread::currentThread());
+        snapshots.insert(QThread::currentThread(), defaults);
+        ++scans;
         return app;
     }
 
@@ -139,7 +150,7 @@ public:
         if (waitFor)
             waitFor->acquire();
         QMutexLocker locker(&mutex);
-        return defaults.value(type, OtherApp);
+        return snapshots.value(QThread::currentThread(), defaults).value(type, OtherApp);
     }
 
     void setDefaultViewer(const QString &type, const Callback &done) override
@@ -178,6 +189,8 @@ private:
     QHash<QString, Result> answers;
     std::shared_ptr<QSemaphore> gate;
     mutable int lookups = 0;
+    mutable int scans = 0;
+    mutable QHash<QThread *, QHash<QString, QString>> snapshots;
     mutable QStringList lookedUpTypes;
     mutable QSet<QThread *> threads;
 };
@@ -269,6 +282,8 @@ private slots:
     void rawIsAskedPerCamera();
     void lookupsStayOffTheGuiThread();
     void clickDuringRefreshRunsTheFreshList();
+    void quittingDoesNotWaitForAStuckRead();
+    void actionComesBackWhenTheCheckHangs();
     void settingsLaysOutOnceWithoutAnAnswer();
     void warmsUpAfterTheFirstPaint();
     void shownWhenOneTypeDiffers();
@@ -482,6 +497,7 @@ void DefaultAppTests::init()
 void DefaultAppTests::cleanup()
 {
     closeSettings();
+    controller()->setPhaseTimeout(10000);
     // Back to the platform's: nothing to offer in a build without the Cocoa functions
     controller()->setBackend(createPlatformDefaultAppBackend());
     QSettings().remove(DefaultAppController::dismissedKey());
@@ -658,17 +674,18 @@ void DefaultAppTests::clickDuringRefreshRunsTheFreshList()
     const ScopeExit closing([window]() { closeWindow(window); });
     QVERIFY(promptShows(window));
 
-    // While Bom was in the back the user made it the JPEG viewer and gave PNG to another app; Bom
-    // checks again on coming back, and that check is still on the way
-    fake->setDefault("public.jpeg", TestApp);
-    fake->setDefault("public.png", OtherApp);
+    // A check on the way (Bom came back to the front), which began before the user, still in the
+    // Finder, made Bom the JPEG viewer and gave PNG to another app: it will still say JPEG
     Gate gate;
     fake->setGate(gate.semaphore);
     const int lookupsBefore = fake->lookupCount();
     controller()->check();
     QVERIFY(QTest::qWaitFor([&]() { return fake->lookupCount() > lookupsBefore; }, 2000));
     QVERIFY(controller()->isChecking());
+    fake->setDefault("public.jpeg", TestApp);
+    fake->setDefault("public.png", OtherApp);
     QCOMPARE(controller()->typesToChange(), QStringList("public.jpeg"));
+    const int scansAtClick = fake->scanCount();
 
     // A click now waits for what the system says, showing it is busy, and asks nothing yet
     settingsButton(settingsWindow)->click();
@@ -681,14 +698,117 @@ void DefaultAppTests::clickDuringRefreshRunsTheFreshList()
     promptOf(window)->actionButton()->click();
     QVERIFY(fake->requests.isEmpty());
 
-    // The fresh answer decides: PNG only
+    // The check on the way answers JPEG, but the run waits for one that began after the click,
+    // which says PNG: PNG only
     gate.open();
     QVERIFY(waitForRun());
     fake->setGate(nullptr);
     QCOMPARE(fake->requests, QStringList("public.png"));
+    // The one on the way, the one after the click, and the run's last
+    QCOMPARE(fake->scanCount(), scansAtClick + 2);
     QVERIFY(!controller()->offersAction());
     QVERIFY(!cardShows(settingsWindow));
     QVERIFY(!promptShows(window));
+}
+
+void DefaultAppTests::quittingDoesNotWaitForAStuckRead()
+{
+    // LaunchServices never answers: the controller goes at once, and the answer that comes after is
+    // dropped
+    struct Probe
+    {
+        std::shared_ptr<QSemaphore> gate = std::make_shared<QSemaphore>();
+        QAtomicInt lookups = 0;
+        QAtomicInt finished = 0;
+    };
+    class StuckBackend : public DefaultAppBackend
+    {
+    public:
+        explicit StuckBackend(std::shared_ptr<Probe> probe) : probe(std::move(probe)) { }
+        ~StuckBackend() override { probe->finished.storeRelease(1); }
+        QString appIdentifier() const override { return TestApp; }
+        bool knowsType(const QString &type) const override
+        {
+            Q_UNUSED(type)
+            return true;
+        }
+        QString defaultViewer(const QString &type) const override
+        {
+            Q_UNUSED(type)
+            probe->lookups.ref();
+            probe->gate->acquire();
+            return OtherApp;
+        }
+        void setDefaultViewer(const QString &type, const Callback &done) override
+        {
+            Q_UNUSED(type)
+            Q_UNUSED(done)
+        }
+
+    private:
+        std::shared_ptr<Probe> probe;
+    };
+
+    const auto probe = std::make_shared<Probe>();
+    const ScopeExit opener([probe]() { probe->gate->release(1000000); });
+    auto *stuck =
+            new DefaultAppController(std::unique_ptr<DefaultAppBackend>(new StuckBackend(probe)));
+    QSignalSpy changes(stuck, &DefaultAppController::changed);
+    stuck->check();
+    QVERIFY(QTest::qWaitFor([&]() { return probe->lookups.loadAcquire() >= 1; }, 2000));
+    QVERIFY(stuck->isChecking());
+
+    QElapsedTimer timer;
+    timer.start();
+    delete stuck;
+    QVERIFY2(timer.elapsed() < 100, qPrintable(QString::number(timer.elapsed())));
+
+    // The read finishes later and its answer goes nowhere
+    probe->gate->release(1000000);
+    QVERIFY(QTest::qWaitFor([&]() { return probe->finished.loadAcquire() == 1; }, 5000));
+    QCoreApplication::processEvents();
+    QCoreApplication::sendPostedEvents();
+}
+
+void DefaultAppTests::actionComesBackWhenTheCheckHangs()
+{
+    // A click waits for a check LaunchServices never answers: after the timeout (10 s, shortened
+    // here) the action comes back as it was, and nothing is asked for
+    FakeBackend *fake = useFake();
+    fake->makeAllDefault();
+    fake->setDefault("public.jpeg", OtherApp);
+    BomSettingsWindow *settingsWindow = openSettings();
+    MainWindow *window = emptyWindow(QSize(760, 540));
+    const ScopeExit closing([window]() { closeWindow(window); });
+    controller()->setPhaseTimeout(200);
+    Gate gate;
+    fake->setGate(gate.semaphore);
+
+    settingsButton(settingsWindow)->click();
+    QVERIFY(controller()->isWorking());
+    QVERIFY(!settingsButton(settingsWindow)->isEnabled());
+    QVERIFY(!promptOf(window)->actionButton()->isEnabled());
+    QVERIFY(QTest::qWaitFor([]() { return !DefaultAppController::instance()->isWorking(); }, 2000));
+    QVERIFY(settingsButton(settingsWindow)->isEnabled());
+    QVERIFY(promptOf(window)->actionButton()->isEnabled());
+    QCOMPARE(controller()->typesToChange(), QStringList("public.jpeg"));
+    QVERIFY(controller()->statusText().isEmpty());
+    QVERIFY(cardShows(settingsWindow));
+    QVERIFY(promptShows(window));
+    QVERIFY(!controller()->isChecking());
+
+    // The read that hung answers in the end: dropped, no run starts
+    gate.open();
+    QTest::qWait(200);
+    QVERIFY(!controller()->isWorking());
+    QVERIFY(fake->requests.isEmpty());
+
+    // Pressing again works once LaunchServices answers
+    fake->setGate(nullptr);
+    settingsButton(settingsWindow)->click();
+    QVERIFY(waitForRun());
+    QCOMPARE(fake->requests, QStringList("public.jpeg"));
+    QVERIFY(!cardShows(settingsWindow));
 }
 
 void DefaultAppTests::settingsLaysOutOnceWithoutAnAnswer()

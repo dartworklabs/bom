@@ -3,7 +3,8 @@
 
 #include <QObject>
 #include <QStringList>
-#include <QThreadPool>
+
+class QTimer;
 
 #include <functional>
 #include <memory>
@@ -72,10 +73,17 @@ std::unique_ptr<DefaultAppBackend> createPlatformDefaultAppBackend();
 std::unique_ptr<DefaultAppBackend> createMacDefaultAppBackend();
 #endif
 
+// Where a check's worker leaves its answer: the controller while it exists, nothing after
+struct DefaultAppMailbox;
+
 // Whether Bom opens photos, and making it: one for the whole app, so every window shows the same.
-// It knows nothing until asked to check(), which asks the system on a worker thread and emits
+// It knows nothing until asked to check(), which asks the system on a thread of its own and emits
 // changed() when the answer is in. It checks again when the app comes to the front, as the user
 // may have changed the default app meanwhile.
+//
+// Nothing waits for a check's thread: a read LaunchServices never answers holds up neither quitting
+// (the controller goes at once, and an answer after that is dropped) nor the action (a check a
+// click or a run's end waits for gives up after phaseTimeout()).
 class DefaultAppController : public QObject
 {
     Q_OBJECT
@@ -87,8 +95,13 @@ public:
                                   QObject *parent = nullptr);
     ~DefaultAppController() override;
 
-    // Puts another backend in place (tests) and forgets what the old one said
+    // Puts another backend in place (tests) and forgets what the old one said; a check of the old
+    // one is given up
     void setBackend(std::unique_ptr<DefaultAppBackend> backend);
+
+    // How long the action waits for the check a click starts with, or a run ends with, before it
+    // gives the action back as it was: 10 s, shorter in tests
+    void setPhaseTimeout(int msec) { phaseTimeout = msec; }
 
     // Asks the system again, off the GUI thread; the last answer stands until the new one is in.
     // A check already on the way is followed by one more.
@@ -102,10 +115,10 @@ public:
     // window first paints (whether it opened empty or with a photo), so Settings opens knowing
     static void checkAfterFirstPaint(QObject *window, int delayMsec = 2000);
 
-    // Whether an answer is in since the backend was set, and whether a check of this backend is on
-    // the way (one of a backend since replaced doesn't count: it will be followed by another)
+    // Whether an answer is in since the backend was set, and whether a check is on the way (one
+    // given up doesn't count)
     bool hasAnswer() const { return answered; }
-    bool isChecking() const { return checking && checkingGeneration == generation; }
+    bool isChecking() const { return checking; }
 
     // By the last answer: the photo types the system knows whose default viewer isn't this app (a
     // type the system doesn't know is left out). Nothing where the app can't be a default app.
@@ -152,18 +165,24 @@ signals:
     void changed();
 
 private:
-    // On the GUI thread: an answer from a check of this generation
-    void answer(quint64 checkGeneration, const QStringList &types);
+    // On the GUI thread: the answer of a check; one given up since is dropped
+    void answer(quint64 serial, const QStringList &types);
     void setNext();
+    // Gives up the check on the way: its answer will be dropped, and the next check starts afresh
+    void abandonCheck();
+    // The check a click or a run's end waits for didn't answer in time
+    void phaseTimedOut();
 
-    // Shared with the worker that asks it, which may outlive a backend swap
+    // Shared with the check's thread, which may outlive a backend swap and the controller
     std::shared_ptr<DefaultAppBackend> backend;
-    // Runs the checks one at a time; waited for when the controller goes
-    QThreadPool pool;
+    std::shared_ptr<DefaultAppMailbox> mailbox;
     bool answered = false;
     bool checking = false;
-    quint64 checkingGeneration = 0;
+    // The check on the way, or the last one
+    quint64 checkSerial = 0;
     bool checkAgain = false;
+    QTimer *phaseTimer;
+    int phaseTimeout = 10000;
     QStringList pending;
     bool promptDismissed = false;
 

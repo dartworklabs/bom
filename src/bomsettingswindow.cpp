@@ -226,17 +226,18 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
     connect(&qvApp->getSettingsManager(), &SettingsManager::settingsUpdated, this,
             &BomSettingsWindow::syncFromSettings);
     connect(BomTheme::notifier(), &BomThemeNotifier::changed, this, &BomSettingsWindow::applyTheme);
-    connect(DefaultAppController::instance(), &DefaultAppController::changed, this,
-            &BomSettingsWindow::syncDefaultApp);
 
     // The app asks shortly after launch, so there is usually an answer: ask again in the
-    // background. Without one yet, wait a moment for it (at most 150 ms), so the window lays out
-    // once rather than moving Advanced Settings down when the card turns up.
+    // background. Without one yet, wait a moment for it (at most 150 ms, no event loop), so the
+    // window lays out once rather than moving Advanced Settings down when the card turns up. Only
+    // then does the window follow the answers, so the wait doesn't lay it out half built.
     auto *controller = DefaultAppController::instance();
-    if (controller->hasAnswer())
-        controller->check();
-    else
+    const bool known = controller->hasAnswer();
+    if (!known)
         controller->waitForAnswer(150);
+    connect(controller, &DefaultAppController::changed, this, &BomSettingsWindow::syncDefaultApp);
+    if (known)
+        controller->check();
 
     syncFromSettings();
     applyTheme();

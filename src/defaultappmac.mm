@@ -1,6 +1,6 @@
 #include "defaultapp.h"
 
-#include <QThreadPool>
+#include <thread>
 
 #import <AppKit/AppKit.h>
 #import <CoreServices/CoreServices.h>
@@ -48,7 +48,7 @@ bool isDeclined(NSError *error)
 
 // LaunchServices: NSWorkspace from macOS 12, which asks the user when macOS wants to, and the
 // older LaunchServices calls before it. The questions run on the controller's worker thread and
-// the change on one of Qt's pool threads, each in its own autorelease pool.
+// the change on a thread of its own, each in its own autorelease pool.
 class MacDefaultAppBackend : public DefaultAppBackend
 {
 public:
@@ -96,16 +96,18 @@ public:
 
     void setDefaultViewer(const QString &type, const Callback &done) override
     {
-        // Off the GUI thread: the type and bundle lookups, and before macOS 12 the change itself
-        QThreadPool::globalInstance()->start([type, done]() {
+        // Off the GUI thread: the type and bundle lookups, and before macOS 12 the change itself. A
+        // thread nothing joins (not Qt's pool, which the app waits for when it quits), so a slow
+        // LaunchServices never holds up quitting.
+        std::thread([type, done]() {
             @autoreleasepool {
                 change(type, done);
             }
-        });
+        }).detach();
     }
 
 private:
-    // On a pool thread
+    // On the change's own thread
     static void change(const QString &type, const Callback &done)
     {
         const QString app = bundleIdentifier();
