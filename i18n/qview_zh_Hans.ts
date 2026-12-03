@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="389"/>
+        <location filename="../src/defaultapp.cpp" line="370"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">用 Bom 打开照片</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="394"/>
+        <location filename="../src/defaultapp.cpp" line="375"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">照片会在其他应用中打开。</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="399"/>
+        <location filename="../src/defaultapp.cpp" line="380"/>
         <source>Not Now</source>
         <translation type="unfinished">以后再说</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="406"/>
+        <location filename="../src/defaultapp.cpp" line="387"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 种照片格式仍在其他应用中打开。</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="407"/>
+        <location filename="../src/defaultapp.cpp" line="388"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 种照片格式仍在其他应用中打开。</translation>
     </message>
@@ -1665,7 +1665,7 @@ You can reenable them in the options dialog.</source>
         <translation type="unfinished">设置</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="154"/>
+        <location filename="../src/bomsettingswindow.cpp" line="153"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation type="unfinished">更改会立即生效。其他选项都在“高级设置”中。</translation>
     </message>
@@ -1706,7 +1706,7 @@ You can reenable them in the options dialog.</source>
     </message>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
-        <location filename="../src/bomsettingswindow.cpp" line="324"/>
+        <location filename="../src/bomsettingswindow.cpp" line="317"/>
         <source>Unknown</source>
         <translation type="unfinished">未知</translation>
     </message>
@@ -1726,17 +1726,17 @@ You can reenable them in the options dialog.</source>
         <translation type="unfinished">有新版本时通知我</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="144"/>
+        <location filename="../src/bomsettingswindow.cpp" line="143"/>
         <source>Advanced Settings…</source>
         <translation type="unfinished">高级设置…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="185"/>
+        <location filename="../src/bomsettingswindow.cpp" line="184"/>
         <source>Appearance</source>
         <translation type="unfinished">外观</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="186"/>
+        <location filename="../src/bomsettingswindow.cpp" line="185"/>
         <source>Photo Order</source>
         <translation type="unfinished">照片顺序</translation>
     </message>

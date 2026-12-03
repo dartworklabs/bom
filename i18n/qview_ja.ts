@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="389"/>
+        <location filename="../src/defaultapp.cpp" line="370"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">写真を Bom で開く</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="394"/>
+        <location filename="../src/defaultapp.cpp" line="375"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">写真はほかのアプリで開きます。</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="399"/>
+        <location filename="../src/defaultapp.cpp" line="380"/>
         <source>Not Now</source>
         <translation type="unfinished">後で</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="406"/>
+        <location filename="../src/defaultapp.cpp" line="387"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 種類の写真はまだほかのアプリで開きます。</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="407"/>
+        <location filename="../src/defaultapp.cpp" line="388"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 種類の写真はまだほかのアプリで開きます。</translation>
     </message>
@@ -1637,7 +1637,7 @@ You can reenable them in the options dialog.</source>
         <translation type="unfinished">設定</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="154"/>
+        <location filename="../src/bomsettingswindow.cpp" line="153"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation type="unfinished">変更はすぐに反映されます。その他の項目は「詳細設定」にあります。</translation>
     </message>
@@ -1678,7 +1678,7 @@ You can reenable them in the options dialog.</source>
     </message>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
-        <location filename="../src/bomsettingswindow.cpp" line="324"/>
+        <location filename="../src/bomsettingswindow.cpp" line="317"/>
         <source>Unknown</source>
         <translation type="unfinished">不明</translation>
     </message>
@@ -1698,17 +1698,17 @@ You can reenable them in the options dialog.</source>
         <translation type="unfinished">新しいバージョンが出たら知らせる</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="144"/>
+        <location filename="../src/bomsettingswindow.cpp" line="143"/>
         <source>Advanced Settings…</source>
         <translation type="unfinished">詳細設定…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="185"/>
+        <location filename="../src/bomsettingswindow.cpp" line="184"/>
         <source>Appearance</source>
         <translation type="unfinished">外観</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="186"/>
+        <location filename="../src/bomsettingswindow.cpp" line="185"/>
         <source>Photo Order</source>
         <translation type="unfinished">写真の順序</translation>
     </message>

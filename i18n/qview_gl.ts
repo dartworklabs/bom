@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="389"/>
+        <location filename="../src/defaultapp.cpp" line="370"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">Abrir as fotos con Bom</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="394"/>
+        <location filename="../src/defaultapp.cpp" line="375"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">As fotos ábrense noutra app.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="399"/>
+        <location filename="../src/defaultapp.cpp" line="380"/>
         <source>Not Now</source>
         <translation type="unfinished">Agora non</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="406"/>
+        <location filename="../src/defaultapp.cpp" line="387"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 tipo de foto aínda se abre noutra app.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="407"/>
+        <location filename="../src/defaultapp.cpp" line="388"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 tipos de foto aínda se abren noutra app.</translation>
     </message>
@@ -1643,7 +1643,7 @@ Podes voltar activalos no diálogo de opcións.</translation>
         <translation type="unfinished">Axustes</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="154"/>
+        <location filename="../src/bomsettingswindow.cpp" line="153"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation type="unfinished">Os cambios aplícanse ao momento. Todo o demais está en Axustes avanzados.</translation>
     </message>
@@ -1684,7 +1684,7 @@ Podes voltar activalos no diálogo de opcións.</translation>
     </message>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
-        <location filename="../src/bomsettingswindow.cpp" line="324"/>
+        <location filename="../src/bomsettingswindow.cpp" line="317"/>
         <source>Unknown</source>
         <translation type="unfinished">Descoñecido</translation>
     </message>
@@ -1704,17 +1704,17 @@ Podes voltar activalos no diálogo de opcións.</translation>
         <translation type="unfinished">Avisarme cando saia unha nova versión</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="144"/>
+        <location filename="../src/bomsettingswindow.cpp" line="143"/>
         <source>Advanced Settings…</source>
         <translation type="unfinished">Axustes avanzados…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="185"/>
+        <location filename="../src/bomsettingswindow.cpp" line="184"/>
         <source>Appearance</source>
         <translation type="unfinished">Aparencia</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="186"/>
+        <location filename="../src/bomsettingswindow.cpp" line="185"/>
         <source>Photo Order</source>
         <translation type="unfinished">Orde das fotos</translation>
     </message>

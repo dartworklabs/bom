@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="389"/>
+        <location filename="../src/defaultapp.cpp" line="370"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">Buka Foto dengan Bom</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="394"/>
+        <location filename="../src/defaultapp.cpp" line="375"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">Foto terbuka di aplikasi lain.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="399"/>
+        <location filename="../src/defaultapp.cpp" line="380"/>
         <source>Not Now</source>
         <translation type="unfinished">Nanti Saja</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="406"/>
+        <location filename="../src/defaultapp.cpp" line="387"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 jenis foto masih terbuka di aplikasi lain.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="407"/>
+        <location filename="../src/defaultapp.cpp" line="388"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 jenis foto masih terbuka di aplikasi lain.</translation>
     </message>
@@ -1643,7 +1643,7 @@ Anda dapat mengaktifkannya kembali dalam dialog opsi.</translation>
         <translation type="unfinished">Pengaturan</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="154"/>
+        <location filename="../src/bomsettingswindow.cpp" line="153"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation type="unfinished">Perubahan langsung diterapkan. Selebihnya ada di Pengaturan Lanjutan.</translation>
     </message>
@@ -1684,7 +1684,7 @@ Anda dapat mengaktifkannya kembali dalam dialog opsi.</translation>
     </message>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
-        <location filename="../src/bomsettingswindow.cpp" line="324"/>
+        <location filename="../src/bomsettingswindow.cpp" line="317"/>
         <source>Unknown</source>
         <translation type="unfinished">Tidak diketahui</translation>
     </message>
@@ -1704,17 +1704,17 @@ Anda dapat mengaktifkannya kembali dalam dialog opsi.</translation>
         <translation type="unfinished">Beri tahu saya jika ada versi baru</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="144"/>
+        <location filename="../src/bomsettingswindow.cpp" line="143"/>
         <source>Advanced Settings…</source>
         <translation type="unfinished">Pengaturan Lanjutan…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="185"/>
+        <location filename="../src/bomsettingswindow.cpp" line="184"/>
         <source>Appearance</source>
         <translation type="unfinished">Tampilan</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="186"/>
+        <location filename="../src/bomsettingswindow.cpp" line="185"/>
         <source>Photo Order</source>
         <translation type="unfinished">Urutan Foto</translation>
     </message>

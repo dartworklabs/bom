@@ -366,27 +366,27 @@
 <context>
     <name>DefaultAppController</name>
     <message>
-        <location filename="../src/defaultapp.cpp" line="389"/>
+        <location filename="../src/defaultapp.cpp" line="370"/>
         <source>Open Photos with Bom</source>
         <translation type="unfinished">Fotók megnyitása a Bom alkalmazással</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="394"/>
+        <location filename="../src/defaultapp.cpp" line="375"/>
         <source>Photos open in another app.</source>
         <translation type="unfinished">A fotók egy másik alkalmazásban nyílnak meg.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="399"/>
+        <location filename="../src/defaultapp.cpp" line="380"/>
         <source>Not Now</source>
         <translation type="unfinished">Most nem</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="406"/>
+        <location filename="../src/defaultapp.cpp" line="387"/>
         <source>1 photo type still opens in another app.</source>
         <translation type="unfinished">1 fotótípus még mindig egy másik alkalmazásban nyílik meg.</translation>
     </message>
     <message>
-        <location filename="../src/defaultapp.cpp" line="407"/>
+        <location filename="../src/defaultapp.cpp" line="388"/>
         <source>%1 photo types still open in another app.</source>
         <translation type="unfinished">%1 fotótípus még mindig egy másik alkalmazásban nyílik meg.</translation>
     </message>
@@ -1643,7 +1643,7 @@ A beállításoknál újra engedélyezheted őket.</translation>
         <translation type="unfinished">Beállítások</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="154"/>
+        <location filename="../src/bomsettingswindow.cpp" line="153"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation type="unfinished">A változtatások azonnal érvénybe lépnek. Minden más a Speciális beállításokban található.</translation>
     </message>
@@ -1684,7 +1684,7 @@ A beállításoknál újra engedélyezheted őket.</translation>
     </message>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
-        <location filename="../src/bomsettingswindow.cpp" line="324"/>
+        <location filename="../src/bomsettingswindow.cpp" line="317"/>
         <source>Unknown</source>
         <translation type="unfinished">Ismeretlen</translation>
     </message>
@@ -1704,17 +1704,17 @@ A beállításoknál újra engedélyezheted őket.</translation>
         <translation type="unfinished">Értesítés új verzió megjelenésekor</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="144"/>
+        <location filename="../src/bomsettingswindow.cpp" line="143"/>
         <source>Advanced Settings…</source>
         <translation type="unfinished">Speciális beállítások…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="185"/>
+        <location filename="../src/bomsettingswindow.cpp" line="184"/>
         <source>Appearance</source>
         <translation type="unfinished">Megjelenés</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="186"/>
+        <location filename="../src/bomsettingswindow.cpp" line="185"/>
         <source>Photo Order</source>
         <translation type="unfinished">Fotók sorrendje</translation>
     </message>
