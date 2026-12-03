@@ -188,13 +188,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     // photo keeps clear of it, and the bar centres in what is left.
     infoPanel = new BomInfoPanel(graphicsView);
     connect(infoPanel, &BomInfoPanel::shownChanged, this, [this](bool shown) {
+        // Leaving with the keyboard focus on one of its buttons: the keys go back to the photo
+        if (!shown && infoPanel->isAncestorOf(QApplication::focusWidget()))
+            graphicsView->setFocus(Qt::OtherFocusReason);
         graphicsView->setContentInsets(shown ? QMargins(0, 0, BomInfoPanel::Width, 0) : QMargins());
         layoutOverlays();
     });
     connect(infoPanel, &BomInfoPanel::closeRequested, this, [this]() { setInfoPanelOpen(false); });
-    connect(infoPanel, &BomInfoPanel::showInFolderRequested, this,
-            &MainWindow::openContainingFolder);
-    connect(infoPanel, &BomInfoPanel::shareRequested, this, &MainWindow::sharePhoto);
+    // Its buttons act on the photo it shows, not on whatever is on the canvas
+    connect(infoPanel, &BomInfoPanel::showInFolderRequested, this, &MainWindow::showInFolder);
+    connect(infoPanel, &BomInfoPanel::shareRequested, this, &MainWindow::shareFile);
     connect(infoPanel, &BomInfoPanel::showInMapsRequested, this,
             [](const QUrl &url) { QDesktopServices::openUrl(url); });
 
@@ -673,13 +676,24 @@ void MainWindow::layoutOverlays()
     // at a time
     if (layingOutOverlays)
         return;
-    layingOutOverlays = true;
 
-    // The info panel down the right of the view, as tall as it (spec §6.3)
+    // The info panel down the right of the view, as tall as it (spec §6.3), where the view has
+    // room for it beside a photo area that still holds the bar, and for its title and close button
+    // below the titlebar. Without room it leaves the screen (open or not) and the bar's Info shows
+    // off; it comes back when there is room again. Before the pass below: the photo's insets
+    // follow it, and lay everything out again.
     const QRect viewport = graphicsView->viewport()->geometry();
     const int panelWidth = qMin<int>(BomInfoPanel::Width, viewport.width());
     infoPanel->setGeometry(viewport.left() + viewport.width() - panelWidth, viewport.top(),
                            panelWidth, viewport.height());
+    const bool panelRoom = viewport.width() >= BomInfoPanel::MinimumViewWidth
+            && viewport.height() >= infoPanel->topInset() + BomInfoPanel::MinimumHeight;
+    if (panelRoom != infoPanel->hasRoom()) {
+        infoPanel->setHasRoom(panelRoom);
+        updateInfoButton();
+    }
+
+    layingOutOverlays = true;
 
     // The bar centred in the photo area, 20 above its bottom (spec §6.2), and 10 apart above it
     // the note, then the "Loading..." pill. Nothing covers another, or the bar at any point of its
@@ -778,9 +792,19 @@ void MainWindow::disableActions()
     controlBar->button(BomControlBar::Button::Share)
             ->setEnabled(getCurrentFileDetails().isPixmapLoaded);
     controlBar->button(BomControlBar::Button::Delete)->setEnabled(isActionEnabled("delete"));
-    // Info also closes the panel left open over a file that couldn't be opened
+    updateInfoButton();
+}
+
+void MainWindow::updateInfoButton()
+{
+    // "On" while the panel is open and has room to show; usable where it has room, for a photo,
+    // and also to close it when left open over a file that couldn't be opened
+    const auto clones = qvApp->getActionManager().getAllClonesOfAction("showfileinfo", this);
+    const bool actionEnabled = !clones.isEmpty() && clones.first()->isEnabled();
+    const bool room = infoPanel->hasRoom();
+    controlBar->setInfoOpen(infoPanel->isOpen() && room);
     controlBar->button(BomControlBar::Button::Info)
-            ->setEnabled(isActionEnabled("showfileinfo") || isInfoPanelOpen());
+            ->setEnabled(room && (actionEnabled || infoPanel->isOpen()));
 }
 
 void MainWindow::requestPopulateOpenWithMenu()
@@ -1109,7 +1133,15 @@ void MainWindow::openContainingFolder()
     if (!getCurrentFileDetails().isPixmapLoaded)
         return;
 
-    const QFileInfo selectedFileInfo = getCurrentFileDetails().fileInfo;
+    showInFolder(getCurrentFileDetails().fileInfo.absoluteFilePath());
+}
+
+void MainWindow::showInFolder(const QString &path)
+{
+    if (path.isEmpty())
+        return;
+
+    const QFileInfo selectedFileInfo(path);
 
 #ifdef Q_OS_WIN
     QProcess::startDetached(
@@ -1135,12 +1167,7 @@ void MainWindow::setInfoPanelOpen(bool open)
         graphicsView->setFocus(Qt::OtherFocusReason);
     updateInfoPanel();
     infoPanel->setOpen(open);
-    // The bar's Info looks "on" while it is open, and can close it whatever the photo
-    controlBar->setInfoOpen(open);
-    if (open)
-        controlBar->button(BomControlBar::Button::Info)->setEnabled(true);
-    else
-        disableActions();
+    updateInfoButton();
 }
 
 bool MainWindow::isInfoPanelOpen() const
@@ -1706,7 +1733,13 @@ void MainWindow::sharePhoto(QWidget *anchor)
 {
     if (!getCurrentFileDetails().isPixmapLoaded)
         return;
-    const QString path = getCurrentFileDetails().fileInfo.absoluteFilePath();
+    shareFile(getCurrentFileDetails().fileInfo.absoluteFilePath(), anchor);
+}
+
+void MainWindow::shareFile(const QString &path, QWidget *anchor)
+{
+    if (path.isEmpty())
+        return;
     if (!anchor)
         anchor = controlBar->button(BomControlBar::Button::Share);
 

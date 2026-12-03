@@ -5,6 +5,7 @@
 #include <QPointer>
 
 #include <cmath>
+#include <memory>
 
 #import <Foundation/Foundation.h>
 #import <ImageIO/ImageIO.h>
@@ -95,9 +96,24 @@ bool loadGeocodingFrameworks()
 // Hands a place name to the panel on the GUI thread, whichever thread the answer came on
 void deliverPlace(const std::function<void(const QString &)> &done, const QString &place)
 {
-    QMetaObject::invokeMethod(
-            QCoreApplication::instance(), [done, place]() { done(place); }, Qt::QueuedConnection);
+    if (QCoreApplication *app = QCoreApplication::instance())
+        QMetaObject::invokeMethod(app, [done, place]() { done(place); }, Qt::QueuedConnection);
 }
+
+// Holds the +1 an Objective-C object was created with (this file doesn't use ARC) until the last
+// copy of what holds it goes: a lookup's request stays alive for its answer and for a cancel
+class RetainedObject
+{
+public:
+    explicit RetainedObject(id object) : object(object) { }
+    ~RetainedObject() { [object release]; }
+    RetainedObject(const RetainedObject &) = delete;
+    RetainedObject &operator=(const RetainedObject &) = delete;
+    id get() const { return object; }
+
+private:
+    id object;
+};
 
 // "Seoul, South Korea": the place's city (or the nearest named area) and its country
 QString cityAndCountry(NSString *city, NSString *country)
@@ -141,15 +157,15 @@ PhotoMetadata QVCocoaFunctions::readPhotoMetadata(const QString &path)
         const CFDictionaryRef exif = dictionaryValue(properties, kCGImagePropertyExifDictionary);
         metadata.taken = PhotoMetadataText::takenDateTime(
                 stringValue(exif, kCGImagePropertyExifDateTimeOriginal),
-                stringValue(exif, CFSTR("OffsetTimeOriginal")));
+                stringValue(exif, CFSTR("OffsetTimeOriginal")), &metadata.takenHasOffset);
 
         const CFDictionaryRef tiff = dictionaryValue(properties, kCGImagePropertyTIFFDictionary);
         metadata.camera =
                 PhotoMetadataText::cameraName(stringValue(tiff, kCGImagePropertyTIFFMake),
                                               stringValue(tiff, kCGImagePropertyTIFFModel));
 
-        // Where: not when the receiver said it had no fix ("V", void), nor the 0, 0 that some
-        // cameras write without one
+        // Where: wherever the photo gives a latitude and a longitude, 0, 0 included, unless the
+        // receiver said it had no fix ("V", void)
         const CFDictionaryRef gps = dictionaryValue(properties, kCGImagePropertyGPSDictionary);
         double latitude = 0;
         double longitude = 0;
@@ -157,8 +173,7 @@ PhotoMetadata QVCocoaFunctions::readPhotoMetadata(const QString &path)
             && coordinate(gps, kCGImagePropertyGPSLatitude, kCGImagePropertyGPSLatitudeRef, "S", 90,
                           &latitude)
             && coordinate(gps, kCGImagePropertyGPSLongitude, kCGImagePropertyGPSLongitudeRef, "W",
-                          180, &longitude)
-            && (latitude != 0 || longitude != 0)) {
+                          180, &longitude)) {
             metadata.hasLocation = true;
             metadata.latitude = latitude;
             metadata.longitude = longitude;
@@ -207,13 +222,14 @@ QString QVCocoaFunctions::formatDateTime(const QDateTime &dateTime, const QStrin
     }
 }
 
-void QVCocoaFunctions::reverseGeocode(double latitude, double longitude, const QString &language,
-                                      const std::function<void(const QString &)> &done)
+std::function<void()>
+QVCocoaFunctions::reverseGeocode(double latitude, double longitude, const QString &language,
+                                 const std::function<void(const QString &)> &done)
 {
     Class locationClass = loadGeocodingFrameworks() ? NSClassFromString(@"CLLocation") : nil;
     if (!locationClass) {
         deliverPlace(done, {});
-        return;
+        return []() {};
     }
 
     @autoreleasepool {
@@ -232,9 +248,11 @@ void QVCocoaFunctions::reverseGeocode(double latitude, double longitude, const Q
                     : nil;
             if (request) {
                 request.preferredLocale = locale;
-                // Kept until it answers
+                // Alive until it has answered and nothing can cancel it any more
+                const auto held = std::make_shared<RetainedObject>(request);
                 [request getMapItemsWithCompletionHandler:^(NSArray<MKMapItem *> *mapItems,
                                                             NSError *error) {
+                    (void)held;
                     QString place;
                     MKMapItem *item = error ? nil : mapItems.firstObject;
                     if (item) {
@@ -248,9 +266,8 @@ void QVCocoaFunctions::reverseGeocode(double latitude, double longitude, const Q
                             place = QString::fromNSString(item.name).trimmed();
                     }
                     deliverPlace(finish, place);
-                    [request release];
                 }];
-                return;
+                return [held]() { [static_cast<MKReverseGeocodingRequest *>(held->get()) cancel]; };
             }
         }
 #endif
@@ -260,14 +277,16 @@ void QVCocoaFunctions::reverseGeocode(double latitude, double longitude, const Q
         Class geocoderClass = NSClassFromString(@"CLGeocoder");
         if (!geocoderClass) {
             deliverPlace(finish, {});
-            return;
+            return []() {};
         }
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
         CLGeocoder *geocoder = [(CLGeocoder *)[geocoderClass alloc] init];
+        const auto held = std::make_shared<RetainedObject>(geocoder);
         [geocoder reverseGeocodeLocation:location
                          preferredLocale:locale
                        completionHandler:^(NSArray<CLPlacemark *> *placemarks, NSError *error) {
+                           (void)held;
                            QString place;
                            CLPlacemark *placemark = error ? nil : placemarks.firstObject;
                            if (placemark) {
@@ -285,8 +304,8 @@ void QVCocoaFunctions::reverseGeocode(double latitude, double longitude, const Q
                                place = cityAndCountry(city, placemark.country);
                            }
                            deliverPlace(finish, place);
-                           [geocoder release];
                        }];
+        return [held]() { [static_cast<CLGeocoder *>(held->get()) cancelGeocode]; };
 #pragma clang diagnostic pop
     }
 }

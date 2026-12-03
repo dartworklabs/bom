@@ -1026,8 +1026,9 @@ void ControlBarTests::wheelOverBarReachesCanvas()
 void ControlBarTests::buttonsDoTheWindowsActions()
 {
     const QStringList photos = makeFolder("actions", 3);
-    auto *window = new MainWindow;
-    window->resize(780, 560);
+    // Shown and laid out: Info needs a window with room for the info panel
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
     QVERIFY(openPhoto(window, photos.at(1)));
     auto *bar = window->findChild<BomControlBar *>();
     QTRY_COMPARE(bar->positionText(), QStringLiteral("2 / 3"));

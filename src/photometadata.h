@@ -8,22 +8,27 @@
 // (QVCocoaFunctions::readPhotoMetadata); elsewhere it stays empty.
 struct PhotoMetadata
 {
-    // When it was taken (EXIF DateTimeOriginal), invalid when the photo doesn't say. The time is
-    // the clock time the camera recorded: with a fixed UTC offset when the photo has one
-    // (OffsetTimeOriginal), else local time, never moved to UTC.
+    // When it was taken (EXIF DateTimeOriginal), invalid when the photo doesn't say. date() and
+    // time() are always the clock time the camera recorded. With OffsetTimeOriginal it is that
+    // moment at that offset (takenHasOffset); without one no zone is known, so the recorded fields
+    // are kept as they are in UTC (a "floating" time), never read as this computer's local time,
+    // whose daylight saving could move them.
     QDateTime taken;
     // The camera's make and model as one name, empty when the photo doesn't say
     QString camera;
     // Where it was taken (GPS), in degrees: north and east positive
     bool hasLocation = false;
     double latitude = 0, longitude = 0;
+    // taken has the UTC offset the photo gave; without it, taken is a floating clock time
+    bool takenHasOffset = false;
 };
 
 namespace PhotoMetadataText {
 
 // An EXIF date and time ("2026:12:02 19:39:00") with an optional EXIF offset ("+09:00"): the
-// recorded clock time at that offset, or local time without one. Invalid when the date is.
-QDateTime takenDateTime(const QString &dateTime, const QString &offset);
+// recorded clock time at that offset (and hasOffset true), or the same fields in UTC without one.
+// Invalid when the date is.
+QDateTime takenDateTime(const QString &dateTime, const QString &offset, bool *hasOffset = nullptr);
 
 // The camera's name from EXIF Make and Model ("Canon", "Canon EOS R5" → "Canon EOS R5"; "Apple",
 // "iPhone 15 Pro" → "Apple iPhone 15 Pro"): the model alone when it already starts with the make,

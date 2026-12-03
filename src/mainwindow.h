@@ -62,6 +62,9 @@ public:
 
     void openContainingFolder();
 
+    // That file in the Finder (Explorer, the file manager)
+    void showInFolder(const QString &path);
+
     void openWith(const OpenWith::OpenWithItem &exec);
 
     // The info panel on the right of the photo (spec §6.3), for this window until it closes: the
@@ -127,6 +130,8 @@ public:
     // Share: macOS's share menu pointing at anchor (the bar's Share button by default), elsewhere
     // the Open With menu above it
     void sharePhoto(QWidget *anchor = nullptr);
+    // The same for a file of its own (the info panel's photo)
+    void shareFile(const QString &path, QWidget *anchor);
 
     // A note over the photo, 10 above the bar (or in its place while it is hidden), with an action
     // such as "Undo" after it. A new note replaces the one showing.
@@ -198,6 +203,9 @@ private:
 
     // Tells the info panel about the photo showing (or the file that couldn't be opened)
     void updateInfoPanel();
+
+    // The bar's Info: "on" while the panel is open where it has room, and usable where it has room
+    void updateInfoButton();
 
     // The share menu's apps for its file, then "Other..."
     void fillShareMenu();

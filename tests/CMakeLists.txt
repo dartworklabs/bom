@@ -146,6 +146,11 @@ qview_add_test(menutests MenuTests tst_menutests.cpp)
 # shows windows, so it runs offscreen without the Cocoa functions.
 qview_add_test(infopaneltests InfoPanelTests tst_infopaneltests.cpp HEADLESS)
 set_tests_properties(InfoPanelTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+# Quitting while a metadata read is stuck: the process must end at once, well inside the timeout,
+# not when the read gives up (30 s)
+add_test(NAME InfoPanelQuitTests COMMAND infopaneltests)
+set_tests_properties(InfoPanelQuitTests PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_INFOPANEL_QUIT_PROBE=1" TIMEOUT 20)
 
 # Reading photo metadata with ImageIO and writing dates with NSDateFormatter, on photos the test
 # writes itself; macOS only, no windows

@@ -27,8 +27,14 @@
 #include <QWindow>
 #include <QtMath>
 
+#include <atomic>
+#include <cstdio>
 #include <functional>
 #include <memory>
+
+#ifdef Q_OS_UNIX
+#  include <time.h>
+#endif
 
 namespace {
 
@@ -97,7 +103,8 @@ struct FakeMetadata
     }
 };
 
-// Stands in for the place lookup: keeps each request until the test answers it
+// Stands in for the place lookup: keeps each request until the test answers it, and notes the
+// ones cancelled
 struct FakeGeocoder
 {
     struct Request
@@ -106,8 +113,17 @@ struct FakeGeocoder
         double longitude;
         QString language;
         std::function<void(const QString &)> done;
+        bool cancelled = false;
     };
     QList<Request> requests;
+
+    int cancelledCount() const
+    {
+        int count = 0;
+        for (const Request &request : requests)
+            count += request.cancelled ? 1 : 0;
+        return count;
+    }
 };
 
 PhotoMetadata metadataWith(const QString &camera, const QDateTime &taken = {})
@@ -226,6 +242,7 @@ private slots:
     void titleElidesInTheMiddle();
     void photoInsetAndBarCentring();
     void barFitsNarrowWindowWithPanel();
+    void panelFitsShortWindows();
     void toggleFromBarMenuShortcutAndClose();
     void dateTakenOrModified();
     void takenDateTimeFromExif_data();
@@ -241,6 +258,10 @@ private slots:
     void dateInUiLanguage();
     void panelInKorean();
     void staleMetadataIgnored();
+    void actionsFollowTheShownPhoto();
+    void stuckReadDoesNotHoldUpTheNext();
+    void closingWithAReadUnderWay();
+    void placeLookupsOnlyWhileOnScreen();
     void staleOrClosedPlaceLookupIgnored();
     void noFlickerWithinTheHold();
     void slowReadShowsWhatIsKnownFirst();
@@ -340,7 +361,10 @@ void InfoPanelTests::useFakes(MainWindow *window, int holdMsec, int geocodeDelay
     const std::shared_ptr<FakeGeocoder> places = geocoder;
     panel->setGeocoder([places](double latitude, double longitude, const QString &language,
                                 const std::function<void(const QString &)> &done) {
-        places->requests.append({ latitude, longitude, language, done });
+        const int index = static_cast<int>(places->requests.size());
+        places->requests.append({ latitude, longitude, language, done, false });
+        return std::function<void()>(
+                [places, index]() { places->requests[index].cancelled = true; });
     });
     panel->setTimings(holdMsec, geocodeDelayMsec);
 }
@@ -377,6 +401,10 @@ bool InfoPanelTests::loadKorean(QTranslator &translator)
 
 void InfoPanelTests::initTestCase()
 {
+#ifdef Q_OS_UNIX
+    // main() put the tests in Los Angeles' time, which skips 2:00-3:00 on 2026-03-08
+    QCOMPARE(QDateTime(QDate(2026, 3, 8), QTime(2, 30)).time(), QTime(3, 30));
+#endif
     // main() points QSettings at a temporary INI file before the application reads any settings
     QCOMPARE(QSettings::defaultFormat(), QSettings::IniFormat);
     QSettings settings;
@@ -646,8 +674,11 @@ void InfoPanelTests::photoInsetAndBarCentring()
 
 void InfoPanelTests::barFitsNarrowWindowWithPanel()
 {
-    // Review Focus: with the 300 panel open, at every window width down to the smallest the bar
-    // never lies on the panel and never leaves the photo area (16 a side, 20 above the bottom)
+    // Review Focus: with the panel open, at every window width down to the smallest, the panel
+    // shows only beside a photo area that holds the icons-only bar (a view 300 + 324 wide), whole
+    // and with its close button inside it; the bar never lies on it nor leaves the photo area
+    // (16 a side, 20 above the bottom). Narrower, the panel leaves the screen, the photo has the
+    // whole view and the bar's Info shows off; it comes back when the window widens again.
     const QString photo = makePhoto("narrow", "narrow.png", QSize(800, 600));
     MainWindow *window = showWindow(QSize(1440, 600));
     QVERIFY(window);
@@ -658,6 +689,7 @@ void InfoPanelTests::barFitsNarrowWindowWithPanel()
     QTRY_VERIFY(panel->isShown());
     auto *graphicsView = window->findChild<QVGraphicsView *>();
     auto *bar = window->findChild<BomControlBar *>();
+    QAbstractButton *info = bar->button(BomControlBar::Button::Info);
 
     window->resize(1, 600);
     QTest::qWait(50);
@@ -666,8 +698,9 @@ void InfoPanelTests::barFitsNarrowWindowWithPanel()
     qInfo("Smallest window %d wide, view %d wide", smallest, graphicsView->width());
 
     int firstShown = -1;
+    int firstPanel = -1;
     int firstLabelled = -1;
-    for (int width = smallest; width <= 1440; width += width < 900 ? 1 : 9) {
+    const auto check = [&](int width) {
         window->resize(width, 600);
         QCoreApplication::processEvents();
         if (window->width() != width)
@@ -676,24 +709,47 @@ void InfoPanelTests::barFitsNarrowWindowWithPanel()
         const QRect viewport = graphicsView->viewport()->geometry();
         const QRect panelRect = panel->geometry();
         const QRect area = graphicsView->contentRect();
-
-        // The panel along the right, as wide as it can be up to 300; the photo area left of it
-        QVERIFY2(panelRect.right() == viewport.right(), qPrintable(where));
-        QVERIFY2(panelRect.width() == qMin(300, viewport.width()), qPrintable(where));
-        QVERIFY2(area.width() == qMax(0, viewport.width() - 300), qPrintable(where));
-        QVERIFY2(area.isEmpty() || area.right() + 1 == panelRect.left(), qPrintable(where));
+        QVERIFY2(window->isInfoPanelOpen(), qPrintable(where));
         QVERIFY2(bar->area() == area, qPrintable(where));
+
+        const bool room = viewport.width() >= 624;
+        QVERIFY2(panel->isShown() == room, qPrintable(where));
+        QVERIFY2(panel->isVisible() == room, qPrintable(where));
+        QVERIFY2(bar->isInfoOpen() == room, qPrintable(where));
+        QVERIFY2(info->isEnabled() == room, qPrintable(where));
+        if (room) {
+            if (firstPanel < 0)
+                firstPanel = width;
+            // 300 wide at the right, whole; the photo area left of it, as wide as the bar needs
+            QVERIFY2(panelRect
+                             == QRect(viewport.right() + 1 - 300, viewport.top(), 300,
+                                      viewport.height()),
+                     qPrintable(where));
+            QVERIFY2(area.right() + 1 == panelRect.left(), qPrintable(where));
+            QVERIFY2(area.width() >= 324, qPrintable(where));
+            // The close button whole inside the panel, and the title clear of it
+            const QRect close = panel->closeButton()->geometry();
+            QVERIFY2(QRect(QPoint(), panelRect.size()).contains(close), qPrintable(where));
+            QVERIFY2(panel->findChild<QLabel *>(QStringLiteral("infoTitle"))->geometry().right()
+                             < close.left(),
+                     qPrintable(where));
+        } else {
+            // Off the screen, still open: the photo has the whole view
+            QVERIFY2(graphicsView->contentInsets() == QMargins(), qPrintable(where));
+            QVERIFY2(area == viewport, qPrintable(where));
+        }
 
         if (bar->layoutMode() == BomControlBar::Layout::Hidden) {
             QVERIFY2(bar->isHidden(), qPrintable(where));
-            continue;
+            return;
         }
         if (firstShown < 0)
             firstShown = width;
-        if (firstLabelled < 0 && bar->layoutMode() == BomControlBar::Layout::Labelled)
+        if (firstLabelled < 0 && room && bar->layoutMode() == BomControlBar::Layout::Labelled)
             firstLabelled = width;
         const QRect barRect = bar->barRect();
-        QVERIFY2(!barRect.intersects(panelRect), qPrintable(where));
+        if (room)
+            QVERIFY2(!barRect.intersects(panelRect), qPrintable(where));
         QVERIFY2(barRect.left() >= area.left() + 16, qPrintable(where));
         QVERIFY2(barRect.right() <= area.right() - 16, qPrintable(where));
         QVERIFY2(barRect.bottom() + 1 == area.bottom() + 1 - 20, qPrintable(where));
@@ -701,13 +757,76 @@ void InfoPanelTests::barFitsNarrowWindowWithPanel()
         // Words only where the window is 660 wide and the area has room for them
         if (width < 660)
             QVERIFY2(bar->layoutMode() != BomControlBar::Layout::Labelled, qPrintable(where));
+        // Beside the panel, the icons-only bar at least
+        if (room)
+            QVERIFY2(bar->layoutMode() == BomControlBar::Layout::Labelled
+                             || bar->layoutMode() == BomControlBar::Layout::IconsOnly,
+                     qPrintable(where));
+    };
+    for (int width = smallest; width <= 1440; width += width < 900 ? 1 : 9) {
+        check(width);
+        if (QTest::currentTestFailed())
+            break;
     }
-    qInfo("With the panel open, the bar shows from a %d-wide window, with words from %d",
-          firstShown, firstLabelled);
-    QVERIFY(firstShown > 300);
+    // Narrow again and back: it leaves and comes back, still open
+    for (int width : { 1000, 500, 300, 700, 1440 }) {
+        check(width);
+        if (QTest::currentTestFailed())
+            break;
+    }
+    qInfo("The panel shows from a %d-wide window; the bar from %d, with words beside the panel "
+          "from %d",
+          firstPanel, firstShown, firstLabelled);
+    QVERIFY(firstPanel > 600);
     closeWindow(window);
 }
 
+void InfoPanelTests::panelFitsShortWindows()
+{
+    // In a short window the panel shows what fits whole: its close button and title always (it
+    // doesn't show at all without room for them), then the rows and pills that fit, none cut
+    const QString photo = makePhoto("short", "short.png", QSize(800, 600));
+    fake->set("short.png", metadataAt(37.5665, 126.978, QStringLiteral("Camera")));
+    MainWindow *window = showWindow(QSize(1000, 700));
+    QVERIFY(window);
+    useFakes(window);
+    QVERIFY(openPhoto(window, photo));
+    window->setInfoPanelOpen(true);
+    BomInfoPanel *panel = panelOf(window);
+    QTRY_VERIFY(panel->isShown());
+    QTRY_VERIFY(panel->mapsLink()->isVisible());
+    auto *graphicsView = window->findChild<QVGraphicsView *>();
+
+    window->resize(1000, 1);
+    QTest::qWait(50);
+    const int smallest = window->height();
+    for (int height = smallest; height <= 700; height += 3) {
+        window->resize(1000, height);
+        QCoreApplication::processEvents();
+        if (window->height() != height)
+            QTRY_COMPARE(window->height(), height);
+        const QString where = QStringLiteral("window height %1").arg(height);
+        const QRect viewport = graphicsView->viewport()->geometry();
+        const bool room = viewport.height() >= panel->topInset() + 76;
+        QVERIFY2(panel->isShown() == room, qPrintable(where));
+        if (!room)
+            continue;
+        const QRect inside(QPoint(), panel->size());
+        const auto children = panel->findChildren<QWidget *>();
+        for (const QWidget *child : children) {
+            if (child->isVisibleTo(panel))
+                QVERIFY2(inside.contains(child->geometry()),
+                         qPrintable(where + QStringLiteral(": ") + child->objectName()));
+        }
+        QVERIFY2(panel->closeButton()->isVisibleTo(panel), qPrintable(where));
+        if (QTest::currentTestFailed())
+            break;
+    }
+    // Tall again: everything back
+    QVERIFY(panel->mapsLink()->isVisible());
+    QVERIFY(panel->folderButton()->isVisible());
+    closeWindow(window);
+}
 void InfoPanelTests::toggleFromBarMenuShortcutAndClose()
 {
     const QString photo = makePhoto("toggle", "toggle.png");
@@ -811,41 +930,72 @@ void InfoPanelTests::takenDateTimeFromExif_data()
     QTest::addColumn<QString>("dateTime");
     QTest::addColumn<QString>("offset");
     QTest::addColumn<bool>("valid");
+    QTest::addColumn<QDate>("date");
+    QTest::addColumn<QTime>("time");
     QTest::addColumn<bool>("hasOffset");
     QTest::addColumn<int>("offsetSeconds");
-    QTest::newRow("zone-less") << "2026:12:02 19:39:00" << "" << true << false << 0;
-    QTest::newRow("+09:00") << "2026:12:02 19:39:00" << "+09:00" << true << true << 32400;
-    QTest::newRow("-05:30") << "2026:12:02 19:39:00" << "-05:30" << true << true << -19800;
-    QTest::newRow("bad offset") << "2026:12:02 19:39:00" << "09" << true << false << 0;
-    QTest::newRow("dashes, no seconds") << "2026-12-02 19:39" << "" << true << false << 0;
-    QTest::newRow("zeros") << "0000:00:00 00:00:00" << "" << false << false << 0;
-    QTest::newRow("blanks") << "    :  :     :  :  " << "" << false << false << 0;
-    QTest::newRow("empty") << "" << "+09:00" << false << false << 0;
+    QTest::addColumn<QString>("shown");
+    const QDate december(2026, 12, 2);
+    const QTime evening(19, 39);
+    QTest::newRow("zone-less") << "2026:12:02 19:39:00" << "" << true << december << evening
+                               << false << 0 << "December 2, 2026 at 7:39 PM";
+    QTest::newRow("+09:00") << "2026:12:02 19:39:00" << "+09:00" << true << december << evening
+                            << true << 32400 << "December 2, 2026 at 7:39 PM";
+    QTest::newRow("-05:30") << "2026:12:02 19:39:00" << "-05:30" << true << december << evening
+                            << true << -19800 << "December 2, 2026 at 7:39 PM";
+    QTest::newRow("bad offset") << "2026:12:02 19:39:00" << "09" << true << december << evening
+                                << false << 0 << "December 2, 2026 at 7:39 PM";
+    QTest::newRow("too far east") << "2026:12:02 19:39:00" << "+14:59" << true << december
+                                  << evening << false << 0 << "December 2, 2026 at 7:39 PM";
+    QTest::newRow("dashes, no seconds") << "2026-12-02 19:39" << "" << true << december << evening
+                                        << false << 0 << "December 2, 2026 at 7:39 PM";
+    // main() runs the tests in Los Angeles' time: clocks there went from 2:00 to 3:00 on
+    // 2026-03-08 and from 2:00 back to 1:00 on 2026-11-01. A camera elsewhere wrote these times
+    // all the same.
+    QTest::newRow("spring-forward gap") << "2026:03:08 02:30:00" << "" << true << QDate(2026, 3, 8)
+                                        << QTime(2, 30) << false << 0 << "March 8, 2026 at 2:30 AM";
+    QTest::newRow("fall-back overlap")
+            << "2026:11:01 01:30:00" << "" << true << QDate(2026, 11, 1) << QTime(1, 30) << false
+            << 0 << "November 1, 2026 at 1:30 AM";
+    QTest::newRow("gap, with offset")
+            << "2026:03:08 02:30:00" << "-08:00" << true << QDate(2026, 3, 8) << QTime(2, 30)
+            << true << -28800 << "March 8, 2026 at 2:30 AM";
+    QTest::newRow("zeros") << "0000:00:00 00:00:00" << "" << false << QDate() << QTime() << false
+                           << 0 << "";
+    QTest::newRow("blanks") << "    :  :     :  :  " << "" << false << QDate() << QTime() << false
+                            << 0 << "";
+    QTest::newRow("empty") << "" << "+09:00" << false << QDate() << QTime() << false << 0 << "";
 }
-
 void InfoPanelTests::takenDateTimeFromExif()
 {
     QFETCH(QString, dateTime);
     QFETCH(QString, offset);
     QFETCH(bool, valid);
+    QFETCH(QDate, date);
+    QFETCH(QTime, time);
     QFETCH(bool, hasOffset);
     QFETCH(int, offsetSeconds);
+    QFETCH(QString, shown);
 
-    const QDateTime taken = PhotoMetadataText::takenDateTime(dateTime, offset);
+    bool hadOffset = !hasOffset;
+    const QDateTime taken = PhotoMetadataText::takenDateTime(dateTime, offset, &hadOffset);
     QCOMPARE(taken.isValid(), valid);
+    QCOMPARE(hadOffset, hasOffset);
     if (!valid)
         return;
-    // The clock time as written, never moved
-    QCOMPARE(taken.date(), QDate(2026, 12, 2));
-    QCOMPARE(taken.time(), QTime(19, 39));
+    // The clock time as written, never moved by this computer's zone
+    QCOMPARE(taken.date(), date);
+    QCOMPARE(taken.time(), time);
     if (hasOffset) {
         QCOMPARE(taken.offsetFromUtc(), offsetSeconds);
-        QCOMPARE(taken.toUTC().time(), QTime(19, 39).addSecs(-offsetSeconds));
+        QCOMPARE(taken.toUTC(), QDateTime(date, time, QTimeZone::utc()).addSecs(-offsetSeconds));
     } else {
-        QCOMPARE(taken.timeSpec(), Qt::LocalTime);
+        // Floating: the fields in UTC, where no hour is skipped or repeated
+        QCOMPARE(taken.offsetFromUtc(), 0);
+        QCOMPARE(taken.timeSpec(), Qt::UTC);
     }
+    QCOMPARE(plainSpaces(BomInfoPanel::formatDateTime(taken, QStringLiteral("en"))), shown);
 }
-
 void InfoPanelTests::megapixels_data()
 {
     QTest::addColumn<QSize>("size");
@@ -1079,9 +1229,10 @@ void InfoPanelTests::staleOrClosedPlaceLookupIgnored()
     QCOMPARE(geocoder->requests.at(0).latitude, 37.5665);
     QCOMPARE(geocoder->requests.at(0).language, QStringLiteral("en"));
 
-    // On to b before a's name comes: a's name doesn't show for b
+    // On to b before a's name comes: a's lookup is cancelled and its late name shows nowhere
     QVERIFY(openPhoto(window, second));
     QTRY_COMPARE(valueOf(panel, "Location"), QStringLiteral("33.8568° S, 151.2153° E"));
+    QVERIFY(geocoder->requests.at(0).cancelled);
     geocoder->requests.at(0).done(QStringLiteral("Seoul, South Korea"));
     QCoreApplication::processEvents();
     QCOMPARE(valueOf(panel, "Location"), QStringLiteral("33.8568° S, 151.2153° E"));
@@ -1089,25 +1240,201 @@ void InfoPanelTests::staleOrClosedPlaceLookupIgnored()
     geocoder->requests.at(1).done(QStringLiteral("Sydney, Australia"));
     QTRY_COMPARE(valueOf(panel, "Location"), QStringLiteral("Sydney, Australia"));
 
-    // Back to a: its name from before, without asking again
+    // Back to a: asked again (the cancelled answer wasn't kept), and its name shows
+    QVERIFY(openPhoto(window, first));
+    QTRY_COMPARE(geocoder->requests.size(), 3);
+    QCOMPARE(valueOf(panel, "Location"), QStringLiteral("37.5665° N, 126.9780° E"));
+    geocoder->requests.at(2).done(QStringLiteral("Seoul, South Korea"));
+    QTRY_COMPARE(valueOf(panel, "Location"), QStringLiteral("Seoul, South Korea"));
+    // To b and back: both names from before, without asking again
+    QVERIFY(openPhoto(window, second));
+    QTRY_COMPARE(valueOf(panel, "Location"), QStringLiteral("Sydney, Australia"));
     QVERIFY(openPhoto(window, first));
     QTRY_COMPARE(valueOf(panel, "Location"), QStringLiteral("Seoul, South Korea"));
     QTest::qWait(60);
-    QCOMPARE(geocoder->requests.size(), 2);
+    QCOMPARE(geocoder->requests.size(), 3);
 
     // Closed: no lookups for c
     window->setInfoPanelOpen(false);
     QVERIFY(openPhoto(window, third));
     QTest::qWait(150);
-    QCOMPARE(geocoder->requests.size(), 2);
+    QCOMPARE(geocoder->requests.size(), 3);
     // A lookup that fails keeps the coordinates
     window->setInfoPanelOpen(true);
     QTRY_COMPARE(valueOf(panel, "Location"), QStringLiteral("48.8584° N, 2.2945° E"));
-    QTRY_COMPARE(geocoder->requests.size(), 3);
-    geocoder->requests.at(2).done(QString());
+    QTRY_COMPARE(geocoder->requests.size(), 4);
+    geocoder->requests.at(3).done(QString());
     QCoreApplication::processEvents();
     QCOMPARE(valueOf(panel, "Location"), QStringLiteral("48.8584° N, 2.2945° E"));
     closeWindow(window);
+}
+
+void InfoPanelTests::actionsFollowTheShownPhoto()
+{
+    // The reviewer's case: the canvas already shows B while the panel, waiting a moment for B's
+    // metadata, still names A. Its link and pills act on A, the photo it names.
+    const QString first = makePhoto("actions", "A.png");
+    const QString second = makePhoto("actions", "B.png");
+    fake->set("A.png", metadataAt(37.5665, 126.978, QStringLiteral("Camera A")));
+    fake->set("B.png", metadataAt(-33.8568, 151.2153, QStringLiteral("Camera B")));
+    MainWindow *window = showWindow(QSize(1000, 700));
+    QVERIFY(window);
+    // A hold long enough to click through
+    useFakes(window, 5000, 100000);
+    BomInfoPanel *panel = panelOf(window);
+    // What the panel asks for, without opening the Finder or Maps here
+    disconnect(panel, &BomInfoPanel::showInFolderRequested, window, nullptr);
+    disconnect(panel, &BomInfoPanel::showInMapsRequested, window, nullptr);
+    disconnect(panel, &BomInfoPanel::shareRequested, window, nullptr);
+    QSignalSpy folder(panel, &BomInfoPanel::showInFolderRequested);
+    QSignalSpy maps(panel, &BomInfoPanel::showInMapsRequested);
+    QSignalSpy share(panel, &BomInfoPanel::shareRequested);
+
+    QVERIFY(openPhoto(window, first));
+    window->setInfoPanelOpen(true);
+    QTRY_VERIFY(snapshotOf(panel).has(QStringLiteral("Camera A")));
+    fake->hold("B.png");
+    QVERIFY(openPhoto(window, second));
+    QCOMPARE(window->getCurrentFileDetails().fileInfo.fileName(), QStringLiteral("B.png"));
+    QCOMPARE(panel->titleText(), QStringLiteral("A.png"));
+    QCOMPARE(panel->shownPath(), QFileInfo(first).absoluteFilePath());
+
+    panel->mapsLink()->click();
+    panel->folderButton()->click();
+    panel->shareButton()->click();
+    QCOMPARE(maps.size(), 1);
+    QCOMPARE(maps.first().first().toUrl(), BomInfoPanel::mapsUrl(37.5665, 126.978));
+    QCOMPARE(folder.size(), 1);
+    QCOMPARE(folder.first().first().toString(), QFileInfo(first).absoluteFilePath());
+    QCOMPARE(share.size(), 1);
+    QCOMPARE(share.first().first().toString(), QFileInfo(first).absoluteFilePath());
+
+    // B's metadata in: the panel names B, and its buttons act on B
+    fake->release("B.png");
+    QTRY_COMPARE(panel->titleText(), QStringLiteral("B.png"));
+    QTRY_VERIFY(snapshotOf(panel).has(QStringLiteral("Camera B")));
+    panel->mapsLink()->click();
+    panel->folderButton()->click();
+    panel->shareButton()->click();
+    QCOMPARE(maps.last().first().toUrl(), BomInfoPanel::mapsUrl(-33.8568, 151.2153));
+    QCOMPARE(folder.last().first().toString(), QFileInfo(second).absoluteFilePath());
+    QCOMPARE(share.last().first().toString(), QFileInfo(second).absoluteFilePath());
+    closeWindow(window);
+}
+
+void InfoPanelTests::stuckReadDoesNotHoldUpTheNext()
+{
+    // A read stuck on A (a cloud drive that doesn't answer) doesn't keep B's metadata from showing
+    const QString first = makePhoto("stuck", "a.png");
+    const QString second = makePhoto("stuck", "b.png");
+    const QString third = makePhoto("stuck", "c.png");
+    fake->set("a.png", metadataWith(QStringLiteral("Camera A")));
+    fake->set("b.png", metadataWith(QStringLiteral("Camera B")));
+    fake->set("c.png", metadataWith(QStringLiteral("Camera C")));
+    MainWindow *window = showWindow(QSize(1000, 700));
+    QVERIFY(window);
+    useFakes(window, 50);
+    BomInfoPanel *panel = panelOf(window);
+    fake->hold("a.png");
+    QVERIFY(openPhoto(window, first));
+    window->setInfoPanelOpen(true);
+    QTRY_VERIFY(panel->isShown());
+    QVERIFY(!snapshotOf(panel).has(QStringLiteral("Camera")));
+
+    QVERIFY(openPhoto(window, second));
+    QTRY_VERIFY(snapshotOf(panel).has(QStringLiteral("Camera B")));
+    QCOMPARE(panel->titleText(), QStringLiteral("b.png"));
+    QVERIFY(fake->readsSoFar().contains(QStringLiteral("a.png")));
+    QVERIFY(fake->held.contains(QStringLiteral("a.png")));
+
+    // A third photo the same way, A still stuck; A's own result, when it comes, isn't shown for C
+    QVERIFY(openPhoto(window, third));
+    QTRY_VERIFY(snapshotOf(panel).has(QStringLiteral("Camera C")));
+    fake->release("a.png");
+    QTest::qWait(50);
+    QVERIFY(!snapshotOf(panel).has(QStringLiteral("Camera A")));
+    QVERIFY(snapshotOf(panel).has(QStringLiteral("Camera C")));
+    closeWindow(window);
+}
+
+void InfoPanelTests::closingWithAReadUnderWay()
+{
+    // Closing the window while a read waits on the file returns at once; the read, when it ends,
+    // finds no panel and is dropped
+    const QString photo = makePhoto("closing", "closing.png");
+    fake->set("closing.png", metadataWith(QStringLiteral("Camera")));
+    MainWindow *window = showWindow(QSize(1000, 700));
+    QVERIFY(window);
+    useFakes(window);
+    fake->hold("closing.png");
+    QVERIFY(openPhoto(window, photo));
+    window->setInfoPanelOpen(true);
+    QTRY_VERIFY(fake->readsSoFar().contains(QStringLiteral("closing.png")));
+    QElapsedTimer clock;
+    clock.start();
+    closeWindow(window);
+    QVERIFY2(clock.elapsed() < 500, qPrintable(QString::number(clock.elapsed())));
+    fake->release("closing.png");
+    QTest::qWait(50);
+}
+
+void InfoPanelTests::placeLookupsOnlyWhileOnScreen()
+{
+    const QString first = makePhoto("lookups", "a.png");
+    const QString second = makePhoto("lookups", "b.png");
+    fake->set("a.png", metadataAt(37.5665, 126.978));
+    fake->set("b.png", metadataAt(-33.8568, 151.2153));
+    MainWindow *window = showWindow(QSize(1000, 700));
+    QVERIFY(window);
+    useFakes(window, BomInfoPanel::HoldMsec, 100);
+    BomInfoPanel *panel = panelOf(window);
+    panel->setLanguage(QStringLiteral("en"));
+    QVERIFY(openPhoto(window, first));
+
+    // Open, then the window hides before the lookup is due: none is made while it is hidden
+    window->setInfoPanelOpen(true);
+    QTRY_VERIFY(panel->isShown());
+    window->hide();
+    QTest::qWait(300);
+    QCOMPARE(geocoder->requests.size(), 0);
+    // On the screen again: the lookup is made
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QTRY_COMPARE(geocoder->requests.size(), 1);
+
+    // Closed while the lookup is under way: it is cancelled, and its late answer isn't kept or
+    // shown
+    window->setInfoPanelOpen(false);
+    QVERIFY(geocoder->requests.at(0).cancelled);
+    geocoder->requests.at(0).done(QStringLiteral("Late Place"));
+    QCoreApplication::processEvents();
+    window->setInfoPanelOpen(true);
+    QTRY_VERIFY(panel->isShown());
+    QCOMPARE(valueOf(panel, "Location"), QStringLiteral("37.5665° N, 126.9780° E"));
+    // Asked again, now it is open
+    QTRY_COMPARE(geocoder->requests.size(), 2);
+
+    // On to another photo while it is under way: cancelled too, its answer not shown for B
+    QVERIFY(openPhoto(window, second));
+    QVERIFY(geocoder->requests.at(1).cancelled);
+    geocoder->requests.at(1).done(QStringLiteral("Seoul, South Korea"));
+    QTRY_COMPARE(valueOf(panel, "Location"), QStringLiteral("33.8568° S, 151.2153° E"));
+    QTRY_COMPARE(geocoder->requests.size(), 3);
+    QCOMPARE(geocoder->requests.at(2).latitude, -33.8568);
+
+    // Hidden with its window while under way: cancelled
+    window->hide();
+    QVERIFY(geocoder->requests.at(2).cancelled);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QTRY_COMPARE(geocoder->requests.size(), 4);
+
+    // Closing the window while under way: cancelled
+    closeWindow(window);
+    QVERIFY(geocoder->requests.at(3).cancelled);
+    geocoder->requests.at(3).done(QStringLiteral("Sydney, Australia"));
+    QCoreApplication::processEvents();
+    QCOMPARE(geocoder->cancelledCount(), 4);
 }
 
 void InfoPanelTests::noFlickerWithinTheHold()
@@ -1365,11 +1692,12 @@ void InfoPanelTests::pillsAndLink()
     QTest::mouseClick(panel->folderButton(), Qt::LeftButton, {},
                       panel->folderButton()->rect().center());
     QCOMPARE(folder.size(), 1);
+    QCOMPARE(folder.first().first().toString(), photo);
     QTest::mouseClick(panel->shareButton(), Qt::LeftButton, {},
                       panel->shareButton()->rect().center());
     QCOMPARE(share.size(), 1);
-    QCOMPARE(share.first().first().value<QWidget *>(),
-             static_cast<QWidget *>(panel->shareButton()));
+    QCOMPARE(share.first().at(0).toString(), photo);
+    QCOMPARE(share.first().at(1).value<QWidget *>(), static_cast<QWidget *>(panel->shareButton()));
     // The close button is round: its corner isn't it
     QTest::mouseClick(panel->closeButton(), Qt::LeftButton, {}, QPoint(1, 1));
     QCOMPARE(closing.size(), 0);
@@ -1618,8 +1946,61 @@ void InfoPanelTests::renderPreviews()
     }
 }
 
+namespace {
+
+// Builds the app, opens a photo with the panel open while its metadata read is stuck (a reader that
+// sleeps for half a minute), and goes: the app and its window must go at once, without waiting for
+// the read. Run as its own test (BOM_INFOPANEL_QUIT_PROBE=1).
+int quitProbe(int argc, char *argv[])
+{
+    QElapsedTimer clock;
+    {
+        QVApplication app(argc, argv);
+        QTemporaryDir dir;
+        QImage image(64, 48, QImage::Format_RGB32);
+        image.fill(Qt::darkCyan);
+        const QString photo = dir.filePath("stuck.png");
+        if (!image.save(photo))
+            return 2;
+        auto *window = new MainWindow;
+        auto *panel = window->findChild<BomInfoPanel *>();
+        // Outlives the scope, as the stuck read does
+        static std::atomic<bool> started(false);
+        panel->setMetadataReader([](const QString &) {
+            started = true;
+            QThread::sleep(30);
+            return PhotoMetadata();
+        });
+        window->resize(800, 600);
+        window->show();
+        window->openFile(photo);
+        if (!QTest::qWaitFor([&]() { return window->getIsPixmapLoaded(); }, 5000))
+            return 3;
+        window->setInfoPanelOpen(true);
+        if (!QTest::qWaitFor([&]() { return started.load(); }, 5000))
+            return 4;
+        // As a person quits: the window closes (and deletes itself), the event loop ends, and the
+        // app goes
+        clock.start();
+        window->close();
+        QTimer::singleShot(0, &app, &QCoreApplication::quit);
+        app.exec();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    }
+    const qint64 elapsed = clock.elapsed();
+    printf("Quitting with a metadata read stuck took %lld ms\n", static_cast<long long>(elapsed));
+    return elapsed < 3000 ? 0 : 1;
+}
+
+} // namespace
+
 int main(int argc, char *argv[])
 {
+    // In a time zone with daylight saving (see takenDateTimeFromExif)
+#ifdef Q_OS_UNIX
+    qputenv("TZ", "America/Los_Angeles");
+    tzset();
+#endif
     // Settings go to a temporary INI file, never to the app's real settings
     QTemporaryDir settingsDir;
     if (!settingsDir.isValid())
@@ -1630,6 +2011,9 @@ int main(int argc, char *argv[])
     // The panel's pose for screenshots exists only in test-identity builds: with it set, an
     // ordinary build behaves as ever (noTestPoseInOrdinaryBuilds, and every test here)
     qputenv("BOM_TEST_PANEL", "open");
+
+    if (qEnvironmentVariable("BOM_INFOPANEL_QUIT_PROBE") == QLatin1String("1"))
+        return quitProbe(argc, argv);
 
     QVApplication app(argc, argv);
     InfoPanelTests infoPanelTests;

@@ -20,9 +20,11 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLocale>
+#include <QAtomicInt>
 #include <QPainter>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QResizeEvent>
 #include <QThreadPool>
 #include <QtMath>
 
@@ -61,16 +63,41 @@ constexpr qreal CloseInkReach = (12.96 - 5.04) / 18 * CloseGlyphSize / 2 + 0.8;
 constexpr int LinkPaddingX = 4;
 constexpr int LinkPaddingY = 3;
 
-// The metadata reads run here: a few threads of their own, so a read that waits on a cloud drive
-// holds up neither the GUI nor the image loads on Qt's global pool
+// The metadata reads run here: threads of their own, so a read that waits on a cloud drive holds
+// up neither the GUI nor the image loads on Qt's global pool. Never deleted: a pool's destructor
+// waits for its reads, and quitting must not wait for one stuck on a cloud drive.
 QThreadPool *metadataPool()
 {
-    static QPointer<QThreadPool> pool;
-    if (!pool) {
-        pool = new QThreadPool(QCoreApplication::instance());
-        pool->setMaxThreadCount(2);
-    }
+    static QThreadPool *const pool = []() {
+        auto *threads = new QThreadPool;
+        // Every panel's reads (BomInfoPanel::MaxReads each) in a couple of windows
+        threads->setMaxThreadCount(2 * BomInfoPanel::MaxReads);
+        return threads;
+    }();
     return pool;
+}
+
+// Set once the app quits (or goes): a read that ends after that hands nothing back
+QAtomicInt &quitting()
+{
+    static QAtomicInt flag;
+    return flag;
+}
+
+// What a finished read hands its result to, on the GUI thread: made there before the first read
+// (by the first panel) and never deleted, so a read that ends late always has somewhere to post to
+QObject *metadataReceiver()
+{
+    static QObject *const receiver = []() {
+        auto *object = new QObject;
+        if (QCoreApplication *app = QCoreApplication::instance()) {
+            const auto stop = []() { quitting().storeRelaxed(1); };
+            QObject::connect(app, &QCoreApplication::aboutToQuit, object, stop);
+            QObject::connect(app, &QObject::destroyed, object, stop);
+        }
+        return object;
+    }();
+    return receiver;
 }
 
 // Korean, Japanese and Chinese count big numbers in ten thousands (만, 万, 萬)
@@ -377,6 +404,8 @@ BomInfoPanel::BomInfoPanel(QWidget *parent) : QWidget(parent)
     // It paints all of itself
     setAttribute(Qt::WA_OpaquePaintEvent);
     hide();
+    // Where reads hand back their results, made here on the GUI thread
+    metadataReceiver();
 
     uiLanguage = qvApp ? qvApp->getSettingsManager().getLoadedLanguage() : QStringLiteral("en");
 #ifdef COCOA_LOADED
@@ -389,7 +418,7 @@ BomInfoPanel::BomInfoPanel(QWidget *parent) : QWidget(parent)
     holdTimer.setInterval(HoldMsec);
     connect(&holdTimer, &QTimer::timeout, this, [this]() {
         waiting = false;
-        if (!open || currentPhoto.path.isEmpty())
+        if (!open || !room || currentPhoto.path.isEmpty())
             return;
         rebuild();
         setShown(true);
@@ -409,10 +438,11 @@ BomInfoPanel::BomInfoPanel(QWidget *parent) : QWidget(parent)
     link = new BomInfoLink(this);
     link->setObjectName(QStringLiteral("infoMapsLink"));
     link->hide();
+    // Each acts on the photo the panel shows, which for a moment while it waits for the next
+    // photo's metadata is still the last one, not the one on the canvas
     connect(link, &QAbstractButton::clicked, this, [this]() {
-        const PhotoMetadata *metadata = knownMetadata();
-        if (metadata && metadata->hasLocation)
-            emit showInMapsRequested(mapsUrl(metadata->latitude, metadata->longitude));
+        if (shownHasLocation)
+            emit showInMapsRequested(mapsUrl(shownLatitude, shownLongitude));
     });
 
     folderPill = new BomPillButton(BomPillButton::Style::Soft, this);
@@ -425,9 +455,10 @@ BomInfoPanel::BomInfoPanel(QWidget *parent) : QWidget(parent)
         // Like the bar's buttons: a click leaves the keys with the photo
         pill->setFocusPolicy(Qt::TabFocus);
     }
-    connect(folderPill, &QAbstractButton::clicked, this, &BomInfoPanel::showInFolderRequested);
+    connect(folderPill, &QAbstractButton::clicked, this,
+            [this]() { emit showInFolderRequested(shownFor.path); });
     connect(sharePill, &QAbstractButton::clicked, this,
-            [this]() { emit shareRequested(sharePill); });
+            [this]() { emit shareRequested(shownFor.path, sharePill); });
 
     setTabOrder(close, link);
     setTabOrder(link, folderPill);
@@ -438,14 +469,28 @@ BomInfoPanel::BomInfoPanel(QWidget *parent) : QWidget(parent)
     retranslate();
 }
 
-BomInfoPanel::~BomInfoPanel() = default;
+BomInfoPanel::~BomInfoPanel()
+{
+    cancelLookups();
+}
 
 void BomInfoPanel::setPhoto(const Photo &photo)
 {
     if (photo == currentPhoto)
         return;
+    // Places looked up for another photo aren't wanted any more
+    if (photo.path != currentPhoto.path)
+        cancelLookups();
     currentPhoto = photo;
     geocodeTimer.stop();
+    refresh();
+}
+
+void BomInfoPanel::setHasRoom(bool hasRoom)
+{
+    if (hasRoom == room)
+        return;
+    room = hasRoom;
     refresh();
 }
 
@@ -486,6 +531,7 @@ void BomInfoPanel::setMetadataReader(MetadataReader reader)
 
 void BomInfoPanel::setGeocoder(Geocoder newGeocoder)
 {
+    cancelLookups();
     geocoder = std::move(newGeocoder);
     places.clear();
 }
@@ -565,9 +611,30 @@ void BomInfoPanel::changeEvent(QEvent *event)
     QWidget::changeEvent(event);
 }
 
+void BomInfoPanel::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    // What no longer fits, or fits again, below
+    layoutContent();
+}
+
+void BomInfoPanel::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    scheduleGeocode();
+}
+
+void BomInfoPanel::hideEvent(QHideEvent *event)
+{
+    // Off the screen, also with its window: no place lookups
+    geocodeTimer.stop();
+    cancelLookups();
+    QWidget::hideEvent(event);
+}
+
 void BomInfoPanel::refresh()
 {
-    if (!open || currentPhoto.path.isEmpty()) {
+    if (!open || !room || currentPhoto.path.isEmpty()) {
         holdTimer.stop();
         geocodeTimer.stop();
         waiting = false;
@@ -614,22 +681,27 @@ const PhotoMetadata *BomInfoPanel::knownMetadata() const
 
 void BomInfoPanel::startRead()
 {
-    // One read at a time, for the photo shown when it starts; when it is in, the photo shown then
-    // is read if it still needs to be (so paging fast reads only where it stops)
-    if (reading || !metadataReader)
+    // The photo shown now, once, beside up to two older reads that may still be waiting (on a
+    // cloud drive): the newest photo doesn't wait for them, and with all three busy it is read as
+    // soon as one is done. An older read's result is kept for its photo but not shown.
+    const QString path = currentPhoto.path;
+    if (!metadataReader || reading.contains(path) || reading.size() >= MaxReads)
         return;
-    reading = true;
+    reading.insert(path);
 
     const MetadataReader reader = metadataReader;
     const QPointer<BomInfoPanel> guard(this);
-    const QString path = currentPhoto.path;
     const qint64 size = currentPhoto.size;
     const QDateTime modified = currentPhoto.modified;
     metadataPool()->start([reader, guard, path, size, modified]() {
+        if (quitting().loadRelaxed())
+            return;
         const PhotoMetadata metadata = reader(path);
+        if (quitting().loadRelaxed())
+            return;
         // Back on the GUI thread, to a panel that may be gone by then
         QMetaObject::invokeMethod(
-                QCoreApplication::instance(),
+                metadataReceiver(),
                 [guard, path, size, modified, metadata]() {
                     if (guard)
                         guard->readFinished(path, size, modified, metadata);
@@ -641,7 +713,7 @@ void BomInfoPanel::startRead()
 void BomInfoPanel::readFinished(const QString &path, qint64 size, const QDateTime &modified,
                                 const PhotoMetadata &metadata)
 {
-    reading = false;
+    reading.remove(path);
 
     // Kept for when the photo shows again; only the latest few
     known.insert(path, { size, modified, metadata });
@@ -652,7 +724,7 @@ void BomInfoPanel::readFinished(const QString &path, qint64 size, const QDateTim
 
     // The photo shown now gets its rows, or its own read if this one was for a photo paged past
     // (whose details don't show)
-    if (open && !currentPhoto.path.isEmpty())
+    if (open && room && !currentPhoto.path.isEmpty())
         refresh();
 }
 
@@ -698,6 +770,10 @@ void BomInfoPanel::rebuild()
 {
     shownFor = currentPhoto;
     shownRows = rowsNow();
+    const PhotoMetadata *metadata = knownMetadata();
+    shownHasLocation = metadata && metadata->hasLocation;
+    shownLatitude = shownHasLocation ? metadata->latitude : 0;
+    shownLongitude = shownHasLocation ? metadata->longitude : 0;
 
     title->setLine(QFileInfo(currentPhoto.path).fileName(), titleFont(this), BomInfoLine::Tone::Ink,
                    Qt::ElideMiddle);
@@ -708,13 +784,7 @@ void BomInfoPanel::rebuild()
         labelLines.append(label);
         valueLines.append(value);
     }
-    bool hasLink = false;
-    for (int i = 0; i < labelLines.size(); ++i) {
-        const bool used = i < shownRows.size();
-        labelLines.at(i)->setVisible(used);
-        valueLines.at(i)->setVisible(used);
-        if (!used)
-            continue;
+    for (int i = 0; i < shownRows.size(); ++i) {
         const Row &row = shownRows.at(i);
         // The folder's name is cut in the middle, like the title; anything else at its end
         const bool isFolder = i == shownRows.size() - 1;
@@ -722,14 +792,9 @@ void BomInfoPanel::rebuild()
                                   Qt::ElideRight);
         valueLines.at(i)->setLine(row.value, valueFont(this), BomInfoLine::Tone::Ink,
                                   isFolder ? Qt::ElideMiddle : Qt::ElideRight);
-        hasLink = hasLink || row.hasMapsLink;
     }
-    link->setVisible(hasLink);
 
-    // A photo that couldn't be opened can't be shown in the Finder or shared
-    folderPill->setVisible(!currentPhoto.failed);
-    sharePill->setVisible(!currentPhoto.failed);
-
+    // What shows of it is up to layoutContent, by the room there is
     layoutContent();
     scheduleGeocode();
     emit contentChanged();
@@ -751,21 +816,40 @@ void BomInfoPanel::layoutContent()
 
     labelBaselineYs.clear();
     valueBaselineYs.clear();
+    // In a short window what doesn't fit whole below isn't shown at all, rather than cut
+    const auto fits = [this](const QWidget *widget) {
+        return widget->geometry().bottom() < height();
+    };
+    bool hasLink = false;
     int labelBaseline = titleBaselineY + TitleToFirstLabel;
-    for (int i = 0; i < shownRows.size() && i < labelLines.size(); ++i) {
+    for (int i = 0; i < labelLines.size(); ++i) {
+        BomInfoLine *label = labelLines.at(i);
+        BomInfoLine *value = valueLines.at(i);
+        if (i >= shownRows.size()) {
+            label->hide();
+            value->hide();
+            continue;
+        }
         int labelWidth = contentWidth();
-        if (shownRows.at(i).hasMapsLink) {
+        const bool rowHasLink = shownRows.at(i).hasMapsLink;
+        if (rowHasLink) {
             link->place(right, labelBaseline);
             labelWidth = link->x() - PillGap - Padding;
         }
-        labelLines.at(i)->place(Padding, labelBaseline, labelWidth);
-        valueLines.at(i)->place(Padding, labelBaseline + LabelToValue, contentWidth());
+        label->place(Padding, labelBaseline, labelWidth);
+        value->place(Padding, labelBaseline + LabelToValue, contentWidth());
+        const bool rowFits = fits(value);
+        label->setVisible(rowFits);
+        value->setVisible(rowFits);
+        hasLink = hasLink || (rowHasLink && rowFits);
         labelBaselineYs.append(labelBaseline);
         valueBaselineYs.append(labelBaseline + LabelToValue);
         labelBaseline += RowPitch;
     }
+    link->setVisible(hasLink);
 
-    // The pills under the last value, side by side, or one above the other where both don't fit
+    // The pills under the last value, side by side, or one above the other where both don't fit.
+    // A photo that couldn't be opened can't be shown in the Finder or shared.
     const int lastBaseline = valueBaselineYs.isEmpty() ? titleBaselineY : valueBaselineYs.last();
     const int pillsTop = lastBaseline + ValueToPills;
     const int folderWidth = qMin(folderPill->sizeHint().width(), contentWidth());
@@ -775,6 +859,8 @@ void BomInfoPanel::layoutContent()
         sharePill->setGeometry(Padding + folderWidth + PillGap, pillsTop, shareWidth, PillHeight);
     else
         sharePill->setGeometry(Padding, pillsTop + PillHeight + PillGap, shareWidth, PillHeight);
+    folderPill->setVisible(!shownFor.failed && fits(folderPill));
+    sharePill->setVisible(!shownFor.failed && fits(sharePill));
 }
 
 void BomInfoPanel::setShown(bool newShown)
@@ -783,8 +869,10 @@ void BomInfoPanel::setShown(bool newShown)
         return;
     shown = newShown;
     setVisible(shown);
-    if (!shown)
+    if (!shown) {
         geocodeTimer.stop();
+        cancelLookups();
+    }
     emit shownChanged(shown);
 }
 
@@ -804,8 +892,9 @@ void BomInfoPanel::scheduleGeocode()
 
 void BomInfoPanel::geocodeNow()
 {
-    // Only while the panel shows the photo
-    if (!geocoder || !open || !shown)
+    // Only while the panel is open and on the screen with this photo (also not while its window
+    // is hidden)
+    if (!geocoder || !open || !shown || !isVisible())
         return;
     const PhotoMetadata *metadata = knownMetadata();
     if (!metadata || !metadata->hasLocation)
@@ -813,17 +902,33 @@ void BomInfoPanel::geocodeNow()
     const QString key = placeKey();
     if (places.contains(key) || lookingUp.contains(key))
         return;
-    lookingUp.insert(key);
     const QPointer<BomInfoPanel> guard(this);
-    geocoder(metadata->latitude, metadata->longitude, uiLanguage,
-             [guard, key](const QString &place) {
-                 if (guard)
-                     guard->placeFound(key, place);
-             });
+    // Inserted first: a lookup that answers at once (with nothing) still finds itself
+    lookingUp.insert(key, {});
+    const std::function<void()> cancel = geocoder(metadata->latitude, metadata->longitude,
+                                                  uiLanguage, [guard, key](const QString &place) {
+                                                      if (guard)
+                                                          guard->placeFound(key, place);
+                                                  });
+    if (lookingUp.contains(key))
+        lookingUp[key] = cancel;
+}
+
+void BomInfoPanel::cancelLookups()
+{
+    const QHash<QString, std::function<void()>> underWay = lookingUp;
+    lookingUp.clear();
+    for (const std::function<void()> &cancel : underWay) {
+        if (cancel)
+            cancel();
+    }
 }
 
 void BomInfoPanel::placeFound(const QString &key, const QString &place)
 {
+    // A lookup cancelled (closed, hidden, another photo) answers into nothing
+    if (!lookingUp.contains(key))
+        return;
     lookingUp.remove(key);
     // Kept by photo and point, also when that photo isn't the one shown any more; a failed lookup
     // is tried again when the photo shows again

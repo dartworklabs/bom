@@ -95,9 +95,11 @@ public:
 
     // Looks up the name of the place at a point (its city and country, in the language) and calls
     // done with it on the GUI thread, or with nothing when there is none or the lookup fails.
-    // MapKit on macOS 26 and later, Core Location before; both are loaded on first use.
-    static void reverseGeocode(double latitude, double longitude, const QString &language,
-                               const std::function<void(const QString &)> &done);
+    // MapKit on macOS 26 and later, Core Location before; both are loaded on first use. Returns
+    // what cancels the request (on the GUI thread; done may still come after it, with nothing).
+    static std::function<void()> reverseGeocode(double latitude, double longitude,
+                                                const QString &language,
+                                                const std::function<void(const QString &)> &done);
 };
 
 #endif // QVCOCOAFUNCTIONS_H

@@ -3,8 +3,12 @@
 #include <QRegularExpression>
 #include <QTimeZone>
 
-QDateTime PhotoMetadataText::takenDateTime(const QString &dateTime, const QString &offset)
+QDateTime PhotoMetadataText::takenDateTime(const QString &dateTime, const QString &offset,
+                                           bool *hasOffset)
 {
+    if (hasOffset)
+        *hasOffset = false;
+
     // EXIF writes "YYYY:MM:DD HH:MM:SS"; some writers use dashes or leave out the seconds. Unknown
     // parts are blanks or zeros ("    :  :     :  :  ", "0000:00:00 00:00:00"), which aren't dates.
     static const QRegularExpression dateTimePattern(QStringLiteral(
@@ -19,20 +23,28 @@ QDateTime PhotoMetadataText::takenDateTime(const QString &dateTime, const QStrin
     if (!date.isValid() || !time.isValid())
         return {};
 
-    // "+09:00" or "-05:30" (EXIF 2.31); without one the clock time stays local, as recorded
+    // "+09:00" or "-05:30" (EXIF 2.31), at most 14 hours either way: that moment at that offset
     static const QRegularExpression offsetPattern(
             QStringLiteral("^\\s*([+\\-])(\\d{2}):?(\\d{2})\\s*$"));
     const QRegularExpressionMatch offsetMatch = offsetPattern.match(offset);
     if (offsetMatch.hasMatch()) {
-        const int hours = offsetMatch.captured(2).toInt();
-        const int minutes = offsetMatch.captured(3).toInt();
-        if (hours <= 14 && minutes < 60) {
-            const int seconds = (hours * 60 + minutes) * 60
-                    * (offsetMatch.captured(1) == QLatin1String("-") ? -1 : 1);
+        const int minutes = offsetMatch.captured(2).toInt() * 60 + offsetMatch.captured(3).toInt();
+        if (offsetMatch.captured(3).toInt() < 60 && minutes <= 14 * 60) {
+            if (hasOffset)
+                *hasOffset = true;
+            const int seconds =
+                    minutes * 60 * (offsetMatch.captured(1) == QLatin1String("-") ? -1 : 1);
             return QDateTime(date, time, QTimeZone(seconds));
         }
     }
-    return QDateTime(date, time);
+    // Without one no zone is known: the fields as recorded, in UTC, which has no daylight saving
+    // to skip or repeat an hour (read as local time, 02:30 on a spring-forward night would become
+    // 03:30)
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    return QDateTime(date, time, QTimeZone(QTimeZone::UTC));
+#else
+    return QDateTime(date, time, Qt::UTC);
+#endif
 }
 
 QString PhotoMetadataText::cameraName(const QString &make, const QString &model)

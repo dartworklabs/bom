@@ -68,9 +68,10 @@ public:
     // Reads a photo's metadata; runs on a worker thread
     using MetadataReader = std::function<PhotoMetadata(const QString &path)>;
     // Looks up a place's name in a language and calls done with it (empty when there is none) on
-    // the GUI thread
-    using Geocoder = std::function<void(double latitude, double longitude, const QString &language,
-                                        const std::function<void(const QString &place)> &done)>;
+    // the GUI thread; returns what cancels the lookup
+    using Geocoder = std::function<std::function<void()>(
+            double latitude, double longitude, const QString &language,
+            const std::function<void(const QString &place)> &done)>;
 
     // The parent is what it lies over, on the right (the graphics view's frame)
     explicit BomInfoPanel(QWidget *parent);
@@ -83,8 +84,13 @@ public:
     // and its metadata is in, or a moment has passed.
     void setOpen(bool open);
     bool isOpen() const { return open; }
-    // On the screen: open, with a photo, and past the moment it waits for the metadata
+    // On the screen: open, with a photo, with room, and past the moment it waits for the metadata
     bool isShown() const { return shown; }
+
+    // Whether the window has room for it beside a usable photo (see MinimumViewWidth); without, it
+    // stays off the screen, open or not, and comes back when there is room again
+    void setHasRoom(bool hasRoom);
+    bool hasRoom() const { return room; }
 
     // How far down the window's titlebar reaches over it; what it shows starts below that
     void setTopInset(int inset);
@@ -117,6 +123,10 @@ public:
     int contentLeft() const { return Padding; }
     int contentWidth() const { return Width - 2 * Padding; }
 
+    // The photo its title names, which its buttons act on: during the moment it waits for the
+    // next photo's metadata, still the last one
+    QString shownPath() const { return shownFor.path; }
+
     QAbstractButton *closeButton() const;
     QAbstractButton *mapsLink() const;
     QAbstractButton *folderButton() const;
@@ -129,7 +139,9 @@ public:
     // the top; from the title's baseline 44 to the first label's, then a value 20 below each label
     // and the rows 50 apart; the pills 26 below the last value, 32 high, 15 inside, 8 apart; the
     // close button 28 round. The waits: 100 ms at most for the metadata, 400 ms before a place is
-    // looked up.
+    // looked up. Up to 3 reads at a time, so one stuck on a cloud drive doesn't hold up the next.
+    // It shows only in a view at least MinimumViewWidth wide (beside a photo area that holds PR 3's
+    // icons-only bar: 292 and 16 on each side) and tall enough for its title and close button.
     enum : int {
         Width = 300,
         Padding = 24,
@@ -142,7 +154,11 @@ public:
         PillGap = 8,
         CloseSize = 28,
         HoldMsec = 100,
-        GeocodeDelayMsec = 400
+        GeocodeDelayMsec = 400,
+        MaxReads = 3,
+        MinimumPhotoWidth = 324,
+        MinimumViewWidth = Width + MinimumPhotoWidth,
+        MinimumHeight = 2 * Padding + CloseSize
     };
 
     // A date and time, long date and short time, in a language: "December 2, 2026 at 7:39 PM",
@@ -164,9 +180,9 @@ signals:
     // It came onto the screen or left it: the photo makes room for it, or takes the room back
     void shownChanged(bool shown);
     void closeRequested();
-    void showInFolderRequested();
-    // Share…, pointing at its button
-    void shareRequested(QWidget *anchor);
+    // Show in Finder and Share… for the photo the panel shows (shownPath), pointing at its button
+    void showInFolderRequested(const QString &path);
+    void shareRequested(const QString &path, QWidget *anchor);
     void showInMapsRequested(const QUrl &url);
     // What it shows changed
     void contentChanged();
@@ -175,6 +191,9 @@ protected:
     bool event(QEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
     void changeEvent(QEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+    void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
 
 private:
     struct Known
@@ -200,6 +219,8 @@ private:
     void scheduleGeocode();
     void geocodeNow();
     void placeFound(const QString &key, const QString &place);
+    // Stops every lookup under way; what they still answer is ignored
+    void cancelLookups();
     QString placeKey() const;
     void retranslate();
     void repaintAll();
@@ -207,6 +228,7 @@ private:
     Photo currentPhoto;
     bool open = false;
     bool shown = false;
+    bool room = true;
     bool waiting = false;
     int insetTop = 0;
     QString uiLanguage;
@@ -218,11 +240,12 @@ private:
     // knownOrder, to keep only the latest few)
     QHash<QString, Known> known;
     QStringList knownOrder;
-    bool reading = false;
+    // The paths being read
+    QSet<QString> reading;
 
-    // Place names found, by place key, and the lookups under way
+    // Place names found, by place key, and the lookups under way with what cancels them
     QHash<QString, QString> places;
-    QSet<QString> lookingUp;
+    QHash<QString, std::function<void()>> lookingUp;
 
     QTimer holdTimer;
     QTimer geocodeTimer;
@@ -235,9 +258,12 @@ private:
     BomPillButton *folderPill;
     BomPillButton *sharePill;
 
-    // The photo what shows is about, and its rows
+    // The photo what shows is about, its rows, and the place "Show in Maps" opens
     Photo shownFor;
     QList<Row> shownRows;
+    bool shownHasLocation = false;
+    double shownLatitude = 0;
+    double shownLongitude = 0;
     int titleBaselineY = 0;
     QList<int> labelBaselineYs;
     QList<int> valueBaselineYs;

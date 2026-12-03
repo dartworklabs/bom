@@ -8,6 +8,8 @@
 #include <QTimeZone>
 #include <QUrl>
 
+#include <time.h>
+
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <ImageIO/ImageIO.h>
@@ -105,10 +107,12 @@ private slots:
     void initTestCase();
     void dateTakenWithoutOffset();
     void dateTakenWithOffset();
+    void dateTakenAcrossDaylightSaving();
     void camera();
     void locationSouthWest();
     void locationNorthEast();
     void locationWithoutFix();
+    void locationAtZeroZero();
     void pngWithoutExif();
     void missingFile();
     void datesInTheAppsLanguage();
@@ -126,16 +130,46 @@ void PhotoMetadataTests::initTestCase()
 
 void PhotoMetadataTests::dateTakenWithoutOffset()
 {
-    // The clock time as recorded, in local time: not moved to UTC
+    // The clock time as recorded, kept as it is (floating, in UTC fields), never read as this
+    // computer's local time
     const QString path = photoPath("local.jpg");
     QVERIFY(writePhoto(path, { { "DateTimeOriginal", "2026:12:02 19:39:00" } }, {}, {}));
     const PhotoMetadata metadata = QVCocoaFunctions::readPhotoMetadata(path);
     QVERIFY(metadata.taken.isValid());
     QCOMPARE(metadata.taken.date(), QDate(2026, 12, 2));
     QCOMPARE(metadata.taken.time(), QTime(19, 39));
-    QCOMPARE(metadata.taken.timeSpec(), Qt::LocalTime);
+    QCOMPARE(metadata.taken.offsetFromUtc(), 0);
+    QVERIFY(!metadata.takenHasOffset);
     QVERIFY(metadata.camera.isEmpty());
     QVERIFY(!metadata.hasLocation);
+}
+
+void PhotoMetadataTests::dateTakenAcrossDaylightSaving()
+{
+    // main() runs this in Los Angeles' time, whose clocks skip 2:00-3:00 on 2026-03-08 and repeat
+    // 1:00-2:00 on 2026-11-01: a camera elsewhere wrote these times, and they stay as written
+    QCOMPARE(QDateTime(QDate(2026, 3, 8), QTime(2, 30)).time(), QTime(3, 30));
+    const struct
+    {
+        const char *name;
+        const char *written;
+        QDate date;
+        QTime time;
+        const char *shown;
+    } cases[] = { { "gap.jpg", "2026:03:08 02:30:00", QDate(2026, 3, 8), QTime(2, 30),
+                    "March 8, 2026 at 2:30 AM" },
+                  { "overlap.jpg", "2026:11:01 01:30:00", QDate(2026, 11, 1), QTime(1, 30),
+                    "November 1, 2026 at 1:30 AM" } };
+    for (const auto &written : cases) {
+        const QString path = photoPath(QString::fromLatin1(written.name));
+        QVERIFY(writePhoto(path, { { "DateTimeOriginal", written.written } }, {}, {}));
+        const PhotoMetadata metadata = QVCocoaFunctions::readPhotoMetadata(path);
+        QCOMPARE(metadata.taken.date(), written.date);
+        QCOMPARE(metadata.taken.time(), written.time);
+        QCOMPARE(
+                plainSpaces(QVCocoaFunctions::formatDateTime(metadata.taken, QStringLiteral("en"))),
+                QString::fromLatin1(written.shown));
+    }
 }
 
 void PhotoMetadataTests::dateTakenWithOffset()
@@ -151,6 +185,7 @@ void PhotoMetadataTests::dateTakenWithOffset()
     QCOMPARE(metadata.taken.time(), QTime(19, 39));
     QCOMPARE(metadata.taken.offsetFromUtc(), 9 * 3600);
     QCOMPARE(metadata.taken.toUTC().time(), QTime(10, 39));
+    QVERIFY(metadata.takenHasOffset);
 
     const QString west = photoPath("offset-west.jpg");
     QVERIFY(writePhoto(
@@ -207,7 +242,7 @@ void PhotoMetadataTests::locationNorthEast()
 
 void PhotoMetadataTests::locationWithoutFix()
 {
-    // A receiver that said it had no fix ("V"), and 0, 0: no place
+    // A receiver that said it had no fix ("V"): no place
     const QString path = photoPath("void.jpg");
     QVERIFY(writePhoto(path, {}, {},
                        { { "Latitude", 37.5665 },
@@ -217,13 +252,26 @@ void PhotoMetadataTests::locationWithoutFix()
                          { "Status", "V" } }));
     QVERIFY(!QVCocoaFunctions::readPhotoMetadata(path).hasLocation);
 
+    // No latitude and longitude at all: no place either
+    const QString altitude = photoPath("altitude.jpg");
+    QVERIFY(writePhoto(altitude, {}, {}, { { "Altitude", 12.0 } }));
+    QVERIFY(!QVCocoaFunctions::readPhotoMetadata(altitude).hasLocation);
+}
+
+void PhotoMetadataTests::locationAtZeroZero()
+{
+    // A fix at exactly 0°, 0° is a place like any other: the tags are there
     const QString zero = photoPath("zero.jpg");
     QVERIFY(writePhoto(zero, {}, {},
                        { { "Latitude", 0.0 },
                          { "LatitudeRef", "N" },
                          { "Longitude", 0.0 },
-                         { "LongitudeRef", "E" } }));
-    QVERIFY(!QVCocoaFunctions::readPhotoMetadata(zero).hasLocation);
+                         { "LongitudeRef", "E" },
+                         { "Status", "A" } }));
+    const PhotoMetadata metadata = QVCocoaFunctions::readPhotoMetadata(zero);
+    QVERIFY(metadata.hasLocation);
+    QCOMPARE(metadata.latitude, 0.0);
+    QCOMPARE(metadata.longitude, 0.0);
 }
 
 void PhotoMetadataTests::pngWithoutExif()
@@ -263,6 +311,14 @@ void PhotoMetadataTests::datesInTheAppsLanguage()
     QVERIFY(QVCocoaFunctions::formatDateTime(QDateTime(), QStringLiteral("en")).isEmpty());
 }
 
-QTEST_GUILESS_MAIN(PhotoMetadataTests)
+int main(int argc, char *argv[])
+{
+    // In a time zone with daylight saving (dateTakenAcrossDaylightSaving)
+    qputenv("TZ", "America/Los_Angeles");
+    tzset();
+    QCoreApplication app(argc, argv);
+    PhotoMetadataTests tests;
+    return QTest::qExec(&tests, argc, argv);
+}
 
 #include "tst_photometadatatests.moc"
