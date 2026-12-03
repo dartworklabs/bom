@@ -1987,13 +1987,14 @@ void ControlBarTests::shareMenuStaysOnScreen()
         QTRY_VERIFY(!visibleMenu());
     }
 
-    // Too big for every side (long names, and a font a twelfth of this screen's height, so that
-    // eleven rows are taller than half the screen whatever its size), the button above the screen
+    // Too big for every side (long names in a font a sixteenth of this screen's height, so that the
+    // eleven rows are taller than half the screen but stay in one column below a button above it,
+    // whatever the screen's shape), the button above the screen
     // or in its middle: inside the screen's area, off the button, with "Other..." last and inside
     // it, every name shortened. In the middle neither side has room for every row, so some apps
     // are left out; below a button above the screen the menu has the whole height, where Qt sets
     // rows that are taller than the screen in columns, so all of them can stay.
-    const int rowFont = qMax(12, screen.height() / 12);
+    const int rowFont = qMax(12, screen.height() / 16);
     QList<OpenWith::OpenWithItem> many;
     for (int i = 1; i <= 30; ++i) {
         OpenWith::OpenWithItem item;
