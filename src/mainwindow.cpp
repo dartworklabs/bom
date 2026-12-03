@@ -98,13 +98,8 @@ const TestPose &testPose()
 #ifdef Q_OS_UNIX
 #  include <sys/stat.h>
 #elif defined Q_OS_WIN
-#  ifndef NOMINMAX
-#    define NOMINMAX
-#  endif
-#  ifndef WIN32_LEAN_AND_MEAN
-#    define WIN32_LEAN_AND_MEAN
-#  endif
-#  include <windows.h>
+// Qt's way in to windows.h (without min and max), as qvimagecore.cpp has it
+#  include <qt_windows.h>
 #endif
 
 // Linux with a Qt older than 5.15 (no QFile::moveToTrash) deletes through gio, whose Trash items
