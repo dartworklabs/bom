@@ -16,6 +16,9 @@ UpdateChecker::UpdateChecker(QObject *parent) : QObject(parent)
 
 void UpdateChecker::check(bool isStartupCheck)
 {
+    if (checking)
+        return;
+
     if (isStartupCheck) {
         QDateTime lastCheckTime = getLastCheckTime();
         if (lastCheckTime.isValid()
@@ -29,19 +32,27 @@ void UpdateChecker::check(bool isStartupCheck)
 
 void UpdateChecker::sendRequest(const QUrl &url)
 {
-    latestVersion = QVersionNumber();
+    checking = true;
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
 
     netAccessManager.get(request);
 }
 
+void UpdateChecker::fail(const char *reason)
+{
+    qWarning() << "Error checking for updates:" << reason;
+    state = State::Failed;
+    latestVersion = errorVersion();
+    emit checkedUpdates();
+}
+
 void UpdateChecker::readReply(QNetworkReply *reply)
 {
+    checking = false;
+
     if (reply->error() != QNetworkReply::NoError) {
-        qWarning() << "Error checking for updates: " + reply->errorString();
-        latestVersion = errorVersion();
-        emit checkedUpdates();
+        fail(qPrintable(reply->errorString()));
         return;
     }
 
@@ -49,21 +60,19 @@ void UpdateChecker::readReply(QNetworkReply *reply)
     QJsonDocument json = QJsonDocument::fromJson(byteArray);
 
     if (json.isNull()) {
-        qWarning() << "Error checking for updates: Received null JSON";
-        latestVersion = errorVersion();
-        emit checkedUpdates();
+        fail("Received null JSON");
         return;
     }
 
     QJsonObject object = json.object();
 
-    latestVersion = versionFromTag(object.value("tag_name").toString());
-    if (latestVersion.isNull()) {
-        qWarning() << "Error checking for updates: Release tag is not a version";
-        latestVersion = errorVersion();
-        emit checkedUpdates();
+    const QVersionNumber version = versionFromTag(object.value("tag_name").toString());
+    if (version.isNull()) {
+        fail("Release tag is not a version");
         return;
     }
+    state = State::Checked;
+    latestVersion = version;
 
     static const QRegularExpression newLineRegEx("\r?\n");
     QStringList changelogList = object.value("body").toString().split(newLineRegEx);
