@@ -14,10 +14,13 @@ public:
     explicit UpdateChecker(QObject *parent = nullptr);
 
     // Asks GitHub for the newest release, unless a request is already on its way (or, for the
-    // startup check, the last one was less than STARTUP_CHECK_INTERVAL_HOURS ago)
+    // startup check, the last one was less than STARTUP_CHECK_INTERVAL_HOURS ago). What it finds
+    // shows quietly (spec §6.14): in the About window and the empty window, never in a dialog.
+    //
+    // Builds for manual testing only (QV_TEST_IDENTITY), for screenshots of the real app:
+    // BOM_TEST_UPDATE=available:<version> answers every check at once with that release, without
+    // going online or recording the check.
     void check(bool isStartupCheck);
-
-    void openDialog();
 
     State getState() const { return state; }
 
@@ -84,17 +87,12 @@ private:
     // QV_GITHUB_REPO ("owner/repo") comes from CMake, so releases are checked where this app is
     // published
     const QString UPDATE_URL = "https://api.github.com/repos/" QV_GITHUB_REPO "/releases";
-    const QString DOWNLOAD_URL = "https://github.com/" QV_GITHUB_REPO "/releases/latest";
     // If update checking is enabled, this rate limits the auto-check that happens at startup
     const int STARTUP_CHECK_INTERVAL_HOURS = 4;
 
     State state = State::NotChecked;
     bool checking = false;
     QVersionNumber latestVersion;
-
-    QString changelog;
-
-    QDateTime releaseDate;
 
     QNetworkAccessManager netAccessManager;
 };

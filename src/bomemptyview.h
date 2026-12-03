@@ -10,6 +10,7 @@
 
 class BomDefaultAppPrompt;
 class BomPillButton;
+class BomUpdateNotice;
 class QAbstractButton;
 class QDropEvent;
 class QMenu;
@@ -28,8 +29,9 @@ class QWindow;
 // centred in its parent. When the parent is too small, the pills go side by side, else one above
 // the other, else as round icon-only buttons side by side, and the guide leaves out the formats
 // line, then the icon, then the sentence's second and first lines. The canvas behind it is the
-// parent's to paint. Under or below the block, the offer to open photos with Bom
-// (BomDefaultAppPrompt) shows where there is room; its buttons are treated like the pills.
+// parent's to paint. Under the block, one notice at a time shows where there is room: the offer to
+// open photos with Bom (BomDefaultAppPrompt) while it stands, else word of a newer version
+// (BomUpdateNotice). Their buttons are treated like the pills.
 class BomEmptyView : public QWidget
 {
     Q_OBJECT
@@ -60,6 +62,9 @@ public:
 
     // The offer to open photos with Bom
     BomDefaultAppPrompt *defaultAppPrompt() const;
+
+    // The word of a newer version, in the same row when the offer doesn't hold it
+    BomUpdateNotice *updateNotice() const;
 
     // Dark words on a light background, or light words on a dark one
     bool usesDarkPalette() const;
@@ -118,7 +123,7 @@ protected:
 private:
     // The pills and the prompt's buttons
     QList<BomPillButton *> buttons() const;
-    // Places the prompt under the block as last laid out
+    // Places the notice that has the row under the block as last laid out
     void placePrompt();
     // The visible pill whose rounded shape is at this point on the screen, if any
     BomPillButton *pillAt(const QPointF &globalPos) const;
@@ -142,6 +147,7 @@ private:
     QPointer<BomPillButton> openPill;
     QPointer<BomPillButton> recentPill;
     QPointer<BomDefaultAppPrompt> prompt;
+    QPointer<BomUpdateNotice> notice;
     QMenu *menu;
     QPointer<QWidget> canvas;
     QPointer<QWindow> watchedWindow;

@@ -1,11 +1,9 @@
 #include "updatechecker.h"
 
-#include "qvapplication.h"
-
-#include <QMessageBox>
-#include <QPushButton>
 #include <QDateTime>
-#include <QDesktopServices>
+#ifdef QV_TEST_IDENTITY
+#  include <QTimer>
+#endif
 
 UpdateChecker::UpdateChecker(QObject *parent) : QObject(parent)
 {
@@ -18,6 +16,25 @@ void UpdateChecker::check(bool isStartupCheck)
 {
     if (checking)
         return;
+
+#ifdef QV_TEST_IDENTITY
+    // A posed answer, for screenshots: that release, as if GitHub had said so
+    const QString posed = qEnvironmentVariable("BOM_TEST_UPDATE");
+    const QLatin1String available("available:");
+    if (posed.startsWith(available)) {
+        const QVersionNumber version = versionFromTag(posed.mid(available.size()));
+        if (!version.isNull()) {
+            checking = true;
+            QTimer::singleShot(0, this, [this, version]() {
+                checking = false;
+                state = State::Checked;
+                latestVersion = version;
+                emit checkedUpdates();
+            });
+            return;
+        }
+    }
+#endif
 
     if (isStartupCheck) {
         QDateTime lastCheckTime = getLastCheckTime();
@@ -74,18 +91,6 @@ void UpdateChecker::readReply(QNetworkReply *reply)
     state = State::Checked;
     latestVersion = version;
 
-    static const QRegularExpression newLineRegEx("\r?\n");
-    QStringList changelogList = object.value("body").toString().split(newLineRegEx);
-    // remove "changelog" heading
-    changelogList.removeFirst();
-    // remove additional newline if present
-    if (!changelogList.isEmpty() && changelogList.first().isEmpty())
-        changelogList.removeFirst();
-    changelog = changelogList.join("\n");
-
-    releaseDate = QDateTime::fromString(object.value("published_at").toString(), Qt::ISODate);
-    releaseDate = releaseDate.toTimeSpec(Qt::LocalTime);
-
     setLastCheckTime(QDateTime::currentDateTimeUtc());
 
     emit checkedUpdates();
@@ -101,34 +106,4 @@ QDateTime UpdateChecker::getLastCheckTime() const
 void UpdateChecker::setLastCheckTime(QDateTime value)
 {
     QSettings().setValue("lastupdatecheck", value.toSecsSinceEpoch());
-}
-
-void UpdateChecker::openDialog()
-{
-    QLocale locale;
-    auto *downloadButton = new QPushButton(
-            QIcon::fromTheme("edit-download", QIcon::fromTheme("document-save")), tr("Download"));
-
-    auto *msgBox = new QMessageBox();
-    msgBox->setWindowTitle(tr("Bom Update Available"));
-    msgBox->setText(tr("Bom %1 is available to download.").arg(latestVersion.toString()) + "\n\n"
-                    + releaseDate.toString(locale.dateFormat()) + "\n\n" + changelog);
-    msgBox->setWindowModality(Qt::ApplicationModal);
-    msgBox->setStandardButtons(QMessageBox::Close | QMessageBox::Reset);
-    msgBox->button(QMessageBox::Reset)->setText(tr("&Disable Update Checking"));
-    msgBox->addButton(downloadButton, QMessageBox::ActionRole);
-    connect(downloadButton, &QAbstractButton::clicked, this,
-            [this] { QDesktopServices::openUrl(DOWNLOAD_URL); });
-    connect(msgBox->button(QMessageBox::Reset), &QAbstractButton::clicked, qvApp, [] {
-        QSettings settings;
-        settings.beginGroup("options");
-        settings.setValue("updatenotifications", false);
-        qvApp->getSettingsManager().loadSettings();
-        QMessageBox::information(nullptr, tr("Bom Update Checking Disabled"),
-                                 tr("Update notifications on startup have been disabled.\nYou can "
-                                    "reenable them in the options dialog."),
-                                 QMessageBox::Ok);
-    });
-    msgBox->open();
-    msgBox->setDefaultButton(QMessageBox::Close);
 }

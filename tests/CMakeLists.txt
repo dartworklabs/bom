@@ -26,7 +26,9 @@ set(TEST_SOURCES
     ../src/shortcutmanager.cpp
     ../src/legacysettings.cpp
     ../src/defaultapp.cpp
+    ../src/bomnoticerow.cpp
     ../src/bomdefaultappprompt.cpp
+    ../src/bomupdatenotice.cpp
     ../src/bomtheme.cpp
     ../src/bomshadow.cpp
     ../src/bomglyphs.cpp
@@ -258,6 +260,29 @@ set_tests_properties(DefaultAppTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offs
 if(TARGET kocatalog)
     add_dependencies(defaultapptests kocatalog)
     target_compile_definitions(defaultapptests PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")
+endif()
+
+# Deleting: to the Trash without asking, then "Moved to Trash · Undo"; a folder without a Trash
+# still asks to delete at once. Against a stand-in Trash, offscreen without the Cocoa functions.
+qview_add_test(deletetests DeleteTests tst_deletetests.cpp HEADLESS)
+set_tests_properties(DeleteTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+# Word of a newer version: no dialog, About as it was, and the empty window's notice after the
+# default app offer. Built as a build for manual testing (QV_TEST_IDENTITY), whose BOM_TEST_UPDATE
+# answers update checks without going online; offscreen without the Cocoa functions.
+if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
+    qview_add_test(updatenoticetests UpdateNoticeTests tst_updatenoticetests.cpp HEADLESS)
+    target_compile_definitions(updatenoticetests PRIVATE QV_TEST_IDENTITY)
+    set_tests_properties(UpdateNoticeTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+endif()
+
+if(TARGET kocatalog)
+    foreach(KO_TEST deletetests updatenoticetests)
+        if(TARGET ${KO_TEST})
+            add_dependencies(${KO_TEST} kocatalog)
+            target_compile_definitions(${KO_TEST} PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")
+        endif()
+    endforeach()
 endif()
 
 # The Info.plist macOS reads: the document types Bom is a viewer of. The build's own on macOS;

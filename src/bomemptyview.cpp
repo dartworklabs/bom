@@ -4,6 +4,7 @@
 #include "bompillbutton.h"
 #include "bomshadow.h"
 #include "bomtheme.h"
+#include "bomupdatenotice.h"
 #include "qvapplication.h"
 #include "qvcocoafunctions.h"
 
@@ -156,6 +157,8 @@ BomEmptyView::BomEmptyView(QWidget *parent) : QWidget(parent)
 
     prompt = new BomDefaultAppPrompt(this, pillParent);
     connect(prompt, &BomDefaultAppPrompt::relayoutRequested, this, &BomEmptyView::placePrompt);
+    notice = new BomUpdateNotice(this, pillParent);
+    connect(notice, &BomUpdateNotice::relayoutRequested, this, &BomEmptyView::placePrompt);
 
     menu = new QMenu(this);
     connect(menu, &QMenu::triggered, this, [this](QAction *action) {
@@ -178,6 +181,7 @@ BomEmptyView::~BomEmptyView()
     delete openPill.data();
     delete recentPill.data();
     delete prompt.data();
+    delete notice.data();
 }
 
 void BomEmptyView::setTopInset(int inset)
@@ -199,8 +203,10 @@ void BomEmptyView::setBackgroundColor(const QColor &color)
                                                                 : BomPillButton::Tone::Light;
     openPill->setTone(tone);
     recentPill->setTone(tone);
-    // The prompt's link is bare words on the canvas, like the formats line
-    prompt->setTone(tone, backgroundColor.isValid() ? quietColor() : QColor());
+    // The notices' links are bare words on the canvas, like the formats line
+    const QColor linkColor = backgroundColor.isValid() ? quietColor() : QColor();
+    prompt->setTone(tone, linkColor);
+    notice->setTone(tone, linkColor);
     update();
 }
 
@@ -415,12 +421,21 @@ void BomEmptyView::placePrompt()
     if (!prompt || !host)
         return;
     const QRect freeArea(0, topInset, host->width(), host->height() - topInset);
-    prompt->place(isVisibleTo(host), freeArea, blockInParent);
+    const bool shown = isVisibleTo(host);
+    prompt->place(shown, freeArea, blockInParent);
+    // One notice at a time: word of a newer version once the offer gives the row up
+    if (notice)
+        notice->place(shown && !prompt->holdsRow(), freeArea, blockInParent);
 }
 
 BomDefaultAppPrompt *BomEmptyView::defaultAppPrompt() const
 {
     return prompt;
+}
+
+BomUpdateNotice *BomEmptyView::updateNotice() const
+{
+    return notice;
 }
 
 QList<BomPillButton *> BomEmptyView::buttons() const
@@ -430,9 +445,12 @@ QList<BomPillButton *> BomEmptyView::buttons() const
         if (pill)
             list.append(pill);
     }
-    if (prompt) {
-        list.append(prompt->actionButton());
-        list.append(prompt->notNowButton());
+    for (BomNoticeRow *row : { static_cast<BomNoticeRow *>(prompt.data()),
+                               static_cast<BomNoticeRow *>(notice.data()) }) {
+        if (row) {
+            list.append(row->actionButton());
+            list.append(row->notNowButton());
+        }
     }
     return list;
 }

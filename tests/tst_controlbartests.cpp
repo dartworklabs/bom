@@ -1024,6 +1024,7 @@ void ControlBarTests::wheelOverBarReachesCanvas()
 
 void ControlBarTests::buttonsDoTheWindowsActions()
 {
+    setOption("askdelete", true);
     const QStringList photos = makeFolder("actions", 3);
     auto *window = new MainWindow;
     window->resize(780, 560);
@@ -1061,7 +1062,8 @@ void ControlBarTests::buttonsDoTheWindowsActions()
     info->close();
     QTRY_VERIFY(!bar->isInfoOpen());
 
-    // Delete: the window's delete, which asks first by default, about the photo showing
+    // Delete: the window's delete, which asks first when the user wants it to, about the photo
+    // showing
     bar->button(Button::Delete)->click();
     QMessageBox *question = nullptr;
     QTRY_VERIFY((question = window->findChild<QMessageBox *>()) != nullptr);
