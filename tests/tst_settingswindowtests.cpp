@@ -63,6 +63,8 @@ private slots:
     void popupsOpenTheNativeList();
     void backgroundSwatchByKeyboard();
     void everyPageFitsAtTheSmallestSize();
+    void smallestSizeFollowsFontChanges_data();
+    void smallestSizeFollowsFontChanges();
     void unknownAdvancedValuesKept_data();
     void unknownAdvancedValuesKept();
     void longShortcutsStayReadable();
@@ -84,7 +86,8 @@ private:
     // Opens the advanced dialog from the Settings window's button
     static QVOptionsDialog *openAdvanced(BomSettingsWindow *settingsWindow);
 
-    // What choosing an entry in a combo box's list does
+    // What choosing an entry in a combo box's list does: in Qt's own list, and in Qt 5's native
+    // macOS menu, which lets an entry that can't be picked be chosen too
     static void pick(QComboBox *comboBox, int index);
 
     // Opens the shortcut editor for a row of the advanced dialog, types keys into it unless they
@@ -115,11 +118,21 @@ private:
     // The values of a popup that wouldn't fit where it draws its value
     static QStringList elidedValues(const BomPopup *popup);
 
-    // Where a popup's painted value is, from its left to its right inked pixel (none: invalid)
+    // Where a popup's painted value is, from its left to its right inked pixel, in the popup's
+    // coordinates at any scale (none: invalid)
     static QPair<int, int> paintedValueSpan(BomPopup *popup);
 
-    // How many pixels of an image inside a rectangle are dark, as text in ink is
-    static int darkPixels(const QImage &image, const QRect &rect);
+    // What is wrong with how a popup paints its value: empty if it is all there, ending at the
+    // right of where values go
+    static QString paintedValueProblem(BomPopup *popup);
+
+    // How many pixels of a grabbed image inside a rectangle (in the grabbed widget's coordinates)
+    // are dark, as text in ink is
+    static int darkPixels(const QImage &image, const QRectF &rect);
+
+    // What doesn't fit in its page, the first found, when the advanced dialog is at its smallest:
+    // a control sticking out of its page's view, or a popup's value not painted in full
+    static QString overflowAtTheSmallestSize(QVOptionsDialog *advanced, const QString &language);
 
     // The languages the windows are checked in: English, and Korean if the catalog was built
     // (failing if it was but doesn't load)
@@ -253,12 +266,16 @@ QStringList SettingsWindowTests::elidedValues(const BomPopup *popup)
 
 QPair<int, int> SettingsWindowTests::paintedValueSpan(BomPopup *popup)
 {
-    // The value is muted text right of the popup's left padding and left of its chevrons
+    // The value is muted text right of the popup's left padding and left of its chevrons. The
+    // image has the screen's pixels, so the value's columns are found there and given back in the
+    // popup's own.
     const QImage image = popup->grab().toImage();
+    const qreal ratio = image.devicePixelRatio();
     const QRect value = popup->valueRect();
+    const int lastColumn = qMin(image.width() - 1, qCeil((value.right() + 2) * ratio) - 1);
     int left = -1;
     int right = -1;
-    for (int x = 0; x <= value.right() + 1 && x < image.width(); ++x) {
+    for (int x = 0; x <= lastColumn; ++x) {
         for (int y = 0; y < image.height(); ++y) {
             const QColor colour = image.pixelColor(x, y);
             if (colour.alpha() > 40 && colour.lightness() < 200) {
@@ -269,13 +286,47 @@ QPair<int, int> SettingsWindowTests::paintedValueSpan(BomPopup *popup)
             }
         }
     }
-    return { left, right };
+    if (left < 0)
+        return { -1, -1 };
+    return { qFloor(left / ratio), qFloor(right / ratio) };
 }
 
-int SettingsWindowTests::darkPixels(const QImage &image, const QRect &rect)
+QString SettingsWindowTests::paintedValueProblem(BomPopup *popup)
+{
+    // The whole value right-aligned where values go: its ink from where the font puts the first
+    // glyph's to the last one's (which the value's edge may clip), give or take the pixels
+    // anti-aliasing and rounding take at any scale, and nothing left of where values go
+    const QString text = popup->currentText();
+    const QPair<int, int> span = paintedValueSpan(popup);
+    const QRect value = popup->valueRect();
+    const QFontMetricsF metrics(popup->font());
+    const qreal start = value.right() + 1 - metrics.horizontalAdvance(text);
+    const QRectF ink = metrics.tightBoundingRect(text);
+    const qreal inkLeft = start + ink.left();
+    const qreal inkRight = qMin<qreal>(start + ink.right(), value.right());
+    if (span.first < 0)
+        return QStringLiteral("%1: \"%2\" not painted").arg(popup->objectName(), text);
+    if (span.first < value.left() - 1 || span.first > inkLeft + 3 || span.second < inkRight - 3) {
+        return QStringLiteral("%1: \"%2\" painted at %3..%4, its ink is at %5..%6, values at "
+                              "%7..%8")
+                .arg(popup->objectName(), text)
+                .arg(span.first)
+                .arg(span.second)
+                .arg(inkLeft)
+                .arg(inkRight)
+                .arg(value.left())
+                .arg(value.right());
+    }
+    return QString();
+}
+
+int SettingsWindowTests::darkPixels(const QImage &image, const QRectF &rect)
 {
     int dark = 0;
-    const QRect inside = rect.intersected(image.rect());
+    const qreal ratio = image.devicePixelRatio();
+    const QRect inside = QRectF(rect.topLeft() * ratio, rect.size() * ratio)
+                                 .toAlignedRect()
+                                 .intersected(image.rect());
     for (int y = inside.top(); y <= inside.bottom(); ++y) {
         for (int x = inside.left(); x <= inside.right(); ++x) {
             const QColor colour = image.pixelColor(x, y);
@@ -283,6 +334,52 @@ int SettingsWindowTests::darkPixels(const QImage &image, const QRect &rect)
         }
     }
     return dark;
+}
+
+QString SettingsWindowTests::overflowAtTheSmallestSize(QVOptionsDialog *advanced,
+                                                       const QString &language)
+{
+    advanced->resize(advanced->minimumSize());
+    if (advanced->size() != advanced->minimumSize())
+        return QStringLiteral("%1: not at the smallest size").arg(language);
+    auto *sidebar = advanced->findChild<BomSidebar *>("categoryList");
+    auto *pages = advanced->findChild<QStackedWidget *>("stackedWidget");
+    for (int page = 0; page < pages->count(); ++page) {
+        sidebar->setCurrentRow(page);
+        QCoreApplication::processEvents();
+        advanced->layout()->activate();
+        QWidget *pageWidget = pages->currentWidget();
+        const auto *area = qobject_cast<QScrollArea *>(pageWidget);
+        QWidget *view = area ? area->viewport() : pageWidget;
+        if (view->width() <= 0)
+            return QStringLiteral("%1: page %2 has no width").arg(language).arg(page);
+        const auto controls = pageWidget->findChildren<QWidget *>();
+        for (QWidget *control : controls) {
+            if (!control->isVisibleTo(advanced) || control == view
+                || !(qobject_cast<QLabel *>(control) || qobject_cast<QAbstractButton *>(control)
+                     || qobject_cast<QComboBox *>(control)
+                     || qobject_cast<QAbstractSpinBox *>(control)
+                     || qobject_cast<QTableWidget *>(control)))
+                continue;
+            const QPoint topLeft = control->mapTo(view, QPoint(0, 0));
+            if (topLeft.x() < 0 || topLeft.x() + control->width() > view->width()) {
+                return QStringLiteral("%1: page %2, %3 at %4..%5, view %6")
+                        .arg(language)
+                        .arg(page)
+                        .arg(control->objectName())
+                        .arg(topLeft.x())
+                        .arg(topLeft.x() + control->width())
+                        .arg(view->width());
+            }
+            // and the popups' values show in full
+            if (auto *popup = qobject_cast<BomPopup *>(control)) {
+                const QString problem = paintedValueProblem(popup);
+                if (!problem.isEmpty())
+                    return language + QStringLiteral(": ") + problem;
+            }
+        }
+    }
+    return QString();
 }
 
 QStringList SettingsWindowTests::languages()
@@ -641,8 +738,10 @@ void SettingsWindowTests::themeSwitchRepaints()
     auto *settingsWindow = openSettings();
     QVERIFY(settingsWindow);
 
+    // At the point given in the window's coordinates, at any scale
     const auto pixel = [settingsWindow](const QPoint &point) {
-        return settingsWindow->grab().toImage().pixelColor(point);
+        const QImage image = settingsWindow->grab().toImage();
+        return image.pixelColor((QPointF(point) * image.devicePixelRatio()).toPoint());
     };
     // The margin around the cards is plain canvas; inside the first card, left of its label, is
     // the card's well
@@ -1125,13 +1224,8 @@ void SettingsWindowTests::popupValuesNeverElided()
                 const QRect inWindow(popup->mapTo(settingsWindow, QPoint(0, 0)), popup->size());
                 QVERIFY(settingsWindow->rect().contains(inWindow));
                 // and as painted: the whole value, ending at the right of where values go
-                const QFontMetrics metrics(popup->font());
-                const QPair<int, int> span = paintedValueSpan(popup);
-                const QString text = popup->currentText();
-                QVERIFY2(span.first >= popup->valueRect().left() - 1, qPrintable(text));
-                QVERIFY2(span.second >= popup->valueRect().right() - 3, qPrintable(text));
-                QVERIFY2(span.second - span.first + 1 >= metrics.horizontalAdvance(text) - 4,
-                         qPrintable(text));
+                const QString problem = paintedValueProblem(popup);
+                QVERIFY2(problem.isEmpty(), qPrintable(language + ": " + problem));
             }
             closeAll();
         }
@@ -1143,10 +1237,20 @@ void SettingsWindowTests::popupValuesNeverElided()
         for (int page = 0; page < pages->count(); ++page) {
             pages->setCurrentIndex(page);
             QCoreApplication::processEvents();
-            for (const BomPopup *popup : advancedPopups) {
-                if (popup->isVisibleTo(advanced))
-                    QVERIFY2(elidedValues(popup).isEmpty(),
-                             qPrintable(language + ": " + elidedValues(popup).join(", ")));
+            for (BomPopup *popup : advancedPopups) {
+                if (!popup->isVisibleTo(advanced))
+                    continue;
+                QVERIFY2(elidedValues(popup).isEmpty(),
+                         qPrintable(language + ": " + elidedValues(popup).join(", ")));
+                // Each value as painted, shown without changing a setting
+                const QSignalBlocker blocker(popup);
+                const int shown = popup->currentIndex();
+                for (int i = 0; i < popup->count(); ++i) {
+                    popup->setCurrentIndex(i);
+                    const QString problem = paintedValueProblem(popup);
+                    QVERIFY2(problem.isEmpty(), qPrintable(language + ": " + problem));
+                }
+                popup->setCurrentIndex(shown);
             }
         }
         closeAll();
@@ -1409,40 +1513,50 @@ void SettingsWindowTests::everyPageFitsAtTheSmallestSize()
         auto *advanced = openAdvanced(openSettings());
         QVERIFY(advanced);
         QVERIFY(advanced->minimumWidth() >= 640);
-        advanced->resize(advanced->minimumSize());
-        QCOMPARE(advanced->size(), advanced->minimumSize());
-        auto *sidebar = advanced->findChild<BomSidebar *>("categoryList");
-        auto *pages = advanced->findChild<QStackedWidget *>("stackedWidget");
-        for (int page = 0; page < pages->count(); ++page) {
-            sidebar->setCurrentRow(page);
-            QCoreApplication::processEvents();
-            advanced->layout()->activate();
-            QWidget *pageWidget = pages->currentWidget();
-            const auto *area = qobject_cast<QScrollArea *>(pageWidget);
-            QWidget *view = area ? area->viewport() : pageWidget;
-            QVERIFY(view->width() > 0);
-            const auto controls = pageWidget->findChildren<QWidget *>();
-            for (QWidget *control : controls) {
-                if (!control->isVisibleTo(advanced) || control == view
-                    || !(qobject_cast<QLabel *>(control) || qobject_cast<QAbstractButton *>(control)
-                         || qobject_cast<QComboBox *>(control)
-                         || qobject_cast<QAbstractSpinBox *>(control)
-                         || qobject_cast<QTableWidget *>(control)))
-                    continue;
-                const QPoint topLeft = control->mapTo(view, QPoint(0, 0));
-                QVERIFY2(topLeft.x() >= 0 && topLeft.x() + control->width() <= view->width(),
-                         qPrintable(QStringLiteral("%1: page %2, %3 at %4..%5, view %6")
-                                            .arg(language)
-                                            .arg(page)
-                                            .arg(control->objectName())
-                                            .arg(topLeft.x())
-                                            .arg(topLeft.x() + control->width())
-                                            .arg(view->width())));
-            }
-        }
+        const QString overflow = overflowAtTheSmallestSize(advanced, language);
+        QVERIFY2(overflow.isEmpty(), qPrintable(overflow));
         closeAll();
         QCoreApplication::removeTranslator(&translator);
     }
+}
+
+void SettingsWindowTests::smallestSizeFollowsFontChanges_data()
+{
+    QTest::addColumn<bool>("applicationFont");
+    QTest::newRow("dialog font") << false;
+    QTest::newRow("application font") << true;
+}
+
+void SettingsWindowTests::smallestSizeFollowsFontChanges()
+{
+    QFETCH(bool, applicationFont);
+
+    // Larger text on the pages, then the dialog hears of a font change: its smallest size grows
+    // so that every page still fits
+    auto *advanced = openAdvanced(openSettings());
+    QVERIFY(advanced);
+    const int before = advanced->minimumWidth();
+    auto *pages = advanced->findChild<QStackedWidget *>("stackedWidget");
+    pages->setFont(BomTheme::font(26, 400));
+    if (applicationFont) {
+        QEvent change(QEvent::ApplicationFontChange);
+        QCoreApplication::sendEvent(advanced, &change);
+    } else {
+        QFont dialogFont = advanced->font();
+        dialogFont.setPointSizeF(dialogFont.pointSizeF() + 4);
+        advanced->setFont(dialogFont);
+    }
+    QCoreApplication::processEvents();
+    QVERIFY(advanced->minimumWidth() > before);
+    const QString overflow = overflowAtTheSmallestSize(advanced, QStringLiteral("26 pt"));
+    QVERIFY2(overflow.isEmpty(), qPrintable(overflow));
+
+    // and shrinks back with it
+    pages->setFont(BomTheme::font(13, 400, -0.005));
+    QEvent change(QEvent::ApplicationFontChange);
+    QCoreApplication::sendEvent(advanced, &change);
+    QCoreApplication::processEvents();
+    QCOMPARE(advanced->minimumWidth(), before);
 }
 
 void SettingsWindowTests::unknownAdvancedValuesKept_data()
@@ -1519,7 +1633,21 @@ void SettingsWindowTests::unknownAdvancedValuesKept()
     }
     advanced = openAdvanced(openSettings());
     if (auto *popup = advanced->findChild<BomPopup *>(control)) {
-        popup->setCurrentIndex(0);
+        QPushButton *apply =
+                advanced->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Apply);
+        // Choosing the unknown entry, as Qt 5's native menu lets one, changes nothing
+        const int unknown = popup->currentIndex();
+        QVERIFY(!popup->isPickable(unknown));
+        pick(popup, unknown);
+        QVERIFY(!apply->isEnabled());
+        QCOMPARE(popup->currentText(), QString("Unknown"));
+        // Once a choice is picked, the list offers only choices, so a menu opened again can't
+        // take the pick back
+        pick(popup, 0);
+        QVERIFY(apply->isEnabled());
+        QCOMPARE(popup->findText(QStringLiteral("Unknown")), -1);
+        for (int i = 0; i < popup->count(); ++i)
+            QVERIFY(popup->isPickable(i));
         pressOk(advanced);
         QVERIFY(storedOption(key).isValid());
         QVERIFY(storedOption(key) != stored);
@@ -1534,7 +1662,7 @@ void SettingsWindowTests::unknownAdvancedValuesKept()
 
 void SettingsWindowTests::longShortcutsStayReadable()
 {
-    // Four long sequences for one shortcut: the caps' column grows, and what still doesn't fit is
+    // Eight long sequences for one shortcut: the caps' column grows, and what still doesn't fit is
     // one "…" cap, with all of them in the tooltip
     const int openRow = shortcutRow("open");
     const QStringList saved = {
@@ -1542,6 +1670,10 @@ void SettingsWindowTests::longShortcutsStayReadable()
         QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::META | Qt::Key_PageUp).toString(),
         QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::META | Qt::Key_End).toString(),
         QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::META | Qt::Key_Home).toString(),
+        QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::META | Qt::Key_F9).toString(),
+        QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::META | Qt::Key_F10).toString(),
+        QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::META | Qt::Key_F11).toString(),
+        QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::META | Qt::Key_F12).toString(),
     };
     {
         QSettings settings;
@@ -1557,20 +1689,30 @@ void SettingsWindowTests::longShortcutsStayReadable()
 
     const QModelIndex keys = table->model()->index(openRow, 1);
     const QStringList caps = BomKeyCapDelegate::keyCaps(keys);
-    QCOMPARE(caps.count(), 4);
+    QCOMPARE(caps.count(), 8);
+    QCOMPARE(table->horizontalHeader()->sectionSize(1), 360);
     bool elided = false;
-    const QVector<QRectF> shown =
-            BomKeyCapDelegate::capRects(table->visualRect(keys), caps, &elided);
-    // Every cap shown lies in its cell, after room for the "…" cap
-    for (const QRectF &cap : shown)
-        QVERIFY(table->visualRect(keys).contains(cap.toRect()));
-    if (elided)
-        QVERIFY(shown.count() < caps.count());
-    else
-        QCOMPARE(shown.count(), caps.count());
+    const QRect cell = table->visualRect(keys);
+    const QVector<QRectF> shown = BomKeyCapDelegate::capRects(cell, caps, &elided);
+    QVERIFY(elided);
+    QVERIFY(!shown.isEmpty());
+    QVERIFY(shown.count() < caps.count());
+    // Every cap shown lies in its cell, and so does the "…" cap before them
+    const QRectF ellipsis = BomKeyCapDelegate::ellipsisCap(cell, shown);
+    for (const QRectF &cap : shown + QVector<QRectF>{ ellipsis })
+        QVERIFY(cell.contains(cap.toRect()));
+    QVERIFY(ellipsis.right() < shown.first().left());
     const QString tooltip = table->item(openRow, 1)->toolTip();
     for (const QString &cap : caps)
         QVERIFY2(tooltip.contains(cap), qPrintable(cap));
+
+    // and are painted: the "…" and the keys of the last cap
+    table->clearSelection();
+    table->scrollToItem(table->item(openRow, 1));
+    QCoreApplication::processEvents();
+    const QImage painted = table->viewport()->grab().toImage();
+    QVERIFY(darkPixels(painted, ellipsis.adjusted(3, 3, -3, -3)) > 0);
+    QVERIFY(darkPixels(painted, shown.constLast().adjusted(4, 4, -4, -4)) > 4);
 }
 
 void SettingsWindowTests::shortcutsSavedElsewhereShow()

@@ -23,6 +23,7 @@ public:
     ~QVOptionsDialog() override;
 
 protected:
+    bool event(QEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
     void done(int r) override;
 
@@ -56,6 +57,8 @@ protected:
     void shortcutsUpdated();
     // Sets the smallest width at which every page fits
     void fitMinimumSize();
+    // The same, once the pages have a new font
+    void fitMinimumSizeLater();
     void updateButtonBox();
     void bgColorButtonClicked();
     void updateBgColorButton();
@@ -98,6 +101,10 @@ private:
     bool isShortcutEdited(int index) const;
 
     bool languageRestartMessageShown;
+
+    // The form's own smallest width, which the pages' widths add to
+    int formMinimumWidth = -1;
+    bool fitPending = false;
 };
 
 #endif // QVOPTIONSDIALOG_H

@@ -140,6 +140,9 @@ public:
     // Where the value is drawn
     QRect valueRect() const;
 
+    // Whether an item can be picked; one that can't stands for a value that isn't a choice
+    bool isPickable(int index) const;
+
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
@@ -148,6 +151,9 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
+    // Once a choice is current, removes the items after it that can't be picked
+    void dropUnpickable(int index);
+
     QStringList reservedTexts;
 };
 
@@ -206,6 +212,9 @@ public:
     // rest don't fit, which then share one "…" cap before them
     static QVector<QRectF> capRects(const QRect &cell, const QStringList &caps,
                                     bool *elided = nullptr);
+
+    // Where that "…" cap goes, before the caps shown (capRects)
+    static QRectF ellipsisCap(const QRect &cell, const QVector<QRectF> &shown);
 
     QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override;
     void paint(QPainter *painter, const QStyleOptionViewItem &option,

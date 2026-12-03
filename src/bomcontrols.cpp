@@ -803,6 +803,29 @@ BomPopup::BomPopup(QWidget *parent) : QComboBox(parent)
     // Layouts hear about added or removed items, which can change the width
     setSizeAdjustPolicy(QComboBox::AdjustToContents);
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    // An item that can't be picked shows a stored value that isn't one of the choices, after
+    // them. It goes as soon as a choice is current, so no list offers it again: Qt 5's native
+    // macOS menu doesn't grey it out and lets it be chosen, which would take back that choice.
+    // (Connected first, so whoever hears of the change after this finds the list as it stays.)
+    connect(this, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            &BomPopup::dropUnpickable);
+}
+
+bool BomPopup::isPickable(int index) const
+{
+    const QModelIndex item = model()->index(index, modelColumn(), rootModelIndex());
+    return item.isValid() && (model()->flags(item) & Qt::ItemIsEnabled);
+}
+
+void BomPopup::dropUnpickable(int index)
+{
+    if (!isPickable(index))
+        return;
+    // Only those after it, so the current item keeps the index everyone is told
+    for (int i = count() - 1; i > index; --i) {
+        if (!isPickable(i))
+            removeItem(i);
+    }
 }
 
 void BomPopup::setReservedTexts(const QStringList &texts)
@@ -983,6 +1006,13 @@ QVector<QRectF> BomKeyCapDelegate::capRects(const QRect &cell, const QStringList
     return capRectsFor(cell, caps, BomControls::RowInset, elided);
 }
 
+QRectF BomKeyCapDelegate::ellipsisCap(const QRect &cell, const QVector<QRectF> &shown)
+{
+    const qreal right =
+            shown.isEmpty() ? cell.right() + 1 - BomControls::RowInset : shown.first().left() - 6;
+    return { right - 22, cell.top() + (cell.height() - 22) / 2.0, 22, 22 };
+}
+
 QSize BomKeyCapDelegate::sizeHint(const QStyleOptionViewItem &option,
                                   const QModelIndex &index) const
 {
@@ -1034,9 +1064,7 @@ void BomKeyCapDelegate::paint(QPainter *painter, const QStyleOptionViewItem &opt
         // Those that don't fit are summed up in a "…" cap before the rest (the cell's tooltip has
         // them all)
         if (elided) {
-            const qreal right =
-                    rects.isEmpty() ? cell.right() + 1 - inset : rects.first().left() - 6;
-            rects.prepend(QRectF(right - 22, cell.top() + (cell.height() - 22) / 2.0, 22, 22));
+            rects.prepend(ellipsisCap(cell, rects));
             shown.prepend(QStringLiteral("…"));
         }
         for (int i = 0; i < rects.count(); ++i) {

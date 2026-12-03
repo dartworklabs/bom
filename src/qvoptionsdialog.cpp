@@ -11,6 +11,7 @@
 #include <QMessageBox>
 #include <QSettings>
 #include <QKeySequence>
+#include <QTimer>
 
 #include <QDebug>
 
@@ -48,7 +49,8 @@ QString unknownChoice()
 }
 
 // Shows the stored value. One that isn't a choice gets an item of its own after the choices, which
-// can't be picked, so the value stays as it is until one of them is.
+// can't be picked, so the value stays as it is until one of them is (and then the item goes, see
+// BomPopup).
 void showComboValue(QComboBox *comboBox, const QVariant &value, bool byData)
 {
     const int offered = offeredCount(comboBox);
@@ -256,6 +258,14 @@ void QVOptionsDialog::setUpLook()
 void QVOptionsDialog::applyTheme()
 {
     BomControls::themeWindow(this);
+}
+
+bool QVOptionsDialog::event(QEvent *event)
+{
+    // Text of another size needs another width
+    if (event->type() == QEvent::FontChange || event->type() == QEvent::ApplicationFontChange)
+        fitMinimumSizeLater();
+    return QDialog::event(event);
 }
 
 bool QVOptionsDialog::eventFilter(QObject *watched, QEvent *event)
@@ -603,11 +613,13 @@ void QVOptionsDialog::updateShortcutsTable()
     for (int i = 0; i < transientShortcuts.length(); i++) {
         const QStringList &shortcuts = transientShortcuts.value(i);
         QTableWidgetItem *item = ui->shortcutsTable->item(i, 1);
-        const QString readable = ShortcutManager::stringListToReadableString(shortcuts);
+        // Each sequence on its own: ShortcutManager::stringListToReadableString makes one key
+        // sequence of them all, which holds four keys at most
+        const QStringList caps = keyCapsOf(shortcuts);
+        const QString readable = caps.join(QStringLiteral(", "));
         item->setText(readable);
         // All of them, also where the caps don't all fit
         item->setToolTip(readable);
-        const QStringList caps = keyCapsOf(shortcuts);
         item->setData(Qt::UserRole, caps);
         widest = qMax(widest, BomKeyCapDelegate::capsWidth(caps));
     }
@@ -652,8 +664,22 @@ void QVOptionsDialog::fitMinimumSize()
     pageWidth = qMax(pageWidth,
                      margins.left() + margins.right() + minimumNamesColumn + maximumKeysColumn
                              + scrollBarWidth(ui->shortcutsTable));
-    setMinimumWidth(qMax(minimumWidth(),
+    if (formMinimumWidth < 0)
+        formMinimumWidth = minimumWidth();
+    setMinimumWidth(qMax(formMinimumWidth,
                          BomSidebar::Width + ui->sidebarHairline->minimumWidth() + pageWidth));
+}
+
+void QVOptionsDialog::fitMinimumSizeLater()
+{
+    // The dialog hears of a font change before its pages are laid out with it
+    if (fitPending)
+        return;
+    fitPending = true;
+    QTimer::singleShot(0, this, [this] {
+        fitPending = false;
+        fitMinimumSize();
+    });
 }
 
 void QVOptionsDialog::shortcutCellDoubleClicked(int row, int column)
