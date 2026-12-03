@@ -38,11 +38,67 @@ public:
         QString mimeType;
     };
 
+    // Which version of a file is meant: a rewrite changes the size or modification time, and
+    // replacing the file (even with both kept) changes the inode where there is one
+    struct FileVersion
+    {
+        qint64 size = -1; // negative when unknown: missing, not a regular file, or see below
+        // Last modification: ns since 1970 on Unix, FILETIME (100 ns units since 1601) on Windows,
+        // ms since 1970 elsewhere
+        qint64 modified = 0;
+        // Not the status change time: opening a file through Finder or `open` adds an extended
+        // attribute (com.apple.lastuseddate#PS) about a second later, which moves it
+        // Which file: inode and device, or the 128-bit file ID (ReFS needs all of it) and volume
+        // serial number on Windows
+        quint64 inode = 0;
+        quint64 inodeHigh = 0;
+        quint64 device = 0;
+
+        // An unknown version matches nothing, itself included
+        bool operator==(const FileVersion &other) const
+        {
+            if (size < 0 || other.size < 0)
+                return false;
+            return size == other.size && modified == other.modified && inode == other.inode
+                    && inodeHigh == other.inodeHigh && device == other.device;
+        }
+        bool operator!=(const FileVersion &other) const { return !(*this == other); }
+
+        // Not a real version: the file changed while it was being read, so the pixels may be of
+        // either version, or a mix. Equal to no version, itself included.
+        static FileVersion changedWhileReading()
+        {
+            FileVersion version;
+            version.size = -2;
+            return version;
+        }
+    };
+
+    // How a read failed, as far as the read itself could tell
+    enum class ReadFailure {
+        // Nothing more is known than the reader's error
+        Unknown,
+        // Nothing at the path, nor at the path with an extension added
+        NotFound,
+        // Something there that couldn't be opened or read: no permission, not a regular file, too
+        // many files open, or a cloud file that isn't downloaded
+        NotOpened,
+        // Opened, but the reader couldn't decode it: errorNum is the reader's error
+        NotDecoded,
+        // The file changed between being asked for and being opened
+        Replaced
+    };
+
     struct ErrorData
     {
         bool hasError = false;
         int errorNum = 0;
         QString errorString;
+        ReadFailure failure = ReadFailure::Unknown;
+        // The file the read failed on: the path, or the file found by adding an extension to it
+        QString sourceFilePath;
+        // That file's version when the read failed (unknown where it couldn't be looked at)
+        FileVersion version;
     };
 
     struct FileDetails
@@ -77,42 +133,6 @@ public:
         {
             return dirPath != other.dirPath || fileCount != other.fileCount
                     || sortMode != other.sortMode || sortDescending != other.sortDescending;
-        }
-    };
-
-    // Which version of a file is meant: a rewrite changes the size or modification time, and
-    // replacing the file (even with both kept) changes the inode where there is one
-    struct FileVersion
-    {
-        qint64 size = -1; // negative when unknown: missing, not a regular file, or see below
-        // Last modification: ns since 1970 on Unix, FILETIME (100 ns units since 1601) on Windows,
-        // ms since 1970 elsewhere
-        qint64 modified = 0;
-        // Not the status change time: opening a file through Finder or `open` adds an extended
-        // attribute (com.apple.lastuseddate#PS) about a second later, which moves it
-        // Which file: inode and device, or the 128-bit file ID (ReFS needs all of it) and volume
-        // serial number on Windows
-        quint64 inode = 0;
-        quint64 inodeHigh = 0;
-        quint64 device = 0;
-
-        // An unknown version matches nothing, itself included
-        bool operator==(const FileVersion &other) const
-        {
-            if (size < 0 || other.size < 0)
-                return false;
-            return size == other.size && modified == other.modified && inode == other.inode
-                    && inodeHigh == other.inodeHigh && device == other.device;
-        }
-        bool operator!=(const FileVersion &other) const { return !(*this == other); }
-
-        // Not a real version: the file changed while it was being read, so the pixels may be of
-        // either version, or a mix. Equal to no version, itself included.
-        static FileVersion changedWhileReading()
-        {
-            FileVersion version;
-            version.size = -2;
-            return version;
         }
     };
 
@@ -179,6 +199,8 @@ public:
                                      const FileVersion &fileVersion,
                                      const QColorSpace &targetColorSpace);
     static FileVersion getFileVersion(const QString &filePath);
+    // Whether nothing is at the path any more (on Unix: not when only the way to it is barred)
+    static bool isFileGone(const QString &filePath);
     QColorSpace getTargetColorSpace() const;
     QColorSpace detectDisplayColorSpace() const;
 
@@ -217,6 +239,10 @@ public:
     // the file shown.
     QString getNavigationTargetPath() const;
     int getNavigationTargetIndex() const;
+    // Where a file that isn't in the folder's list (one that is gone, say) would be in it, by the
+    // order the list has and with the keys the list uses: the index of the first file after it,
+    // or the list's size. At its start when the list is in random order.
+    int getFolderInsertionIndex(const QString &filePath) const;
 
     // The shown animation is paused only because another file is loading
     bool isPausedForLoad() const { return pausedForLoad; }

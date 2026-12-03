@@ -142,7 +142,8 @@ QList<OpenWith::OpenWithItem> OpenWith::getOpenWithItemsFromDesktopFiles(const Q
 void OpenWith::showOpenWithDialog(QWidget *parent)
 {
     auto mainWindow = reinterpret_cast<MainWindow *>(parent);
-    showOpenWithDialog(parent, mainWindow->getCurrentFileDetails().fileInfo.absoluteFilePath());
+    // The photo shown, or for a file that couldn't be opened, the one its read tried
+    showOpenWithDialog(parent, mainWindow->getActionFilePath());
 }
 
 namespace {

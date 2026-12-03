@@ -8,6 +8,7 @@
 #include <QPointer>
 #include <QScreen>
 #include <QStyleHints>
+#include <QtMath>
 
 namespace {
 
@@ -180,4 +181,48 @@ BomThemeNotifier *BomTheme::notifier()
     if (!instance)
         instance = new BomThemeNotifier(QCoreApplication::instance());
     return instance;
+}
+
+qreal BomTheme::contrastRatio(const QColor &first, const QColor &second)
+{
+    // WCAG 2 relative luminance of an opaque colour
+    const auto luminance = [](const QColor &color) {
+        const auto linear = [](qreal channel) {
+            return channel <= 0.04045 ? channel / 12.92 : qPow((channel + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF())
+                + 0.0722 * linear(color.blueF());
+    };
+    const qreal a = luminance(first);
+    const qreal b = luminance(second);
+    return (qMax(a, b) + 0.05) / (qMin(a, b) + 0.05);
+}
+
+QColor BomTheme::firstReadable(std::initializer_list<QColor> colors, const QColor &background)
+{
+    QColor chosen;
+    for (const QColor &color : colors) {
+        chosen = color;
+        if (contrastRatio(color, background) >= MinimumContrast)
+            break;
+    }
+    return chosen;
+}
+
+bool BomTheme::usesDarkPaletteOn(const QColor &background)
+{
+    if (!background.isValid())
+        return isDark();
+    const bool dark = QVApplication::getPerceivedBrightness(background) < 0.5;
+    if (contrastRatio(paletteFor(dark).ink, background) < MinimumContrast)
+        return !dark;
+    return dark;
+}
+
+QColor BomTheme::quietColorOn(const QColor &background)
+{
+    const Palette colors = paletteFor(usesDarkPaletteOn(background));
+    if (!background.isValid())
+        return colors.muted;
+    return firstReadable({ colors.muted, colors.ink }, background);
 }

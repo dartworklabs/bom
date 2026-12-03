@@ -42,6 +42,9 @@ public:
     void originalSize();
 
     void goToFile(const GoToFileMode &mode, int index = 0);
+    // Whether goToFile has a file to go to that way. Only a file shown that isn't in the folder's
+    // list (one that is gone, say) can be without one: before or after where it would be.
+    bool canGoToFile(GoToFileMode mode) const;
 
     void settingsUpdated();
 
@@ -145,6 +148,9 @@ private:
     void endTrackpadGesture();
     void smartZoom(const QPoint &pos);
     void placeLoadingIndicator();
+    // Where the file shown would be in the folder's list when it isn't in it (and nothing else is
+    // loading), else -1
+    int unlistedInsertionIndex() const;
     // Whether the photo area, less the titlebar over its top, has room to fit the photo in (at
     // least a pixel each way). Without it the view leaves its scale and scroll as they are and
     // fits again once there is room.
