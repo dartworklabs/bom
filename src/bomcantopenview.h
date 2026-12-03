@@ -1,0 +1,130 @@
+#ifndef BOMCANTOPENVIEW_H
+#define BOMCANTOPENVIEW_H
+
+#include <QColor>
+#include <QPointer>
+#include <QWidget>
+
+class BomPillButton;
+class QAbstractButton;
+class QMimeData;
+
+// What the photo area shows when the file can't be opened (spec §6.11): "Can't Open This Photo",
+// one line saying why, and two grey pills, Open in Another App and Show in Finder (in the
+// platform's words), centred in the photo area.
+//
+// This widget paints the words and lets every click, double click and drop through to what is
+// underneath, so its blank parts act exactly like the canvas. The pills are ordinary buttons of
+// their own in the same parent, just above it; files dropped on them open as on the canvas
+// (mimeDataDropped). The view keeps the block centred across the area it is given and a little
+// above its middle, clear of the bar below it; where the area is too short it leaves out the
+// reason, then the title. Long words wrap, and the pills go one above the other when they don't
+// fit side by side. The canvas behind it is the parent's to paint.
+class BomCantOpenView : public QWidget
+{
+    Q_OBJECT
+
+public:
+    enum class Reason {
+        // The file isn't there any more: deleted or moved
+        Missing,
+        // Not a format Bom reads
+        Unsupported,
+        // A format Bom reads, but the data is broken or cut short (an empty file too)
+        Damaged,
+        // The file is there but couldn't be opened, e.g. without permission
+        Unreadable
+    };
+
+    // Why a file couldn't be opened, from the reader's error (a QImageReader::ImageReaderError)
+    // and the file as it is now
+    static Reason reasonFor(int readerError, bool exists, qint64 size);
+
+    // The parent is the area the view centres in, and holds the pills too
+    explicit BomCantOpenView(QWidget *parent);
+    ~BomCantOpenView() override;
+
+    void setReason(Reason reason);
+    Reason reason() const { return currentReason; }
+
+    // Where to centre, in the parent's coordinates (the photo area less what covers its top), and
+    // the line the block keeps above (the top of the bar), or the area's bottom if there is none
+    void setPlacement(const QRect &area, int clearAbove);
+
+    // The colour the parent paints behind the view when the user picked one, or an invalid colour
+    // for the theme's canvas. On the user's colour the words and pills take the light or the dark
+    // palette, whichever reads on it.
+    void setBackgroundColor(const QColor &color);
+
+    // The words of the Show in Finder pill: the window's action for it, without its mnemonic
+    void setRevealText(const QString &text);
+
+    QAbstractButton *openWithButton() const;
+    QAbstractButton *revealButton() const;
+
+    QString titleText() const { return title; }
+    QString reasonText() const;
+
+    // Where the words are, in this widget's coordinates; empty for a part left out to make room
+    QRect titleRect() const { return titleArea; }
+    QRect reasonRect() const { return reasonArea; }
+
+    // Sizes and spacing (spec §6.1; the pills as the About window's): the title 17pt and the reason
+    // 14pt wrapped at most MaxTextWidth wide, TitleToReason and ReasonToPills apart, grey pills
+    // PillHeight high and PillSpacing apart, EdgeMargin from the area's edges, BarGap above the bar
+    enum : int {
+        MaxTextWidth = 440,
+        TitleToReason = 4,
+        ReasonToPills = 20,
+        PillHeight = 32,
+        PillTextPadding = 15,
+        PillSpacing = 10,
+        EdgeMargin = 16,
+        BarGap = 10,
+        OpticalLift = 24
+    };
+
+    // The pills show and hide with the view
+    void setVisible(bool visible) override;
+
+public slots:
+    // Wraps the words, places the block and the pills
+    void relayout();
+
+signals:
+    void openWithRequested();
+    void revealRequested();
+    void mimeDataDropped(const QMimeData *mimeData);
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+    void paintEvent(QPaintEvent *event) override;
+    void changeEvent(QEvent *event) override;
+
+private:
+    // Dark words on a light background, or light words on a dark one
+    bool usesDarkPalette() const;
+    void retranslate();
+    void updatePills();
+
+    // Children of the parent, deleted with the view
+    QPointer<BomPillButton> openWithPill;
+    QPointer<BomPillButton> revealPill;
+
+    Reason currentReason = Reason::Damaged;
+    QString title;
+    QColor backgroundColor;
+    QRect area;
+    bool hasArea = false;
+    int clearAbove = 0;
+
+    QRect titleArea;
+    QRect reasonArea;
+    // How the words wrap: by word, or anywhere where a word is too long for the line
+    int titleFlags = 0;
+    int reasonFlags = 0;
+    // The width the words wrap at
+    int textWidth = 0;
+};
+
+#endif // BOMCANTOPENVIEW_H

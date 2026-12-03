@@ -710,6 +710,15 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
 
     if (readImage.isNull()) {
         readData.errorData = { true, imageReader.error(), imageReader.errorString() };
+        // Contents that no reader recognises are a format Bom doesn't read, not a damaged photo,
+        // whatever the name says. Qt 6 tells so itself; Qt 5 takes the reader the name suggests,
+        // which then finds the data invalid.
+        QIODevice *device = imageReader.device();
+        if (imageReader.error() == QImageReader::InvalidDataError && device && device->isOpen()
+            && !device->isSequential() && device->size() > 0 && device->seek(0)
+            && QImageReader::imageFormat(device).isEmpty())
+            readData.errorData = { true, QImageReader::UnsupportedFormatError,
+                                   QStringLiteral("Unsupported image format") };
     }
 
     return readData;

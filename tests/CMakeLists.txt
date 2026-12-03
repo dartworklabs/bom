@@ -30,6 +30,7 @@ set(TEST_SOURCES
     ../src/bomglyphs.cpp
     ../src/bompillbutton.cpp
     ../src/bomemptyview.cpp
+    ../src/bomcantopenview.cpp
     ../src/bomfloatingface.cpp
     ../src/bomcontrolbar.cpp
     ../src/bomtoast.cpp
@@ -177,6 +178,16 @@ set_tests_properties(TestPoseTestsPinned PROPERTIES
 
 # The empty window's guide, the shared glyphs and shadows, and no welcome dialog
 qview_add_test(emptyviewtests EmptyViewTests tst_emptyviewtests.cpp)
+
+# What a window shows for a file it can't open, and why. It shows windows, so it runs offscreen
+# without the Cocoa functions, like the bar's tests.
+qview_add_test(cantopentests CantOpenTests tst_cantopentests.cpp HEADLESS)
+set_tests_properties(CantOpenTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+# In Bom's Korean too, when lrelease can compile the catalog
+if(TARGET kocatalog)
+    add_dependencies(cantopentests kocatalog)
+    target_compile_definitions(cantopentests PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")
+endif()
 
 # The About window, its update states and the open source notices; it makes windows offscreen.
 # Its main() makes points pixels, as on macOS; a second run checks every catalog at 96 DPI, and a

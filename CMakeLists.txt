@@ -73,6 +73,7 @@ set(PROJECT_SOURCES
     src/bomglyphs.cpp
     src/bompillbutton.cpp
     src/bomemptyview.cpp
+    src/bomcantopenview.cpp
     src/bomfloatingface.cpp
     src/bomcontrolbar.cpp
     src/bomtoast.cpp
@@ -105,6 +106,7 @@ set(PROJECT_HEADERS
     src/bomglyphs.h
     src/bompillbutton.h
     src/bomemptyview.h
+    src/bomcantopenview.h
     src/bomfloatingface.h
     src/bomcontrolbar.h
     src/bomtoast.h

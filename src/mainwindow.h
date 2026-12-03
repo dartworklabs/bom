@@ -14,6 +14,7 @@
 
 #include <functional>
 
+class BomCantOpenView;
 class BomControlBar;
 class BomEmptyView;
 class BomToast;
@@ -188,6 +189,15 @@ private:
     // Shows the empty window's guide while there is no photo and none is loading
     void updateEmptyView();
 
+    // Shows why the file couldn't be opened while it is the window's and no other is on its way
+    void updateCantOpenView();
+    // Centres that view in the photo area below the titlebar, above the bar
+    void placeCantOpenView();
+
+    // The apps that open the file shown (or that couldn't be opened), then "Other...", as a menu
+    // next to anchor: Share's menu where there is no share menu, and Open in Another App's
+    void showOpenWithMenu(QWidget *anchor);
+
     // Places the bar in the photo area, the note above it and the "Loading…" pill above both
     void layoutOverlays();
 
@@ -217,6 +227,8 @@ private:
     QVGraphicsView *graphicsView;
 
     BomEmptyView *emptyView;
+
+    BomCantOpenView *cantOpenView;
 
     BomControlBar *controlBar;
 

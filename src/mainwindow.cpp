@@ -1,9 +1,11 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include "bomcantopenview.h"
 #include "bomcontrolbar.h"
 #include "bomemptyview.h"
 #include "bomtheme.h"
 #include "bomtoast.h"
+#include "menusymbols.h"
 #include "qvapplication.h"
 #include "qvcocoafunctions.h"
 #include "qvrenamedialog.h"
@@ -138,6 +140,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     });
     // The graphics view says nothing about a drop until the image is there
     graphicsView->viewport()->installEventFilter(this);
+
+    // What the window shows when the file can't be opened (spec §6.11), under the bar like the
+    // guide. Its blank parts are canvas; its pills open the file elsewhere or show where it is.
+    cantOpenView = new BomCantOpenView(graphicsView);
+    connect(cantOpenView, &BomCantOpenView::openWithRequested, this,
+            [this]() { showOpenWithMenu(cantOpenView->openWithButton()); });
+    connect(cantOpenView, &BomCantOpenView::revealRequested, this,
+            &MainWindow::openContainingFolder);
+    connect(cantOpenView, &BomCantOpenView::mimeDataDropped, this,
+            [this](const QMimeData *mimeData) {
+                graphicsView->loadMimeData(mimeData);
+                updateEmptyView();
+            });
 
     // Hide fullscreen label by default
     ui->fullscreenLabel->hide();
@@ -466,9 +481,6 @@ void MainWindow::paintEvent(QPaintEvent *event)
     // Find the top of the viewport to account for the menu bar if it's inside the window
     // and/or the label that displays titlebar text in full screen mode.
     const int viewportY = graphicsView->mapTo(this, QPoint()).y();
-    // On macOS, part of the viewport may be additionally covered with the window's translucent
-    // titlebar due to full size content view.
-    const int unobscuredViewportY = qMax(getTitlebarOverlap(), viewportY);
 
     // Erase the area above the viewport, i.e. fill it with the painter's default color.
     const QRect headerRect = QRect(0, 0, width(), viewportY);
@@ -482,19 +494,7 @@ void MainWindow::paintEvent(QPaintEvent *event)
         painter.fillRect(viewportRect, backgroundColor);
     }
 
-    // If there's an error message, draw it centered inside the unobscured area of the viewport.
-    const QRect unobscuredViewportRect = rect().adjusted(0, unobscuredViewportY, 0, 0);
-    if (getCurrentFileDetails().errorData.hasError && unobscuredViewportRect.isValid()) {
-        const QVImageCore::ErrorData &errorData = getCurrentFileDetails().errorData;
-        const QString errorMessage =
-                tr("Error occurred opening\n%3\n%2 (Error %1)")
-                        .arg(QString::number(errorData.errorNum), errorData.errorString,
-                             getCurrentFileDetails().fileInfo.fileName());
-        painter.setFont(font());
-        painter.setPen(QVApplication::getPerceivedBrightness(backgroundColor) > 0.5 ? Qt::black
-                                                                                    : Qt::white);
-        painter.drawText(unobscuredViewportRect, errorMessage, QTextOption(Qt::AlignCenter));
-    }
+    // A file that can't be opened says so in cantOpenView, over this
     QMainWindow::paintEvent(event);
 }
 
@@ -536,8 +536,10 @@ void MainWindow::settingsUpdated()
                     && bgColor.isValid() && bgColor != defaultBgColor
             ? bgColor
             : QColor();
-    // The empty window's words take the palette that reads on the user's colour
+    // The empty window's words take the palette that reads on the user's colour, and so do the
+    // words of a file that can't be opened
     emptyView->setBackgroundColor(customBackgroundColor);
+    cantOpenView->setBackgroundColor(customBackgroundColor);
 
     // menubarenabled
     bool menuBarEnabled = settingsManager.getBool(SettingsManager::Setting::MenuBarEnabled);
@@ -648,6 +650,43 @@ void MainWindow::updateEmptyView()
 
     // The bar is for a photo, one on its way or one that couldn't be opened
     controlBar->setAvailable(!isEmpty);
+
+    updateCantOpenView();
+}
+
+void MainWindow::updateCantOpenView()
+{
+    // The file the window has couldn't be opened, and the window isn't on its way to another: a
+    // file still loading (a cloud file still downloading, say) shows the "Loading…" pill instead
+    const auto &fileDetails = getCurrentFileDetails();
+    const bool cantOpen = fileDetails.errorData.hasError && !graphicsView->isLoading();
+    if (cantOpen) {
+        // Why, from the failure and the file as it is now (not as the window last saw it)
+        const QFileInfo file(fileDetails.fileInfo.absoluteFilePath());
+        const bool exists = !file.filePath().isEmpty() && file.exists();
+        cantOpenView->setReason(BomCantOpenView::reasonFor(fileDetails.errorData.errorNum, exists,
+                                                           exists ? file.size() : -1));
+        // Show in Finder in the platform's words, as the File menu has them
+        if (const QAction *reveal = qvApp->getActionManager().getAction("opencontainingfolder"))
+            cantOpenView->setRevealText(MenuSymbols::nativeTitle(reveal->text()));
+    }
+    cantOpenView->setVisible(cantOpen);
+    placeCantOpenView();
+}
+
+void MainWindow::placeCantOpenView()
+{
+    // The photo area the bar centres in (narrowed by the info panel), less what the titlebar
+    // covers at its top, and above the bar wherever the bar can show
+    QRect area = graphicsView->contentRect();
+    const QWindow *window = windowHandle();
+    const int titlebarOverlap = window && window->handle() ? getTitlebarOverlap() : 0;
+    const int covered = qMax(0, titlebarOverlap - graphicsView->mapTo(this, QPoint()).y());
+    area.setTop(qMin(qMax(area.top(), covered), area.top() + area.height()));
+    const int clearAbove = controlBar->layoutMode() == BomControlBar::Layout::Hidden
+            ? area.top() + area.height()
+            : controlBar->barRect().top();
+    cantOpenView->setPlacement(area, clearAbove);
 }
 
 void MainWindow::layoutOverlays()
@@ -696,6 +735,9 @@ void MainWindow::layoutOverlays()
     graphicsView->setLoadingIndicatorPlacement(
             loadingBottom, loadingBottom - QVLoadingIndicator::PILL_HEIGHT < highest);
 
+    // Why the file couldn't be opened, in the same area, above where the bar shows
+    placeCantOpenView();
+
     layingOutOverlays = false;
 }
 
@@ -738,9 +780,23 @@ void MainWindow::disableActions()
         }
     }
 
+    // A file that couldn't be opened can still be shown in its folder (the folder, if the file is
+    // gone), and opened in another app while it is there, as its view's pills do
+    const auto &fileDetails = getCurrentFileDetails();
+    const bool hasFailedFile =
+            fileDetails.errorData.hasError && !fileDetails.fileInfo.filePath().isEmpty();
+    if (hasFailedFile) {
+        const auto revealActions =
+                qvApp->getActionManager().getAllClonesOfAction("opencontainingfolder", this);
+        for (const auto &action : revealActions)
+            action->setEnabled(true);
+    }
+    const bool canOpenWith = fileDetails.isPixmapLoaded
+            || (hasFailedFile && QFile::exists(fileDetails.fileInfo.absoluteFilePath()));
+
     const auto &openWithMenus = qvApp->getActionManager().getAllClonesOfMenu("openwith", this);
     for (const auto &menu : openWithMenus) {
-        menu->setEnabled(getCurrentFileDetails().isPixmapLoaded);
+        menu->setEnabled(canOpenWith);
     }
 
     // The bar's buttons follow the actions they stand for; Share, the Open With menu
@@ -1075,10 +1131,20 @@ void MainWindow::openWith(const OpenWith::OpenWithItem &openWithItem)
 
 void MainWindow::openContainingFolder()
 {
-    if (!getCurrentFileDetails().isPixmapLoaded)
+    // The photo shown, or the file that couldn't be opened
+    const auto &fileDetails = getCurrentFileDetails();
+    if (!fileDetails.isPixmapLoaded
+        && !(fileDetails.errorData.hasError && !fileDetails.fileInfo.filePath().isEmpty()))
         return;
 
-    const QFileInfo selectedFileInfo = getCurrentFileDetails().fileInfo;
+    const QFileInfo selectedFileInfo = fileDetails.fileInfo;
+
+    // A file that is gone: its folder, if that is still there
+    if (!QFile::exists(selectedFileInfo.absoluteFilePath())) {
+        if (QFileInfo(selectedFileInfo.absolutePath()).isDir())
+            QDesktopServices::openUrl(QUrl::fromLocalFile(selectedFileInfo.absolutePath()));
+        return;
+    }
 
 #ifdef Q_OS_WIN
     QProcess::startDetached(
@@ -1657,20 +1723,29 @@ void MainWindow::sharePhoto(QWidget *anchor)
 {
     if (!getCurrentFileDetails().isPixmapLoaded)
         return;
-    const QString path = getCurrentFileDetails().fileInfo.absoluteFilePath();
     if (!anchor)
         anchor = controlBar->button(BomControlBar::Button::Share);
 
 #ifdef COCOA_LOADED
     // macOS's share menu, pointing at the button
     if (QGuiApplication::platformName() == QLatin1String("cocoa")) {
-        QVCocoaFunctions::showSharePicker(path, anchor, anchor->rect());
+        QVCocoaFunctions::showSharePicker(getCurrentFileDetails().fileInfo.absoluteFilePath(),
+                                          anchor, anchor->rect());
         return;
     }
 #endif
 
     // Elsewhere, the apps that open it, as in Open With, above the button where the share menu
     // would be
+    showOpenWithMenu(anchor);
+}
+
+void MainWindow::showOpenWithMenu(QWidget *anchor)
+{
+    if (!anchor || getCurrentFileDetails().fileInfo.filePath().isEmpty())
+        return;
+    const QString path = getCurrentFileDetails().fileInfo.absoluteFilePath();
+
     if (shareMenu)
         shareMenu->close();
     shareMenu = new QMenu(this);
