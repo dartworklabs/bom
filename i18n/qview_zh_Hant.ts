@@ -597,15 +597,21 @@ No write permission or file is read-only.</source>
         <translation>停止幻燈片(&amp;L)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1304"/>
+        <location filename="../src/mainwindow.cpp" line="1382"/>
         <source>Moved to Trash</source>
         <translation type="unfinished">已移至垃圾桶</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1310"/>
+        <location filename="../src/mainwindow.cpp" line="1388"/>
         <source>Undo</source>
         <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
         <translation type="unfinished">復原</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1394"/>
+        <source>Couldn&apos;t find it in the Trash</source>
+        <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
+        <translation type="unfinished">在垃圾桶中找不到</translation>
     </message>
 </context>
 <context>
@@ -1687,19 +1693,19 @@ You can reenable them in the options dialog.</source>
 <context>
     <name>UpdateNotice</name>
     <message>
-        <location filename="../src/bomupdatenotice.cpp" line="83"/>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
         <source>A new version is out.</source>
         <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
         <translation type="unfinished">新版本已推出。</translation>
     </message>
     <message>
-        <location filename="../src/bomupdatenotice.cpp" line="89"/>
+        <location filename="../src/bomupdatenotice.cpp" line="101"/>
         <source>Get Version %1</source>
         <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
         <translation type="unfinished">取得版本 %1</translation>
     </message>
     <message>
-        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <location filename="../src/bomupdatenotice.cpp" line="107"/>
         <source>Not Now</source>
         <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
         <translation type="unfinished">稍後再說</translation>

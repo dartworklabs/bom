@@ -603,15 +603,21 @@ No write permission or file is read-only.</source>
         <translation>Зупинити с&amp;лайд-шоу</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1304"/>
+        <location filename="../src/mainwindow.cpp" line="1382"/>
         <source>Moved to Trash</source>
         <translation type="unfinished">Переміщено в кошик</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1310"/>
+        <location filename="../src/mainwindow.cpp" line="1388"/>
         <source>Undo</source>
         <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
         <translation type="unfinished">Скасувати</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1394"/>
+        <source>Couldn&apos;t find it in the Trash</source>
+        <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
+        <translation type="unfinished">Не знайдено в кошику</translation>
     </message>
 </context>
 <context>
@@ -1675,54 +1681,48 @@ No write permission or file is read-only.</source>
 <context>
     <name>UpdateChecker</name>
     <message>
-        <location filename="../src/updatechecker.cpp" line="94"></location>
         <source>Download</source>
-        <translation>Завантаження</translation>
+        <translation type="vanished">Завантаження</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="97"></location>
         <source>Bom Update Available</source>
-        <translation>Доступне оновлення Bom</translation>
+        <translation type="vanished">Доступне оновлення Bom</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="98"></location>
         <source>Bom %1 is available to download.</source>
-        <translation>Bom %1 доступний для завантаження.</translation>
+        <translation type="vanished">Bom %1 доступний для завантаження.</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="102"></location>
         <source>&amp;Disable Update Checking</source>
-        <translation>Вимкнути перевірку оновлень</translation>
+        <translation type="vanished">Вимкнути перевірку оновлень</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"></location>
         <source>Bom Update Checking Disabled</source>
-        <translation>Перевірку оновлень Bom вимкнено</translation>
+        <translation type="vanished">Перевірку оновлень Bom вимкнено</translation>
     </message>
     <message>
-        <location filename="../src/updatechecker.cpp" line="112"></location>
         <source>Update notifications on startup have been disabled.
 You can reenable them in the options dialog.</source>
-        <translation>Сповіщення про оновлення при запуску вимкнено.
+        <translation type="vanished">Сповіщення про оновлення при запуску вимкнено.
 Ви можете ввімкнути їх у діалоговому вікні параметрів.</translation>
     </message>
 </context>
 <context>
     <name>UpdateNotice</name>
     <message>
-        <location filename="../src/bomupdatenotice.cpp" line="83"/>
+        <location filename="../src/bomupdatenotice.cpp" line="95"/>
         <source>A new version is out.</source>
         <extracomment>The empty window&apos;s quiet line when a newer version of Bom is out</extracomment>
         <translation type="unfinished">Вийшла нова версія.</translation>
     </message>
     <message>
-        <location filename="../src/bomupdatenotice.cpp" line="89"/>
+        <location filename="../src/bomupdatenotice.cpp" line="101"/>
         <source>Get Version %1</source>
         <extracomment>A button that opens the download page; %1 is the newer version, e.g. &quot;Get Version 1.1&quot;</extracomment>
         <translation type="unfinished">Завантажити версію %1</translation>
     </message>
     <message>
-        <location filename="../src/bomupdatenotice.cpp" line="95"/>
+        <location filename="../src/bomupdatenotice.cpp" line="107"/>
         <source>Not Now</source>
         <extracomment>Hides the word of a newer version until an even newer one is out</extracomment>
         <translation type="unfinished">Не зараз</translation>
