@@ -275,7 +275,9 @@ private slots:
     void noticesOutsideMacOS();
     void noticesNameTheAppAsItIs();
     void noticesFromTheKeyboard();
+    void noticesKeepTheLinkOnThemeChange_data();
     void noticesKeepTheLinkOnThemeChange();
+    void noticesWindowFollowsTheme_data();
     void noticesWindowFollowsTheme();
     void themeSwitchRepaints();
     void creditsBreakBetweenSentences();
@@ -1084,7 +1086,21 @@ void AboutTests::noticesListWhatIsBundled()
     QVERIFY(downloader.open(QIODevice::ReadOnly | QIODevice::Text));
     const QString script = QString::fromUtf8(downloader.readAll());
     QCOMPARE(notices.profile.plugins.size(), 2);
+    // from the release the upstream facts pin, each at a SHA-256
+    static const QRegularExpression baseUrl(
+            QStringLiteral("\\$binaryBaseUrl\\s*=\\s*\"([^\"]+)\""));
+    const QRegularExpressionMatch release = baseUrl.match(script);
+    QVERIFY(release.hasMatch());
+    const QString pinnedRelease = upstreamPins()
+                                          .value(QLatin1String("plugins"))
+                                          .toObject()
+                                          .value(QLatin1String("release"))
+                                          .toString();
+    QCOMPARE(release.captured(1) + QLatin1Char('/'), pinnedRelease);
+    static const QRegularExpression sha256(QStringLiteral("^[0-9a-f]{64}$"));
     for (const BomNotices::Archive &archive : notices.profile.plugins) {
+        QVERIFY2(sha256.match(archive.sha256).hasMatch(), qPrintable(archive.name));
+        QVERIFY(notices.profile.sourceNote.contains(pinnedRelease + archive.name));
         QVERIFY2(script.contains(QStringLiteral("'%1' = '%2'").arg(archive.name, archive.sha256)),
                  qPrintable(archive.name));
         QVERIFY(notices.profile.sourceNote.contains(archive.name));
@@ -1092,12 +1108,12 @@ void AboutTests::noticesListWhatIsBundled()
     }
     // And how to replace its libraries, x265's source with them, naming the app as it is (this
     // test runs from no bundle, so as the release's)
-    const QString replacing = notices.profile.replacing.join(QLatin1Char(' '));
-    const QString bundleName = BomNotices::appBundleName(QCoreApplication::applicationDirPath());
-    QCOMPARE(bundleName, QStringLiteral("Bom.app"));
-    QVERIFY(replacing.contains(
-            QStringLiteral("`codesign --force --deep --sign - %1`").arg(bundleName)));
-    QVERIFY(replacing.contains(bundleName + QStringLiteral("/Contents/Frameworks")));
+    const QString template_ = notices.profile.replacing.join(QLatin1Char(' '));
+    QCOMPARE(notices.appBundle, QStringLiteral("Bom.app"));
+    QVERIFY(!template_.contains(QStringLiteral("Bom.app")));
+    const QString replacing = BomNotices::withAppBundle(template_, notices.appBundle);
+    QVERIFY(replacing.contains(QStringLiteral("`codesign --force --deep --sign - ./Bom.app`")));
+    QVERIFY(replacing.contains(QStringLiteral("Bom.app/Contents/Frameworks")));
     QVERIFY(!replacing.contains(QLatin1Char('{')));
     QVERIFY(replacing.contains(
             QStringLiteral("https://bitbucket.org/multicoreware/x265_git/get/4.1.tar.gz")));
@@ -1330,6 +1346,38 @@ void AboutTests::noticesNameTheAppAsItIs()
              QStringLiteral("'Bom copy.app'"));
     QCOMPARE(BomNotices::shellWord(QStringLiteral("Someone's Bom.app")),
              QStringLiteral("'Someone'\\''s Bom.app'"));
+    // As the command's path: ./ first, so a name that starts with "-" is no option
+    QCOMPARE(BomNotices::bundleArgument(QStringLiteral("Bom.app")), QStringLiteral("./Bom.app"));
+    QCOMPARE(BomNotices::bundleArgument(QStringLiteral("-renamed.app")),
+             QStringLiteral("./-renamed.app"));
+    QCOMPARE(BomNotices::bundleArgument(QStringLiteral("Bom`1`.app")),
+             QStringLiteral("'./Bom`1`.app'"));
+
+    // In the window, whatever the name's characters: the command on its own line, whole, as
+    // text (a backtick doesn't end it), and the name in the words as text, not a link
+    const QString odd = QStringLiteral("-Bom`s [odd](x.invalid).app");
+    BomNoticesWindow window(nullptr, QStringLiteral("qt6"),
+                            QStringLiteral("/Volumes/x/") + odd
+                                    + QStringLiteral("/Contents/MacOS"));
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTextDocument *document = window.textBrowser()->document();
+    const QTextBlock command = document->find(QStringLiteral("codesign --force")).block();
+    QVERIFY(command.isValid());
+    QCOMPARE(command.text(),
+             QStringLiteral("codesign --force --deep --sign - './") + odd + QLatin1Char('\''));
+    // (laid out as the window shows it, the document lays out the rest of the page lazily)
+    document->documentLayout()->blockBoundingRect(command);
+    QCOMPARE(command.layout()->lineCount(), 1);
+    QVERIFY(QFontInfo(command.begin().fragment().charFormat().font()).fixedPitch());
+    QVERIFY(document->toPlainText().contains(odd + QStringLiteral("/Contents/Frameworks")));
+    QVERIFY(document->toPlainText().contains(QStringLiteral("from the folder that holds ") + odd
+                                             + QLatin1Char(':')));
+    for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
+        for (auto it = block.begin(); !it.atEnd(); ++it) {
+            QVERIFY(!it.fragment().charFormat().anchorHref().contains(QStringLiteral("x.invalid")));
+        }
+    }
 }
 
 void AboutTests::noticesFromTheKeyboard()
@@ -1380,16 +1428,22 @@ void AboutTests::noticesFromTheKeyboard()
     QTRY_VERIFY(!window || !window->isVisible());
 }
 
+void AboutTests::noticesKeepTheLinkOnThemeChange_data()
+{
+    QTest::addColumn<QString>("profile");
+    QTest::newRow("macOS release") << "qt6";
+    QTest::newRow("macOS legacy") << "qt5";
+    QTest::newRow("other system") << "other";
+}
+
 void AboutTests::noticesKeepTheLinkOnThemeChange()
 {
-    auto dialog = makeDialog();
-    dialog->show();
-    QVERIFY(QTest::qWaitForWindowExposed(dialog));
-    dialog->noticesButton()->click();
-    auto *notices = static_cast<BomNoticesWindow *>(dialog->noticesWindow());
-    QVERIFY(notices);
-    QTRY_COMPARE(QGuiApplication::focusWindow(), notices->windowHandle());
-    QTextBrowser *browser = notices->textBrowser();
+    QFETCH(QString, profile);
+    BomNoticesWindow notices(nullptr, profile);
+    notices.show();
+    notices.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&notices));
+    QTextBrowser *browser = notices.textBrowser();
     QTRY_VERIFY(browser->hasFocus());
     const auto picked = [browser] { return browser->textCursor().charFormat().anchorHref(); };
 
@@ -1411,19 +1465,19 @@ void AboutTests::noticesKeepTheLinkOnThemeChange()
     QVERIFY(!picked().isEmpty());
     QVERIFY(picked() != bomSource.toString());
 
-    // On a text's page: Tab past the way back to where upstream has the text, the appearance
-    // changes back, Return opens it
-    QVERIFY(notices->showText(QStringLiteral("x265-COPYING")));
+    // On a text's page (Bom's own license, in every build's notices): Tab past the way back to
+    // where the text is from, the appearance changes back, Return opens it
+    QVERIFY(notices.showText(QStringLiteral("GPL-3.0")));
     QTest::keyClick(browser, Qt::Key_Tab);
     QCOMPARE(picked(), BomNoticesWindow::indexLink());
     QTest::keyClick(browser, Qt::Key_Tab);
     const QString from = picked();
-    QVERIFY2(from.startsWith(
-                     QStringLiteral("https://bitbucket.org/multicoreware/x265_git/raw/4.1/")),
-             qPrintable(from));
+    QCOMPARE(from,
+             QStringLiteral("https://github.com/dartworklabs/bom/blob/v" QV_VERSION_STRING
+                            "/LICENSE"));
     setOption("appearance", 1);
     QTRY_COMPARE(browser->palette().color(QPalette::Base), QColor("#FFFFFF"));
-    QCOMPARE(notices->shownText(), QStringLiteral("x265-COPYING"));
+    QCOMPARE(notices.shownText(), QStringLiteral("GPL-3.0"));
     QTest::keyClick(browser, Qt::Key_Return);
     QCOMPARE(urlSpy.urls.size(), 2);
     QCOMPARE(urlSpy.urls.last(), QUrl(from));
@@ -1434,17 +1488,37 @@ void AboutTests::noticesKeepTheLinkOnThemeChange()
     setOption("appearance", 2);
     QTRY_COMPARE(browser->palette().color(QPalette::Base), QColor("#161616"));
     QTest::keyClick(browser, Qt::Key_Return);
-    QVERIFY(notices->shownText().isEmpty());
+    QVERIFY(notices.shownText().isEmpty());
+}
+
+void AboutTests::noticesWindowFollowsTheme_data()
+{
+    QTest::addColumn<QString>("profile");
+    QTest::addColumn<int>("minimumLinks");
+    QTest::addColumn<bool>("replacing");
+    QTest::newRow("macOS release") << "qt6" << 50 << true;
+    QTest::newRow("macOS legacy") << "qt5" << 50 << true;
+    QTest::newRow("other system") << "other" << 5 << false;
 }
 
 void AboutTests::noticesWindowFollowsTheme()
 {
+    QFETCH(QString, profile);
+    QFETCH(int, minimumLinks);
+    QFETCH(bool, replacing);
+
+    // The About window's notices are this build's
     auto dialog = makeDialog();
     dialog->noticesButton()->click();
-    auto *notices = static_cast<BomNoticesWindow *>(dialog->noticesWindow());
-    QVERIFY(notices);
-    QTextBrowser *browser = notices->textBrowser();
+    QVERIFY(dialog->noticesWindow());
+    QCOMPARE(dialog->noticesWindow()->size(), QSize(600, 600));
 
+    BomNoticesWindow window(nullptr, profile);
+    window.setWindowTitle(QStringLiteral("Open Source Notices"));
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    BomNoticesWindow *notices = &window;
+    QTextBrowser *browser = notices->textBrowser();
     QVERIFY(browser->isReadOnly());
     QCOMPARE(notices->size(), QSize(600, 600));
 
@@ -1462,16 +1536,20 @@ void AboutTests::noticesWindowFollowsTheme()
             }
         }
     }
-    QVERIFY(links > 50);
+    QVERIFY2(links > minimumLinks, qPrintable(QString::number(links)));
 
-    // The command that signs the app again is on a line of its own, whole, in the fixed-width font
+    // In the macOS builds, the command that signs the app again is on a line of its own, whole,
+    // in the fixed-width font, its path the app's (here, run from no bundle, Bom.app's)
     const QTextBlock command =
             browser->document()->find(QStringLiteral("codesign --force")).block();
-    QVERIFY(command.isValid());
-    QCOMPARE(command.text(), QStringLiteral("codesign --force --deep --sign - Bom.app"));
-    QCOMPARE(command.layout()->lineCount(), 1);
-    const QFont commandFont = command.begin().fragment().charFormat().font();
-    QVERIFY2(QFontInfo(commandFont).fixedPitch(), qPrintable(QFontInfo(commandFont).family()));
+    QCOMPARE(command.isValid(), replacing);
+    if (replacing) {
+        QCOMPARE(command.text(), QStringLiteral("codesign --force --deep --sign - ./Bom.app"));
+        browser->document()->documentLayout()->blockBoundingRect(command);
+        QCOMPARE(command.layout()->lineCount(), 1);
+        const QFont commandFont = command.begin().fragment().charFormat().font();
+        QVERIFY2(QFontInfo(commandFont).fixedPitch(), qPrintable(QFontInfo(commandFont).family()));
+    }
 
     QImage image = renderTwice(notices);
     QCOMPARE(colorAt(image, QPointF(4, notices->height() - 4)), QColor("#FFFFFF"));
@@ -1737,8 +1815,16 @@ void AboutTests::renderPreviews()
                     auto *notices = static_cast<BomNoticesWindow *>(dialog->noticesWindow());
                     QVERIFY(renderTwice(notices).save(QDir(outputDir).filePath(
                             QStringLiteral("notices-%1-%2%3.png").arg(language.first, tone, dpi))));
-                    // The source code and how to replace the libraries, further down
-                    QTextBrowser *browser = notices->textBrowser();
+                    // The macOS release's source code and how to replace its libraries,
+                    // further down, as a nightly shows them
+                    BomNoticesWindow release(
+                            nullptr, QStringLiteral("qt6"),
+                            QStringLiteral(
+                                    "/Applications/Bom-nightly-2026-12-03.1.app/Contents/MacOS"));
+                    release.setWindowTitle(notices->windowTitle());
+                    release.show();
+                    QVERIFY(QTest::qWaitForWindowExposed(&release));
+                    QTextBrowser *browser = release.textBrowser();
                     const QTextBlock replacing =
                             browser->document()
                                     ->find(QStringLiteral("Replacing the bundled"))
@@ -1749,16 +1835,16 @@ void AboutTests::renderPreviews()
                                            ->documentLayout()
                                            ->blockBoundingRect(replacing)
                                            .top()
-                                   - 260));
-                    QVERIFY(renderTwice(notices).save(
+                                   - 120));
+                    QVERIFY(renderTwice(&release).save(
                             QDir(outputDir).filePath(QStringLiteral("notices-replacing-%1-%2%3.png")
                                                              .arg(language.first, tone, dpi))));
-                    QVERIFY(notices->showText(QStringLiteral("libjxl-LICENSE")));
-                    QVERIFY(renderTwice(notices).save(
+                    QVERIFY(release.showText(QStringLiteral("libjxl-LICENSE")));
+                    QVERIFY(renderTwice(&release).save(
                             QDir(outputDir).filePath(QStringLiteral("notices-text-%1-%2%3.png")
                                                              .arg(language.first, tone, dpi))));
-                    QVERIFY(notices->showText(QStringLiteral("qt-libjpeg-copyright")));
-                    QVERIFY(renderTwice(notices).save(
+                    QVERIFY(release.showText(QStringLiteral("qt-libjpeg-copyright")));
+                    QVERIFY(renderTwice(&release).save(
                             QDir(outputDir).filePath(QStringLiteral("notices-text-jpeg-%1-%2%3.png")
                                                              .arg(language.first, tone, dpi))));
                     // The legacy Intel build's notices

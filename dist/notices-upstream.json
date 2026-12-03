@@ -3,7 +3,8 @@
         "The facts the open source notices (resources/notices/notices.json) must agree with, checked by dist/scripts/check-notices.py and AboutTests. Change one only when upstream or the build changes, after checking the new file or version there.",
         "builds: each macOS build as .github/workflows/build.yml makes it (its runner and Qt) and the KDE Frameworks tag jurplel/kimageformats-binaries builds for that Qt (pwsh/buildkimageformats.ps1 at its commit); the plugin archives are named as dist/scripts/download-plugins.ps1 names them and pinned there.",
         "sources: where each component's source is, as a pattern ({version}, {kde} and {kdeSeries} are filled in here; {qtVersion}, {qtSeries}, {repo} and {bomVersion} by the app), and the version; the codec versions are those of the vcpkg ports the plugins were built with.",
-        "texts: for each license or notice file, where upstream has it and the SHA-256 of those bytes, which the file must have."
+        "texts: for each license or notice file, where upstream has it and the SHA-256 of those bytes, which the file must have.",
+        "A pin is derived again from the upstream file at its address (download it, hash it), never from the copy edited in this repository: a pin changed together with its text is caught only by the review of the diff."
     ],
     "builds": {
         "qt6": { "runner": "macos-15", "qt": "6.8.3", "kde": "6.14.0" },

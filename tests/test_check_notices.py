@@ -9,6 +9,7 @@ import io
 import importlib.util
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -328,7 +329,7 @@ class ManifestTests(unittest.TestCase):
     def test_a_build_the_workflow_doesnt_make_fails(self):
         self.edit("workflow", "runner: 'macos-15'\n            qtVersion: '6.8.3'",
                   "runner: 'macos-15'\n            qtVersion: '6.9.0'")
-        self.assertIn("Build qt6: build.yml builds it on macos-15 with Qt 6.9.0, the pins say "
+        self.assertIn("Build qt6: build.yml builds on macos-15 with Qt 6.9.0, the pins say "
                       "6.8.3", self.problems()[1])
 
     def test_archives_the_downloader_doesnt_take_fail(self):
@@ -350,6 +351,54 @@ class ManifestTests(unittest.TestCase):
     def test_missing_pins_are_an_error(self):
         status = run("--manifest", "--upstream", os.path.join(self.root, "none.json"), NOTICES)[0]
         self.assertEqual(status, 2)
+
+    # The review's drift probes: the build inputs move away from the pinned facts
+    def test_the_downloader_taking_another_release_fails(self):
+        self.edit("downloader", "releases/download/cont\"", "releases/download/next\"")
+        status, output = self.problems()
+        self.assertEqual(status, 1)
+        self.assertIn("download-plugins.ps1 downloads from https://github.com/jurplel/"
+                      "kimageformats-binaries/releases/download/next, notices-upstream.json "
+                      "pins https://github.com/jurplel/kimageformats-binaries/releases/download/"
+                      "cont/", output)
+
+    def test_a_second_macos_build_on_the_same_runner_fails(self):
+        self.edit("workflow", "          - runner: 'macos-15-intel'",
+                  "          - runner: 'macos-15'\n            qtVersion: '6.9.0'\n"
+                  "          - runner: 'macos-15-intel'")
+        output = self.problems()[1]
+        self.assertIn("build.yml builds on macos-15 with Qt 6.9.0, which notices-upstream.json "
+                      "doesn't pin", output)
+        self.assertIn("Build qt6: build.yml builds on macos-15 with Qt 6.8.3, 6.9.0", output)
+
+    def test_archive_checksums_missing_everywhere_fail(self):
+        notices = copy.deepcopy(self.notices)
+        for profile in notices["profiles"].values():
+            for archive in profile.get("plugins", []):
+                archive["sha256"] = ""
+        with open(self.files["downloader"], encoding="utf-8") as f:
+            script = f.read()
+        with open(self.files["downloader"], "w", encoding="utf-8") as f:
+            f.write(re.sub(r"= '[0-9a-f]{64}'", "= ''", script))
+        output = self.problems(notices)[1]
+        self.assertIn("Build qt6: the notices give kimageformats-macos-14-6.8.3.zip no SHA-256",
+                      output)
+        self.assertIn("download-plugins.ps1 pins kimageformats-macos-14-6.8.3.zip to '', not a "
+                      "SHA-256", output)
+
+    def test_a_codec_pinned_by_another_vcpkg_fails(self):
+        upstream = copy.deepcopy(self.upstream)
+        upstream["sources"]["x265"]["pinnedBy"] = \
+            "https://github.com/microsoft/vcpkg/blob/master/ports/x265/vcpkg.json"
+        self.assertIn("x265 is pinned by https://github.com/microsoft/vcpkg/blob/master/ports/"
+                      "x265/vcpkg.json, not by vcpkg at", self.problems(upstream=upstream)[1])
+
+    def test_a_source_note_without_the_vcpkg_revision_fails(self):
+        notices = copy.deepcopy(self.notices)
+        profile = notices["profiles"]["qt5"]
+        profile["sourceNote"] = profile["sourceNote"].replace("8f54ef5", "1234567")
+        self.assertIn("Build qt5: the source note doesn't name revision 8f54ef5",
+                      self.problems(notices)[1])
 
 
 if __name__ == "__main__":

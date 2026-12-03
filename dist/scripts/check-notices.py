@@ -15,8 +15,9 @@ Either way the notices are checked first against the upstream facts, kept in one
   there, and is the whole text of each license it says it is;
 - each component's source and version are the ones pinned there for its build, and each
   component under the GPL or LGPL gives one;
-- each macOS build is the one .github/workflows/build.yml makes (its Qt), with the plugin
-  archives download-plugins.ps1 names for that Qt and pins to the same SHA-256;
+- each macOS build is the one .github/workflows/build.yml makes (its Qt), and no other macOS
+  build is made, with the plugin archives download-plugins.ps1 names for that Qt, from the
+  pinned release, pinned to the same SHA-256 (each one a SHA-256);
 - each component has the texts of the licenses it is used under.
 
 Exit status: 0 when everything is listed, 1 when something isn't (each problem is printed),
@@ -190,29 +191,59 @@ def check_texts(notices, upstream, licenses_dir):
     return problems
 
 
+SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
 def check_builds(notices, upstream, downloader, workflow):
-    """Each macOS build is the one the workflow makes, with the archives the downloader takes."""
+    """Each macOS build is the one the workflow makes, with the archives the downloader takes,
+    from the release and at the checksums the facts pin."""
     problems = []
     profiles = notices.get("profiles", {})
-    matrix = {}
+    facts_plugins = upstream.get("plugins", {})
+    release = facts_plugins.get("release", "")
+    commit = facts_plugins.get("commit", "")
+
+    # The workflow's matrix: every macOS row must be one of the pinned builds, and each pinned
+    # build one row
+    rows = []
     for block in re.split(r"\n\s*- runner:", workflow)[1:]:
         runner = re.match(r"\s*'([^']+)'", block)
         qt = re.search(r"qtVersion:\s*'([^']+)'", block)
-        if runner and qt:
-            matrix.setdefault(runner.group(1), qt.group(1))
+        if runner:
+            rows.append((runner.group(1), qt.group(1) if qt else None))
+    mac_rows = [row for row in rows if row[0].startswith("macos")]
+    builds = upstream.get("builds", {})
+    pinned_rows = {(facts.get("runner"), facts.get("qt")) for facts in builds.values()}
+    for runner, qt in mac_rows:
+        if (runner, qt) not in pinned_rows:
+            problems.append("build.yml builds on %s with Qt %s, which notices-upstream.json "
+                            "doesn't pin" % (runner, qt))
+
+    # The downloader: where it takes the archives from, which and at what checksums
+    base = re.search(r"\$binaryBaseUrl\s*=\s*\"([^\"]+)\"", downloader)
     names = re.search(r"\$pluginNames\s*=\s*(.+)", downloader)
     plugins = re.findall(r'"([\w-]+)"', names.group(1)) if names else []
     rule = re.search(r"\$qtVersion -lt \[version\]'([\d.]+)' \? \"([^\"]+)\" : \"([^\"]+)\"",
                      downloader)
-    pins = dict(re.findall(r"'([\w.-]+\.zip)'\s*=\s*'([0-9a-f]{64})'", downloader))
-    if not plugins or not rule:
-        problems.append("download-plugins.ps1 no longer names its plugins and macOS images as "
-                        "check-notices.py reads them")
+    pins = dict(re.findall(r"'([\w.-]+\.zip)'\s*=\s*'([^']*)'", downloader))
+    if not base or not plugins or not rule:
+        problems.append("download-plugins.ps1 no longer names its release, plugins and macOS "
+                        "images as check-notices.py reads them")
         return problems
-    release = upstream.get("plugins", {}).get("release", "")
-    commit = upstream.get("plugins", {}).get("commit", "")
+    if base.group(1).rstrip("/") + "/" != release:
+        problems.append("download-plugins.ps1 downloads from %s, notices-upstream.json pins %s"
+                        % (base.group(1), release))
+    for archive, sha256 in pins.items():
+        if not SHA256.fullmatch(sha256):
+            problems.append("download-plugins.ps1 pins %s to %r, not a SHA-256" % (archive, sha256))
 
-    builds = upstream.get("builds", {})
+    # The codecs' sources are pinned by the vcpkg revision the plugin build used
+    for name, pin in upstream.get("sources", {}).items():
+        by = pin.get("pinnedBy")
+        if by and "/%s/ports/" % facts_plugins.get("vcpkg") not in by:
+            problems.append("%s is pinned by %s, not by vcpkg at %s"
+                            % (name, by, facts_plugins.get("vcpkg")))
+
     for name, profile in profiles.items():
         if profile.get("inventory", True) and name not in builds:
             problems.append("Build %s is not in notices-upstream.json" % name)
@@ -222,10 +253,11 @@ def check_builds(notices, upstream, downloader, workflow):
             problems.append("notices-upstream.json has build %s, the notices don't" % name)
             continue
         qt = facts.get("qt", "")
-        made = matrix.get(facts.get("runner"))
-        if made != qt:
-            problems.append("Build %s: build.yml builds it on %s with Qt %s, the pins say %s"
-                            % (name, facts.get("runner"), made, qt))
+        made = [row_qt for runner, row_qt in mac_rows if runner == facts.get("runner")]
+        if made != [qt]:
+            problems.append("Build %s: build.yml builds on %s with Qt %s, the pins say %s"
+                            % (name, facts.get("runner"),
+                               ", ".join(map(str, made)) or "nothing", qt))
         if "Qt %s" % qt not in profile.get("title", ""):
             problems.append("Build %s: its title doesn't name Qt %s" % (name, qt))
         image = rule.group(2) if version_key(qt) < version_key(rule.group(1)) else rule.group(3)
@@ -236,13 +268,18 @@ def check_builds(notices, upstream, downloader, workflow):
             problems.append("Build %s: the notices name the archives %s, download-plugins.ps1 "
                             "takes %s" % (name, sorted(archives), sorted(expected)))
         note = profile.get("sourceNote", "")
-        if commit not in note:
-            problems.append("Build %s: the source note doesn't name commit %s" % (name, commit))
+        for revision in (commit, facts_plugins.get("vcpkg", ""), facts_plugins.get("qtapng", "")):
+            if not revision or revision[:7] not in note:
+                problems.append("Build %s: the source note doesn't name revision %s"
+                                % (name, revision))
         for archive, sha256 in archives.items():
+            if not SHA256.fullmatch(sha256 or ""):
+                problems.append("Build %s: the notices give %s no SHA-256" % (name, archive))
+                continue
             if pins.get(archive) != sha256:
                 problems.append("Build %s: download-plugins.ps1 pins %s to %s, the notices to %s"
                                 % (name, archive, pins.get(archive), sha256))
-            if release + archive not in note or (sha256 or "-") not in note:
+            if release + archive not in note or sha256 not in note:
                 problems.append("Build %s: the source note doesn't give %s's address and SHA-256"
                                 % (name, archive))
     return problems

@@ -43,8 +43,8 @@ QJsonObject root()
             .object();
 }
 
-// The values the notices leave open: this build's version and repository, the Qt it runs on,
-// and the name of the app as it is (a nightly's bundle is named after its build)
+// The values the notices leave open: this build's version and repository, and the Qt it runs on.
+// The app's bundle name ({appBundle}) is put in only as the page is written, as text.
 QString fillIn(QString text)
 {
     const QVersionNumber qt = QVersionNumber::fromString(QString::fromLatin1(qVersion()));
@@ -53,11 +53,6 @@ QString fillIn(QString text)
     text.replace(QStringLiteral("{qtVersion}"), qt.toString());
     text.replace(QStringLiteral("{qtSeries}"),
                  QStringLiteral("%1.%2").arg(qt.majorVersion()).arg(qt.minorVersion()));
-    if (text.contains(QLatin1String("{appBundle"))) {
-        const QString bundle = BomNotices::appBundleName(QCoreApplication::applicationDirPath());
-        text.replace(QStringLiteral("{appBundleArgument}"), BomNotices::shellWord(bundle));
-        text.replace(QStringLiteral("{appBundle}"), bundle);
-    }
     return text;
 }
 
@@ -102,16 +97,21 @@ QString fixedFamilies()
 }
 
 // A paragraph for HTML: `words` alone are a command, on a line of its own in the fixed-width font,
-// unbroken so it can be copied whole; anything else is text with links
-QString paragraphHtml(const QString &words, const QString &paragraph)
+// unbroken so it can be copied whole; anything else is text with links. The bundle's name goes
+// in last, escaped, so whatever its characters (a backtick, brackets) it is only text.
+QString paragraphHtml(const QString &words, const QString &paragraph, const QString &bundle)
 {
     static const QRegularExpression command(QStringLiteral("^`([^`]+)`$"));
     const QRegularExpressionMatch match = command.match(words);
-    if (!match.hasMatch())
-        return paragraph.arg(withLinks(words));
-    return QStringLiteral("<pre style=\"font-family: %1; font-size: 13pt; margin-bottom: 10px; "
-                          "white-space: pre;\">%2</pre>")
-            .arg(fixedFamilies(), match.captured(1).toHtmlEscaped());
+    QString html = !match.hasMatch()
+            ? paragraph.arg(withLinks(words))
+            : QStringLiteral("<pre style=\"font-family: %1; font-size: 13pt; margin-bottom: 10px; "
+                             "white-space: pre;\">%2</pre>")
+                      .arg(fixedFamilies(), match.captured(1).toHtmlEscaped());
+    html.replace(QStringLiteral("{appBundleArgument}"),
+                 BomNotices::bundleArgument(bundle).toHtmlEscaped());
+    html.replace(QStringLiteral("{appBundle}"), bundle.toHtmlEscaped());
+    return html;
 }
 
 // An address as people read it: without the scheme
@@ -225,10 +225,25 @@ QString BomNotices::shellWord(const QString &word)
     return QLatin1Char('\'') + quoted + QLatin1Char('\'');
 }
 
-BomNotices::Notices BomNotices::load(const QString &profile)
+QString BomNotices::bundleArgument(const QString &bundle)
+{
+    return shellWord(QStringLiteral("./") + bundle);
+}
+
+QString BomNotices::withAppBundle(QString text, const QString &bundle)
+{
+    text.replace(QStringLiteral("{appBundleArgument}"), bundleArgument(bundle));
+    text.replace(QStringLiteral("{appBundle}"), bundle);
+    return text;
+}
+
+BomNotices::Notices BomNotices::load(const QString &profile, const QString &applicationDirPath)
 {
     Notices notices;
     const QJsonObject json = root();
+    notices.appBundle =
+            appBundleName(applicationDirPath.isEmpty() ? QCoreApplication::applicationDirPath()
+                                                       : applicationDirPath);
 
     const QJsonObject profileObject =
             json.value(QLatin1String("profiles")).toObject().value(profile).toObject();
@@ -310,8 +325,9 @@ QString BomNotices::textContent(const Text &text)
     return content;
 }
 
-BomNoticesWindow::BomNoticesWindow(QWidget *parent, const QString &profile)
-    : QDialog(parent), notices(BomNotices::load(profile))
+BomNoticesWindow::BomNoticesWindow(QWidget *parent, const QString &profile,
+                                   const QString &applicationDirPath)
+    : QDialog(parent), notices(BomNotices::load(profile, applicationDirPath))
 {
     setObjectName(QStringLiteral("openSourceNotices"));
     setWindowFlag(Qt::WindowContextHelpButtonHint, false);
@@ -479,7 +495,7 @@ QString BomNoticesWindow::indexHtml() const
     if (!notices.profile.replacing.isEmpty()) {
         html += section.arg(QStringLiteral("Replacing the bundled libraries"));
         for (const QString &words : notices.profile.replacing)
-            html += paragraphHtml(words, paragraph);
+            html += paragraphHtml(words, paragraph, notices.appBundle);
     }
 
     for (const BomNotices::Group &group : notices.groups) {

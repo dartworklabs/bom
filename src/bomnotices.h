@@ -88,6 +88,9 @@ struct Notices
     // The build's components, and the texts they name
     QList<Group> groups;
     QMap<QString, Text> texts;
+    // The name of the bundle the app runs from, for {appBundle} and {appBundleArgument} in
+    // profile.replacing, which stay there until the page is written (withAppBundle())
+    QString appBundle;
 };
 
 // The builds the notices describe, and the one this app is: on macOS by the Qt it was built
@@ -100,10 +103,17 @@ QString currentProfile();
 QString appBundleName(const QString &applicationDirPath);
 // A word as the shell reads it back: as it is when it has nothing the shell reads, else quoted
 QString shellWord(const QString &word);
+// The bundle as a command's path operand: ./<name>, so a name starting with "-" is no option,
+// as one shell word
+QString bundleArgument(const QString &bundle);
+// Text with {appBundle} and {appBundleArgument} filled in for this bundle
+QString withAppBundle(QString text, const QString &bundle);
 
-// A build's notices, with {bomVersion}, {repo}, {qtVersion}, {qtSeries}, {appBundle} and
-// {appBundleArgument} (the bundle's name as a shell word) filled in for this app
-Notices load(const QString &profile = currentProfile());
+// A build's notices, with {bomVersion}, {repo}, {qtVersion} and {qtSeries} filled in for this
+// app, and the bundle it runs from (that of a program in applicationDirPath, by default this
+// one's)
+Notices load(const QString &profile = currentProfile(),
+             const QString &applicationDirPath = QString());
 
 // A text's words, as its file has them (with Windows line ends read as plain ones)
 QString textContent(const Text &text);
@@ -116,8 +126,11 @@ QString textContent(const Text &text);
 class BomNoticesWindow : public QDialog
 {
 public:
+    // A build's notices (by default this app's), for the app in applicationDirPath (by default
+    // this one)
     explicit BomNoticesWindow(QWidget *parent = nullptr,
-                              const QString &profile = BomNotices::currentProfile());
+                              const QString &profile = BomNotices::currentProfile(),
+                              const QString &applicationDirPath = QString());
 
     // The list of components
     void showIndex();
