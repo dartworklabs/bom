@@ -119,6 +119,11 @@
         <translation>Показати &amp;інформацію про файл</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Поділитися...</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"></location>
         <source>&amp;Move to Trash</source>
         <translation>&amp;Перемістити в кошик</translation>
@@ -443,6 +448,11 @@
         <location filename="../src/mainwindow.cpp" line="247"></location>
         <source>Enter F&amp;ull Screen</source>
         <translation>Перейти у п&amp;овноекранний режим</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">Відкрити &amp;фото...</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1465,6 +1475,11 @@ No write permission or file is read-only.</source>
         <location filename="../src/shortcutmanager.cpp" line="55"></location>
         <source>Show File Info</source>
         <translation>Показати інформацію про файл</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Поділитися</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"></location>

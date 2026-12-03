@@ -119,6 +119,11 @@
         <translation>Afficher les &amp;infos du fichier</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Partager…</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>&amp;Envoyer à la corbeille</translation>
@@ -442,6 +447,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>Passer en p&amp;lein écran</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">Ouvrir une &amp;photo…</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1477,6 +1487,11 @@ Pas d&apos;autorisation d&apos;écriture ou le fichier est en lecture seule.</tr
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>Afficher les infos du fichier</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Partager</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>

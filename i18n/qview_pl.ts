@@ -119,6 +119,11 @@
         <translation>&amp;Informacje o pliku</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Udostępnij...</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>&amp;Przenieś do kosza</translation>
@@ -442,6 +447,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>&amp;Pełen ekran</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">Otwórz &amp;zdjęcie...</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1481,6 +1491,11 @@ Brak uprawnień do zapisu lub plik jest tylko do odczytu.</translation>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>Pokaż informacje o pliku</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Udostępnij</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>

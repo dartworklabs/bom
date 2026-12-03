@@ -119,6 +119,11 @@
         <translation>Fájlin&amp;fók mutatása</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Megosztás...</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>Áthelyezés a &amp;lomtárba</translation>
@@ -442,6 +447,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>Belé&amp;pés a teljes-képernyős módba</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">&amp;Fotó megnyitása...</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1459,6 +1469,11 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>Fájlinfók mutatása</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Megosztás</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>

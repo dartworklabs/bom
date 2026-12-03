@@ -119,6 +119,11 @@
         <translation>Mostrar arquivo &amp;Informações</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="857"/>
+        <source>&amp;Share...</source>
+        <translation type="unfinished">&amp;Compartilhar...</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
         <source>&amp;Move to Trash</source>
         <translation>&amp;Mover para a lixeira</translation>
@@ -442,6 +447,11 @@
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>Entrar em &amp;tela cheia</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="251"/>
+        <source>Open &amp;Photo...</source>
+        <translation type="unfinished">Abrir &amp;foto...</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -1459,6 +1469,11 @@ Sem permissão de gravação ou arquivo é de somente leitura.</translation>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
         <translation>Mostrar informações do arquivo</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <source>Share</source>
+        <translation type="unfinished">Compartilhar</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>
