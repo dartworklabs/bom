@@ -1,6 +1,7 @@
 #include <QtTest>
 
 #include "bomcontrolbar.h"
+#include "bominfopanel.h"
 #include "bomtoast.h"
 #include "mainwindow.h"
 #include "qvapplication.h"
@@ -108,6 +109,13 @@ void TestPoseTests::posedForScreenshots()
     QTRY_VERIFY(QToolTip::isVisible());
     QCOMPARE(QToolTip::text(), bar->button(BomControlBar::Button::Rotate)->toolTip());
 
+    // BOM_TEST_PANEL=open: the info panel open beside the photo, the bar's Info on
+    auto *panel = window->findChild<BomInfoPanel *>();
+    QTRY_VERIFY(panel->isShown());
+    QVERIFY(window->isInfoPanelOpen());
+    QVERIFY(bar->isInfoOpen());
+    QCOMPARE(panel->titleText(), QStringLiteral("pose.png"));
+
     // Pinned: still up well after the 2.2 s that would hide it
     QTest::qWait(2700);
     QVERIFY(bar->isRevealed());
@@ -135,6 +143,8 @@ void TestPoseTests::pinnedAlone()
         QVERIFY(!bar->isButtonHovered(button));
     QVERIFY(window->findChild<BomToast *>()->isHidden());
     QVERIFY(!window->findChild<QVLoadingIndicator *>()->isVisible());
+    QVERIFY(!window->isInfoPanelOpen());
+    QVERIFY(!window->findChild<BomInfoPanel *>()->isVisible());
 
     closeWindow(window);
 }
@@ -154,6 +164,7 @@ int main(int argc, char *argv[])
         qputenv("BOM_TEST_BAR_HOVER", "rotate");
         qputenv("BOM_TEST_TOAST", "Moved to Trash|Undo");
         qputenv("BOM_TEST_LOADING", "1");
+        qputenv("BOM_TEST_PANEL", "open");
     }
 
     QVApplication app(argc, argv);

@@ -743,7 +743,7 @@ void ActionManager::actionTriggered(QAction *triggeredAction, MainWindow *releva
     } else if (key == "opencontainingfolder") {
         relevantWindow->openContainingFolder();
     } else if (key == "showfileinfo") {
-        relevantWindow->showFileInfo();
+        relevantWindow->toggleInfoPanel();
     } else if (key == "delete") {
         relevantWindow->askDeleteFile(false);
     } else if (key == "deletepermanent") {

@@ -1,7 +1,6 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
-#include "qvinfodialog.h"
 #include "qvimagecore.h"
 #include "qvgraphicsview.h"
 #include "openwith.h"
@@ -16,6 +15,7 @@
 
 class BomControlBar;
 class BomEmptyView;
+class BomInfoPanel;
 class BomToast;
 
 namespace Ui {
@@ -39,8 +39,6 @@ public:
     void requestPopulateOpenWithMenu();
 
     void populateOpenWithMenu(const QList<OpenWith::OpenWithItem> openWithItems);
-
-    void refreshProperties();
 
     void updateWindowTitle();
 
@@ -66,7 +64,11 @@ public:
 
     void openWith(const OpenWith::OpenWithItem &exec);
 
-    void showFileInfo();
+    // The info panel on the right of the photo (spec §6.3), for this window until it closes: the
+    // bar's Info, the File menu's item and its shortcut open and close it
+    void toggleInfoPanel();
+    void setInfoPanelOpen(bool open);
+    bool isInfoPanelOpen() const;
 
     void askDeleteFile(bool permanent);
 
@@ -194,6 +196,9 @@ private:
     // The bar's "3 / 9": the place of the photo showing
     void updateBarPosition();
 
+    // Tells the info panel about the photo showing (or the file that couldn't be opened)
+    void updateInfoPanel();
+
     // The share menu's apps for its file, then "Other..."
     void fillShareMenu();
 
@@ -222,6 +227,8 @@ private:
 
     BomToast *toast;
 
+    BomInfoPanel *infoPanel;
+
     // Where there is no share menu, Share shows the apps that open the photo: the last ones found
     // (and the file they are for, and the file a lookup is under way for), and the menu showing
     // them for a file
@@ -243,8 +250,6 @@ private:
     QTimer *slideshowTimer;
 
     QShortcut *escShortcut;
-
-    QVInfoDialog *info;
 
     QColor customBackgroundColor;
 

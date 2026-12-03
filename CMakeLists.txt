@@ -58,7 +58,6 @@ set(PROJECT_SOURCES
     src/qvapplication.cpp
     src/qvaboutdialog.cpp
     src/qvrenamedialog.cpp
-    src/qvinfodialog.cpp
     src/qvloadingindicator.cpp
     src/qvimagecore.cpp
     src/imageformats.cpp
@@ -77,6 +76,8 @@ set(PROJECT_SOURCES
     src/bomcontrolbar.cpp
     src/bomtoast.cpp
     src/bomnotices.cpp
+    src/bominfopanel.cpp
+    src/photometadata.cpp
 )
 
 # Header files
@@ -90,7 +91,6 @@ set(PROJECT_HEADERS
     src/qvapplication.h
     src/qvaboutdialog.h
     src/qvrenamedialog.h
-    src/qvinfodialog.h
     src/qvloadingindicator.h
     src/qvimagecore.h
     src/imageformats.h
@@ -109,6 +109,8 @@ set(PROJECT_HEADERS
     src/bomcontrolbar.h
     src/bomtoast.h
     src/bomnotices.h
+    src/bominfopanel.h
+    src/photometadata.h
 )
 
 # UI form files
@@ -116,7 +118,6 @@ set(PROJECT_FORMS
     src/mainwindow.ui
     src/qvopenwithdialog.ui
     src/qvoptionsdialog.ui
-    src/qvinfodialog.ui
     src/qvshortcutdialog.ui
 )
 
@@ -148,7 +149,7 @@ elseif(APPLE)
     # For macOS, add Cocoa-specific functions and headers.
     option(NO_COCOA "Build without Cocoa framework" OFF)
     if(NOT NO_COCOA)
-        list(APPEND PROJECT_SOURCES src/qvcocoafunctions.mm)
+        list(APPEND PROJECT_SOURCES src/qvcocoafunctions.mm src/qvcocoaphotoinfo.mm)
         list(APPEND PROJECT_HEADERS src/qvcocoafunctions.h)
     endif()
 elseif(UNIX AND NOT APPLE)
@@ -203,7 +204,8 @@ elseif(APPLE)
     # macOS specific: link to Cocoa framework and configure the app bundle.
     if(NOT NO_COCOA)
         target_compile_definitions(${PROJECT_NAME} PRIVATE COCOA_LOADED)
-        set(PLATFORM_SPECIFIC_LIBS "-framework Cocoa")
+        # ImageIO reads photo metadata (Core Location and MapKit load only when used)
+        set(PLATFORM_SPECIFIC_LIBS "-framework Cocoa" "-framework ImageIO")
         target_link_libraries(${PROJECT_NAME} PRIVATE ${PLATFORM_SPECIFIC_LIBS})
     endif()
 

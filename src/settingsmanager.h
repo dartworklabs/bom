@@ -71,6 +71,10 @@ public:
 
     bool loadTranslation() const;
 
+    // The language the app's words are in: the translation loaded at startup ("ko", "zh_Hans"),
+    // or "en" when it loaded none
+    QString getLoadedLanguage() const { return loadedLanguage; }
+
     // Loads Qt's own translation for a locale from a directory of Qt's catalogs: Qt Base's, or
     // else the qt_<language> one
     static bool loadQtTranslation(QTranslator &translator, const QLocale &locale,
@@ -106,6 +110,7 @@ signals:
 private:
     void initializeSettingDataCache();
     QVector<SettingData> settingDataCache;
+    mutable QString loadedLanguage = QStringLiteral("en");
     static const QString &getSettingKey(Setting setting);
 };
 

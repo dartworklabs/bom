@@ -668,7 +668,9 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
     }
 
     QImage readImage;
-    const bool isSvg = imageReader.format() == "svg" || imageReader.format() == "svgz";
+    // What the reader takes the file for, asked before reading: afterwards it can't tell
+    const QByteArray readerFormat = imageReader.format();
+    const bool isSvg = readerFormat == "svg" || readerFormat == "svgz";
     QElapsedTimer svgRenderTimer;
     if (isSvg) {
         svgRenderTimer.start();
@@ -707,6 +709,9 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
     readData.fileVersion = isSameVersion ? fileVersion : FileVersion::changedWhileReading();
     readData.svgRenderVersion = readData.fileVersion;
     readData.sourceColorSpace = sourceColorSpace;
+    readData.format = readerFormat;
+    readData.orientationSwapsSize =
+            imageReader.transformation().testFlag(QImageIOHandler::TransformationRotate90);
 
     if (readImage.isNull()) {
         readData.errorData = { true, imageReader.error(), imageReader.errorString() };
@@ -834,6 +839,8 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
         imageReader.setScaledSize(svgPixelSize);
         readData.isRenderedForWindow = true;
     }
+    // Asked before reading: afterwards the reader can't tell
+    const QByteArray readerFormat = imageReader.format();
     QImage readImage = imageReader.read();
     if (readData.isSvg) {
         readData.svgRenderMilliseconds = svgRenderTimer.elapsed();
@@ -850,6 +857,9 @@ QVImageCore::ReadData QVImageCore::readShownVersion(const QString &fileName,
     readData.sourceColorSpace = prepareReadImage(readImage, targetColorSpace);
     readData.image = readImage;
     readData.imageSize = imageReader.size();
+    readData.format = readerFormat;
+    readData.orientationSwapsSize =
+            imageReader.transformation().testFlag(QImageIOHandler::TransformationRotate90);
     readData.fileVersion = shownVersion;
     readData.errorData = {};
 #else
@@ -910,12 +920,16 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     // Set file details
     currentFileDetails.isPixmapLoaded = true;
     currentFileDetails.baseImageSize = readData.imageSize;
+    currentFileDetails.format = readData.format;
+    currentFileDetails.orientationSwapsSize = readData.orientationSwapsSize;
     currentFileDetails.loadedPixmapSize = loadedPixmap.size();
     if (currentFileDetails.baseImageSize == QSize(-1, -1)) {
         qInfo() << "QImageReader::size gave an invalid size for "
                         + currentFileDetails.fileInfo.fileName()
                         + ", using size from loaded pixmap";
         currentFileDetails.baseImageSize = currentFileDetails.loadedPixmapSize;
+        // The pixmap already has the photo's orientation
+        currentFileDetails.orientationSwapsSize = false;
     }
 
     addToCache(std::move(readData));

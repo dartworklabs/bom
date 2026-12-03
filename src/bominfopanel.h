@@ -1,0 +1,246 @@
+#ifndef BOMINFOPANEL_H
+#define BOMINFOPANEL_H
+
+#include "photometadata.h"
+
+#include <QByteArray>
+#include <QDateTime>
+#include <QHash>
+#include <QKeySequence>
+#include <QList>
+#include <QSet>
+#include <QSize>
+#include <QStringList>
+#include <QTimer>
+#include <QUrl>
+#include <QWidget>
+
+#include <functional>
+
+class BomInfoLine;
+class BomInfoLink;
+class BomInfoCloseButton;
+class BomPillButton;
+class QAbstractButton;
+
+// The info panel on the right of the photo (spec §6.3), in place of the old file info dialog: the
+// file's name, then when it was taken (or modified), its size in pixels, its format and size, the
+// camera and the place where the photo says, and its folder, with Show in Finder and Share… below.
+//
+// 300 wide, on the canvas with a hairline down its left edge, 24 inside. It reads the photo's
+// metadata off the GUI thread (macOS; elsewhere there is none) and keeps what it shows until the
+// new photo's metadata is in, for a moment at most, so paging and opening don't flicker. With a
+// place in the photo it shows the coordinates at once and looks up the place's name while it is
+// open. Dates and numbers are in the app's language, like the words around them.
+class BomInfoPanel : public QWidget
+{
+    Q_OBJECT
+
+public:
+    // The photo shown, as far as the window knows it
+    struct Photo
+    {
+        // Absolute path; empty when there is no photo
+        QString path;
+        // Bytes on disk, negative when unknown
+        qint64 size = -1;
+        QDateTime modified;
+        // In pixels as the photo shows (after its own orientation); invalid when unknown
+        QSize dimensions;
+        // The image reader's name for the format ("jpeg")
+        QByteArray format;
+        // It couldn't be opened: only what the file system says shows
+        bool failed = false;
+
+        bool operator==(const Photo &other) const;
+        bool operator!=(const Photo &other) const { return !(*this == other); }
+    };
+
+    // A line of the panel as it shows: its label, its value, and whether "Show in Maps" sits on
+    // its label's line
+    struct Row
+    {
+        QString label;
+        QString value;
+        bool hasMapsLink = false;
+    };
+
+    // Reads a photo's metadata; runs on a worker thread
+    using MetadataReader = std::function<PhotoMetadata(const QString &path)>;
+    // Looks up a place's name in a language and calls done with it (empty when there is none) on
+    // the GUI thread
+    using Geocoder = std::function<void(double latitude, double longitude, const QString &language,
+                                        const std::function<void(const QString &place)> &done)>;
+
+    // The parent is what it lies over, on the right (the graphics view's frame)
+    explicit BomInfoPanel(QWidget *parent);
+    ~BomInfoPanel() override;
+
+    void setPhoto(const Photo &photo);
+    const Photo &photo() const { return currentPhoto; }
+
+    // Wanted open (by the bar's Info, the menu or its shortcut). It shows once there is a photo
+    // and its metadata is in, or a moment has passed.
+    void setOpen(bool open);
+    bool isOpen() const { return open; }
+    // On the screen: open, with a photo, and past the moment it waits for the metadata
+    bool isShown() const { return shown; }
+
+    // How far down the window's titlebar reaches over it; what it shows starts below that
+    void setTopInset(int inset);
+    int topInset() const { return insetTop; }
+
+    // The language its dates and numbers are written in: the app's (the loaded translation's) by
+    // default
+    void setLanguage(const QString &language);
+    QString language() const { return uiLanguage; }
+
+    // What reads the metadata and looks up places: on macOS, ImageIO and MapKit or Core Location;
+    // elsewhere nothing (no metadata rows). For tests.
+    void setMetadataReader(MetadataReader reader);
+    void setGeocoder(Geocoder geocoder);
+    // How long it keeps showing the last photo while the new one's metadata is read, and how long
+    // a photo stays before its place is looked up; for tests
+    void setTimings(int holdMsec, int geocodeDelayMsec);
+
+    // The shortcut that opens and closes it, for the close button's tooltip
+    void setCloseShortcut(const QKeySequence &shortcut);
+
+    // What it shows now: the title as drawn (shortened in the middle if it had to be), the rows,
+    // and where their text sits, in the panel's coordinates
+    QString titleText() const;
+    QList<Row> rows() const { return shownRows; }
+    int titleBaseline() const { return titleBaselineY; }
+    QList<int> labelBaselines() const { return labelBaselineYs; }
+    QList<int> valueBaselines() const { return valueBaselineYs; }
+    // Where its first text and its buttons start on the left, and the room they have
+    int contentLeft() const { return Padding; }
+    int contentWidth() const { return Width - 2 * Padding; }
+
+    QAbstractButton *closeButton() const;
+    QAbstractButton *mapsLink() const;
+    QAbstractButton *folderButton() const;
+    QAbstractButton *shareButton() const;
+
+    // Waiting for the photo's metadata before showing it
+    bool isWaitingForMetadata() const { return waiting; }
+
+    // Sizes (spec §6.1, the approved PoC): 300 wide, 24 inside; the title's capitals start 24 below
+    // the top; from the title's baseline 44 to the first label's, then a value 20 below each label
+    // and the rows 50 apart; the pills 26 below the last value, 32 high, 15 inside, 8 apart; the
+    // close button 28 round. The waits: 100 ms at most for the metadata, 400 ms before a place is
+    // looked up.
+    enum : int {
+        Width = 300,
+        Padding = 24,
+        TitleToFirstLabel = 44,
+        LabelToValue = 20,
+        RowPitch = 50,
+        ValueToPills = 26,
+        PillHeight = 32,
+        PillPadding = 15,
+        PillGap = 8,
+        CloseSize = 28,
+        HoldMsec = 100,
+        GeocodeDelayMsec = 400
+    };
+
+    // A date and time, long date and short time, in a language: "December 2, 2026 at 7:39 PM",
+    // "2026년 12월 2일 오후 7:39". The clock time it holds, whatever the system's region and zone.
+    static QString formatDateTime(const QDateTime &dateTime, const QString &language);
+    // "2976 × 1600 · 4.8 MP"; in Korean, Japanese and Chinese, which count in ten thousands,
+    // "2976 × 1600 · 476만 화소"
+    static QString dimensionsText(const QSize &size, const QString &language);
+    // "JPEG · 1.0 MB", in SI units
+    static QString fileText(const QByteArray &format, qint64 bytes, const QString &language);
+    // How a format is called: "jpeg" → "JPEG", "webp" → "WebP"
+    static QString formatName(const QByteArray &format);
+    // "37.5665° N, 126.9780° E"
+    static QString coordinatesText(double latitude, double longitude);
+    // Opens the Maps app at the point
+    static QUrl mapsUrl(double latitude, double longitude);
+
+signals:
+    // It came onto the screen or left it: the photo makes room for it, or takes the room back
+    void shownChanged(bool shown);
+    void closeRequested();
+    void showInFolderRequested();
+    // Share…, pointing at its button
+    void shareRequested(QWidget *anchor);
+    void showInMapsRequested(const QUrl &url);
+    // What it shows changed
+    void contentChanged();
+
+protected:
+    bool event(QEvent *event) override;
+    void paintEvent(QPaintEvent *event) override;
+    void changeEvent(QEvent *event) override;
+
+private:
+    struct Known
+    {
+        qint64 size = -1;
+        QDateTime modified;
+        PhotoMetadata metadata;
+    };
+
+    // Shows what there is to show now, or waits for the metadata
+    void refresh();
+    bool needsMetadata() const;
+    const PhotoMetadata *knownMetadata() const;
+    void startRead();
+    void readFinished(const QString &path, qint64 size, const QDateTime &modified,
+                      const PhotoMetadata &metadata);
+    // The rows for the photo and what is known of it
+    QList<Row> rowsNow() const;
+    // Puts what is known on the panel
+    void rebuild();
+    void layoutContent();
+    void setShown(bool shown);
+    void scheduleGeocode();
+    void geocodeNow();
+    void placeFound(const QString &key, const QString &place);
+    QString placeKey() const;
+    void retranslate();
+    void repaintAll();
+
+    Photo currentPhoto;
+    bool open = false;
+    bool shown = false;
+    bool waiting = false;
+    int insetTop = 0;
+    QString uiLanguage;
+    MetadataReader metadataReader;
+    Geocoder geocoder;
+    QKeySequence closeShortcut;
+
+    // Metadata read, by path, with the size and time of the file it was read from (oldest first in
+    // knownOrder, to keep only the latest few)
+    QHash<QString, Known> known;
+    QStringList knownOrder;
+    bool reading = false;
+
+    // Place names found, by place key, and the lookups under way
+    QHash<QString, QString> places;
+    QSet<QString> lookingUp;
+
+    QTimer holdTimer;
+    QTimer geocodeTimer;
+
+    BomInfoLine *title;
+    BomInfoCloseButton *close;
+    QList<BomInfoLine *> labelLines;
+    QList<BomInfoLine *> valueLines;
+    BomInfoLink *link;
+    BomPillButton *folderPill;
+    BomPillButton *sharePill;
+
+    // The photo what shows is about, and its rows
+    Photo shownFor;
+    QList<Row> shownRows;
+    int titleBaselineY = 0;
+    QList<int> labelBaselineYs;
+    QList<int> valueBaselineYs;
+};
+
+#endif // BOMINFOPANEL_H

@@ -15,7 +15,6 @@ set(TEST_SOURCES
     ../src/qvapplication.cpp
     ../src/qvaboutdialog.cpp
     ../src/qvrenamedialog.cpp
-    ../src/qvinfodialog.cpp
     ../src/qvloadingindicator.cpp
     ../src/qvimagecore.cpp
     ../src/imageformats.cpp
@@ -34,16 +33,18 @@ set(TEST_SOURCES
     ../src/bomcontrolbar.cpp
     ../src/bomtoast.cpp
     ../src/bomnotices.cpp
+    ../src/bominfopanel.cpp
+    ../src/photometadata.cpp
 )
 
-# Add platform-specific sources
+# Add platform-specific sources (qvcocoaphotoinfo.mm needs no window, so HEADLESS tests keep it)
 if(WIN32)
     if(NOT NO_WIN32)
         list(APPEND TEST_SOURCES ../src/qvwin32functions.cpp)
     endif()
 elseif(APPLE)
     if(NOT NO_COCOA)
-        list(APPEND TEST_SOURCES ../src/qvcocoafunctions.mm)
+        list(APPEND TEST_SOURCES ../src/qvcocoafunctions.mm ../src/qvcocoaphotoinfo.mm)
     endif()
 elseif(UNIX AND NOT APPLE)
     if(NOT NO_X11)
@@ -141,7 +142,19 @@ qview_add_test(settingswindowtests SettingsWindowTests tst_settingswindowtests.c
 # The menus' icons, order and wording
 qview_add_test(menutests MenuTests tst_menutests.cpp)
 
-# Both also look at Bom's Korean, when lrelease can compile the catalog
+# The info panel beside the photo, with stand-ins for the metadata reader and the place lookup. It
+# shows windows, so it runs offscreen without the Cocoa functions.
+qview_add_test(infopaneltests InfoPanelTests tst_infopaneltests.cpp HEADLESS)
+set_tests_properties(InfoPanelTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+# Reading photo metadata with ImageIO and writing dates with NSDateFormatter, on photos the test
+# writes itself; macOS only, no windows
+if(APPLE AND NOT NO_COCOA)
+    qview_add_test(photometadatatests PhotoMetadataTests tst_photometadatatests.cpp HEADLESS)
+    target_link_libraries(photometadatatests PRIVATE "-framework CoreGraphics")
+endif()
+
+# These also look at Bom's Korean, when lrelease can compile the catalog
 if(TARGET Qt${QT_VERSION_MAJOR}::lrelease)
     set(KO_CATALOG_QM "${CMAKE_CURRENT_BINARY_DIR}/catalogs/qview_ko.qm")
     add_custom_command(OUTPUT "${KO_CATALOG_QM}"
@@ -151,7 +164,7 @@ if(TARGET Qt${QT_VERSION_MAJOR}::lrelease)
         DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../i18n/qview_ko.ts"
         VERBATIM)
     add_custom_target(kocatalog DEPENDS "${KO_CATALOG_QM}")
-    foreach(KO_TEST settingswindowtests menutests)
+    foreach(KO_TEST settingswindowtests menutests infopaneltests)
         add_dependencies(${KO_TEST} kocatalog)
         target_compile_definitions(${KO_TEST} PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")
     endforeach()
