@@ -326,6 +326,46 @@
     </message>
 </context>
 <context>
+    <name>BomControlBar</name>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="690"/>
+        <source>Previous</source>
+        <translation>이전</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="690"/>
+        <source>Next</source>
+        <translation>다음</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="690"/>
+        <source>Rotate</source>
+        <translation>돌리기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="691"/>
+        <source>Share</source>
+        <translation>공유</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="691"/>
+        <source>Delete</source>
+        <translation>지우기</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="691"/>
+        <source>Info</source>
+        <translation>정보</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="706"/>
+        <location filename="../src/bomcontrolbar.cpp" line="732"/>
+        <source>%1 / %2</source>
+        <extracomment>The photo&apos;s place among the photos in its folder, as in &quot;3 / 9&quot;</extracomment>
+        <translation>%1 / %2</translation>
+    </message>
+</context>
+<context>
     <name>BomEmptyView</name>
     <message>
         <location filename="../src/bomemptyview.cpp" line="254"/>
@@ -773,7 +813,7 @@ No write permission or file is read-only.</source>
 <context>
     <name>QVLoadingIndicator</name>
     <message>
-        <location filename="../src/qvloadingindicator.cpp" line="9"/>
+        <location filename="../src/qvloadingindicator.cpp" line="31"/>
         <source>Loading…</source>
         <translation>불러오는 중…</translation>
     </message>
