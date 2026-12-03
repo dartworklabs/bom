@@ -686,21 +686,34 @@ Não tem permissão de escrita ou o ficheiro é apenas de leitura.</translation>
         <translation>Parar apresen&amp;tação</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1382"/>
+        <location filename="../src/mainwindow.cpp" line="1571"/>
         <source>Moved to Trash</source>
+        <extracomment>The note after deleting a photo on macOS and Linux</extracomment>
         <translation type="unfinished">Movido para o Lixo</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1388"/>
+        <location filename="../src/mainwindow.cpp" line="1577"/>
         <source>Undo</source>
         <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
         <translation type="unfinished">Desfazer</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1394"/>
+        <location filename="../src/mainwindow.cpp" line="1593"/>
         <source>Couldn&apos;t find it in the Trash</source>
         <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
         <translation type="unfinished">Não foi encontrado no Lixo</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1568"/>
+        <source>Moved to Recycle Bin</source>
+        <extracomment>The note after deleting a photo on Windows, whose Trash is the Recycle Bin</extracomment>
+        <translation type="unfinished">Movido para a Reciclagem</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1590"/>
+        <source>Couldn&apos;t find it in the Recycle Bin</source>
+        <extracomment>A note on Windows after Undo when the photo it would put back is no longer in the Recycle Bin</extracomment>
+        <translation type="unfinished">Não foi encontrado na Reciclagem</translation>
     </message>
 </context>
 <context>
