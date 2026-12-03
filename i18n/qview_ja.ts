@@ -754,92 +754,92 @@ No write permission or file is read-only.</source>
         <translation>ウィンドウ</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="39"/>
-        <source>Back&amp;ground color:</source>
-        <translation>背景色:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="166"/>
+        <source>Background color</source>
+        <translation>背景色</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="56"/>
+        <location filename="../src/qvoptionsdialog.ui" line="225"/>
         <source>Changes the amount of information displayed in the titlebar</source>
         <translation>タイトルバーに表示されるテキストの量を調整します</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="59"/>
-        <source>Titlebar text:</source>
-        <translation>タイトルバーのテキスト:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="228"/>
+        <source>Titlebar text</source>
+        <translation>タイトルバーのテキスト</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="66"/>
-        <source>&amp;Basic</source>
+        <location filename="../src/qvoptionsdialog.ui" line="272"/>
+        <source>Basic</source>
         <translation>通常</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="73"/>
-        <source>&amp;Minimal</source>
+        <location filename="../src/qvoptionsdialog.ui" line="279"/>
+        <source>Minimal</source>
         <translation>最小</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="83"/>
-        <source>&amp;Practical</source>
+        <location filename="../src/qvoptionsdialog.ui" line="289"/>
+        <source>Practical</source>
         <translation>拡張</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="90"/>
-        <source>&amp;Verbose</source>
+        <location filename="../src/qvoptionsdialog.ui" line="296"/>
+        <source>Verbose</source>
         <translation>最大</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="110"/>
+        <location filename="../src/qvoptionsdialog.ui" line="358"/>
         <location filename="../src/qvoptionsdialog.ui" line="120"/>
         <source>Control when the window should resize to fit the image&apos;s actual size</source>
         <translation>画像の実際のサイズに合わせてウィンドウのサイズをいつ変更するかを制御する</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="113"/>
-        <source>Window matches image size:</source>
-        <translation>ウィンドウを画像サイズと合わせる:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="361"/>
+        <source>Window matches image size</source>
+        <translation>ウィンドウを画像サイズと合わせる</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="127"/>
+        <location filename="../src/qvoptionsdialog.ui" line="391"/>
         <source>Never</source>
         <translation>無効</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="132"/>
+        <location filename="../src/qvoptionsdialog.ui" line="396"/>
         <source>When launching</source>
         <translation>起動時</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="137"/>
+        <location filename="../src/qvoptionsdialog.ui" line="401"/>
         <source>When opening images</source>
         <translation>画像を開いた時</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="145"/>
-        <source>Minimum size:</source>
-        <translation>最小サイズ:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="430"/>
+        <source>Minimum size</source>
+        <translation>最小サイズ</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="152"/>
+        <location filename="../src/qvoptionsdialog.ui" line="453"/>
         <source>Control the minimum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>画像の実際のサイズに合わせる際に、ウィンドウが到達すべき最小サイズを制御する</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="155"/>
+        <location filename="../src/qvoptionsdialog.ui" line="456"/>
         <location filename="../src/qvoptionsdialog.ui" line="187"/>
         <source>% of screen size</source>
         <translation>% のスクリーンサイズ</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="174"/>
+        <location filename="../src/qvoptionsdialog.ui" line="496"/>
         <location filename="../src/qvoptionsdialog.ui" line="184"/>
         <source>Control the maximum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>画像の実寸に合わせたときにウィンドウの最大サイズを制御する</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="177"/>
-        <source>Maximum size:</source>
-        <translation>最大サイズ:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="499"/>
+        <source>Maximum size</source>
+        <translation>最大サイズ</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="219"/>
@@ -852,23 +852,23 @@ No write permission or file is read-only.</source>
         <translation>常に暗いタイトルバー</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="232"/>
+        <location filename="../src/qvoptionsdialog.ui" line="584"/>
         <source>Show menubar</source>
         <translation>メニューバーを表示する</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="239"/>
+        <location filename="../src/qvoptionsdialog.ui" line="601"/>
         <source>Choose whether or not to display the titlebar text while in fullscreen</source>
         <translation>フルスクリーン時にタイトルバーのテキストを表示するかどうかを選択する</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="242"/>
+        <location filename="../src/qvoptionsdialog.ui" line="604"/>
         <source>Show titlebar text in fullscreen</source>
         <translation>全画面モードでもタイトルバーのテキストを表示する</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="249"/>
-        <source>&amp;Quit on last window closed</source>
+        <location filename="../src/qvoptionsdialog.ui" line="611"/>
+        <source>Quit on last window closed</source>
         <translation>最後にウィンドウを閉じたときに終了する</translation>
     </message>
     <message>
@@ -877,50 +877,50 @@ No write permission or file is read-only.</source>
         <translation>画像</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="263"/>
-        <source>Scaling:</source>
-        <translation>拡大と縮小:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="700"/>
+        <source>Scaling</source>
+        <translation>拡大と縮小</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="270"/>
+        <location filename="../src/qvoptionsdialog.ui" line="744"/>
         <source>Turn this off to see individual pixels</source>
         <translation>個々のピクセルを表示するにはこれをオフにします</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="273"/>
-        <source>&amp;Bilinear filtering</source>
+        <location filename="../src/qvoptionsdialog.ui" line="747"/>
+        <source>Bilinear filtering</source>
         <translation>バイリニア フィルタリング</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="283"/>
+        <location filename="../src/qvoptionsdialog.ui" line="757"/>
         <source>Images appear aliased (having jagged edges) without this, but it is faster</source>
         <translation>画像の角を滑らかにします。オフにすると見た目が粗くなりますが、高速化します</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="286"/>
-        <source>&amp;Image scaling</source>
+        <location filename="../src/qvoptionsdialog.ui" line="760"/>
+        <source>Image scaling</source>
         <translation>画像スケーリング</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="296"/>
+        <location filename="../src/qvoptionsdialog.ui" line="770"/>
         <source>Choose whether or not the image continues to be scaled when zooming above the window size (can be laggier with large images)</source>
         <translation>ウィンドウサイズ以上にズームしたときに、画像を拡大縮小し続けるかどうかを選択する（大きな画像ではラグが発生する可能性があります）</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="299"/>
-        <source>&amp;Scaling above window size</source>
-        <translation>&amp;ウィンドウサイズ以上に拡大する</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="773"/>
+        <source>Scaling above window size</source>
+        <translation>ウィンドウサイズ以上に拡大する</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="309"/>
+        <location filename="../src/qvoptionsdialog.ui" line="838"/>
         <location filename="../src/qvoptionsdialog.ui" line="319"/>
         <source>The amount to zoom every scroll wheel click</source>
         <translation>ズームする量を設定します</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="312"/>
-        <source>Zoom amount:</source>
-        <translation>ズーム量:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="841"/>
+        <source>Zoom amount</source>
+        <translation>ズーム量</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="341"/>
@@ -933,68 +933,68 @@ No write permission or file is read-only.</source>
         <translation>マウススクロールでズーム</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="367"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1087"/>
         <source>Stop the image from going past its actual size when resizing the window - you can still zoom past it though</source>
         <translation>ウィンドウのサイズを変更したときに、画像が実際のサイズを超えないようにします。 - 引き続きズームは可能です</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="370"/>
-        <source>Image resizes &amp;past actual size</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1090"/>
+        <source>Image resizes past actual size</source>
         <translation>画像は実際のサイズを超えてリサイズ</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="386"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1036"/>
         <location filename="../src/qvoptionsdialog.ui" line="408"/>
         <source>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</source>
         <translation>ウィンドウにフィットさせる際、画像の選択された辺を無視します。</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="390"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1066"/>
         <source>Fit whole image</source>
         <translation>画像全体に合わせる</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="395"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1071"/>
         <source>Fit height</source>
         <translation>縦幅に合わせる</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="400"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1076"/>
         <source>Fit width</source>
         <translation>横幅に合わせる</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="411"/>
-        <source>On window resize:</source>
-        <translation>ウインドウサイズの変更時:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1039"/>
+        <source>On window resize</source>
+        <translation>ウインドウサイズの変更時</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="431"/>
+        <location filename="../src/qvoptionsdialog.ui" line="958"/>
         <source>Choose whether or not zooming in and out above 100% zoom will zoom towards the cursor</source>
         <translation>拡大率が100%でない時に拡大または縮小した際、カーソルに向かって拡大します</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="434"/>
-        <source>Zoom &amp;towards cursor</source>
+        <location filename="../src/qvoptionsdialog.ui" line="961"/>
+        <source>Zoom towards cursor</source>
         <translation>カーソルに向けて拡大</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="457"/>
-        <source>Color space conversion:</source>
-        <translation>色空間変換:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1155"/>
+        <source>Color space conversion</source>
+        <translation>色空間変換</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="476"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1184"/>
         <source>Auto-detect</source>
         <translation>自動検出</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="481"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1189"/>
         <source>sRGB</source>
         <translation>sRGB</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="486"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1194"/>
         <source>Display P3</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1004,12 +1004,12 @@ No write permission or file is read-only.</source>
         <translation>その他</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="511"/>
-        <source>Sort files by:</source>
-        <translation>並び順:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1395"/>
+        <source>Sort files by</source>
+        <translation>並び順</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="519"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1419"/>
         <source>Name</source>
         <translation>名前</translation>
     </message>
@@ -1018,177 +1018,177 @@ No write permission or file is read-only.</source>
         <translation type="vanished">最終更新日時</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="534"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1434"/>
         <source>Size</source>
         <translation>ファイルサイズ</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="539"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1439"/>
         <source>Type</source>
         <translation>ファイルの種類</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="544"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1444"/>
         <source>Random</source>
         <translation>ランダム</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="552"/>
-        <source>A&amp;scending</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1455"/>
+        <source>Ascending</source>
         <translation>昇順</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="562"/>
-        <source>D&amp;escending</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1465"/>
+        <source>Descending</source>
         <translation>降順</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="582"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1527"/>
         <location filename="../src/qvoptionsdialog.ui" line="592"/>
         <source>Controls the amount of images preloaded</source>
         <translation>プリロードされる画像の量を制御します</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="585"/>
-        <source>Preloading:</source>
-        <translation>画像プリロード:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1530"/>
+        <source>Preloading</source>
+        <translation>画像プリロード</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="471"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1179"/>
         <location filename="../src/qvoptionsdialog.ui" line="599"/>
         <source>Disabled</source>
         <translation>無効</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="17"/>
+        <location filename="../src/qvoptionsdialog.ui" line="20"/>
         <source>Advanced Settings</source>
         <translation type="unfinished">詳細設定</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="524"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1424"/>
         <source>Date Modified</source>
         <translation>更新日</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="529"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1429"/>
         <source>Date Created</source>
         <translation>作成日</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="604"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1565"/>
         <source>Adjacent</source>
         <translation>隣接</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="609"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1570"/>
         <source>Extended</source>
         <translation>拡張</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="617"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1581"/>
         <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
         <translation>フォルダーの最後に到達した後に Bom が最初の項目に戻るかどうかを制御します</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="620"/>
-        <source>&amp;Loop through folders</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1584"/>
+        <source>Loop through folders</source>
         <translation>フォルダー内をループ</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="643"/>
-        <source>Slideshow direction:</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1649"/>
+        <source>Slideshow direction</source>
         <translation type="unfinished">スライドショーの方向</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="651"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1673"/>
         <source>Forward</source>
         <translation>前</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="656"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1678"/>
         <source>Backward</source>
         <translation>後ろ</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="664"/>
-        <source>Slideshow timer:</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1707"/>
+        <source>Slideshow timer</source>
         <translation type="unfinished">スライドショーを進める時間</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="671"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1730"/>
         <source> sec</source>
         <translation> 秒</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="703"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1899"/>
         <source>Detect supported files in folder even if extension isn&apos;t recognized (may be slow with larger/network folders)</source>
         <translation>拡張子が認識されない場合でも、フォルダ内のサポートされているファイルを検出（大きいフォルダーやネットワークフォルダーでは遅くなる可能性があります）</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="706"/>
-        <source>Allow &amp;MIME content detection</source>
-        <translation>MIME コンテンツ検出を許可(&amp;M)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1902"/>
+        <source>Allow MIME content detection</source>
+        <translation>MIME コンテンツ検出を許可</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="713"/>
-        <source>Save &amp;recent files</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1909"/>
+        <source>Save recent files</source>
         <translation>最近使用したファイルを記憶</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="720"/>
-        <source>&amp;Update notifications on startup</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1916"/>
+        <source>Update notifications on startup</source>
         <extracomment>The notifications are for new Bom releases</extracomment>
         <translation>アップデート時に通知を表示</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="501"/>
-        <source>Language:</source>
-        <translation>言語:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1310"/>
+        <source>Language</source>
+        <translation>言語</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="727"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1923"/>
         <source>Skip hidden files when browsing to the next/previous file</source>
         <translation>次のファイル/前のファイルを参照するときに隠しファイルをスキップ</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="730"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1926"/>
         <source>Skip hidden files</source>
         <extracomment>Don&apos;t view files with &apos;hidden&apos; attribute</extracomment>
         <translation>隠しファイルをスキップ</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="741"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1834"/>
         <source>Move Back</source>
         <translation>前に戻る</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="746"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1839"/>
         <source>Do Nothing</source>
         <translation>何もしない</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="751"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1844"/>
         <source>Move Forward</source>
         <translation>次に移動</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="759"/>
-        <source>After deletion:</source>
-        <translation>削除後の挙動:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1807"/>
+        <source>After deletion</source>
+        <translation>削除後の挙動</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="766"/>
-        <source>&amp;Ask before deleting files</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1855"/>
+        <source>Ask before deleting files</source>
         <translation>ファイルを削除する前に確認</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="787"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2064"/>
         <location filename="../src/qvoptionsdialog.ui" line="835"/>
         <source>Shortcuts</source>
         <translation>ショートカット</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="830"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2059"/>
         <source>Action</source>
         <translation>アクション</translation>
     </message>

@@ -756,92 +756,92 @@ No write permission or file is read-only.</source>
         <translation>Вікно</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="39"></location>
-        <source>Back&amp;ground color:</source>
-        <translation>&amp;Колір фону:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="166"></location>
+        <source>Background color</source>
+        <translation>Колір фону</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="56"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="225"></location>
         <source>Changes the amount of information displayed in the titlebar</source>
         <translation>Зміна обсягу інформації, що показується в рядку заголовка</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="59"></location>
-        <source>Titlebar text:</source>
-        <translation>Текст заголовка:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="228"></location>
+        <source>Titlebar text</source>
+        <translation>Текст заголовка</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="66"></location>
-        <source>&amp;Basic</source>
-        <translation>&amp;Основний</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="272"></location>
+        <source>Basic</source>
+        <translation>Основний</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="73"></location>
-        <source>&amp;Minimal</source>
-        <translation>&amp;Мінімальний</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="279"></location>
+        <source>Minimal</source>
+        <translation>Мінімальний</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="83"></location>
-        <source>&amp;Practical</source>
-        <translation>&amp;Практичний</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="289"></location>
+        <source>Practical</source>
+        <translation>Практичний</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="90"></location>
-        <source>&amp;Verbose</source>
-        <translation>&amp;Багатослівний</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="296"></location>
+        <source>Verbose</source>
+        <translation>Багатослівний</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="110"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="358"></location>
         <location filename="../src/qvoptionsdialog.ui" line="120"></location>
         <source>Control when the window should resize to fit the image&apos;s actual size</source>
         <translation>Керування тим, коли вікно повинно змінювати розмір відповідно до реального розміру зображення</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="113"></location>
-        <source>Window matches image size:</source>
-        <translation>Вікно відповідає розміру зображення:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="361"></location>
+        <source>Window matches image size</source>
+        <translation>Вікно відповідає розміру зображення</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="127"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="391"></location>
         <source>Never</source>
         <translation>Ніколи</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="132"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="396"></location>
         <source>When launching</source>
         <translation>При запуску</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="137"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="401"></location>
         <source>When opening images</source>
         <translation>При відкритті зображень</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="145"></location>
-        <source>Minimum size:</source>
-        <translation>Мінімальний розмір:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="430"></location>
+        <source>Minimum size</source>
+        <translation>Мінімальний розмір</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="152"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="453"></location>
         <source>Control the minimum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Керування мінімальним розміром, якого повинно досягати вікно при відповідності фактичного розміру зображення</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="155"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="456"></location>
         <location filename="../src/qvoptionsdialog.ui" line="187"></location>
         <source>% of screen size</source>
         <translation>% від розміру екрану</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="174"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="496"></location>
         <location filename="../src/qvoptionsdialog.ui" line="184"></location>
         <source>Control the maximum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Керування максимальним розміром, якого повинно досягати вікно при відповідності реальному розміру зображення</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="177"></location>
-        <source>Maximum size:</source>
-        <translation>Максимальний розмір:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="499"></location>
+        <source>Maximum size</source>
+        <translation>Максимальний розмір</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="219"></location>
@@ -854,24 +854,24 @@ No write permission or file is read-only.</source>
         <translation>&amp;Титульний рядок завжди темний</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="232"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="584"></location>
         <source>Show menubar</source>
         <translation>Показати меню</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="239"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="601"></location>
         <source>Choose whether or not to display the titlebar text while in fullscreen</source>
         <translation>Виберіть, чи відображати текст заголовка в повноекранному режимі</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="242"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="604"></location>
         <source>Show titlebar text in fullscreen</source>
         <translation>Показати текст заголовка на весь екран</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="249"></location>
-        <source>&amp;Quit on last window closed</source>
-        <translation>&amp;Вийти при закритті останнього вікна</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="611"></location>
+        <source>Quit on last window closed</source>
+        <translation>Вийти при закритті останнього вікна</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="257"></location>
@@ -879,50 +879,50 @@ No write permission or file is read-only.</source>
         <translation>Зображення</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="263"></location>
-        <source>Scaling:</source>
-        <translation>Масштабування:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="700"></location>
+        <source>Scaling</source>
+        <translation>Масштабування</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="270"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="744"></location>
         <source>Turn this off to see individual pixels</source>
         <translation>Вимкніть, щоб побачити окремі пікселі</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="273"></location>
-        <source>&amp;Bilinear filtering</source>
-        <translation>&amp;Білінійна фільтрація</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="747"></location>
+        <source>Bilinear filtering</source>
+        <translation>Білінійна фільтрація</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="283"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="757"></location>
         <source>Images appear aliased (having jagged edges) without this, but it is faster</source>
         <translation>Без цього ображення виглядають спотвореними (з нерівними краями), але так швидше</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="286"></location>
-        <source>&amp;Image scaling</source>
-        <translation>&amp;Масштабування зображення</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="760"></location>
+        <source>Image scaling</source>
+        <translation>Масштабування зображення</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="296"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="770"></location>
         <source>Choose whether or not the image continues to be scaled when zooming above the window size (can be laggier with large images)</source>
         <translation>Виберіть, чи продовжувати масштабування зображення при збільшенні понад розмір вікна (може бути повільніше з великими зображеннями)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="299"></location>
-        <source>&amp;Scaling above window size</source>
-        <translation>&amp;Масштабування за розміром вікна</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="773"></location>
+        <source>Scaling above window size</source>
+        <translation>Масштабування за розміром вікна</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="309"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="838"></location>
         <location filename="../src/qvoptionsdialog.ui" line="319"></location>
         <source>The amount to zoom every scroll wheel click</source>
         <translation>Величина масштабування при кожному натисканні колеса гортання</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="312"></location>
-        <source>Zoom amount:</source>
-        <translation>Збільшити масштаб:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="841"></location>
+        <source>Zoom amount</source>
+        <translation>Збільшити масштаб</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="341"></location>
@@ -935,68 +935,68 @@ No write permission or file is read-only.</source>
         <translation>Гортання та масштабування</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="367"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1087"></location>
         <source>Stop the image from going past its actual size when resizing the window - you can still zoom past it though</source>
         <translation>Зупиніть вихід зображення за межі його фактичного розміру при зміні розміру вікна - ви все ще можете збільшити його розмір</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="370"></location>
-        <source>Image resizes &amp;past actual size</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1090"></location>
+        <source>Image resizes past actual size</source>
         <translation>Зображення змінює розміри та вставляє фактичний розмір</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="386"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1036"></location>
         <location filename="../src/qvoptionsdialog.ui" line="408"></location>
         <source>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</source>
         <translation>Ігнорує вибрані сторони зображення при підгонці до вікна (деякі сторони будуть виходити за межі вікна)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="390"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1066"></location>
         <source>Fit whole image</source>
         <translation>Підійде для всього зображення</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="395"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1071"></location>
         <source>Fit height</source>
         <translation>За висотою</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="400"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1076"></location>
         <source>Fit width</source>
         <translation>За шириною</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="411"></location>
-        <source>On window resize:</source>
-        <translation>При зміні розміру вікна:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1039"></location>
+        <source>On window resize</source>
+        <translation>При зміні розміру вікна</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="431"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="958"></location>
         <source>Choose whether or not zooming in and out above 100% zoom will zoom towards the cursor</source>
         <translation>Виберіть, чи буде збільшення та зменшення масштабу понад 100% збільшуватись у напрямку до курсору</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="434"></location>
-        <source>Zoom &amp;towards cursor</source>
+        <location filename="../src/qvoptionsdialog.ui" line="961"></location>
+        <source>Zoom towards cursor</source>
         <translation>Масштабування у напрямку курсору</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="457"></location>
-        <source>Color space conversion:</source>
-        <translation>Перетворення колірного простору:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1155"></location>
+        <source>Color space conversion</source>
+        <translation>Перетворення колірного простору</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="476"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1184"></location>
         <source>Auto-detect</source>
         <translation>Автовиявлення</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="481"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1189"></location>
         <source>sRGB</source>
         <translation>sRGB</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="486"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1194"></location>
         <source>Display P3</source>
         <translation>Display P3</translation>
     </message>
@@ -1006,12 +1006,12 @@ No write permission or file is read-only.</source>
         <translation>Різне</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="511"></location>
-        <source>Sort files by:</source>
-        <translation>Сортування файлів:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1395"></location>
+        <source>Sort files by</source>
+        <translation>Сортування файлів</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="519"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1419"></location>
         <source>Name</source>
         <translation>Назва</translation>
     </message>
@@ -1020,177 +1020,177 @@ No write permission or file is read-only.</source>
         <translation type="vanished">Остання зміна</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="534"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1434"></location>
         <source>Size</source>
         <translation>Розмір</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="539"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1439"></location>
         <source>Type</source>
         <translation>Тип</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="544"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1444"></location>
         <source>Random</source>
         <translation>Випадково</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="552"></location>
-        <source>A&amp;scending</source>
-        <translation>За &amp;зростанням</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1455"></location>
+        <source>Ascending</source>
+        <translation>За зростанням</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="562"></location>
-        <source>D&amp;escending</source>
-        <translation>За &amp;спаданням</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1465"></location>
+        <source>Descending</source>
+        <translation>За спаданням</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="582"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1527"></location>
         <location filename="../src/qvoptionsdialog.ui" line="592"></location>
         <source>Controls the amount of images preloaded</source>
         <translation>Контролює кількість попередньо завантажених зображень</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="585"></location>
-        <source>Preloading:</source>
-        <translation>Попереднє завантаження:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1530"></location>
+        <source>Preloading</source>
+        <translation>Попереднє завантаження</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="471"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1179"></location>
         <location filename="../src/qvoptionsdialog.ui" line="599"></location>
         <source>Disabled</source>
         <translation>Вимкнено</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="17"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="20"></location>
         <source>Advanced Settings</source>
         <translation type="unfinished">Додаткові налаштування</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="524"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1424"></location>
         <source>Date Modified</source>
         <translation>Дату змінено</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="529"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1429"></location>
         <source>Date Created</source>
         <translation>Дата створення</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="604"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1565"></location>
         <source>Adjacent</source>
         <translation>Прилеглі</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="609"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1570"></location>
         <source>Extended</source>
         <translation>Розширені</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="617"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1581"></location>
         <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
         <translation>Контролює, чи повинен Bom повертатися до першого елемента після досягнення кінця теки</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="620"></location>
-        <source>&amp;Loop through folders</source>
-        <translation>&amp;Циклічне перемикання між теками</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1584"></location>
+        <source>Loop through folders</source>
+        <translation>Циклічне перемикання між теками</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="643"></location>
-        <source>Slideshow direction:</source>
-        <translation>Напрямок слайд-шоу:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1649"></location>
+        <source>Slideshow direction</source>
+        <translation>Напрямок слайд-шоу</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="651"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1673"></location>
         <source>Forward</source>
         <translation>Вперед</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="656"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1678"></location>
         <source>Backward</source>
         <translation>Назад</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="664"></location>
-        <source>Slideshow timer:</source>
-        <translation>Таймер слайд-шоу:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1707"></location>
+        <source>Slideshow timer</source>
+        <translation>Таймер слайд-шоу</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="671"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1730"></location>
         <source> sec</source>
         <translation> сек</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="703"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1899"></location>
         <source>Detect supported files in folder even if extension isn&apos;t recognized (may be slow with larger/network folders)</source>
         <translation>Виявлення підтримуваних файлів у теці, навіть якщо розширення не розпізнається (може бути повільним у великих / мережевих теках)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="706"></location>
-        <source>Allow &amp;MIME content detection</source>
-        <translation>Дозволити виявлення &amp;MIME-вмісту</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1902"></location>
+        <source>Allow MIME content detection</source>
+        <translation>Дозволити виявлення MIME-вмісту</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="713"></location>
-        <source>Save &amp;recent files</source>
-        <translation>Зберегти та &amp;відновити файли</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1909"></location>
+        <source>Save recent files</source>
+        <translation>Зберегти та відновити файли</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="720"></location>
-        <source>&amp;Update notifications on startup</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1916"></location>
+        <source>Update notifications on startup</source>
         <extracomment>The notifications are for new Bom releases</extracomment>
-        <translation>&amp;Оновлення повідомлень при запуску</translation>
+        <translation>Оновлення повідомлень при запуску</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="501"></location>
-        <source>Language:</source>
-        <translation>Мова:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1310"></location>
+        <source>Language</source>
+        <translation>Мова</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="727"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1923"></location>
         <source>Skip hidden files when browsing to the next/previous file</source>
         <translation>Пропустити приховані файли при переході до наступного / попереднього файлу</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="730"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1926"></location>
         <source>Skip hidden files</source>
         <extracomment>Don&apos;t view files with &apos;hidden&apos; attribute</extracomment>
         <translation>Пропустити приховані файли</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="741"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1834"></location>
         <source>Move Back</source>
         <translation>Повернутися назад</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="746"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1839"></location>
         <source>Do Nothing</source>
         <translation>Нічого не робити</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="751"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="1844"></location>
         <source>Move Forward</source>
         <translation>Рухатися вперед</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="759"></location>
-        <source>After deletion:</source>
-        <translation>Після видалення:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1807"></location>
+        <source>After deletion</source>
+        <translation>Після видалення</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="766"></location>
-        <source>&amp;Ask before deleting files</source>
-        <translation>&amp;Запитувати перед видаленням файлів</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1855"></location>
+        <source>Ask before deleting files</source>
+        <translation>Запитувати перед видаленням файлів</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="787"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="2064"></location>
         <location filename="../src/qvoptionsdialog.ui" line="835"></location>
         <source>Shortcuts</source>
         <translation>Комбінація клавіш</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="830"></location>
+        <location filename="../src/qvoptionsdialog.ui" line="2059"></location>
         <source>Action</source>
         <translation>Дія</translation>
     </message>

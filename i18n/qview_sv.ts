@@ -756,92 +756,92 @@ Ingen skrivbehörighet eller filen är skrivskyddad.</translation>
         <translation>Fönster</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="39"/>
-        <source>Back&amp;ground color:</source>
-        <translation>Bakgrunds&amp;färg:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="166"/>
+        <source>Background color</source>
+        <translation>Bakgrundsfärg</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="56"/>
+        <location filename="../src/qvoptionsdialog.ui" line="225"/>
         <source>Changes the amount of information displayed in the titlebar</source>
         <translation>Ändrar mängden information som visas i namnlisten</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="59"/>
-        <source>Titlebar text:</source>
-        <translation>Text i namnlisten:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="228"/>
+        <source>Titlebar text</source>
+        <translation>Text i namnlisten</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="66"/>
-        <source>&amp;Basic</source>
-        <translation>&amp;Grundläggande</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="272"/>
+        <source>Basic</source>
+        <translation>Grundläggande</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="73"/>
-        <source>&amp;Minimal</source>
-        <translation>&amp;Minimal</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="279"/>
+        <source>Minimal</source>
+        <translation>Minimal</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="83"/>
-        <source>&amp;Practical</source>
-        <translation>&amp;Praktisk</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="289"/>
+        <source>Practical</source>
+        <translation>Praktisk</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="90"/>
-        <source>&amp;Verbose</source>
-        <translation>&amp;Utförlig</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="296"/>
+        <source>Verbose</source>
+        <translation>Utförlig</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="110"/>
+        <location filename="../src/qvoptionsdialog.ui" line="358"/>
         <location filename="../src/qvoptionsdialog.ui" line="120"/>
         <source>Control when the window should resize to fit the image&apos;s actual size</source>
         <translation>Kontrollera när fönstret ska ändra storlek så att det passar bildens faktiska storlek</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="113"/>
-        <source>Window matches image size:</source>
-        <translation>Fönstret matchar bildstorleken:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="361"/>
+        <source>Window matches image size</source>
+        <translation>Fönstret matchar bildstorleken</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="127"/>
+        <location filename="../src/qvoptionsdialog.ui" line="391"/>
         <source>Never</source>
         <translation>Aldrig</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="132"/>
+        <location filename="../src/qvoptionsdialog.ui" line="396"/>
         <source>When launching</source>
         <translation>Vid uppstart</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="137"/>
+        <location filename="../src/qvoptionsdialog.ui" line="401"/>
         <source>When opening images</source>
         <translation>Vid bildöppning</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="145"/>
-        <source>Minimum size:</source>
-        <translation>Minsta storlek:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="430"/>
+        <source>Minimum size</source>
+        <translation>Minsta storlek</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="152"/>
+        <location filename="../src/qvoptionsdialog.ui" line="453"/>
         <source>Control the minimum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Kontrollera den minsta storlek som fönstret ska nå när bildens faktiska storlek matchas</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="155"/>
+        <location filename="../src/qvoptionsdialog.ui" line="456"/>
         <location filename="../src/qvoptionsdialog.ui" line="187"/>
         <source>% of screen size</source>
         <translation>% av skärmstorleken</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="174"/>
+        <location filename="../src/qvoptionsdialog.ui" line="496"/>
         <location filename="../src/qvoptionsdialog.ui" line="184"/>
         <source>Control the maximum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Kontrollera den största storlek som fönstret ska nå när bildens faktiska storlek matchas</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="177"/>
-        <source>Maximum size:</source>
-        <translation>Maximal storlek:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="499"/>
+        <source>Maximum size</source>
+        <translation>Maximal storlek</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="219"/>
@@ -854,24 +854,24 @@ Ingen skrivbehörighet eller filen är skrivskyddad.</translation>
         <translation>&amp;Titelfältet alltid mörkt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="232"/>
+        <location filename="../src/qvoptionsdialog.ui" line="584"/>
         <source>Show menubar</source>
         <translation>Visa menyfältet</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="239"/>
+        <location filename="../src/qvoptionsdialog.ui" line="601"/>
         <source>Choose whether or not to display the titlebar text while in fullscreen</source>
         <translation>Välj om du vill visa text i namnlisten i helskärmsläge</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="242"/>
+        <location filename="../src/qvoptionsdialog.ui" line="604"/>
         <source>Show titlebar text in fullscreen</source>
         <translation>Visa text i namnlisten i helskärmsläge</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="249"/>
-        <source>&amp;Quit on last window closed</source>
-        <translation>&amp;Avsluta när sista fönstret stängs</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="611"/>
+        <source>Quit on last window closed</source>
+        <translation>Avsluta när sista fönstret stängs</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="257"/>
@@ -879,50 +879,50 @@ Ingen skrivbehörighet eller filen är skrivskyddad.</translation>
         <translation>Bild</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="263"/>
-        <source>Scaling:</source>
-        <translation>Skalning:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="700"/>
+        <source>Scaling</source>
+        <translation>Skalning</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="270"/>
+        <location filename="../src/qvoptionsdialog.ui" line="744"/>
         <source>Turn this off to see individual pixels</source>
         <translation>Stäng av detta för att se individuella bildpunkter</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="273"/>
-        <source>&amp;Bilinear filtering</source>
-        <translation>&amp;Bilinjär filtrering</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="747"/>
+        <source>Bilinear filtering</source>
+        <translation>Bilinjär filtrering</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="283"/>
+        <location filename="../src/qvoptionsdialog.ui" line="757"/>
         <source>Images appear aliased (having jagged edges) without this, but it is faster</source>
         <translation>Bilder visas med ojämna kanter utan detta, men det går snabbare</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="286"/>
-        <source>&amp;Image scaling</source>
-        <translation>&amp;Bildskalning</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="760"/>
+        <source>Image scaling</source>
+        <translation>Bildskalning</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="296"/>
+        <location filename="../src/qvoptionsdialog.ui" line="770"/>
         <source>Choose whether or not the image continues to be scaled when zooming above the window size (can be laggier with large images)</source>
         <translation>Välj om bilden ska skalas när du zoomar över fönsterstorleken (kan vara eftersläpande med stora bilder)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="299"/>
-        <source>&amp;Scaling above window size</source>
-        <translation>&amp;Skalning över fönsterstorlek</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="773"/>
+        <source>Scaling above window size</source>
+        <translation>Skalning över fönsterstorlek</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="309"/>
+        <location filename="../src/qvoptionsdialog.ui" line="838"/>
         <location filename="../src/qvoptionsdialog.ui" line="319"/>
         <source>The amount to zoom every scroll wheel click</source>
         <translation>Mängd att zooma varje mushjulshack</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="312"/>
-        <source>Zoom amount:</source>
-        <translation>Zoommängd:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="841"/>
+        <source>Zoom amount</source>
+        <translation>Zoommängd</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="341"/>
@@ -935,68 +935,68 @@ Ingen skrivbehörighet eller filen är skrivskyddad.</translation>
         <translation>Skrollning &amp;zoomar</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="367"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1087"/>
         <source>Stop the image from going past its actual size when resizing the window - you can still zoom past it though</source>
         <translation>Hindra bilden från att gå förbi sin faktiska storlek när fönstret ändrar storlek - Du kan dock fortfarande zooma förbi det</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="370"/>
-        <source>Image resizes &amp;past actual size</source>
-        <translation>Bilden storleksändras &amp;förbi faktisk storlek</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1090"/>
+        <source>Image resizes past actual size</source>
+        <translation>Bilden storleksändras förbi faktisk storlek</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="386"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1036"/>
         <location filename="../src/qvoptionsdialog.ui" line="408"/>
         <source>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</source>
         <translation>Ignorerar markerade sidor av en bild när den passas in till fönstret (vissa sidor sträcker sig utanför fönstergränserna)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="390"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1066"/>
         <source>Fit whole image</source>
         <translation>Passa in hela bilden</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="395"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1071"/>
         <source>Fit height</source>
         <translation>Passa in höjden</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="400"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1076"/>
         <source>Fit width</source>
         <translation>Passa in bredden</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="411"/>
-        <source>On window resize:</source>
-        <translation>Vid storleksändring av fönstret:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1039"/>
+        <source>On window resize</source>
+        <translation>Vid storleksändring av fönstret</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="431"/>
+        <location filename="../src/qvoptionsdialog.ui" line="958"/>
         <source>Choose whether or not zooming in and out above 100% zoom will zoom towards the cursor</source>
         <translation>Välj om zoomning in och ut över 100% zoom ska zooma mot markören</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="434"/>
-        <source>Zoom &amp;towards cursor</source>
-        <translation>Zooma &amp;mot markören</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="961"/>
+        <source>Zoom towards cursor</source>
+        <translation>Zooma mot markören</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="457"/>
-        <source>Color space conversion:</source>
-        <translation>Konvertering av färgrymd:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1155"/>
+        <source>Color space conversion</source>
+        <translation>Konvertering av färgrymd</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="476"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1184"/>
         <source>Auto-detect</source>
         <translation>Identifiera automatiskt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="481"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1189"/>
         <source>sRGB</source>
         <translation>sRGB</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="486"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1194"/>
         <source>Display P3</source>
         <translation>Visa P3</translation>
     </message>
@@ -1006,12 +1006,12 @@ Ingen skrivbehörighet eller filen är skrivskyddad.</translation>
         <translation>Diverse</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="511"/>
-        <source>Sort files by:</source>
-        <translation>Sortera filer efter:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1395"/>
+        <source>Sort files by</source>
+        <translation>Sortera filer efter</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="519"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1419"/>
         <source>Name</source>
         <translation>Namn</translation>
     </message>
@@ -1020,177 +1020,177 @@ Ingen skrivbehörighet eller filen är skrivskyddad.</translation>
         <translation type="vanished">Ändrad</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="534"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1434"/>
         <source>Size</source>
         <translation>Storlek</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="539"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1439"/>
         <source>Type</source>
         <translation>Typ</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="544"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1444"/>
         <source>Random</source>
         <translation>Slumpmässigt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="552"/>
-        <source>A&amp;scending</source>
-        <translation>&amp;Stigande</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1455"/>
+        <source>Ascending</source>
+        <translation>Stigande</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="562"/>
-        <source>D&amp;escending</source>
-        <translation>&amp;Fallande</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1465"/>
+        <source>Descending</source>
+        <translation>Fallande</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="582"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1527"/>
         <location filename="../src/qvoptionsdialog.ui" line="592"/>
         <source>Controls the amount of images preloaded</source>
         <translation>Kontrollerar mängden förinlästa bilder</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="585"/>
-        <source>Preloading:</source>
-        <translation>Förinläsning:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1530"/>
+        <source>Preloading</source>
+        <translation>Förinläsning</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="471"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1179"/>
         <location filename="../src/qvoptionsdialog.ui" line="599"/>
         <source>Disabled</source>
         <translation>Inaktiverad</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="17"/>
+        <location filename="../src/qvoptionsdialog.ui" line="20"/>
         <source>Advanced Settings</source>
         <translation type="unfinished">Avancerade inställningar</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="524"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1424"/>
         <source>Date Modified</source>
         <translation>Ändrad</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="529"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1429"/>
         <source>Date Created</source>
         <translation>Skapad</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="604"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1565"/>
         <source>Adjacent</source>
         <translation>Intilliggande</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="609"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1570"/>
         <source>Extended</source>
         <translation>Utökat</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="617"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1581"/>
         <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
         <translation>Anger om Bom ska gå tillbaka till det första objektet efter att ha nått slutet av en mapp</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="620"/>
-        <source>&amp;Loop through folders</source>
-        <translation>&amp;Loopa genom mappar</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1584"/>
+        <source>Loop through folders</source>
+        <translation>Loopa genom mappar</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="643"/>
-        <source>Slideshow direction:</source>
-        <translation>Bildspelsriktning:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1649"/>
+        <source>Slideshow direction</source>
+        <translation>Bildspelsriktning</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="651"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1673"/>
         <source>Forward</source>
         <translation>Framåt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="656"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1678"/>
         <source>Backward</source>
         <translation>Bakåt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="664"/>
-        <source>Slideshow timer:</source>
-        <translation>Bildspelstidur:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1707"/>
+        <source>Slideshow timer</source>
+        <translation>Bildspelstidur</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="671"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1730"/>
         <source> sec</source>
         <translation> sek</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="703"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1899"/>
         <source>Detect supported files in folder even if extension isn&apos;t recognized (may be slow with larger/network folders)</source>
         <translation>Identifiera filer som stöds i mappen, även om filtillägget inte känns igen (kan vara långsamt med större mappar/nätverksmappar).</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="706"/>
-        <source>Allow &amp;MIME content detection</source>
-        <translation>Tillåt identifiering av &amp;MIME-innehåll</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1902"/>
+        <source>Allow MIME content detection</source>
+        <translation>Tillåt identifiering av MIME-innehåll</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="713"/>
-        <source>Save &amp;recent files</source>
-        <translation>Spara &amp;tidigare filer</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1909"/>
+        <source>Save recent files</source>
+        <translation>Spara tidigare filer</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="720"/>
-        <source>&amp;Update notifications on startup</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1916"/>
+        <source>Update notifications on startup</source>
         <extracomment>The notifications are for new Bom releases</extracomment>
-        <translation>&amp;Uppdatera aviseringar vid uppstart</translation>
+        <translation>Uppdatera aviseringar vid uppstart</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="501"/>
-        <source>Language:</source>
-        <translation>Språk:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1310"/>
+        <source>Language</source>
+        <translation>Språk</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="727"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1923"/>
         <source>Skip hidden files when browsing to the next/previous file</source>
         <translation>Hoppa över dolda filer när du bläddrar till nästa/föregående fil</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="730"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1926"/>
         <source>Skip hidden files</source>
         <extracomment>Don&apos;t view files with &apos;hidden&apos; attribute</extracomment>
         <translation>Undanta dolda filer</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="741"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1834"/>
         <source>Move Back</source>
         <translation>Gå tillbaka</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="746"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1839"/>
         <source>Do Nothing</source>
         <translation>Gör ingenting</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="751"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1844"/>
         <source>Move Forward</source>
         <translation>Gå framåt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="759"/>
-        <source>After deletion:</source>
-        <translation>Efter borttagning:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1807"/>
+        <source>After deletion</source>
+        <translation>Efter borttagning</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="766"/>
-        <source>&amp;Ask before deleting files</source>
-        <translation>&amp;Fråga innan filer tas bort</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1855"/>
+        <source>Ask before deleting files</source>
+        <translation>Fråga innan filer tas bort</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="787"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2064"/>
         <location filename="../src/qvoptionsdialog.ui" line="835"/>
         <source>Shortcuts</source>
         <translation>Genvägar</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="830"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2059"/>
         <source>Action</source>
         <translation>Åtgärd</translation>
     </message>

@@ -718,7 +718,7 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
 <context>
     <name>QVOptionsDialog</name>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="23"/>
+        <location filename="../src/qvoptionsdialog.ui" line="20"/>
         <source>Advanced Settings</source>
         <translation type="unfinished">Mîhengên Pêşketî</translation>
     </message>
@@ -733,92 +733,92 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Çarçove</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="39"/>
-        <source>Back&amp;ground color:</source>
-        <translation>Rengê &amp;paşrûyê:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="166"/>
+        <source>Background color</source>
+        <translation>Rengê paşrûyê</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="56"/>
+        <location filename="../src/qvoptionsdialog.ui" line="225"/>
         <source>Changes the amount of information displayed in the titlebar</source>
         <translation>Hejmara zanyariyên ku di darika sernavê de têne xuyakirin diguherîne</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="59"/>
-        <source>Titlebar text:</source>
-        <translation>Nivîsa darika sernavê:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="228"/>
+        <source>Titlebar text</source>
+        <translation>Nivîsa darika sernavê</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="66"/>
-        <source>&amp;Basic</source>
-        <translation>&amp;Bingehîn</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="272"/>
+        <source>Basic</source>
+        <translation>Bingehîn</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="73"/>
-        <source>&amp;Minimal</source>
-        <translation>&amp;Kêmtirîn</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="279"/>
+        <source>Minimal</source>
+        <translation>Kêmtirîn</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="83"/>
-        <source>&amp;Practical</source>
-        <translation>&amp;Pratîkî</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="289"/>
+        <source>Practical</source>
+        <translation>Pratîkî</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="90"/>
-        <source>&amp;Verbose</source>
-        <translation>&amp;Dirêjtirîn</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="296"/>
+        <source>Verbose</source>
+        <translation>Dirêjtirîn</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="110"/>
+        <location filename="../src/qvoptionsdialog.ui" line="358"/>
         <location filename="../src/qvoptionsdialog.ui" line="120"/>
         <source>Control when the window should resize to fit the image&apos;s actual size</source>
         <translation>Kengî divê pîvana çarçoveyê were guhertin da ku li gorî mezinahiya rastîn a wêneyan tevbigere saz bike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="113"/>
-        <source>Window matches image size:</source>
-        <translation>Çarçove bi mezinahiya wêneyê re lihevhatî dibe:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="361"/>
+        <source>Window matches image size</source>
+        <translation>Çarçove bi mezinahiya wêneyê re lihevhatî dibe</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="127"/>
+        <location filename="../src/qvoptionsdialog.ui" line="391"/>
         <source>Never</source>
         <translation>Tu car</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="132"/>
+        <location filename="../src/qvoptionsdialog.ui" line="396"/>
         <source>When launching</source>
         <translation>Di dema destpêkirinê de</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="137"/>
+        <location filename="../src/qvoptionsdialog.ui" line="401"/>
         <source>When opening images</source>
         <translation>Di dema vekirina wêneyan de</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="145"/>
-        <source>Minimum size:</source>
-        <translation>Mezinahiya herî kêm:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="430"/>
+        <source>Minimum size</source>
+        <translation>Mezinahiya herî kêm</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="152"/>
+        <location filename="../src/qvoptionsdialog.ui" line="453"/>
         <source>Control the minimum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Dema ku mezinahiya rastîn a wêneyê li hev bike mezinahiya herî kêm a ku çarçoveyê divê bigihîje saz bike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="155"/>
+        <location filename="../src/qvoptionsdialog.ui" line="456"/>
         <location filename="../src/qvoptionsdialog.ui" line="187"/>
         <source>% of screen size</source>
         <translation>% ji mezinahiya dîmenderê</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="174"/>
+        <location filename="../src/qvoptionsdialog.ui" line="496"/>
         <location filename="../src/qvoptionsdialog.ui" line="184"/>
         <source>Control the maximum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Dema ku mezinahiya rastîn a wêneyê li hev bike mezinahiya herî pir a ku çarçoveyê divê bigihîje saz bike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="177"/>
-        <source>Maximum size:</source>
-        <translation>Mezinahiya herî pir:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="499"/>
+        <source>Maximum size</source>
+        <translation>Mezinahiya herî pir</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="219"/>
@@ -831,24 +831,24 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>&amp;Darika sernavê her dem tarî ye</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="232"/>
+        <location filename="../src/qvoptionsdialog.ui" line="584"/>
         <source>Show menubar</source>
         <translation>Darika menuyê nîşan bide</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="239"/>
+        <location filename="../src/qvoptionsdialog.ui" line="601"/>
         <source>Choose whether or not to display the titlebar text while in fullscreen</source>
         <translation>Hilbijêre ka nivîsa darika sernavê dema ku di dîmendera tije de were xuyakirin an na</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="242"/>
+        <location filename="../src/qvoptionsdialog.ui" line="604"/>
         <source>Show titlebar text in fullscreen</source>
         <translation>Nivîsa darika sernavê di dîmendera tije de nîşan bide</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="249"/>
-        <source>&amp;Quit on last window closed</source>
-        <translation>&amp;Di çarçoveya dawîn de girtî bimîne</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="611"/>
+        <source>Quit on last window closed</source>
+        <translation>Di çarçoveya dawîn de girtî bimîne</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="257"/>
@@ -856,50 +856,50 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Wêne</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="263"/>
-        <source>Scaling:</source>
-        <translation>Pîvan:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="700"/>
+        <source>Scaling</source>
+        <translation>Pîvan</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="270"/>
+        <location filename="../src/qvoptionsdialog.ui" line="744"/>
         <source>Turn this off to see individual pixels</source>
         <translation>Ji bo dîtina pîkselên takekesî vê bigire</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="273"/>
-        <source>&amp;Bilinear filtering</source>
-        <translation>Parzandina &amp;Bilinear</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="747"/>
+        <source>Bilinear filtering</source>
+        <translation>Parzandina Bilinear</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="283"/>
+        <location filename="../src/qvoptionsdialog.ui" line="757"/>
         <source>Images appear aliased (having jagged edges) without this, but it is faster</source>
         <translation>Wêne bêyî vê bi bernavan xuya dikin (qeraxên wan ên qalind hene) lê ew zûtir e</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="286"/>
-        <source>&amp;Image scaling</source>
-        <translation>Pîvana &amp;wêneyan</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="760"/>
+        <source>Image scaling</source>
+        <translation>Pîvana wêneyan</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="296"/>
+        <location filename="../src/qvoptionsdialog.ui" line="770"/>
         <source>Choose whether or not the image continues to be scaled when zooming above the window size (can be laggier with large images)</source>
         <translation>Hilbijêre ka wêne dema ku li ser mezinahiya çarçoveyê bikeve, mezinkirin bidome an na (dibe ku bi wêneyên mezin derengtir bibe)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="299"/>
-        <source>&amp;Scaling above window size</source>
+        <location filename="../src/qvoptionsdialog.ui" line="773"/>
+        <source>Scaling above window size</source>
         <translation>Li ser mezinahiya çarçoveyê bêtir mezintir bike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="309"/>
+        <location filename="../src/qvoptionsdialog.ui" line="838"/>
         <location filename="../src/qvoptionsdialog.ui" line="319"/>
         <source>The amount to zoom every scroll wheel click</source>
         <translation>Çiqasiya nêzîkkirinê di şemitandina tekerê de</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="312"/>
-        <source>Zoom amount:</source>
-        <translation>Çiqasiya nêzîkirinê:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="841"/>
+        <source>Zoom amount</source>
+        <translation>Çiqasiya nêzîkirinê</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="341"/>
@@ -912,49 +912,49 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Şemitandina tekera mişkê nêzîk dike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="367"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1087"/>
         <source>Stop the image from going past its actual size when resizing the window - you can still zoom past it though</source>
         <translation>Dema ku pîvana çarçoveyê tê guhertin wêneyê ji mezinahiya wê ya rastîn derbas neke - tu dîsa jî dikarî wê nêzîk/dûr bike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="370"/>
-        <source>Image resizes &amp;past actual size</source>
-        <translation>Mezinahiya wêneyê diguherîne &amp;mezinahiya rastîn derbas dike</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1090"/>
+        <source>Image resizes past actual size</source>
+        <translation>Mezinahiya wêneyê diguherîne mezinahiya rastîn derbas dike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="386"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1036"/>
         <location filename="../src/qvoptionsdialog.ui" line="408"/>
         <source>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</source>
         <translation>Aliyên hilbijartî yên wêneyekê paşguh dike dema ku li çarçoveyekê re guncav be (hinek alî wê ji sînorên çarçoveeyê derbas bikin)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="390"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1066"/>
         <source>Fit whole image</source>
         <translation>Tevahiya wêneyê guncav bike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="395"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1071"/>
         <source>Fit height</source>
         <translation>Bilindahiyê guncav bike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="400"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1076"/>
         <source>Fit width</source>
         <translation>Pehniyê guncav bike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="411"/>
-        <source>On window resize:</source>
-        <translation>Li ser mezinahiya çarçoveyê:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1039"/>
+        <source>On window resize</source>
+        <translation>Li ser mezinahiya çarçoveyê</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="431"/>
+        <location filename="../src/qvoptionsdialog.ui" line="958"/>
         <source>Choose whether or not zooming in and out above 100% zoom will zoom towards the cursor</source>
         <translation>Hilbijêrin ka nêzîkkirin an jî dûrxistin li jor 100% wê ber bi nîşankerê ve nêzîk bibe an na</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="434"/>
-        <source>Zoom &amp;towards cursor</source>
+        <location filename="../src/qvoptionsdialog.ui" line="961"/>
+        <source>Zoom towards cursor</source>
         <translation>Ber bi nîşankerê ve nêzîk bike</translation>
     </message>
     <message>
@@ -963,12 +963,12 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Giştî</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="461"/>
-        <source>Sort files by:</source>
-        <translation>Rêzkirina pelan bi:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1395"/>
+        <source>Sort files by</source>
+        <translation>Rêzkirina pelan bi</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="469"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1419"/>
         <source>Name</source>
         <translation>Nav</translation>
     </message>
@@ -978,140 +978,140 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Guhertina dawî</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="479"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1434"/>
         <source>Size</source>
         <translation>Mezinahî</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="484"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1439"/>
         <source>Type</source>
         <translation>Cure</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="489"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1444"/>
         <source>Random</source>
         <translation>Rasthatî</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="497"/>
-        <source>A&amp;scending</source>
-        <translation>&amp;Berjor</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1455"/>
+        <source>Ascending</source>
+        <translation>Berjor</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="507"/>
-        <source>D&amp;escending</source>
-        <translation>&amp;Berjêr</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1465"/>
+        <source>Descending</source>
+        <translation>Berjêr</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="527"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1527"/>
         <location filename="../src/qvoptionsdialog.ui" line="537"/>
         <source>Controls the amount of images preloaded</source>
         <translation>Hejmara wêneyên ku ji berê hatine barkirin kontrol dike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="530"/>
-        <source>Preloading:</source>
-        <translation>Pêşbarkirin:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1530"/>
+        <source>Preloading</source>
+        <translation>Pêşbarkirin</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="544"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1179"/>
         <source>Disabled</source>
         <translation>Neçalak</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="549"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1565"/>
         <source>Adjacent</source>
         <translation>Li kêlekê</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="554"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1570"/>
         <source>Extended</source>
         <translation>Dirêjkirî</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="562"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1581"/>
         <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
         <translation>Kontrol dike ka Bom divê piştî gihîştina dawiya peldankê vegere hêmana yekem an na</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="565"/>
-        <source>&amp;Loop through folders</source>
-        <translation>&amp;Di nav peldankê de digere</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1584"/>
+        <source>Loop through folders</source>
+        <translation>Di nav peldankê de digere</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="588"/>
-        <source>Slideshow direction:</source>
-        <translation>Aliya nîşandanê:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1649"/>
+        <source>Slideshow direction</source>
+        <translation>Aliya nîşandanê</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="596"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1673"/>
         <source>Forward</source>
         <translation>Pêş</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="601"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1678"/>
         <source>Backward</source>
         <translation>Paş</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="609"/>
-        <source>Slideshow timer:</source>
-        <translation>Demjimarka nîşandanê:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1707"/>
+        <source>Slideshow timer</source>
+        <translation>Demjimarka nîşandanê</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="616"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1730"/>
         <source> sec</source>
         <translation> çirke</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="648"/>
-        <source>Save &amp;recent files</source>
-        <translation>Pelên &amp; dawî tomar bike</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1909"/>
+        <source>Save recent files</source>
+        <translation>Pelên  dawî tomar bike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="655"/>
-        <source>&amp;Update notifications on startup</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1916"/>
+        <source>Update notifications on startup</source>
         <extracomment>The notifications are for new Bom releases</extracomment>
-        <translation>Di destpêkê de agahdariyan &amp;rojane bike</translation>
+        <translation>Di destpêkê de agahdariyan rojane bike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="451"/>
-        <source>Language:</source>
-        <translation>Ziman:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1310"/>
+        <source>Language</source>
+        <translation>Ziman</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="666"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1834"/>
         <source>Move Back</source>
         <translation>Paş de biçe</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="671"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1839"/>
         <source>Do Nothing</source>
         <translation>Tiştek neke</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="676"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1844"/>
         <source>Move Forward</source>
         <translation>Pêş de biçe</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="684"/>
-        <source>After deletion:</source>
-        <translation>Piştî jêbirinê:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1807"/>
+        <source>After deletion</source>
+        <translation>Piştî jêbirinê</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="691"/>
-        <source>&amp;Ask before deleting files</source>
-        <translation>Berî jêbirina pelan &amp;bipirse</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1855"/>
+        <source>Ask before deleting files</source>
+        <translation>Berî jêbirina pelan bipirse</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="712"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2064"/>
         <location filename="../src/qvoptionsdialog.ui" line="760"/>
         <source>Shortcuts</source>
         <translation>Kurtere</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="755"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2059"/>
         <source>Action</source>
         <translation>Çalakî</translation>
     </message>
