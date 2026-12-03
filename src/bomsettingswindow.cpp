@@ -119,9 +119,8 @@ BomSettingsWindow::BomSettingsWindow(QWidget *parent) : QDialog(parent)
             [] { DefaultAppController::instance()->makeDefault(); });
     auto *defaultAppRow = new BomRow;
     auto *defaultAppRowLayout = new QHBoxLayout(defaultAppRow);
-    // The pill as far from the card's right edge as from its top and bottom
-    defaultAppRowLayout->setContentsMargins(BomControls::RowInset, 0,
-                                            (BomControls::RowHeight - 28) / 2, 0);
+    // The pill's right edge on the same line as the switches and the chevrons in the other cards
+    defaultAppRowLayout->setContentsMargins(BomControls::RowInset, 0, BomControls::RowInset, 0);
     defaultAppRowLayout->setSpacing(10);
     defaultAppRowLayout->addWidget(defaultAppLabel);
     defaultAppRowLayout->addStretch(1);

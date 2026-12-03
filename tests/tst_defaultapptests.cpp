@@ -1351,8 +1351,8 @@ void DefaultAppTests::settingsCardLooksLikeItsCards()
     QCOMPARE(cardRect.width(), advanced->width());
     QCOMPARE(advanced->y() - (cardRect.bottom() + 1), 14);
 
-    // On the left the muted line in the row's type; on the right a chip pill, 28 high, as far from
-    // the card's right edge as from its top and bottom
+    // On the left the muted line in the row's type; on the right a chip pill, 28 high, centred
+    // vertically and as far from the card's right edge as the switches are in the other cards
     QCOMPARE(label->font().pointSizeF(), 13.0);
     QCOMPARE(label->mapTo(card, QPoint()).x(), BomControls::RowInset);
     QCOMPARE(label->palette().color(QPalette::WindowText), BomTheme::palette().muted);
@@ -1363,7 +1363,7 @@ void DefaultAppTests::settingsCardLooksLikeItsCards()
     const int bottomGap = card->height() - 1 - buttonRect.bottom();
     const int rightGap = card->width() - 1 - buttonRect.right();
     QCOMPARE(topGap, bottomGap);
-    QCOMPARE(rightGap, topGap);
+    QCOMPARE(rightGap, BomControls::RowInset);
     QVERIFY(label->geometry().right() < button->geometry().left());
     QVERIFY(!button->isDefault());
     QVERIFY(!button->autoDefault());
