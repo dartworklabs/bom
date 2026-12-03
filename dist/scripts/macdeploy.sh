@@ -45,7 +45,7 @@ else
 fi
 echo "Checking that the open source notices of the $NOTICES_PROFILE build list every library and plugin"
 if ! python3 "$SCRIPT_DIR/check-notices.py" --profile "$NOTICES_PROFILE" "$APP" "$SCRIPT_DIR/../../resources/notices/notices.json"; then
-    echo "::error::$APP doesn't match its open source notices ($NOTICES_PROFILE build): update resources/notices/notices.json, its license texts and dist/scripts/download-plugins.ps1 together (see the problems above)"
+    echo "::error::$APP doesn't match its open source notices ($NOTICES_PROFILE build): update resources/notices/notices.json, its license texts, dist/notices-upstream.json and dist/scripts/download-plugins.ps1 together (see the problems above)"
     exit 1
 fi
 

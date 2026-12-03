@@ -9,10 +9,15 @@ Usage:
   check-notices.py --manifest [<notices.json>]
       Checks the notices alone.
 
-Either way the notices are checked first: each text is the file it names, byte for byte
-(SHA-256), and the text of the licenses it says it is; each component has the texts of the
-licenses it is used under and a source at its version; the plugin archives match the checksums
-download-plugins.ps1 pins.
+Either way the notices are checked first against the upstream facts, kept in one place
+(dist/notices-upstream.json):
+- each text is byte for byte the upstream file pinned there (SHA-256), from the address pinned
+  there, and is the whole text of each license it says it is;
+- each component's source and version are the ones pinned there for its build, and each
+  component under the GPL or LGPL gives one;
+- each macOS build is the one .github/workflows/build.yml makes (its Qt), with the plugin
+  archives download-plugins.ps1 names for that Qt and pins to the same SHA-256;
+- each component has the texts of the licenses it is used under.
 
 Exit status: 0 when everything is listed, 1 when something isn't (each problem is printed),
 2 when an input is missing.
@@ -26,22 +31,32 @@ import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_NOTICES = os.path.join(SCRIPT_DIR, "..", "..", "resources", "notices", "notices.json")
+DEFAULT_UPSTREAM = os.path.join(SCRIPT_DIR, "..", "notices-upstream.json")
 DEFAULT_DOWNLOADER = os.path.join(SCRIPT_DIR, "download-plugins.ps1")
+DEFAULT_WORKFLOW = os.path.join(SCRIPT_DIR, "..", "..", ".github", "workflows", "build.yml")
 
-# Words that only the text of each license has (any one of a list will do), so a text that says
-# it is a license's has to be that license's
+# Words that only the text of each license has (all of one of the lists): for the long licenses
+# their first and last parts, so a text that says it is a license's is that license's, whole
 SIGNATURES = {
-    "GPL-3.0": [["GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007"]],
-    "GPL-2.0": [["GNU GENERAL PUBLIC LICENSE", "Version 2, June 1991"]],
-    "LGPL-3.0": [["GNU LESSER GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007"]],
-    "LGPL-2.1": [["GNU LESSER GENERAL PUBLIC LICENSE", "Version 2.1, February 1999"]],
-    "LGPL-2.0": [["GNU LIBRARY GENERAL PUBLIC LICENSE", "Version 2, June 1991"]],
-    "Apache-2.0": [["Apache License", "Version 2.0, January 2004"]],
-    "MPL-2.0": [["Mozilla Public License Version 2.0"]],
-    "CC0-1.0": [["CC0 1.0 Universal"], ["Creative Commons", "CC0"]],
+    "GPL-3.0": [["GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007",
+                 "END OF TERMS AND CONDITIONS", "How to Apply These Terms to Your New Programs"]],
+    "GPL-2.0": [["GNU GENERAL PUBLIC LICENSE", "Version 2, June 1991",
+                 "END OF TERMS AND CONDITIONS", "How to Apply These Terms to Your New Programs"]],
+    "LGPL-3.0": [["GNU LESSER GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007",
+                  "Revised Versions of the GNU Lesser General Public License"]],
+    "LGPL-2.1": [["GNU LESSER GENERAL PUBLIC LICENSE", "Version 2.1, February 1999",
+                  "END OF TERMS AND CONDITIONS", "How to Apply These Terms to Your New Libraries"]],
+    "LGPL-2.0": [["GNU LIBRARY GENERAL PUBLIC LICENSE", "Version 2, June 1991",
+                  "END OF TERMS AND CONDITIONS", "How to Apply These Terms to Your New Libraries"]],
+    "Apache-2.0": [["Apache License", "Version 2.0, January 2004", "END OF TERMS AND CONDITIONS",
+                    "APPENDIX: How to apply the Apache License"]],
+    "MPL-2.0": [["Mozilla Public License Version 2.0",
+                 "Exhibit B - \"Incompatible With Secondary Licenses\" Notice"]],
+    "CC0-1.0": [["CC0 1.0 Universal", "Limitations and Disclaimers"],
+                ["Creative Commons", "CC0", "Limitations and Disclaimers"]],
     "Unicode-3.0": [["UNICODE LICENSE V3"]],
     "Unicode-DFS-2016": [["UNICODE, INC. LICENSE AGREEMENT - DATA FILES AND SOFTWARE"]],
-    "FTL": [["The FreeType Project LICENSE"]],
+    "FTL": [["The FreeType Project LICENSE", "LEGAL TERMS"]],
     "MIT": [["Permission is hereby granted", "WITHOUT WARRANTY"],
             ["Permission is hereby granted", "without warranty"],
             ["Permission is hereby granted, without written agreement"]],
@@ -72,7 +87,7 @@ SIGNATURES = {
     "X11": [["X Consortium"]],
     "HPND": [["Permission to use, copy, modify, and distribute this software and its"]],
     "HPND-sell-variant": [["Permission to use, copy, modify, distribute, and sell this software"]],
-    "OFL-1.1": [["SIL OPEN FONT LICENSE", "Version 1.1"]],
+    "OFL-1.1": [["SIL OPEN FONT LICENSE", "Version 1.1", "TERMINATION"]],
 }
 
 # Licenses that ask for no text
@@ -96,6 +111,11 @@ def license_ids(expression):
     return ids
 
 
+def copyleft(component):
+    ids = license_ids(component.get("usedUnder") or component.get("license", ""))
+    return any(i.startswith(("GPL", "LGPL")) for i in ids)
+
+
 def pinned(origin):
     """Whether a text's origin names a fixed version: a tag or commit, not a branch."""
     if not origin.startswith("https://"):
@@ -109,33 +129,42 @@ def pinned(origin):
         re.search(r"\d|\{bomVersion\}", ref) is not None
 
 
-def validate(notices, licenses_dir, downloader=None):
-    problems = []
-    profiles = notices.get("profiles", {})
-    if not profiles:
-        problems.append("The notices name no builds")
-    for name, profile in profiles.items():
-        for key in ("title", "sourceNote", "replacing", "plugins"):
-            if not profile.get(key):
-                problems.append("Build %s has no %s" % (name, key))
-        for archive in profile.get("plugins", []):
-            if not re.fullmatch(r"[0-9a-f]{64}", archive.get("sha256", "")):
-                problems.append("Build %s: %s has no SHA-256" % (name, archive.get("name")))
-            elif archive["sha256"] not in profile.get("sourceNote", ""):
-                problems.append("Build %s: the source note doesn't give %s's SHA-256"
-                                % (name, archive["name"]))
+def version_key(version):
+    return tuple(int(part) for part in version.split("."))
 
+
+def expand(pattern, facts, version=""):
+    """A pinned pattern with a build's facts in it; the app's own placeholders stay."""
+    kde = facts.get("kde", "")
+    values = {"kde": kde, "kdeSeries": ".".join(kde.split(".")[:2]), "version": version}
+    for key, value in values.items():
+        pattern = pattern.replace("{%s}" % key, value)
+    return pattern
+
+
+def check_texts(notices, upstream, licenses_dir):
+    problems = []
     texts = notices.get("texts", {})
+    pins = upstream.get("texts", {})
     for key, text in texts.items():
-        path = os.path.join(licenses_dir, text.get("file", ""))
+        file = text.get("file", "")
+        path = os.path.join(licenses_dir, file)
         if not os.path.isfile(path):
-            problems.append("Text %s: no file %s" % (key, text.get("file")))
+            problems.append("Text %s: no file %s" % (key, file))
             continue
         with open(path, "rb") as f:
             data = f.read()
-        if hashlib.sha256(data).hexdigest() != text.get("sha256"):
-            problems.append("Text %s: %s is not the file the notices name (SHA-256)"
-                            % (key, text["file"]))
+        pin = pins.get(file)
+        if pin is None:
+            problems.append("Text %s: %s has no upstream pin in notices-upstream.json"
+                            % (key, file))
+        else:
+            if hashlib.sha256(data).hexdigest() != pin.get("sha256"):
+                problems.append("Text %s: %s is not the upstream file pinned for it (its SHA-256 "
+                                "differs from that of %s)" % (key, file, pin.get("url")))
+            if text.get("from", [None])[0] != pin.get("url"):
+                problems.append("Text %s: it says it is from %s, the pin says %s"
+                                % (key, text.get("from", [None])[0], pin.get("url")))
         content = normalized(data.decode("utf-8", errors="replace"))
         for spdx in text.get("spdx", []):
             options = SIGNATURES.get(spdx)
@@ -144,20 +173,96 @@ def validate(notices, licenses_dir, downloader=None):
                                 % (key, spdx))
             elif not any(all(normalized(words) in content for words in option)
                          for option in options):
-                problems.append("Text %s: %s is not the text of %s" % (key, text["file"], spdx))
+                problems.append("Text %s: %s is not the whole text of %s"
+                                % (key, file, spdx))
         origins = text.get("from", [])
         if not origins:
             problems.append("Text %s: no origin" % key)
         for origin in origins:
             if not pinned(origin):
                 problems.append("Text %s: %s is not at a fixed version" % (key, origin))
+    named = {text.get("file") for text in texts.values()}
+    for file in sorted(set(pins) - named):
+        problems.append("notices-upstream.json pins %s, which no text names" % file)
+    if os.path.isdir(licenses_dir):
+        for file in sorted(set(os.listdir(licenses_dir)) - named):
+            problems.append("%s is not a text of the notices" % file)
+    return problems
 
+
+def check_builds(notices, upstream, downloader, workflow):
+    """Each macOS build is the one the workflow makes, with the archives the downloader takes."""
+    problems = []
+    profiles = notices.get("profiles", {})
+    matrix = {}
+    for block in re.split(r"\n\s*- runner:", workflow)[1:]:
+        runner = re.match(r"\s*'([^']+)'", block)
+        qt = re.search(r"qtVersion:\s*'([^']+)'", block)
+        if runner and qt:
+            matrix.setdefault(runner.group(1), qt.group(1))
+    names = re.search(r"\$pluginNames\s*=\s*(.+)", downloader)
+    plugins = re.findall(r'"([\w-]+)"', names.group(1)) if names else []
+    rule = re.search(r"\$qtVersion -lt \[version\]'([\d.]+)' \? \"([^\"]+)\" : \"([^\"]+)\"",
+                     downloader)
+    pins = dict(re.findall(r"'([\w.-]+\.zip)'\s*=\s*'([0-9a-f]{64})'", downloader))
+    if not plugins or not rule:
+        problems.append("download-plugins.ps1 no longer names its plugins and macOS images as "
+                        "check-notices.py reads them")
+        return problems
+    release = upstream.get("plugins", {}).get("release", "")
+    commit = upstream.get("plugins", {}).get("commit", "")
+
+    builds = upstream.get("builds", {})
+    for name, profile in profiles.items():
+        if profile.get("inventory", True) and name not in builds:
+            problems.append("Build %s is not in notices-upstream.json" % name)
+    for name, facts in builds.items():
+        profile = profiles.get(name)
+        if profile is None:
+            problems.append("notices-upstream.json has build %s, the notices don't" % name)
+            continue
+        qt = facts.get("qt", "")
+        made = matrix.get(facts.get("runner"))
+        if made != qt:
+            problems.append("Build %s: build.yml builds it on %s with Qt %s, the pins say %s"
+                            % (name, facts.get("runner"), made, qt))
+        if "Qt %s" % qt not in profile.get("title", ""):
+            problems.append("Build %s: its title doesn't name Qt %s" % (name, qt))
+        image = rule.group(2) if version_key(qt) < version_key(rule.group(1)) else rule.group(3)
+        expected = {"%s-%s-%s.zip" % (plugin, image, qt) for plugin in plugins}
+        archives = {archive.get("name"): archive.get("sha256")
+                    for archive in profile.get("plugins", [])}
+        if set(archives) != expected:
+            problems.append("Build %s: the notices name the archives %s, download-plugins.ps1 "
+                            "takes %s" % (name, sorted(archives), sorted(expected)))
+        note = profile.get("sourceNote", "")
+        if commit not in note:
+            problems.append("Build %s: the source note doesn't name commit %s" % (name, commit))
+        for archive, sha256 in archives.items():
+            if pins.get(archive) != sha256:
+                problems.append("Build %s: download-plugins.ps1 pins %s to %s, the notices to %s"
+                                % (name, archive, pins.get(archive), sha256))
+            if release + archive not in note or (sha256 or "-") not in note:
+                problems.append("Build %s: the source note doesn't give %s's address and SHA-256"
+                                % (name, archive))
+    return problems
+
+
+def check_components(notices, upstream):
+    problems = []
+    profiles = notices.get("profiles", {})
+    texts = notices.get("texts", {})
+    sources = upstream.get("sources", {})
+    builds_facts = upstream.get("builds", {})
     owners = {name: {} for name in profiles}
     used = set()
     for group in notices.get("groups", []):
         for component in group.get("components", []):
             name = component.get("name", "?")
-            builds = component.get("builds", list(profiles))
+            builds = component.get("builds")
+            if not builds:
+                problems.append("%s: no builds" % name)
+                builds = []
             for build in builds:
                 if build not in profiles:
                     problems.append("%s: no build %s" % (name, build))
@@ -165,21 +270,43 @@ def validate(notices, licenses_dir, downloader=None):
                 used.add(key)
                 if key not in texts:
                     problems.append("%s: no text %s" % (name, key))
-            expression = component.get("usedUnder") or component.get("license", "")
-            needed = license_ids(expression) - NO_TEXT
             if not component.get("license"):
                 problems.append("%s: no license" % name)
+            needed = license_ids(component.get("usedUnder") or component.get("license", ""))
             given = set()
             for key in component.get("texts", []):
                 given.update(texts.get(key, {}).get("spdx", []))
-            for missing in sorted(needed - given):
+            for missing in sorted(needed - NO_TEXT - given):
                 problems.append("%s %s: no text of %s" % (name, component.get("version", ""),
                                                           missing))
-            version = component.get("version", "")
-            source = component.get("source", "")
-            if source and (not version or version.split(" ")[0] not in source):
-                problems.append("%s: its source %s is not at version %s" % (name, source, version))
+
+            # Its source and version are the pinned ones, for each build
+            pin = sources.get(name)
             for build in builds:
+                facts = builds_facts.get(build, {})
+                if component.get("source"):
+                    if not pin or "url" not in pin:
+                        problems.append("%s: its source %s is not pinned in "
+                                        "notices-upstream.json" % (name, component["source"]))
+                        break
+                    version = expand(pin["version"], facts)
+                    url = expand(pin["url"], facts, version)
+                    if component.get("version") != version:
+                        problems.append("%s (%s build): version %s, pinned %s"
+                                        % (name, build, component.get("version"), version))
+                    if component["source"] != url:
+                        problems.append("%s (%s build): its source %s is not the pinned %s"
+                                        % (name, build, component["source"], url))
+                elif copyleft(component) and not (pin and pin.get("partOf")):
+                    problems.append("%s: under %s but gives no source"
+                                    % (name, component.get("usedUnder")
+                                       or component.get("license")))
+                    break
+
+            # The files of the builds that list them (the macOS ones), one owner each
+            for build in builds:
+                if not profiles.get(build, {}).get("inventory", True):
+                    continue
                 for path in component.get("bundle", []):
                     if path in owners.get(build, {}):
                         problems.append("Build %s: %s is listed by %s and %s"
@@ -191,24 +318,41 @@ def validate(notices, licenses_dir, downloader=None):
     # A component inside a file is inside one the build carries
     for group in notices.get("groups", []):
         for component in group.get("components", []):
-            for build in component.get("builds", list(profiles)):
+            for build in component.get("builds", []):
+                if not profiles.get(build, {}).get("inventory", True):
+                    continue
                 for stem in component.get("inside", []):
                     if not any(path == stem or os.path.splitext(path)[0] == stem
                                for path in owners.get(build, {})):
                         problems.append("Build %s: %s is inside %s, which it doesn't list"
                                         % (build, component.get("name"), stem))
-
-    if downloader:
-        with open(downloader, encoding="utf-8") as f:
-            pins = dict(re.findall(r"'([\w.-]+\.zip)'\s*=\s*'([0-9a-f]{64})'", f.read()))
-        for name, profile in profiles.items():
-            for archive in profile.get("plugins", []):
-                if pins.get(archive.get("name")) != archive.get("sha256"):
-                    problems.append("Build %s: download-plugins.ps1 pins %s to %s, the notices "
-                                    "to %s" % (name, archive.get("name"),
-                                               pins.get(archive.get("name")),
-                                               archive.get("sha256")))
     return problems
+
+
+def check_profiles(notices):
+    problems = []
+    profiles = notices.get("profiles", {})
+    if not profiles:
+        problems.append("The notices name no builds")
+    for name, profile in profiles.items():
+        inventory = profile.get("inventory", True)
+        keys = ("title", "intro", "sourceNote") + (("replacing", "plugins") if inventory else ())
+        for key in keys:
+            if not profile.get(key):
+                problems.append("Build %s has no %s" % (name, key))
+        replacing = " ".join(profile.get("replacing", []))
+        if inventory and ("Bom.app" in replacing or "{appBundleArgument}" not in replacing):
+            problems.append("Build %s: the replacing section must name the app as it is "
+                            "({appBundle}, {appBundleArgument}), not Bom.app" % name)
+        if not inventory and (profile.get("replacing") or profile.get("plugins")):
+            problems.append("Build %s has no list of files, so no plugins or replacing" % name)
+    return problems
+
+
+def validate(notices, licenses_dir, upstream, downloader, workflow):
+    return (check_profiles(notices) + check_texts(notices, upstream, licenses_dir)
+            + check_components(notices, upstream)
+            + check_builds(notices, upstream, downloader, workflow))
 
 
 def is_macho(path):
@@ -268,7 +412,7 @@ def check_app(notices, app, profile):
     listed = {}
     for group in notices["groups"]:
         for component in group["components"]:
-            if profile in component.get("builds", list(notices["profiles"])):
+            if profile in component.get("builds", []):
                 for path in component.get("bundle", []):
                     listed[path] = component["name"]
     files = bundled_files(app)
@@ -280,11 +424,21 @@ def check_app(notices, app, profile):
     return problems
 
 
+def read(path, what):
+    if not os.path.isfile(path):
+        print("No %s at %s" % (what, path), file=sys.stderr)
+        return None
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--profile", choices=("qt6", "qt5"))
     parser.add_argument("--manifest", action="store_true", help="check the notices alone")
+    parser.add_argument("--upstream", default=DEFAULT_UPSTREAM)
     parser.add_argument("--downloader", default=DEFAULT_DOWNLOADER)
+    parser.add_argument("--workflow", default=DEFAULT_WORKFLOW)
     parser.add_argument("paths", nargs="*")
     args = parser.parse_args(argv)
 
@@ -299,17 +453,16 @@ def main(argv=None):
     if app is not None and not os.path.isdir(os.path.join(app, "Contents")):
         print("No app at %s" % app, file=sys.stderr)
         return 2
-    if not os.path.isfile(notices_path):
-        print("No notices at %s" % notices_path, file=sys.stderr)
+    inputs = [read(notices_path, "notices"), read(args.upstream, "notices-upstream.json"),
+              read(args.downloader, "download-plugins.ps1"), read(args.workflow, "build.yml")]
+    if None in inputs:
         return 2
-    if args.downloader and not os.path.isfile(args.downloader):
-        print("No download-plugins.ps1 at %s" % args.downloader, file=sys.stderr)
-        return 2
-    with open(notices_path, encoding="utf-8") as f:
-        notices = json.load(f)
+    notices_text, upstream_text, downloader, workflow = inputs
+    notices = json.loads(notices_text)
+    upstream = json.loads(upstream_text)
 
     licenses_dir = os.path.join(os.path.dirname(notices_path), "licenses")
-    problems = validate(notices, licenses_dir, args.downloader)
+    problems = validate(notices, licenses_dir, upstream, downloader, workflow)
     if app is not None:
         profile = args.profile or app_profile(app)
         problems += check_app(notices, app, profile)

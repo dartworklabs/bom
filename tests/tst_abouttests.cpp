@@ -13,6 +13,8 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFontMetricsF>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QNetworkProxy>
 #include <QPainter>
@@ -184,6 +186,33 @@ QStringList bundleList(const QString &name)
     return files;
 }
 
+// The upstream facts the notices must agree with, pinned apart from them
+// (dist/notices-upstream.json, which dist/scripts/check-notices.py reads too)
+QJsonObject upstreamPins()
+{
+    QFile file(QStringLiteral(QV_TESTS_DATA_DIR "/../../dist/notices-upstream.json"));
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    return QJsonDocument::fromJson(file.readAll()).object();
+}
+
+// A pinned pattern as this app shows it: a build's KDE version and the version filled in as
+// check-notices.py fills them, then this app's own values as the notices fill them
+QString pinned(QString pattern, const QJsonObject &facts = {}, const QString &version = {})
+{
+    const QString kde = facts.value(QLatin1String("kde")).toString();
+    pattern.replace(QStringLiteral("{kde}"), kde);
+    pattern.replace(QStringLiteral("{kdeSeries}"), kde.section(QLatin1Char('.'), 0, 1));
+    pattern.replace(QStringLiteral("{version}"), version);
+    const QVersionNumber qt = QVersionNumber::fromString(QString::fromLatin1(qVersion()));
+    pattern.replace(QStringLiteral("{bomVersion}"), QStringLiteral(QV_VERSION_STRING));
+    pattern.replace(QStringLiteral("{repo}"), QStringLiteral(QV_GITHUB_REPO));
+    pattern.replace(QStringLiteral("{qtVersion}"), qt.toString());
+    pattern.replace(QStringLiteral("{qtSeries}"),
+                    QStringLiteral("%1.%2").arg(qt.majorVersion()).arg(qt.minorVersion()));
+    return pattern;
+}
+
 // The SPDX license ids of an expression, without their -only, -or-later or + suffixes
 QSet<QString> licenseIds(const QString &expression)
 {
@@ -243,6 +272,8 @@ private slots:
     void noticesListWhatIsBundled_data();
     void noticesListWhatIsBundled();
     void noticesTextsAreComplete();
+    void noticesOutsideMacOS();
+    void noticesNameTheAppAsItIs();
     void noticesFromTheKeyboard();
     void noticesKeepTheLinkOnThemeChange();
     void noticesWindowFollowsTheme();
@@ -978,8 +1009,13 @@ void AboutTests::noticesListWhatIsBundled()
     QFETCH(QString, jpegVersion);
 
     // Each macOS build has notices of its own; this app shows the ones of the Qt it was built with
+    // (on another system, the notices of a build Bom doesn't release: noticesOutsideMacOS)
     QVERIFY(BomNotices::profiles().contains(profile));
+#ifdef Q_OS_MACOS
     QCOMPARE(BomNotices::currentProfile(), QT_VERSION_MAJOR == 5 ? "qt5" : "qt6");
+#else
+    QCOMPARE(BomNotices::currentProfile(), QStringLiteral("other"));
+#endif
     const BomNotices::Notices notices = BomNotices::load(profile);
     QCOMPARE(notices.profile.id, profile);
     QVERIFY(notices.groups.size() >= 4);
@@ -1054,9 +1090,15 @@ void AboutTests::noticesListWhatIsBundled()
         QVERIFY(notices.profile.sourceNote.contains(archive.name));
         QVERIFY(notices.profile.sourceNote.contains(archive.sha256));
     }
-    // And how to replace its libraries, x265's source with them
+    // And how to replace its libraries, x265's source with them, naming the app as it is (this
+    // test runs from no bundle, so as the release's)
     const QString replacing = notices.profile.replacing.join(QLatin1Char(' '));
-    QVERIFY(replacing.contains(QStringLiteral("`codesign --force --deep --sign - Bom.app`")));
+    const QString bundleName = BomNotices::appBundleName(QCoreApplication::applicationDirPath());
+    QCOMPARE(bundleName, QStringLiteral("Bom.app"));
+    QVERIFY(replacing.contains(
+            QStringLiteral("`codesign --force --deep --sign - %1`").arg(bundleName)));
+    QVERIFY(replacing.contains(bundleName + QStringLiteral("/Contents/Frameworks")));
+    QVERIFY(!replacing.contains(QLatin1Char('{')));
     QVERIFY(replacing.contains(
             QStringLiteral("https://bitbucket.org/multicoreware/x265_git/get/4.1.tar.gz")));
     QVERIFY(replacing.contains(
@@ -1079,12 +1121,22 @@ void AboutTests::noticesListWhatIsBundled()
 
 void AboutTests::noticesTextsAreComplete()
 {
+    // The upstream facts, pinned in one place apart from the notices
+    const QJsonObject upstream = upstreamPins();
+    const QJsonObject pinnedSources = upstream.value(QLatin1String("sources")).toObject();
+    const QJsonObject pinnedTexts = upstream.value(QLatin1String("texts")).toObject();
+    const QJsonObject builds = upstream.value(QLatin1String("builds")).toObject();
+    QVERIFY(pinnedSources.size() >= 10);
+    QVERIFY(pinnedTexts.size() >= 90);
+
     // In each build's notices, every component has the texts of the licenses it is used under
-    // (a public domain part asks for none), and a source at its version
+    // (a public domain part asks for none), and its source and version are the pinned ones
     QSet<QString> used;
     QMap<QString, BomNotices::Text> texts;
     for (const QString &profile : BomNotices::profiles()) {
         const BomNotices::Notices notices = BomNotices::load(profile);
+        const QJsonObject facts = builds.value(profile).toObject();
+        QCOMPARE(facts.isEmpty(), !notices.profile.inventory);
         for (const BomNotices::Group &group : notices.groups) {
             for (const BomNotices::Component &component : group.components) {
                 const QString name = profile + QLatin1Char(' ') + component.name;
@@ -1105,19 +1157,27 @@ void AboutTests::noticesTextsAreComplete()
                     QVERIFY2(given.contains(license),
                              qPrintable(name + " has no text of " + license));
                 }
+                const QJsonObject pin = pinnedSources.value(component.name).toObject();
                 if (!component.source.isEmpty()) {
-                    QVERIFY2(!component.version.isEmpty()
-                                     && component.source.contains(
-                                             component.version.section(QLatin1Char(' '), 0, 0)),
-                             qPrintable(name + " " + component.source));
+                    QVERIFY2(pin.contains(QLatin1String("url")),
+                             qPrintable(name + " has a source nothing pins"));
+                    const QString version =
+                            pinned(pin.value(QLatin1String("version")).toString(), facts);
+                    QCOMPARE(component.version, version);
+                    QCOMPARE(component.source,
+                             pinned(pin.value(QLatin1String("url")).toString(), facts, version));
                 }
-                // Bom and each component under the GPL or LGPL give the exact source
-                const bool copyleft = component.license.contains(QStringLiteral("GPL"))
-                        && !component.license.startsWith(QStringLiteral("FTL"))
-                        && !component.license.startsWith(QStringLiteral("AFL"));
-                if (copyleft && component.name != QStringLiteral("qView")) {
-                    QVERIFY2(component.source.startsWith(QStringLiteral("https://")),
-                             qPrintable(name));
+                // Bom and each component under the GPL or LGPL give the exact source (qView's
+                // is Bom's)
+                bool copyleft = false;
+                const QSet<QString> usedUnder = licenseIds(
+                        component.usedUnder.isEmpty() ? component.license : component.usedUnder);
+                for (const QString &license : usedUnder)
+                    copyleft = copyleft || license.startsWith(QStringLiteral("GPL"))
+                            || license.startsWith(QStringLiteral("LGPL"));
+                if (copyleft && component.source.isEmpty()) {
+                    QVERIFY2(pin.contains(QLatin1String("partOf")),
+                             qPrintable(name + " gives no source"));
                 }
             }
         }
@@ -1125,15 +1185,21 @@ void AboutTests::noticesTextsAreComplete()
             texts.insert(text.id, text);
     }
 
-    // Every text is the file the notices name, byte for byte, from upstream at a fixed version;
-    // no text is left over. (CheckNoticesTests checks each text is the license it says it is.)
+    // Every text the app carries is, byte for byte, the upstream file pinned for it, and says it
+    // is from where the pin says; no text is left over. (CheckNoticesTests checks each text is
+    // the whole license it says it is.)
     QCOMPARE(texts.size(), used.size());
+    QCOMPARE(pinnedTexts.size(), texts.size());
     const QMap<QString, BomNotices::Text> &allTexts = texts;
     for (const BomNotices::Text &text : allTexts) {
+        const QJsonObject pin = pinnedTexts.value(text.file).toObject();
+        QVERIFY2(!pin.isEmpty(), qPrintable(text.file + " has no pin"));
         QFile file(QStringLiteral(":/notices/licenses/") + text.file);
         QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(text.file));
-        QCOMPARE(QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256).toHex(),
-                 text.sha256.toLatin1());
+        QVERIFY2(QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256).toHex()
+                         == pin.value(QLatin1String("sha256")).toString().toLatin1(),
+                 qPrintable(text.file + " is not the upstream file pinned for it"));
+        QCOMPARE(text.from.value(0), pinned(pin.value(QLatin1String("url")).toString()));
         QVERIFY2(!BomNotices::textContent(text).trimmed().isEmpty(), qPrintable(text.file));
         QVERIFY2(!text.from.isEmpty(), qPrintable(text.id));
         for (const QString &from : text.from) {
@@ -1198,6 +1264,71 @@ void AboutTests::noticesTextsAreComplete()
         qtSource =
                 qtSource || source.endsWith(QStringLiteral("qt-everywhere-src-%1.tar.xz").arg(qt));
     QVERIFY(qtSource);
+}
+
+void AboutTests::noticesOutsideMacOS()
+{
+    // Bom releases only the macOS builds. A build for another system shows Bom's own notice, the
+    // credit to qView, Qt's (and the font and wordmark in Bom itself), and says where the macOS
+    // builds' lists are; no macOS list of files, archives or instructions as its own.
+    const BomNotices::Notices notices = BomNotices::load(QStringLiteral("other"));
+    QVERIFY(!notices.profile.inventory);
+    QVERIFY(notices.profile.plugins.isEmpty());
+    QVERIFY(notices.profile.replacing.isEmpty());
+    QStringList names;
+    for (const BomNotices::Group &group : notices.groups) {
+        for (const BomNotices::Component &component : group.components)
+            names.append(component.name);
+    }
+    QCOMPARE(names, QStringList({ "Bom", "qView", "Qt", "Material Icons Outlined", "Comfortaa" }));
+    const BomNotices::Component qt = component(notices, QStringLiteral("Qt"));
+    QCOMPARE(qt.license, QStringLiteral("LGPL-3.0-only"));
+    QVERIFY(qt.texts.contains(QStringLiteral("LGPL-3.0")));
+    QVERIFY(qt.source.endsWith(
+            QStringLiteral("qt-everywhere-src-%1.tar.xz").arg(QString::fromLatin1(qVersion()))));
+    QVERIFY(!qt.about.contains(QStringLiteral("Frameworks")));
+    QCOMPARE(component(notices, QStringLiteral("Bom")).license, QStringLiteral("GPL-3.0-only"));
+    QVERIFY(!component(notices, QStringLiteral("qView")).copyright.isEmpty());
+
+    const QString intro = notices.intro.join(QLatin1Char(' '));
+    QVERIFY(intro.contains(QStringLiteral("released for macOS only")));
+    QVERIFY(!intro.contains(QStringLiteral("Frameworks")));
+    QVERIFY(notices.profile.sourceNote.contains(QStringLiteral(
+            "https://github.com/dartworklabs/bom/tree/v" QV_VERSION_STRING "/resources/notices")));
+
+    // Its window: Bom's source, Qt's, and nothing of the macOS builds
+    BomNoticesWindow window(nullptr, QStringLiteral("other"));
+    const QString page = window.textBrowser()->document()->toPlainText();
+    for (const char *word : { "Replacing the bundled libraries", "kimageformats", "KArchive",
+                              "Bom.app", "SHA-256", "x265" }) {
+        QVERIFY2(!page.contains(QLatin1String(word), Qt::CaseInsensitive), word);
+    }
+    QVERIFY(page.contains(QStringLiteral("released for macOS only")));
+}
+
+void AboutTests::noticesNameTheAppAsItIs()
+{
+    // The bundle's own name: a nightly's is named after its build
+    QCOMPARE(BomNotices::appBundleName(QStringLiteral("/Applications/Bom.app/Contents/MacOS")),
+             QStringLiteral("Bom.app"));
+    QCOMPARE(BomNotices::appBundleName(QStringLiteral(
+                     "/Users/me/Downloads/Bom-nightly-2026-12-03.1.app/Contents/MacOS")),
+             QStringLiteral("Bom-nightly-2026-12-03.1.app"));
+    QCOMPARE(BomNotices::appBundleName(
+                     QStringLiteral("/Volumes/Bom 1.0/Bom copy.app/Contents/MacOS")),
+             QStringLiteral("Bom copy.app"));
+    // Not in a bundle (as this test): the release's name
+    QCOMPARE(BomNotices::appBundleName(QStringLiteral("/build/tests")), QStringLiteral("Bom.app"));
+    QCOMPARE(BomNotices::appBundleName(QStringLiteral("/build/Contents/MacOS")),
+             QStringLiteral("Bom.app"));
+
+    // In the command, as one word for the shell
+    QCOMPARE(BomNotices::shellWord(QStringLiteral("Bom-nightly-2026-12-03.1.app")),
+             QStringLiteral("Bom-nightly-2026-12-03.1.app"));
+    QCOMPARE(BomNotices::shellWord(QStringLiteral("Bom copy.app")),
+             QStringLiteral("'Bom copy.app'"));
+    QCOMPARE(BomNotices::shellWord(QStringLiteral("Someone's Bom.app")),
+             QStringLiteral("'Someone'\\''s Bom.app'"));
 }
 
 void AboutTests::noticesFromTheKeyboard()
@@ -1634,6 +1765,12 @@ void AboutTests::renderPreviews()
                     legacy.setWindowTitle(notices->windowTitle());
                     QVERIFY(renderTwice(&legacy).save(
                             QDir(outputDir).filePath(QStringLiteral("notices-legacy-%1-%2%3.png")
+                                                             .arg(language.first, tone, dpi))));
+                    // And a build for Windows or Linux
+                    BomNoticesWindow other(nullptr, QStringLiteral("other"));
+                    other.setWindowTitle(notices->windowTitle());
+                    QVERIFY(renderTwice(&other).save(
+                            QDir(outputDir).filePath(QStringLiteral("notices-other-%1-%2%3.png")
                                                              .arg(language.first, tone, dpi))));
                 }
                 delete dialog.data();

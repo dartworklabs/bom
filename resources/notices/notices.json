@@ -1,7 +1,6 @@
 {
     "intro": [
-        "Bom is made by dartworklabs. It is free software under the GNU General Public License, version 3 (GPL-3.0), and comes with no warranty. Below is every component of this build, {profileTitle}: the license it is used under, and its license and notice texts as upstream wrote them.",
-        "Qt and the KDE libraries are separate dynamic libraries and plugins in the app's Frameworks and PlugIns folders; the codec libraries are compiled into the image format plugin that uses them."
+        "Bom is made by dartworklabs. It is free software under the GNU General Public License, version 3 (GPL-3.0), and comes with no warranty."
     ],
     "profiles": {
         "qt6": {
@@ -11,12 +10,16 @@
                 { "name": "qtapng-macos-14-6.8.3.zip", "sha256": "d77f9cb4871319bb8c84b63d74953eeb5726b050dcaf97d1128d23f1d9857ab5" }
             ],
             "sourceNote": "The image format plugins come from [kimageformats-macos-14-6.8.3.zip](https://github.com/jurplel/kimageformats-binaries/releases/download/cont/kimageformats-macos-14-6.8.3.zip) (SHA-256 fc30f3049dd451b5a91c7290635963ca9b4986c528879ca976a1c1be9577219c) and [qtapng-macos-14-6.8.3.zip](https://github.com/jurplel/kimageformats-binaries/releases/download/cont/qtapng-macos-14-6.8.3.zip) (SHA-256 d77f9cb4871319bb8c84b63d74953eeb5726b050dcaf97d1128d23f1d9857ab5), which [jurplel/kimageformats-binaries at commit 2a9c7ab](https://github.com/jurplel/kimageformats-binaries/tree/2a9c7abc862779fd44b3f0af333722acde42221d) built from KImageFormats and KArchive 6.14.0, with its [CMake patch for vcpkg's LibRaw](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/util/kimageformats6-find-libraw-vcpkg.patch), and the codec libraries of [vcpkg at commit 8f54ef5](https://github.com/microsoft/vcpkg/tree/8f54ef5453e7e76ff01e15988bf243e7247c5eb5/ports/), whose port for each library has its exact source, checksum and patches. The animated PNG plugin is [QtApng at commit bd15516](https://github.com/jurplel/QtApng/tree/bd15516b281204e90ecd5b80b00d1274b062f5fc). The build checks each archive's SHA-256 before it uses it.",
+            "intro": [
+                "Below is every component of this build, the macOS release for Apple silicon and Intel, built with Qt 6.8.3: the license it is used under, and its license and notice texts as upstream wrote them.",
+                "Qt and the KDE libraries are separate dynamic libraries and plugins in the app's Frameworks and PlugIns folders; the codec libraries are compiled into the image format plugin that uses them."
+            ],
             "replacing": [
-                "Qt's frameworks in Bom.app/Contents/Frameworks and the image format plugins in Bom.app/Contents/PlugIns are separate libraries, and you may replace any of them with your own build of the same version from the sources above: Qt {qtVersion}, and KImageFormats and KArchive 6.14.0 with their codec libraries.",
+                "Qt's frameworks in {appBundle}/Contents/Frameworks and the image format plugins in {appBundle}/Contents/PlugIns are separate libraries, and you may replace any of them with your own build of the same version from the sources above: Qt {qtVersion}, and KImageFormats and KArchive 6.14.0 with their codec libraries.",
                 "The plugins were built by [the kimageformats workflow](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/.github/workflows/kimageformats.yml) at that commit, which runs [buildkimageformats.ps1](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/pwsh/buildkimageformats.ps1), [get-vcpkg-deps.ps1](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/pwsh/get-vcpkg-deps.ps1) and [buildkarchive.ps1](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/pwsh/buildkarchive.ps1) with Qt {qtVersion} and vcpkg at commit 8f54ef5; QtApng by [its workflow](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/.github/workflows/QtApng.yml) and [buildapng.ps1](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/pwsh/buildapng.ps1).",
                 "x265 (GPL-2.0-or-later) is compiled into kimg_heif.dylib as libheif's HEVC encoder. Its source is [x265 4.1](https://bitbucket.org/multicoreware/x265_git/get/4.1.tar.gz), built with the patches and options of [vcpkg's x265 port](https://github.com/microsoft/vcpkg/tree/8f54ef5453e7e76ff01e15988bf243e7247c5eb5/ports/x265) by get-vcpkg-deps.ps1, which installs libheif and with it x265.",
-                "After replacing a library, sign the app again, ad hoc, so that macOS opens it:",
-                "`codesign --force --deep --sign - Bom.app`"
+                "After replacing a library, sign the app again, ad hoc, so that macOS opens it. In Terminal, from the folder that holds {appBundle}:",
+                "`codesign --force --deep --sign - {appBundleArgument}`"
             ]
         },
         "qt5": {
@@ -26,13 +29,25 @@
                 { "name": "qtapng-macos-13-5.15.2.zip", "sha256": "2e4d36d4596f494fb74853e7cae0e756df8d8c55e8c7441df55c2cc444d24597" }
             ],
             "sourceNote": "The image format plugins come from [kimageformats-macos-13-5.15.2.zip](https://github.com/jurplel/kimageformats-binaries/releases/download/cont/kimageformats-macos-13-5.15.2.zip) (SHA-256 ba74815fe94760f7596953b76d2189436d4f0e73ac30cd4c1b7b554ec4d896f2) and [qtapng-macos-13-5.15.2.zip](https://github.com/jurplel/kimageformats-binaries/releases/download/cont/qtapng-macos-13-5.15.2.zip) (SHA-256 2e4d36d4596f494fb74853e7cae0e756df8d8c55e8c7441df55c2cc444d24597), which [jurplel/kimageformats-binaries at commit 2a9c7ab](https://github.com/jurplel/kimageformats-binaries/tree/2a9c7abc862779fd44b3f0af333722acde42221d) built from KImageFormats and KArchive 5.116.0, with its [CMake patch for vcpkg's LibRaw](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/util/kimageformats5-find-libraw-vcpkg.patch), and the codec libraries of [vcpkg at commit 8f54ef5](https://github.com/microsoft/vcpkg/tree/8f54ef5453e7e76ff01e15988bf243e7247c5eb5/ports/), whose port for each library has its exact source, checksum and patches. The animated PNG plugin is [QtApng at commit bd15516](https://github.com/jurplel/QtApng/tree/bd15516b281204e90ecd5b80b00d1274b062f5fc). The build checks each archive's SHA-256 before it uses it.",
+            "intro": [
+                "Below is every component of this build, the legacy macOS release for Intel, built with Qt 5.15.2: the license it is used under, and its license and notice texts as upstream wrote them.",
+                "Qt and the KDE libraries are separate dynamic libraries and plugins in the app's Frameworks and PlugIns folders; the codec libraries are compiled into the image format plugin that uses them."
+            ],
             "replacing": [
-                "Qt's frameworks in Bom.app/Contents/Frameworks and the image format plugins in Bom.app/Contents/PlugIns are separate libraries, and you may replace any of them with your own build of the same version from the sources above: Qt {qtVersion}, and KImageFormats and KArchive 5.116.0 with their codec libraries.",
+                "Qt's frameworks in {appBundle}/Contents/Frameworks and the image format plugins in {appBundle}/Contents/PlugIns are separate libraries, and you may replace any of them with your own build of the same version from the sources above: Qt {qtVersion}, and KImageFormats and KArchive 5.116.0 with their codec libraries.",
                 "The plugins were built by [the kimageformats workflow](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/.github/workflows/kimageformats.yml) at that commit, which runs [buildkimageformats.ps1](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/pwsh/buildkimageformats.ps1), [get-vcpkg-deps.ps1](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/pwsh/get-vcpkg-deps.ps1) and [buildkarchive.ps1](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/pwsh/buildkarchive.ps1) with Qt {qtVersion} and vcpkg at commit 8f54ef5; QtApng by [its workflow](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/.github/workflows/QtApng.yml) and [buildapng.ps1](https://github.com/jurplel/kimageformats-binaries/blob/2a9c7abc862779fd44b3f0af333722acde42221d/pwsh/buildapng.ps1).",
                 "x265 (GPL-2.0-or-later) is compiled into kimg_heif.so as libheif's HEVC encoder. Its source is [x265 4.1](https://bitbucket.org/multicoreware/x265_git/get/4.1.tar.gz), built with the patches and options of [vcpkg's x265 port](https://github.com/microsoft/vcpkg/tree/8f54ef5453e7e76ff01e15988bf243e7247c5eb5/ports/x265) by get-vcpkg-deps.ps1, which installs libheif and with it x265.",
-                "After replacing a library, sign the app again, ad hoc, so that macOS opens it:",
-                "`codesign --force --deep --sign - Bom.app`"
+                "After replacing a library, sign the app again, ad hoc, so that macOS opens it. In Terminal, from the folder that holds {appBundle}:",
+                "`codesign --force --deep --sign - {appBundleArgument}`"
             ]
+        },
+        "other": {
+            "title": "a build for a system other than macOS",
+            "inventory": false,
+            "intro": [
+                "Bom is released for macOS only, and the lists of the libraries and plugins each Bom release carries, with their licenses and sources, are those of the macOS builds. This build was made for another system, so below are only Bom itself, with the icon font and logo it carries, the work it is based on, and Qt."
+            ],
+            "sourceNote": "The open source notices of the macOS builds, with every library and plugin they carry and where its source is, are in Bom's source, in [resources/notices](https://github.com/{repo}/tree/v{bomVersion}/resources/notices)."
         }
     },
     "groups": [
@@ -46,25 +61,27 @@
                     "license": "GPL-3.0-only",
                     "texts": ["GPL-3.0"],
                     "source": "https://github.com/{repo}/tree/v{bomVersion}",
-                    "bundle": ["MacOS/Bom"]
+                    "bundle": ["MacOS/Bom"],
+                    "builds": ["qt6", "qt5", "other"]
                 },
                 {
                     "name": "qView",
                     "about": "the image viewer Bom is based on, [github.com/jurplel/qView](https://github.com/jurplel/qView)",
                     "license": "GPL-3.0-only",
                     "copyright": "© 2018–2025 jurplel and qView contributors",
-                    "texts": ["GPL-3.0"]
+                    "texts": ["GPL-3.0"],
+                    "builds": ["qt6", "qt5", "other"]
                 }
             ]
         },
         {
             "title": "Qt",
-            "about": "Qt is by The Qt Company and its contributors, [qt.io](https://www.qt.io). Bom uses Qt Core, GUI, Widgets, SVG, Network, D-Bus and Print Support and Qt's plugins for the platform, style, icons, image formats and the network. Qt carries the third-party code listed after it.",
+            "about": "Qt is by The Qt Company and its contributors, [qt.io](https://www.qt.io). Bom uses Qt Core, GUI, Widgets, SVG, Network, D-Bus and Print Support and Qt's plugins for the platform, style, icons, image formats and the network.",
             "components": [
                 {
                     "name": "Qt",
                     "version": "{qtVersion}",
-                    "about": "the libraries and plugins in Frameworks and PlugIns",
+                    "about": "the libraries and plugins in Frameworks and PlugIns; the third-party code in them is listed after it",
                     "license": "LGPL-3.0-only",
                     "copyright": "© The Qt Company Ltd. and other contributors",
                     "texts": ["LGPL-3.0", "GPL-3.0"],
@@ -99,7 +116,7 @@
                 {
                     "name": "Qt",
                     "version": "{qtVersion}",
-                    "about": "the libraries and plugins in Frameworks and PlugIns",
+                    "about": "the libraries and plugins in Frameworks and PlugIns; the third-party code in them is listed after it",
                     "license": "LGPL-3.0-only",
                     "copyright": "© The Qt Company Ltd. and other contributors",
                     "texts": ["LGPL-3.0", "GPL-3.0"],
@@ -128,6 +145,16 @@
                         "PlugIns/styles/libqmacstyle.dylib"
                     ],
                     "builds": ["qt5"]
+                },
+                {
+                    "name": "Qt",
+                    "version": "{qtVersion}",
+                    "about": "the libraries Bom runs on",
+                    "license": "LGPL-3.0-only",
+                    "copyright": "© The Qt Company Ltd. and other contributors",
+                    "texts": ["LGPL-3.0", "GPL-3.0"],
+                    "source": "https://download.qt.io/archive/qt/{qtSeries}/{qtVersion}/single/qt-everywhere-src-{qtVersion}.tar.xz",
+                    "builds": ["other"]
                 },
                 {
                     "name": "FreeType",
@@ -343,7 +370,7 @@
                     "name": "PCRE2",
                     "version": "10.35",
                     "about": "regular expressions in Qt Core, with its JIT compiler",
-                    "license": "BSD-3-Clause AND BSD-2-Clause",
+                    "license": "LicenseRef-BSD-3-Clause-with-PCRE2-Binary-Like-Packages-Exception AND BSD-2-Clause",
                     "texts": ["qt5-pcre2", "qt5-pcre2-sljit"],
                     "builds": ["qt5"]
                 },
@@ -398,10 +425,10 @@
                 },
                 {
                     "name": "shared-mime-info database",
-                    "version": "{qtVersion}",
-                    "about": "file types in Qt Core (freedesktop.org.xml)",
+                    "version": "1.10 with Qt's patch",
+                    "about": "file types in Qt Core: freedesktop.org.xml of [shared-mime-info 1.10](https://cgit.freedesktop.org/xdg/shared-mime-info/tree/freedesktop.org.xml.in?h=Release-1-10), with [Qt's fix for AppImage](https://github.com/qt/qtbase/commit/2569a5136e72214f45f4e34f8fa2fdf5ab0dbf83)",
                     "license": "GPL-2.0-or-later",
-                    "note": "Qt {qtVersion} carries it, in qtbase/src/corelib/mimetypes/mime/packages",
+                    "note": "its source is in Qt's, qtbase/src/corelib/mimetypes/mime/packages",
                     "copyright": "freedesktop.org",
                     "texts": ["GPL-2.0", "GPL-3.0"],
                     "source": "https://download.qt.io/archive/qt/{qtSeries}/{qtVersion}/single/qt-everywhere-src-{qtVersion}.tar.xz",
@@ -441,63 +468,73 @@
                     "name": "forkfd",
                     "about": "starting processes in Qt Core",
                     "license": "MIT",
-                    "texts": ["qt-forkfd"]
+                    "texts": ["qt-forkfd"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "Easing Equations by Robert Penner",
                     "about": "animation curves in Qt Core",
                     "license": "BSD-3-Clause",
-                    "texts": ["qt-easing"]
+                    "texts": ["qt-easing"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "SHA-384 and SHA-512 (RFC 6234)",
                     "about": "hashes in Qt Core",
                     "license": "BSD-3-Clause",
-                    "texts": ["qt-rfc6234"]
+                    "texts": ["qt-rfc6234"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "SHA-1",
                     "about": "hashes in Qt Core",
                     "license": "LicenseRef-SHA1-Public-Domain",
                     "copyright": "Dominik Reichl; The Qt Company Ltd",
-                    "texts": ["qt-sha1"]
+                    "texts": ["qt-sha1"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "Smooth Scaling Algorithm",
                     "about": "image scaling in Qt GUI",
                     "license": "BSD-2-Clause AND Imlib2",
-                    "texts": ["qt-smooth-scaling"]
+                    "texts": ["qt-smooth-scaling"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "X Server helper",
                     "about": "regions in Qt GUI",
                     "license": "X11 AND HPND",
-                    "texts": ["qt-xserver-helper"]
+                    "texts": ["qt-xserver-helper"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "Adobe Glyph List For New Fonts",
                     "version": "1.7",
                     "about": "PDF output in Qt GUI",
                     "license": "BSD-3-Clause",
-                    "texts": ["qt-aglfn"]
+                    "texts": ["qt-aglfn"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "sRGB color profile",
                     "about": "PDF output in Qt GUI",
                     "license": "LicenseRef-ICC-License",
-                    "texts": ["qt-icc"]
+                    "texts": ["qt-icc"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "WebGradients",
                     "about": "gradient presets in Qt GUI",
                     "license": "MIT",
-                    "texts": ["qt-webgradients"]
+                    "texts": ["qt-webgradients"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "QEventDispatcher on macOS and the Cocoa platform plugin",
                     "about": "parts from Apple in Qt Core and the macOS plugin",
                     "license": "BSD-3-Clause",
-                    "texts": ["qt-eventdispatcher-cf", "qt-cocoa"]
+                    "texts": ["qt-eventdispatcher-cf", "qt-cocoa"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "libdbus-1 headers",
@@ -505,13 +542,15 @@
                     "about": "constants in Qt D-Bus",
                     "license": "AFL-2.1 OR GPL-2.0-or-later",
                     "usedUnder": "AFL-2.1",
-                    "texts": ["qt-dbus-headers"]
+                    "texts": ["qt-dbus-headers"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "XSVG",
                     "about": "in Qt SVG",
                     "license": "HPND-sell-variant",
-                    "texts": ["qt-xsvg"]
+                    "texts": ["qt-xsvg"],
+                    "builds": ["qt6", "qt5"]
                 }
             ]
         },
@@ -628,7 +667,8 @@
                     "license": "LGPL-3.0-or-later",
                     "texts": ["libheif-COPYING", "LGPL-3.0", "GPL-3.0"],
                     "source": "https://github.com/strukturag/libheif/archive/v1.19.8.tar.gz",
-                    "inside": ["PlugIns/imageformats/kimg_heif"]
+                    "inside": ["PlugIns/imageformats/kimg_heif"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "libde265",
@@ -637,7 +677,8 @@
                     "license": "LGPL-3.0-or-later",
                     "texts": ["libde265-COPYING", "LGPL-3.0", "GPL-3.0"],
                     "source": "https://github.com/strukturag/libde265/archive/v1.0.16.tar.gz",
-                    "inside": ["PlugIns/imageformats/kimg_heif"]
+                    "inside": ["PlugIns/imageformats/kimg_heif"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "x265",
@@ -647,7 +688,8 @@
                     "copyright": "© MulticoreWare, Inc.",
                     "texts": ["x265-COPYING", "GPL-2.0", "GPL-3.0"],
                     "source": "https://bitbucket.org/multicoreware/x265_git/get/4.1.tar.gz",
-                    "inside": ["PlugIns/imageformats/kimg_heif"]
+                    "inside": ["PlugIns/imageformats/kimg_heif"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "libavif",
@@ -655,7 +697,8 @@
                     "about": "AVIF, in kimg_avif",
                     "license": "BSD-2-Clause AND Apache-2.0",
                     "texts": ["libavif-LICENSE", "Apache-2.0"],
-                    "inside": ["PlugIns/imageformats/kimg_avif"]
+                    "inside": ["PlugIns/imageformats/kimg_avif"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "libaom",
@@ -663,7 +706,8 @@
                     "about": "AV1, in kimg_avif",
                     "license": "BSD-2-Clause AND LicenseRef-AOM-Patent-License-1.0",
                     "texts": ["aom-LICENSE", "aom-PATENTS"],
-                    "inside": ["PlugIns/imageformats/kimg_avif"]
+                    "inside": ["PlugIns/imageformats/kimg_avif"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "libyuv",
@@ -671,7 +715,8 @@
                     "about": "color conversion, in kimg_avif",
                     "license": "BSD-3-Clause AND LicenseRef-Google-Patents",
                     "texts": ["libyuv-LICENSE", "libyuv-PATENTS"],
-                    "inside": ["PlugIns/imageformats/kimg_avif"]
+                    "inside": ["PlugIns/imageformats/kimg_avif"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "libjxl",
@@ -679,7 +724,8 @@
                     "about": "JPEG XL, in kimg_jxl",
                     "license": "BSD-3-Clause AND LicenseRef-Google-Patents",
                     "texts": ["libjxl-LICENSE", "libjxl-PATENTS"],
-                    "inside": ["PlugIns/imageformats/kimg_jxl"]
+                    "inside": ["PlugIns/imageformats/kimg_jxl"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "Highway",
@@ -687,7 +733,8 @@
                     "about": "SIMD, in kimg_jxl",
                     "license": "Apache-2.0 OR BSD-3-Clause",
                     "texts": ["highway-LICENSE", "highway-LICENSE-BSD3"],
-                    "inside": ["PlugIns/imageformats/kimg_jxl"]
+                    "inside": ["PlugIns/imageformats/kimg_jxl"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "Brotli",
@@ -695,7 +742,8 @@
                     "about": "compression, in kimg_jxl",
                     "license": "MIT",
                     "texts": ["brotli-LICENSE"],
-                    "inside": ["PlugIns/imageformats/kimg_jxl"]
+                    "inside": ["PlugIns/imageformats/kimg_jxl"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "Little CMS",
@@ -703,7 +751,8 @@
                     "about": "color management, in kimg_jxl and kimg_raw",
                     "license": "MIT",
                     "texts": ["lcms2-LICENSE"],
-                    "inside": ["PlugIns/imageformats/kimg_jxl", "PlugIns/imageformats/kimg_raw"]
+                    "inside": ["PlugIns/imageformats/kimg_jxl", "PlugIns/imageformats/kimg_raw"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "LibRaw",
@@ -713,7 +762,8 @@
                     "usedUnder": "LGPL-2.1-only",
                     "texts": ["libraw-COPYRIGHT", "LGPL-2.1"],
                     "source": "https://github.com/LibRaw/LibRaw/archive/0.21.4.tar.gz",
-                    "inside": ["PlugIns/imageformats/kimg_raw"]
+                    "inside": ["PlugIns/imageformats/kimg_raw"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "zlib",
@@ -721,7 +771,8 @@
                     "about": "compression, in kimg_raw",
                     "license": "Zlib",
                     "texts": ["zlib-LICENSE"],
-                    "inside": ["PlugIns/imageformats/kimg_raw"]
+                    "inside": ["PlugIns/imageformats/kimg_raw"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "OpenEXR",
@@ -729,7 +780,8 @@
                     "about": "EXR, in kimg_exr",
                     "license": "BSD-3-Clause",
                     "texts": ["openexr-LICENSE"],
-                    "inside": ["PlugIns/imageformats/kimg_exr"]
+                    "inside": ["PlugIns/imageformats/kimg_exr"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "Imath",
@@ -737,7 +789,8 @@
                     "about": "math for OpenEXR, in kimg_exr",
                     "license": "BSD-3-Clause",
                     "texts": ["imath-LICENSE"],
-                    "inside": ["PlugIns/imageformats/kimg_exr"]
+                    "inside": ["PlugIns/imageformats/kimg_exr"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "libdeflate",
@@ -745,7 +798,8 @@
                     "about": "compression, in kimg_exr",
                     "license": "MIT",
                     "texts": ["libdeflate-COPYING"],
-                    "inside": ["PlugIns/imageformats/kimg_exr"]
+                    "inside": ["PlugIns/imageformats/kimg_exr"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "QtApng",
@@ -753,7 +807,8 @@
                     "about": "animated PNG, the libqapng plugin",
                     "license": "BSD-3-Clause",
                     "texts": ["qtapng-LICENSE"],
-                    "bundle": ["PlugIns/imageformats/libqapng.dylib"]
+                    "bundle": ["PlugIns/imageformats/libqapng.dylib"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "libpng with the APNG patch",
@@ -761,7 +816,8 @@
                     "about": "in libqapng",
                     "license": "libpng-2.0 AND Libpng",
                     "texts": ["qtapng-libpng-LICENSE"],
-                    "inside": ["PlugIns/imageformats/libqapng"]
+                    "inside": ["PlugIns/imageformats/libqapng"],
+                    "builds": ["qt6", "qt5"]
                 },
                 {
                     "name": "zlib",
@@ -769,7 +825,8 @@
                     "about": "in libqapng",
                     "license": "Zlib",
                     "texts": ["qtapng-zlib-LICENSE"],
-                    "inside": ["PlugIns/imageformats/libqapng"]
+                    "inside": ["PlugIns/imageformats/libqapng"],
+                    "builds": ["qt6", "qt5"]
                 }
             ]
         },
@@ -782,109 +839,111 @@
                     "license": "Apache-2.0",
                     "copyright": "© 2019 Google LLC",
                     "texts": ["Apache-2.0"],
-                    "inside": ["MacOS/Bom"]
+                    "inside": ["MacOS/Bom"],
+                    "builds": ["qt6", "qt5", "other"]
                 },
                 {
                     "name": "Comfortaa",
                     "about": "the “bom” wordmark is drawn from the outlines of Comfortaa Bold; no Comfortaa font file is shipped",
                     "license": "OFL-1.1",
                     "copyright": "© 2011 The Comfortaa Project Authors",
-                    "texts": ["comfortaa-OFL"]
+                    "texts": ["comfortaa-OFL"],
+                    "builds": ["qt6", "qt5", "other"]
                 }
             ]
         }
     ],
     "texts": {
-        "GPL-3.0": { "label": "GPL-3.0", "title": "GNU General Public License, version 3", "file": "GPL-3.0.txt", "from": ["https://github.com/{repo}/blob/v{bomVersion}/LICENSE"], "spdx": ["GPL-3.0"], "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903" },
-        "GPL-2.0": { "label": "GPL-2.0", "title": "GNU General Public License, version 2", "file": "GPL-2.0.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/LICENSES/GPL-2.0-only.txt", "https://github.com/qt/qtbase/blob/v5.15.2/LICENSE.GPL2"], "spdx": ["GPL-2.0"], "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643" },
-        "LGPL-3.0": { "label": "LGPL-3.0", "title": "GNU Lesser General Public License, version 3", "file": "LGPL-3.0.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/LICENSES/LGPL-3.0-only.txt", "https://github.com/qt/qtbase/blob/v5.15.2/LICENSE.LGPL3"], "spdx": ["LGPL-3.0"], "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768" },
-        "LGPL-2.1": { "label": "LGPL-2.1", "title": "GNU Lesser General Public License, version 2.1", "file": "LGPL-2.1.txt", "from": ["https://github.com/KDE/kimageformats/blob/v6.14.0/LICENSES/LGPL-2.1-or-later.txt", "https://github.com/KDE/kimageformats/blob/v5.116.0/LICENSES/LGPL-2.1-or-later.txt"], "spdx": ["LGPL-2.1"], "sha256": "1ccf09bf2f598308df4bed9cd8e9657dc5cd0973d2800318f2e241486e2edf3f" },
-        "LGPL-2.0": { "label": "LGPL-2.0", "title": "GNU Library General Public License, version 2", "file": "LGPL-2.0.txt", "from": ["https://github.com/KDE/kimageformats/blob/v6.14.0/LICENSES/LGPL-2.0-or-later.txt", "https://github.com/KDE/kimageformats/blob/v5.116.0/LICENSES/LGPL-2.0-or-later.txt", "https://github.com/KDE/karchive/blob/v6.14.0/LICENSES/LGPL-2.0-or-later.txt", "https://github.com/KDE/karchive/blob/v5.116.0/LICENSES/LGPL-2.0-or-later.txt"], "spdx": ["LGPL-2.0"], "sha256": "de588a8b1c41fe73ffe1201f9d12c718a988ed8e1302929625a6e7c2bced7461" },
-        "Apache-2.0": { "label": "Apache-2.0", "title": "Apache License, version 2.0", "file": "Apache-2.0.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/LICENSES/Apache-2.0.txt"], "spdx": ["Apache-2.0"], "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb" },
-        "MPL-2.0": { "label": "MPL-2.0", "title": "Mozilla Public License, version 2.0", "file": "MPL-2.0.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/libpsl/PSL-LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/io/PSL-LICENSE.txt"], "spdx": ["MPL-2.0"], "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04" },
-        "CC0-1.0": { "label": "CC0-1.0", "title": "Creative Commons Zero, version 1.0", "file": "CC0-1.0.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/LICENSES/CC0-1.0.txt", "https://github.com/KDE/kimageformats/blob/v6.14.0/LICENSES/CC0-1.0.txt", "https://github.com/KDE/kimageformats/blob/v5.116.0/LICENSES/CC0-1.0.txt", "https://github.com/KDE/karchive/blob/v6.14.0/LICENSES/CC0-1.0.txt", "https://github.com/KDE/karchive/blob/v5.116.0/LICENSES/CC0-1.0.txt"], "spdx": ["CC0-1.0"], "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499" },
-        "Unicode-3.0": { "label": "Unicode-3.0", "title": "Unicode License, version 3", "file": "Unicode-3.0.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/LICENSES/Unicode-3.0.txt"], "spdx": ["Unicode-3.0"], "sha256": "80bb6294022d8764adb36a9d65ebb6bd94efb1865918a71e31e6c247607d7634" },
-        "FTL": { "label": "FTL", "title": "The FreeType Project License", "file": "FTL.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/freetype/docs/FTL.TXT", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/freetype/docs/FTL.TXT"], "spdx": ["FTL"], "sha256": "08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1" },
-        "qt-sha1": { "label": "public domain", "title": "SHA-1 (public domain)", "file": "qt-sha1.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/LICENSES/LicenseRef-SHA1-Public-Domain.txt"], "spdx": ["LicenseRef-SHA1-Public-Domain"], "sha256": "65d86b8ec6b1cd8b8f6e64fd8710274ba00d6a3c520e00dfdcd1c3d2071f3305" },
-        "qt-blake2": { "label": "COPYING", "title": "BLAKE2", "file": "qt-blake2.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/blake2/COPYING"], "spdx": ["CC0-1.0"], "sha256": "4103f471877ed0bae500752c5fcd7ecca409d4a4a8dc2ad40437daba60f1a2bc" },
-        "qt-double-conversion": { "label": "LICENSE", "title": "double-conversion", "file": "qt-double-conversion.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/double-conversion/LICENSE", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/double-conversion/LICENSE"], "spdx": ["BSD-3-Clause"], "sha256": "4af93c12062c58058378de2397dc1c92bbff9ddfb1d583a01c84127557ce97ca" },
-        "qt-easing": { "label": "LICENSE", "title": "Easing Equations by Robert Penner", "file": "qt-easing.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/easing/LICENSE", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/easing/LICENSE"], "spdx": ["BSD-3-Clause"], "sha256": "92fac99458f1754b73edf50f9c9983e0efaa06ad96e2afd5e538c79f45b4b191" },
-        "qt-forkfd": { "label": "LICENSE", "title": "forkfd", "file": "qt-forkfd.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/forkfd/LICENSE", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/forkfd/LICENSE"], "spdx": ["MIT"], "sha256": "d0d683ae18e78fbef90eb41168fb781920da2d12bf80704490f0882915c18ae0" },
-        "qt-freetype": { "label": "FreeType LICENSE", "title": "FreeType", "file": "qt-freetype.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/freetype/LICENSE.txt"], "spdx": [], "sha256": "bf543cdda11864477b8d2ca2aa9afc2aaa8f9133461b4d962ed6ec73646256a1" },
-        "qt-freetype-bdf": { "label": "BDF", "title": "FreeType, BDF support", "file": "qt-freetype-bdf.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/freetype/BDF-LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/freetype/BDF-LICENSE.txt"], "spdx": ["MIT"], "sha256": "e4e792f29e66750f2e410fd7b50a567652c180f6ee15e1a4dfa0bb5cde524537" },
-        "qt-freetype-pcf": { "label": "PCF", "title": "FreeType, PCF support", "file": "qt-freetype-pcf.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/freetype/PCF-LICENSE.txt"], "spdx": ["MIT", "MIT-open-group"], "sha256": "6938597bfdeca0db191a8f9ede52eaf2482c2c71a0094c084747a1235f9958fe" },
-        "qt-freetype-zlib": { "label": "zlib", "title": "FreeType, zlib", "file": "qt-freetype-zlib.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/freetype/ZLIB-LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/freetype/ZLIB-LICENSE.txt"], "spdx": ["Zlib"], "sha256": "2b1f5d615382a151af3eb71462ad17d89e2efee8fa7664058d35d3d9237ebb19" },
-        "qt-harfbuzz": { "label": "COPYING", "title": "HarfBuzz", "file": "qt-harfbuzz.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/harfbuzz-ng/COPYING"], "spdx": ["MIT"], "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64" },
-        "qt-icc": { "label": "LICENSE", "title": "sRGB color profile (International Color Consortium)", "file": "qt-icc.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/icc/LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/icc/LICENSE.txt"], "spdx": ["LicenseRef-ICC-License"], "sha256": "9e34ff47b3a44814e183342e7e198d127a6740e29d20e8381fba7688dafc79dd" },
-        "qt-libjpeg": { "label": "LICENSE", "title": "libjpeg-turbo", "file": "qt-libjpeg.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/libjpeg/LICENSE"], "spdx": ["BSD-3-Clause"], "sha256": "96f5b328adbb78eeaaec6980d73fd558cb1e4d62560ed615646bc3cf5e532430" },
-        "qt-libjpeg-ijg": { "label": "IJG License", "title": "libjpeg-turbo, Independent JPEG Group License", "file": "qt-libjpeg-ijg.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/libjpeg/ijg-license.txt"], "spdx": ["IJG"], "sha256": "1cb448f5e2e6d3aca60943f4eee1a04675628dc0266a074a42bc1560ebc28d61" },
-        "qt-libjpeg-copyright": { "label": "COPYRIGHT", "title": "libjpeg-turbo, copyright", "file": "qt-libjpeg-copyright.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/libjpeg/COPYRIGHT.txt"], "spdx": [], "sha256": "f26a2c0b6c1ab7e40444de31cc5b112a534cc589d6fd9b93620054e9692b81c6" },
-        "qt-libpng": { "label": "LICENSE", "title": "libpng (Qt GUI)", "file": "qt-libpng.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/libpng/LICENSE"], "spdx": ["libpng-2.0", "Libpng"], "sha256": "16d9daaafbf63a31a5bdc91d4600972548fef5aaa1244202393288dbd079c49a" },
-        "qt-libpsl": { "label": "libpsl LICENSE", "title": "libpsl", "file": "qt-libpsl.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/libpsl/src/LICENSE.chromium"], "spdx": ["BSD-3-Clause"], "sha256": "1d7f52747a9169751cdf2641a8299c0098e9ecdf9429296ffd55bdb14c9ed5b3" },
-        "qt-md4c": { "label": "LICENSE", "title": "MD4C", "file": "qt-md4c.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/md4c/LICENSE.md"], "spdx": ["MIT"], "sha256": "d30937367d5413e7eaa218b1640b8946ff76fd34d97152f6979fd96169d5d0fc" },
-        "qt-pcre2": { "label": "LICENCE", "title": "PCRE2", "file": "qt-pcre2.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/pcre2/LICENCE.md"], "spdx": ["LicenseRef-BSD-3-Clause-with-PCRE2-Binary-Like-Packages-Exception", "BSD-3-Clause"], "sha256": "9cf7ac6976099a1d856826d3ef1b093bd6b84489dc6100628ac79e740cf9885a" },
-        "qt-pcre2-sljit": { "label": "SLJIT", "title": "PCRE2, Stack-less Just-In-Time Compiler", "file": "qt-pcre2-sljit.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/pcre2/LICENCE-SLJIT"], "spdx": ["BSD-2-Clause"], "sha256": "5f216505c0f6ea3273caec89e766eef93cdeb7bbb0c429f9360116d7c938feeb" },
-        "qt-pixman": { "label": "LICENSE", "title": "Pixman", "file": "qt-pixman.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/pixman/LICENSE"], "spdx": ["MIT"], "sha256": "942c4f2a80394d3f53599b8382e9f27349b95c45d92b69b84f26d404f4dd74a5" },
-        "qt-rfc6234": { "label": "LICENSE", "title": "SHA-384 and SHA-512 (RFC 6234)", "file": "qt-rfc6234.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/rfc6234/LICENSE", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/rfc6234/LICENSE"], "spdx": ["BSD-3-Clause"], "sha256": "7ccebd514aaabc86192f957d773cebf06577c12fe9f25ecd419c6cac5da7a14c" },
-        "qt-sha3-brg-endian": { "label": "brg_endian", "title": "SHA-3, brg_endian", "file": "qt-sha3-brg-endian.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/sha3/BRG_ENDIAN_LICENSE", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/sha3/BRG_ENDIAN_LICENSE"], "spdx": ["BSD-2-Clause"], "sha256": "2fed6f252ca4a7e813811de3cd3cd08183edd4138bdee909410ef6eee394e82c" },
-        "qt-tinycbor": { "label": "LICENSE", "title": "TinyCBOR", "file": "qt-tinycbor.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/tinycbor/LICENSE", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/tinycbor/LICENSE"], "spdx": ["MIT"], "sha256": "3c6ba0b5bfa7830505301ffb336a17b0748e0d61c4d34216e9dc98f10e40395e" },
-        "qt-eventdispatcher-cf": { "label": "QEventDispatcher", "title": "QEventDispatcher on macOS", "file": "qt-eventdispatcher-cf.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/corelib/kernel/QEVENTDISPATCHER_CF_LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/kernel/QEVENTDISPATCHER_CF_LICENSE.txt"], "spdx": ["BSD-3-Clause"], "sha256": "e9e5b9f66d21c0e88a4179525ab39cd8d7eac9af78a8404f322c32b0874783d5" },
-        "qt-cocoa": { "label": "Cocoa plugin", "title": "Cocoa platform plugin", "file": "qt-cocoa.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/plugins/platforms/cocoa/COCOA_LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/plugins/platforms/cocoa/COCOA_LICENSE.txt"], "spdx": ["BSD-3-Clause"], "sha256": "e9e5b9f66d21c0e88a4179525ab39cd8d7eac9af78a8404f322c32b0874783d5" },
-        "qt-dbus-headers": { "label": "LICENSE", "title": "libdbus-1 headers", "file": "qt-dbus-headers.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/dbus/LIBDBUS-1-LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/dbus/LIBDBUS-1-LICENSE.txt"], "spdx": ["AFL-2.1", "GPL-2.0"], "sha256": "ad90aa08bb1a9b7056aa51e2e215b36630855457cde5dffd36aa0faa7b169f24" },
-        "qt-smooth-scaling": { "label": "LICENSE", "title": "Smooth Scaling Algorithm", "file": "qt-smooth-scaling.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/gui/painting/QIMAGETRANSFORM_LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/gui/painting/QIMAGETRANSFORM_LICENSE.txt"], "spdx": ["BSD-2-Clause", "Imlib2"], "sha256": "46b3cbfa2f2946b93291506351e9be1dd0a28d2a53260f5aa488abd36fbeca9d" },
-        "qt-xserver-helper": { "label": "LICENSE", "title": "X Server helper", "file": "qt-xserver-helper.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/gui/painting/XCONSORTIUM_LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/gui/painting/XCONSORTIUM_LICENSE.txt"], "spdx": ["X11", "HPND"], "sha256": "a216b01291eb38fc1af93cfccf1fc67b48d9923612e517c2a695e95b3f03c22c" },
-        "qt-aglfn": { "label": "LICENSE", "title": "Adobe Glyph List For New Fonts", "file": "qt-aglfn.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/gui/text/AGLFN_LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/gui/text/AGLFN_LICENSE.txt"], "spdx": ["BSD-3-Clause"], "sha256": "40818155548ff41c67d3a40edf355e9658992b292c227f4c1147425cedc746c6" },
-        "qt-webgradients": { "label": "LICENSE", "title": "WebGradients", "file": "qt-webgradients.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/util/gradientgen/WEBGRADIENTS_LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/gui/painting/WEBGRADIENTS_LICENSE.txt"], "spdx": ["MIT"], "sha256": "9be732e45b638c74f9c0e5248541dd54dc7e8e9a5545df96b5c4b7c9ac0c68ba" },
-        "qt-libtiff": { "label": "COPYRIGHT", "title": "libtiff", "file": "qt-libtiff.txt", "from": ["https://github.com/qt/qtimageformats/blob/v6.8.3/src/3rdparty/libtiff/COPYRIGHT", "https://github.com/qt/qtimageformats/blob/v5.15.2/src/3rdparty/libtiff/COPYRIGHT"], "spdx": ["libtiff"], "sha256": "fbd6fed7938541d2c809c0826225fc85e551fdbfa8732b10f0c87e0847acafd7" },
-        "qt-libwebp": { "label": "COPYING", "title": "libwebp", "file": "qt-libwebp.txt", "from": ["https://github.com/qt/qtimageformats/blob/v6.8.3/src/3rdparty/libwebp/COPYING", "https://github.com/qt/qtimageformats/blob/v5.15.2/src/3rdparty/libwebp/COPYING"], "spdx": ["BSD-3-Clause"], "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf" },
-        "qt-libwebp-patents": { "label": "PATENTS", "title": "libwebp, patent grant", "file": "qt-libwebp-patents.txt", "from": ["https://github.com/qt/qtimageformats/blob/v6.8.3/src/3rdparty/libwebp/PATENTS", "https://github.com/qt/qtimageformats/blob/v5.15.2/src/3rdparty/libwebp/PATENTS"], "spdx": ["LicenseRef-Google-Patents"], "sha256": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c" },
-        "qt-xsvg": { "label": "LICENSE", "title": "XSVG", "file": "qt-xsvg.txt", "from": ["https://github.com/qt/qtsvg/blob/v6.8.3/src/svg/XSVG_LICENSE.txt", "https://github.com/qt/qtsvg/blob/v5.15.2/src/svg/XSVG_LICENSE.txt"], "spdx": ["HPND-sell-variant"], "sha256": "3a946598a9f674d44df764279ca0b85b5d6faba08f3bc75d8e0fcf6cd729a9bd" },
-        "qt5-freetype": { "label": "FreeType LICENSE", "title": "FreeType (Qt 5.15.2)", "file": "qt5-freetype.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/freetype/LICENSE.txt"], "spdx": [], "sha256": "4f71138144d60a66129064e348532a923e7a45d1f1c863af4c1c13ad74b0b229" },
-        "qt5-freetype-pcf": { "label": "PCF", "title": "FreeType, PCF support (Qt 5.15.2)", "file": "qt5-freetype-pcf.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/freetype/PCF-LICENSE.txt"], "spdx": ["MIT"], "sha256": "830c4725df0110593b78bd2a2fa5a7c2752c94a9b57d8236c9f32a2ea1d54fb8" },
-        "qt5-harfbuzz": { "label": "COPYING", "title": "HarfBuzz (Qt 5.15.2)", "file": "qt5-harfbuzz.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/harfbuzz-ng/COPYING"], "spdx": ["MIT"], "sha256": "2a886915de4f296cdae5ed67064f86dba01d0c55286d86e8487f2a5caaf40216" },
-        "qt5-harfbuzz-old": { "label": "COPYING", "title": "HarfBuzz, old (Qt 5.15.2)", "file": "qt5-harfbuzz-old.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/harfbuzz/COPYING"], "spdx": ["MIT"], "sha256": "ed7c20569a8f7daa06d2032b21bf240c5b6d8a0acb572d775bc6e78e61811191" },
-        "qt5-libjpeg": { "label": "LICENSE", "title": "libjpeg-turbo (Qt 5.15.2)", "file": "qt5-libjpeg.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/libjpeg/LICENSE"], "spdx": ["BSD-3-Clause"], "sha256": "0b7a24c3906d26dfbe24e96e9415549b387c3227140dc6b7ab2fb924254e37a1" },
-        "qt5-libjpeg-ijg": { "label": "README.ijg", "title": "libjpeg-turbo, Independent JPEG Group README and License (Qt 5.15.2)", "file": "qt5-libjpeg-ijg.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/libjpeg/src/README.ijg"], "spdx": ["IJG"], "sha256": "82fece2bff2669c476495f0fe70096b154e8bc5b40916a64e99836d9a01c3110" },
-        "qt5-libpng": { "label": "LICENSE", "title": "libpng (Qt 5.15.2)", "file": "qt5-libpng.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/libpng/LICENSE"], "spdx": ["libpng-2.0", "Libpng"], "sha256": "bf5e22b9dce8464064ae17a48ea1133c3369ac9e1d80ef9e320e5219aa14ea9b" },
-        "qt5-md4c": { "label": "LICENSE", "title": "MD4C (Qt 5.15.2)", "file": "qt5-md4c.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/md4c/LICENSE.md"], "spdx": ["MIT"], "sha256": "51cb6ce22ad3ab29ad12fe8586184e89cee5cc610513b8007b57b75f640333a1" },
-        "qt5-pcre2": { "label": "LICENCE", "title": "PCRE2 (Qt 5.15.2)", "file": "qt5-pcre2.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/pcre2/LICENCE"], "spdx": ["BSD-3-Clause"], "sha256": "9cb35e4fe442e49d1fbe9c7e07d9601ac959774b24e1884665a3e2f88b7f0831" },
-        "qt5-pcre2-sljit": { "label": "SLJIT", "title": "PCRE2, SLJIT (Qt 5.15.2)", "file": "qt5-pcre2-sljit.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/pcre2/LICENCE-SLJIT"], "spdx": ["BSD-2-Clause"], "sha256": "48b7773d240da636ed7be0ec470df49de0665f660bba7cb913403bf90e007fb1" },
-        "qt5-sha3-keccak": { "label": "CC0", "title": "SHA-3, Keccak (Qt 5.15.2)", "file": "qt5-sha3-keccak.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/sha3/CC0_LICENSE"], "spdx": ["CC0-1.0"], "sha256": "1f2786e2c5befeb4dcba6638db6528bf96ef5d2cf24bc85ab5a81ef00abef59d" },
-        "qt5-unicode": { "label": "LICENSE", "title": "Unicode data (Qt 5.15.2)", "file": "qt5-unicode.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/text/UNICODE_LICENSE.txt"], "spdx": ["Unicode-DFS-2016"], "sha256": "bc4c37c0b70864b8a672bb7a8517f47eb7d2be558a3e8fbbe33bc3ad21e22d39" },
-        "qt5-freebsd": { "label": "LICENSE", "title": "FreeBSD strtoll and strtoull", "file": "qt5-freebsd.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/freebsd/LICENSE"], "spdx": ["BSD-3-Clause"], "sha256": "dc2caba29eb862f6c1720aecb18e16f4e19d61227ee408be37fb0e9c3d00994f" },
-        "qt5-codec-big5": { "label": "Big5", "title": "Text codecs: Big5 and Big5-HKSCS", "file": "qt5-codec-big5.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QBIG5CODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"], "sha256": "425475b78739a2985e61c619ba833af364bba405c69e9cf2eb027e5790cc00c8" },
-        "qt5-codec-gbk": { "label": "GBK", "title": "Text codecs: GBK, GB18030 and GB2312", "file": "qt5-codec-gbk.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QBKCODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"], "sha256": "a2cc13f96cc199017b0e41c4a44faef0cce9a024fac0710e39d8fc499d738bff" },
-        "qt5-codec-eucjp": { "label": "EUC-JP", "title": "Text codec: EUC-JP", "file": "qt5-codec-eucjp.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QEUCJPCODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"], "sha256": "a2a58c25c18cc5c203b2ebf7a706f6baeb93d43fc443bc095acded6d259842ea" },
-        "qt5-codec-euckr": { "label": "EUC-KR", "title": "Text codec: EUC-KR", "file": "qt5-codec-euckr.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QEUCKRCODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"], "sha256": "1c1a8f5823b81498368ba5ff489f1c05fb61a71dcbe4ebd8138bde86837ade2c" },
-        "qt5-codec-jis": { "label": "JIS", "title": "Text codec: ISO 2022-JP (JIS)", "file": "qt5-codec-jis.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QJISCODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"], "sha256": "a2a58c25c18cc5c203b2ebf7a706f6baeb93d43fc443bc095acded6d259842ea" },
-        "qt5-codec-sjis": { "label": "Shift-JIS", "title": "Text codec: Shift-JIS", "file": "qt5-codec-sjis.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QSJISCODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"], "sha256": "a2a58c25c18cc5c203b2ebf7a706f6baeb93d43fc443bc095acded6d259842ea" },
-        "qt5-codec-tscii": { "label": "TSCII", "title": "Text codec: TSCII", "file": "qt5-codec-tscii.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QTSCIICODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"], "sha256": "e749770c43d1287fa0c0855b2fefea4efa34e6cfa806cf3dc1efa5351a7774bc" },
-        "kimageformats-BSD-2-Clause": { "label": "BSD-2-Clause", "title": "KImageFormats, BSD-2-Clause", "file": "kimageformats-BSD-2-Clause.txt", "from": ["https://github.com/KDE/kimageformats/blob/v6.14.0/LICENSES/BSD-2-Clause.txt"], "spdx": ["BSD-2-Clause"], "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df" },
-        "kimageformats-BSD-3-Clause": { "label": "BSD-3-Clause", "title": "KImageFormats, BSD-3-Clause", "file": "kimageformats-BSD-3-Clause.txt", "from": ["https://github.com/KDE/kimageformats/blob/v6.14.0/LICENSES/BSD-3-Clause.txt"], "spdx": ["BSD-3-Clause"], "sha256": "5a93d5831e1297ab10fe643e1a631e83be392896da14ee2951285a79012df69d" },
-        "kimageformats-KDE-Accepted-LGPL": { "label": "KDE Accepted LGPL", "title": "KDE e.V. accepted LGPL versions", "file": "kimageformats-KDE-Accepted-LGPL.txt", "from": ["https://github.com/KDE/kimageformats/blob/v6.14.0/LICENSES/LicenseRef-KDE-Accepted-LGPL.txt", "https://github.com/KDE/kimageformats/blob/v5.116.0/LICENSES/LicenseRef-KDE-Accepted-LGPL.txt"], "spdx": ["LicenseRef-KDE-Accepted-LGPL"], "sha256": "d9f25707d20e804f15005be46527366b0604bd739754d144a83d3983d94a9a6a" },
-        "karchive-BSD-2-Clause": { "label": "BSD-2-Clause", "title": "KArchive, BSD-2-Clause", "file": "karchive-BSD-2-Clause.txt", "from": ["https://github.com/KDE/karchive/blob/v6.14.0/LICENSES/BSD-2-Clause.txt", "https://github.com/KDE/karchive/blob/v5.116.0/LICENSES/BSD-2-Clause.txt"], "spdx": ["BSD-2-Clause"], "sha256": "fd38b2c053c0cce46d9c5ef3545a6e34d157a240ba99c9b8dca5d37a8147da6c" },
-        "qtapng-LICENSE": { "label": "LICENSE", "title": "QtApng", "file": "qtapng-LICENSE.txt", "from": ["https://github.com/jurplel/QtApng/blob/bd15516b281204e90ecd5b80b00d1274b062f5fc/LICENSE"], "spdx": ["BSD-3-Clause"], "sha256": "c742de4060fe31a9cf350226d760993502c0fa7de225fbcfad36441c844497db" },
-        "qtapng-libpng-LICENSE": { "label": "LICENSE", "title": "libpng (QtApng)", "file": "qtapng-libpng-LICENSE.txt", "from": ["https://github.com/jurplel/QtApng/blob/bd15516b281204e90ecd5b80b00d1274b062f5fc/src/3rdparty/libpng/src/LICENSE"], "spdx": ["libpng-2.0", "Libpng"], "sha256": "e32b5028f2a08799aaac01adea671e669efc2b1daa26358e21271b2e5ead9327" },
-        "qtapng-zlib-LICENSE": { "label": "LICENSE", "title": "zlib (QtApng)", "file": "qtapng-zlib-LICENSE.txt", "from": ["https://github.com/jurplel/QtApng/blob/bd15516b281204e90ecd5b80b00d1274b062f5fc/src/3rdparty/zlib/src/LICENSE"], "spdx": ["Zlib"], "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243" },
-        "libheif-COPYING": { "label": "COPYING", "title": "libheif", "file": "libheif-COPYING.txt", "from": ["https://github.com/strukturag/libheif/blob/v1.19.8/COPYING"], "spdx": ["LGPL-3.0"], "sha256": "fa81ce652315b013359d6e8e4744335f31a50c7c192907176d3632f78a3b4596" },
-        "libde265-COPYING": { "label": "COPYING", "title": "libde265", "file": "libde265-COPYING.txt", "from": ["https://github.com/strukturag/libde265/blob/v1.0.16/COPYING"], "spdx": ["LGPL-3.0"], "sha256": "02cc1585a20677992e0ba578fa692635dc193735f2691dc81de924b51c4e8020" },
-        "x265-COPYING": { "label": "COPYING", "title": "x265", "file": "x265-COPYING.txt", "from": ["https://bitbucket.org/multicoreware/x265_git/raw/4.1/COPYING"], "spdx": ["GPL-2.0"], "sha256": "d8afb1bcc7a2cfc603683b168d6987ef0a48e59e0da3693bf55c5d33b67e2b49" },
-        "libavif-LICENSE": { "label": "LICENSE", "title": "libavif", "file": "libavif-LICENSE.txt", "from": ["https://github.com/AOMediaCodec/libavif/blob/v1.3.0/LICENSE"], "spdx": ["BSD-2-Clause"], "sha256": "165abf92cc04b39e80d29cadea7a6a7e8fddf59407d4ad2616507a7ebe8216f9" },
-        "aom-LICENSE": { "label": "LICENSE", "title": "libaom", "file": "aom-LICENSE.txt", "from": ["https://aomedia.googlesource.com/aom/+/d6f30ae474dd6c358f26de0a0fc26a0d7340a84c/LICENSE"], "spdx": ["BSD-2-Clause"], "sha256": "4764a286d8b2faeaf42f4418e7d7a28d58fc8fd4d00a3d0a7f44b0a4099de7f2" },
-        "aom-PATENTS": { "label": "PATENTS", "title": "Alliance for Open Media Patent License 1.0", "file": "aom-PATENTS.txt", "from": ["https://aomedia.googlesource.com/aom/+/d6f30ae474dd6c358f26de0a0fc26a0d7340a84c/PATENTS"], "spdx": ["LicenseRef-AOM-Patent-License-1.0"], "sha256": "661fb8e504744e95587b556b94a58343448300606a41bea8c7a9b97125696e61" },
-        "libyuv-LICENSE": { "label": "LICENSE", "title": "libyuv", "file": "libyuv-LICENSE.txt", "from": ["https://chromium.googlesource.com/libyuv/libyuv/+/a37e6bc81b52d39cdcfd0f1428f5d6c2b2bc9861/LICENSE"], "spdx": ["BSD-3-Clause"], "sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f" },
-        "libyuv-PATENTS": { "label": "PATENTS", "title": "libyuv, patent grant", "file": "libyuv-PATENTS.txt", "from": ["https://chromium.googlesource.com/libyuv/libyuv/+/a37e6bc81b52d39cdcfd0f1428f5d6c2b2bc9861/PATENTS"], "spdx": ["LicenseRef-Google-Patents"], "sha256": "4da84211f947c6f9f7dd8fbce513e1522e01833407ae732b8c9a2bbb75fed495" },
-        "libjxl-LICENSE": { "label": "LICENSE", "title": "libjxl", "file": "libjxl-LICENSE.txt", "from": ["https://github.com/libjxl/libjxl/blob/v0.11.1/LICENSE"], "spdx": ["BSD-3-Clause"], "sha256": "8405932022a556380c2d8c272eff154a923feb197233f348ce5f7334fb0a5ede" },
-        "libjxl-PATENTS": { "label": "PATENTS", "title": "libjxl, patent grant", "file": "libjxl-PATENTS.txt", "from": ["https://github.com/libjxl/libjxl/blob/v0.11.1/PATENTS"], "spdx": ["LicenseRef-Google-Patents"], "sha256": "91915f8ae056a68a3c5bdf05d9f6f78bb6903e27a8ca3a8434c9e4ac87300575" },
-        "highway-LICENSE": { "label": "LICENSE", "title": "Highway (Apache-2.0)", "file": "highway-LICENSE.txt", "from": ["https://github.com/google/highway/blob/1.2.0/LICENSE"], "spdx": ["Apache-2.0"], "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1" },
-        "highway-LICENSE-BSD3": { "label": "LICENSE-BSD3", "title": "Highway (BSD-3-Clause)", "file": "highway-LICENSE-BSD3.txt", "from": ["https://github.com/google/highway/blob/1.2.0/LICENSE-BSD3"], "spdx": ["BSD-3-Clause"], "sha256": "d25e82e26acd42ca3ccc9993622631163425b869b9e16284226d534cff6470f2" },
-        "brotli-LICENSE": { "label": "LICENSE", "title": "Brotli", "file": "brotli-LICENSE.txt", "from": ["https://github.com/google/brotli/blob/v1.1.0/LICENSE"], "spdx": ["MIT"], "sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94" },
-        "lcms2-LICENSE": { "label": "LICENSE", "title": "Little CMS", "file": "lcms2-LICENSE.txt", "from": ["https://github.com/mm2/Little-CMS/blob/lcms2.17/LICENSE"], "spdx": ["MIT"], "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31" },
-        "openexr-LICENSE": { "label": "LICENSE", "title": "OpenEXR", "file": "openexr-LICENSE.txt", "from": ["https://github.com/AcademySoftwareFoundation/openexr/blob/v3.3.2/LICENSE.md"], "spdx": ["BSD-3-Clause"], "sha256": "84853c91d4c2e0310741d4773469d98bb93e61029608e0ba0882a3fffdf330bd" },
-        "imath-LICENSE": { "label": "LICENSE", "title": "Imath", "file": "imath-LICENSE.txt", "from": ["https://github.com/AcademySoftwareFoundation/Imath/blob/v3.1.12/LICENSE.md"], "spdx": ["BSD-3-Clause"], "sha256": "c20236d3b39fd20eba8e3d1fb3b892a5483df2e7d8d61bf43f165d3fac22f601" },
-        "libdeflate-COPYING": { "label": "COPYING", "title": "libdeflate", "file": "libdeflate-COPYING.txt", "from": ["https://github.com/ebiggers/libdeflate/blob/v1.24/COPYING"], "spdx": ["MIT"], "sha256": "4ad69099cb4374836fd27583d9991e2838cd86b6e4666ab26b2d32582c91e73a" },
-        "libraw-COPYRIGHT": { "label": "COPYRIGHT", "title": "LibRaw", "file": "libraw-COPYRIGHT.txt", "from": ["https://github.com/LibRaw/LibRaw/blob/0.21.4/COPYRIGHT"], "spdx": [], "sha256": "d6ed03c89e25fcda5db454c1badc2c321f241799aab2062418a7fb3742c935ce" },
-        "zlib-LICENSE": { "label": "LICENSE", "title": "zlib", "file": "zlib-LICENSE.txt", "from": ["https://github.com/madler/zlib/blob/v1.3.1/LICENSE"], "spdx": ["Zlib"], "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243" },
-        "comfortaa-OFL": { "label": "OFL", "title": "Comfortaa, SIL Open Font License 1.1", "file": "comfortaa-OFL.txt", "from": ["https://github.com/alexeiva/comfortaa/blob/4aa21cfb7b018629dcf17aab6220e638411c7164/OFL.txt"], "spdx": ["OFL-1.1"], "sha256": "bc85bae0b512b799bbfb2b916e4d0a34cfd963d09778cd783e248b479e67760a" }
+        "GPL-3.0": { "label": "GPL-3.0", "title": "GNU General Public License, version 3", "file": "GPL-3.0.txt", "from": ["https://github.com/{repo}/blob/v{bomVersion}/LICENSE"], "spdx": ["GPL-3.0"] },
+        "GPL-2.0": { "label": "GPL-2.0", "title": "GNU General Public License, version 2", "file": "GPL-2.0.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/LICENSES/GPL-2.0-only.txt", "https://github.com/qt/qtbase/blob/v5.15.2/LICENSE.GPL2"], "spdx": ["GPL-2.0"] },
+        "LGPL-3.0": { "label": "LGPL-3.0", "title": "GNU Lesser General Public License, version 3", "file": "LGPL-3.0.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/LICENSES/LGPL-3.0-only.txt", "https://github.com/qt/qtbase/blob/v5.15.2/LICENSE.LGPL3"], "spdx": ["LGPL-3.0"] },
+        "LGPL-2.1": { "label": "LGPL-2.1", "title": "GNU Lesser General Public License, version 2.1", "file": "LGPL-2.1.txt", "from": ["https://github.com/KDE/kimageformats/blob/v6.14.0/LICENSES/LGPL-2.1-or-later.txt", "https://github.com/KDE/kimageformats/blob/v5.116.0/LICENSES/LGPL-2.1-or-later.txt"], "spdx": ["LGPL-2.1"] },
+        "LGPL-2.0": { "label": "LGPL-2.0", "title": "GNU Library General Public License, version 2", "file": "LGPL-2.0.txt", "from": ["https://github.com/KDE/kimageformats/blob/v6.14.0/LICENSES/LGPL-2.0-or-later.txt", "https://github.com/KDE/kimageformats/blob/v5.116.0/LICENSES/LGPL-2.0-or-later.txt", "https://github.com/KDE/karchive/blob/v6.14.0/LICENSES/LGPL-2.0-or-later.txt", "https://github.com/KDE/karchive/blob/v5.116.0/LICENSES/LGPL-2.0-or-later.txt"], "spdx": ["LGPL-2.0"] },
+        "Apache-2.0": { "label": "Apache-2.0", "title": "Apache License, version 2.0", "file": "Apache-2.0.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/LICENSES/Apache-2.0.txt"], "spdx": ["Apache-2.0"] },
+        "MPL-2.0": { "label": "MPL-2.0", "title": "Mozilla Public License, version 2.0", "file": "MPL-2.0.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/libpsl/PSL-LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/io/PSL-LICENSE.txt"], "spdx": ["MPL-2.0"] },
+        "CC0-1.0": { "label": "CC0-1.0", "title": "Creative Commons Zero, version 1.0", "file": "CC0-1.0.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/LICENSES/CC0-1.0.txt", "https://github.com/KDE/kimageformats/blob/v6.14.0/LICENSES/CC0-1.0.txt", "https://github.com/KDE/kimageformats/blob/v5.116.0/LICENSES/CC0-1.0.txt", "https://github.com/KDE/karchive/blob/v6.14.0/LICENSES/CC0-1.0.txt", "https://github.com/KDE/karchive/blob/v5.116.0/LICENSES/CC0-1.0.txt"], "spdx": ["CC0-1.0"] },
+        "Unicode-3.0": { "label": "Unicode-3.0", "title": "Unicode License, version 3", "file": "Unicode-3.0.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/LICENSES/Unicode-3.0.txt"], "spdx": ["Unicode-3.0"] },
+        "FTL": { "label": "FTL", "title": "The FreeType Project License", "file": "FTL.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/freetype/docs/FTL.TXT", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/freetype/docs/FTL.TXT"], "spdx": ["FTL"] },
+        "qt-sha1": { "label": "public domain", "title": "SHA-1 (public domain)", "file": "qt-sha1.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/LICENSES/LicenseRef-SHA1-Public-Domain.txt"], "spdx": ["LicenseRef-SHA1-Public-Domain"] },
+        "qt-blake2": { "label": "COPYING", "title": "BLAKE2", "file": "qt-blake2.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/blake2/COPYING"], "spdx": ["CC0-1.0"] },
+        "qt-double-conversion": { "label": "LICENSE", "title": "double-conversion", "file": "qt-double-conversion.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/double-conversion/LICENSE", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/double-conversion/LICENSE"], "spdx": ["BSD-3-Clause"] },
+        "qt-easing": { "label": "LICENSE", "title": "Easing Equations by Robert Penner", "file": "qt-easing.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/easing/LICENSE", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/easing/LICENSE"], "spdx": ["BSD-3-Clause"] },
+        "qt-forkfd": { "label": "LICENSE", "title": "forkfd", "file": "qt-forkfd.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/forkfd/LICENSE", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/forkfd/LICENSE"], "spdx": ["MIT"] },
+        "qt-freetype": { "label": "FreeType LICENSE", "title": "FreeType", "file": "qt-freetype.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/freetype/LICENSE.txt"], "spdx": [] },
+        "qt-freetype-bdf": { "label": "BDF", "title": "FreeType, BDF support", "file": "qt-freetype-bdf.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/freetype/BDF-LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/freetype/BDF-LICENSE.txt"], "spdx": ["MIT"] },
+        "qt-freetype-pcf": { "label": "PCF", "title": "FreeType, PCF support", "file": "qt-freetype-pcf.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/freetype/PCF-LICENSE.txt"], "spdx": ["MIT", "MIT-open-group"] },
+        "qt-freetype-zlib": { "label": "zlib", "title": "FreeType, zlib", "file": "qt-freetype-zlib.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/freetype/ZLIB-LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/freetype/ZLIB-LICENSE.txt"], "spdx": ["Zlib"] },
+        "qt-harfbuzz": { "label": "COPYING", "title": "HarfBuzz", "file": "qt-harfbuzz.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/harfbuzz-ng/COPYING"], "spdx": ["MIT"] },
+        "qt-icc": { "label": "LICENSE", "title": "sRGB color profile (International Color Consortium)", "file": "qt-icc.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/icc/LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/icc/LICENSE.txt"], "spdx": ["LicenseRef-ICC-License"] },
+        "qt-libjpeg": { "label": "LICENSE", "title": "libjpeg-turbo", "file": "qt-libjpeg.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/libjpeg/LICENSE"], "spdx": ["BSD-3-Clause"] },
+        "qt-libjpeg-ijg": { "label": "IJG License", "title": "libjpeg-turbo, Independent JPEG Group License", "file": "qt-libjpeg-ijg.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/libjpeg/ijg-license.txt"], "spdx": ["IJG"] },
+        "qt-libjpeg-copyright": { "label": "COPYRIGHT", "title": "libjpeg-turbo, copyright", "file": "qt-libjpeg-copyright.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/libjpeg/COPYRIGHT.txt"], "spdx": [] },
+        "qt-libpng": { "label": "LICENSE", "title": "libpng (Qt GUI)", "file": "qt-libpng.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/libpng/LICENSE"], "spdx": ["libpng-2.0", "Libpng"] },
+        "qt-libpsl": { "label": "libpsl LICENSE", "title": "libpsl", "file": "qt-libpsl.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/libpsl/src/LICENSE.chromium"], "spdx": ["BSD-3-Clause"] },
+        "qt-md4c": { "label": "LICENSE", "title": "MD4C", "file": "qt-md4c.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/md4c/LICENSE.md"], "spdx": ["MIT"] },
+        "qt-pcre2": { "label": "LICENCE", "title": "PCRE2", "file": "qt-pcre2.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/pcre2/LICENCE.md"], "spdx": ["LicenseRef-BSD-3-Clause-with-PCRE2-Binary-Like-Packages-Exception", "BSD-3-Clause"] },
+        "qt-pcre2-sljit": { "label": "SLJIT", "title": "PCRE2, Stack-less Just-In-Time Compiler", "file": "qt-pcre2-sljit.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/pcre2/LICENCE-SLJIT"], "spdx": ["BSD-2-Clause"] },
+        "qt-pixman": { "label": "LICENSE", "title": "Pixman", "file": "qt-pixman.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/pixman/LICENSE"], "spdx": ["MIT"] },
+        "qt-rfc6234": { "label": "LICENSE", "title": "SHA-384 and SHA-512 (RFC 6234)", "file": "qt-rfc6234.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/rfc6234/LICENSE", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/rfc6234/LICENSE"], "spdx": ["BSD-3-Clause"] },
+        "qt-sha3-brg-endian": { "label": "brg_endian", "title": "SHA-3, brg_endian", "file": "qt-sha3-brg-endian.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/sha3/BRG_ENDIAN_LICENSE", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/sha3/BRG_ENDIAN_LICENSE"], "spdx": ["BSD-2-Clause"] },
+        "qt-tinycbor": { "label": "LICENSE", "title": "TinyCBOR", "file": "qt-tinycbor.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/3rdparty/tinycbor/LICENSE", "https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/tinycbor/LICENSE"], "spdx": ["MIT"] },
+        "qt-eventdispatcher-cf": { "label": "QEventDispatcher", "title": "QEventDispatcher on macOS", "file": "qt-eventdispatcher-cf.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/corelib/kernel/QEVENTDISPATCHER_CF_LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/kernel/QEVENTDISPATCHER_CF_LICENSE.txt"], "spdx": ["BSD-3-Clause"] },
+        "qt-cocoa": { "label": "Cocoa plugin", "title": "Cocoa platform plugin", "file": "qt-cocoa.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/plugins/platforms/cocoa/COCOA_LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/plugins/platforms/cocoa/COCOA_LICENSE.txt"], "spdx": ["BSD-3-Clause"] },
+        "qt-dbus-headers": { "label": "LICENSE", "title": "libdbus-1 headers", "file": "qt-dbus-headers.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/dbus/LIBDBUS-1-LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/dbus/LIBDBUS-1-LICENSE.txt"], "spdx": ["AFL-2.1", "GPL-2.0"] },
+        "qt-smooth-scaling": { "label": "LICENSE", "title": "Smooth Scaling Algorithm", "file": "qt-smooth-scaling.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/gui/painting/QIMAGETRANSFORM_LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/gui/painting/QIMAGETRANSFORM_LICENSE.txt"], "spdx": ["BSD-2-Clause", "Imlib2"] },
+        "qt-xserver-helper": { "label": "LICENSE", "title": "X Server helper", "file": "qt-xserver-helper.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/gui/painting/XCONSORTIUM_LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/gui/painting/XCONSORTIUM_LICENSE.txt"], "spdx": ["X11", "HPND"] },
+        "qt-aglfn": { "label": "LICENSE", "title": "Adobe Glyph List For New Fonts", "file": "qt-aglfn.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/src/gui/text/AGLFN_LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/gui/text/AGLFN_LICENSE.txt"], "spdx": ["BSD-3-Clause"] },
+        "qt-webgradients": { "label": "LICENSE", "title": "WebGradients", "file": "qt-webgradients.txt", "from": ["https://github.com/qt/qtbase/blob/v6.8.3/util/gradientgen/WEBGRADIENTS_LICENSE.txt", "https://github.com/qt/qtbase/blob/v5.15.2/src/gui/painting/WEBGRADIENTS_LICENSE.txt"], "spdx": ["MIT"] },
+        "qt-libtiff": { "label": "COPYRIGHT", "title": "libtiff", "file": "qt-libtiff.txt", "from": ["https://github.com/qt/qtimageformats/blob/v6.8.3/src/3rdparty/libtiff/COPYRIGHT", "https://github.com/qt/qtimageformats/blob/v5.15.2/src/3rdparty/libtiff/COPYRIGHT"], "spdx": ["libtiff"] },
+        "qt-libwebp": { "label": "COPYING", "title": "libwebp", "file": "qt-libwebp.txt", "from": ["https://github.com/qt/qtimageformats/blob/v6.8.3/src/3rdparty/libwebp/COPYING", "https://github.com/qt/qtimageformats/blob/v5.15.2/src/3rdparty/libwebp/COPYING"], "spdx": ["BSD-3-Clause"] },
+        "qt-libwebp-patents": { "label": "PATENTS", "title": "libwebp, patent grant", "file": "qt-libwebp-patents.txt", "from": ["https://github.com/qt/qtimageformats/blob/v6.8.3/src/3rdparty/libwebp/PATENTS", "https://github.com/qt/qtimageformats/blob/v5.15.2/src/3rdparty/libwebp/PATENTS"], "spdx": ["LicenseRef-Google-Patents"] },
+        "qt-xsvg": { "label": "LICENSE", "title": "XSVG", "file": "qt-xsvg.txt", "from": ["https://github.com/qt/qtsvg/blob/v6.8.3/src/svg/XSVG_LICENSE.txt", "https://github.com/qt/qtsvg/blob/v5.15.2/src/svg/XSVG_LICENSE.txt"], "spdx": ["HPND-sell-variant"] },
+        "qt5-freetype": { "label": "FreeType LICENSE", "title": "FreeType (Qt 5.15.2)", "file": "qt5-freetype.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/freetype/LICENSE.txt"], "spdx": [] },
+        "qt5-freetype-pcf": { "label": "PCF", "title": "FreeType, PCF support (Qt 5.15.2)", "file": "qt5-freetype-pcf.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/freetype/PCF-LICENSE.txt"], "spdx": ["MIT"] },
+        "qt5-harfbuzz": { "label": "COPYING", "title": "HarfBuzz (Qt 5.15.2)", "file": "qt5-harfbuzz.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/harfbuzz-ng/COPYING"], "spdx": ["MIT"] },
+        "qt5-harfbuzz-old": { "label": "COPYING", "title": "HarfBuzz, old (Qt 5.15.2)", "file": "qt5-harfbuzz-old.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/harfbuzz/COPYING"], "spdx": ["MIT"] },
+        "qt5-libjpeg": { "label": "LICENSE", "title": "libjpeg-turbo (Qt 5.15.2)", "file": "qt5-libjpeg.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/libjpeg/LICENSE"], "spdx": ["BSD-3-Clause"] },
+        "qt5-libjpeg-ijg": { "label": "README.ijg", "title": "libjpeg-turbo, Independent JPEG Group README and License (Qt 5.15.2)", "file": "qt5-libjpeg-ijg.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/libjpeg/src/README.ijg"], "spdx": ["IJG"] },
+        "qt5-libpng": { "label": "LICENSE", "title": "libpng (Qt 5.15.2)", "file": "qt5-libpng.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/libpng/LICENSE"], "spdx": ["libpng-2.0", "Libpng"] },
+        "qt5-md4c": { "label": "LICENSE", "title": "MD4C (Qt 5.15.2)", "file": "qt5-md4c.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/md4c/LICENSE.md"], "spdx": ["MIT"] },
+        "qt5-pcre2": { "label": "LICENCE", "title": "PCRE2 (Qt 5.15.2)", "file": "qt5-pcre2.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/pcre2/LICENCE"], "spdx": ["LicenseRef-BSD-3-Clause-with-PCRE2-Binary-Like-Packages-Exception", "BSD-3-Clause"] },
+        "qt5-pcre2-sljit": { "label": "SLJIT", "title": "PCRE2, SLJIT (Qt 5.15.2)", "file": "qt5-pcre2-sljit.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/pcre2/LICENCE-SLJIT"], "spdx": ["BSD-2-Clause"] },
+        "qt5-sha3-keccak": { "label": "CC0", "title": "SHA-3, Keccak (Qt 5.15.2)", "file": "qt5-sha3-keccak.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/sha3/CC0_LICENSE"], "spdx": ["CC0-1.0"] },
+        "qt5-unicode": { "label": "LICENSE", "title": "Unicode data (Qt 5.15.2)", "file": "qt5-unicode.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/text/UNICODE_LICENSE.txt"], "spdx": ["Unicode-DFS-2016"] },
+        "qt5-freebsd": { "label": "LICENSE", "title": "FreeBSD strtoll and strtoull", "file": "qt5-freebsd.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/3rdparty/freebsd/LICENSE"], "spdx": ["BSD-3-Clause"] },
+        "qt5-codec-big5": { "label": "Big5", "title": "Text codecs: Big5 and Big5-HKSCS", "file": "qt5-codec-big5.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QBIG5CODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"] },
+        "qt5-codec-gbk": { "label": "GBK", "title": "Text codecs: GBK, GB18030 and GB2312", "file": "qt5-codec-gbk.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QBKCODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"] },
+        "qt5-codec-eucjp": { "label": "EUC-JP", "title": "Text codec: EUC-JP", "file": "qt5-codec-eucjp.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QEUCJPCODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"] },
+        "qt5-codec-euckr": { "label": "EUC-KR", "title": "Text codec: EUC-KR", "file": "qt5-codec-euckr.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QEUCKRCODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"] },
+        "qt5-codec-jis": { "label": "JIS", "title": "Text codec: ISO 2022-JP (JIS)", "file": "qt5-codec-jis.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QJISCODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"] },
+        "qt5-codec-sjis": { "label": "Shift-JIS", "title": "Text codec: Shift-JIS", "file": "qt5-codec-sjis.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QSJISCODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"] },
+        "qt5-codec-tscii": { "label": "TSCII", "title": "Text codec: TSCII", "file": "qt5-codec-tscii.txt", "from": ["https://github.com/qt/qtbase/blob/v5.15.2/src/corelib/codecs/QTSCIICODEC_LICENSE.txt"], "spdx": ["BSD-2-Clause"] },
+        "kimageformats-BSD-2-Clause": { "label": "BSD-2-Clause", "title": "KImageFormats, BSD-2-Clause", "file": "kimageformats-BSD-2-Clause.txt", "from": ["https://github.com/KDE/kimageformats/blob/v6.14.0/LICENSES/BSD-2-Clause.txt"], "spdx": ["BSD-2-Clause"] },
+        "kimageformats-BSD-3-Clause": { "label": "BSD-3-Clause", "title": "KImageFormats, BSD-3-Clause", "file": "kimageformats-BSD-3-Clause.txt", "from": ["https://github.com/KDE/kimageformats/blob/v6.14.0/LICENSES/BSD-3-Clause.txt"], "spdx": ["BSD-3-Clause"] },
+        "kimageformats-KDE-Accepted-LGPL": { "label": "KDE Accepted LGPL", "title": "KDE e.V. accepted LGPL versions", "file": "kimageformats-KDE-Accepted-LGPL.txt", "from": ["https://github.com/KDE/kimageformats/blob/v6.14.0/LICENSES/LicenseRef-KDE-Accepted-LGPL.txt", "https://github.com/KDE/kimageformats/blob/v5.116.0/LICENSES/LicenseRef-KDE-Accepted-LGPL.txt"], "spdx": ["LicenseRef-KDE-Accepted-LGPL"] },
+        "karchive-BSD-2-Clause": { "label": "BSD-2-Clause", "title": "KArchive, BSD-2-Clause", "file": "karchive-BSD-2-Clause.txt", "from": ["https://github.com/KDE/karchive/blob/v6.14.0/LICENSES/BSD-2-Clause.txt", "https://github.com/KDE/karchive/blob/v5.116.0/LICENSES/BSD-2-Clause.txt"], "spdx": ["BSD-2-Clause"] },
+        "qtapng-LICENSE": { "label": "LICENSE", "title": "QtApng", "file": "qtapng-LICENSE.txt", "from": ["https://github.com/jurplel/QtApng/blob/bd15516b281204e90ecd5b80b00d1274b062f5fc/LICENSE"], "spdx": ["BSD-3-Clause"] },
+        "qtapng-libpng-LICENSE": { "label": "LICENSE", "title": "libpng (QtApng)", "file": "qtapng-libpng-LICENSE.txt", "from": ["https://github.com/jurplel/QtApng/blob/bd15516b281204e90ecd5b80b00d1274b062f5fc/src/3rdparty/libpng/src/LICENSE"], "spdx": ["libpng-2.0", "Libpng"] },
+        "qtapng-zlib-LICENSE": { "label": "LICENSE", "title": "zlib (QtApng)", "file": "qtapng-zlib-LICENSE.txt", "from": ["https://github.com/jurplel/QtApng/blob/bd15516b281204e90ecd5b80b00d1274b062f5fc/src/3rdparty/zlib/src/LICENSE"], "spdx": ["Zlib"] },
+        "libheif-COPYING": { "label": "COPYING", "title": "libheif", "file": "libheif-COPYING.txt", "from": ["https://github.com/strukturag/libheif/blob/v1.19.8/COPYING"], "spdx": ["LGPL-3.0"] },
+        "libde265-COPYING": { "label": "COPYING", "title": "libde265", "file": "libde265-COPYING.txt", "from": ["https://github.com/strukturag/libde265/blob/v1.0.16/COPYING"], "spdx": ["LGPL-3.0"] },
+        "x265-COPYING": { "label": "COPYING", "title": "x265", "file": "x265-COPYING.txt", "from": ["https://bitbucket.org/multicoreware/x265_git/raw/4.1/COPYING"], "spdx": ["GPL-2.0"] },
+        "libavif-LICENSE": { "label": "LICENSE", "title": "libavif", "file": "libavif-LICENSE.txt", "from": ["https://github.com/AOMediaCodec/libavif/blob/v1.3.0/LICENSE"], "spdx": ["BSD-2-Clause"] },
+        "aom-LICENSE": { "label": "LICENSE", "title": "libaom", "file": "aom-LICENSE.txt", "from": ["https://aomedia.googlesource.com/aom/+/d6f30ae474dd6c358f26de0a0fc26a0d7340a84c/LICENSE"], "spdx": ["BSD-2-Clause"] },
+        "aom-PATENTS": { "label": "PATENTS", "title": "Alliance for Open Media Patent License 1.0", "file": "aom-PATENTS.txt", "from": ["https://aomedia.googlesource.com/aom/+/d6f30ae474dd6c358f26de0a0fc26a0d7340a84c/PATENTS"], "spdx": ["LicenseRef-AOM-Patent-License-1.0"] },
+        "libyuv-LICENSE": { "label": "LICENSE", "title": "libyuv", "file": "libyuv-LICENSE.txt", "from": ["https://chromium.googlesource.com/libyuv/libyuv/+/a37e6bc81b52d39cdcfd0f1428f5d6c2b2bc9861/LICENSE"], "spdx": ["BSD-3-Clause"] },
+        "libyuv-PATENTS": { "label": "PATENTS", "title": "libyuv, patent grant", "file": "libyuv-PATENTS.txt", "from": ["https://chromium.googlesource.com/libyuv/libyuv/+/a37e6bc81b52d39cdcfd0f1428f5d6c2b2bc9861/PATENTS"], "spdx": ["LicenseRef-Google-Patents"] },
+        "libjxl-LICENSE": { "label": "LICENSE", "title": "libjxl", "file": "libjxl-LICENSE.txt", "from": ["https://github.com/libjxl/libjxl/blob/v0.11.1/LICENSE"], "spdx": ["BSD-3-Clause"] },
+        "libjxl-PATENTS": { "label": "PATENTS", "title": "libjxl, patent grant", "file": "libjxl-PATENTS.txt", "from": ["https://github.com/libjxl/libjxl/blob/v0.11.1/PATENTS"], "spdx": ["LicenseRef-Google-Patents"] },
+        "highway-LICENSE": { "label": "LICENSE", "title": "Highway (Apache-2.0)", "file": "highway-LICENSE.txt", "from": ["https://github.com/google/highway/blob/1.2.0/LICENSE"], "spdx": ["Apache-2.0"] },
+        "highway-LICENSE-BSD3": { "label": "LICENSE-BSD3", "title": "Highway (BSD-3-Clause)", "file": "highway-LICENSE-BSD3.txt", "from": ["https://github.com/google/highway/blob/1.2.0/LICENSE-BSD3"], "spdx": ["BSD-3-Clause"] },
+        "brotli-LICENSE": { "label": "LICENSE", "title": "Brotli", "file": "brotli-LICENSE.txt", "from": ["https://github.com/google/brotli/blob/v1.1.0/LICENSE"], "spdx": ["MIT"] },
+        "lcms2-LICENSE": { "label": "LICENSE", "title": "Little CMS", "file": "lcms2-LICENSE.txt", "from": ["https://github.com/mm2/Little-CMS/blob/lcms2.17/LICENSE"], "spdx": ["MIT"] },
+        "openexr-LICENSE": { "label": "LICENSE", "title": "OpenEXR", "file": "openexr-LICENSE.txt", "from": ["https://github.com/AcademySoftwareFoundation/openexr/blob/v3.3.2/LICENSE.md"], "spdx": ["BSD-3-Clause"] },
+        "imath-LICENSE": { "label": "LICENSE", "title": "Imath", "file": "imath-LICENSE.txt", "from": ["https://github.com/AcademySoftwareFoundation/Imath/blob/v3.1.12/LICENSE.md"], "spdx": ["BSD-3-Clause"] },
+        "libdeflate-COPYING": { "label": "COPYING", "title": "libdeflate", "file": "libdeflate-COPYING.txt", "from": ["https://github.com/ebiggers/libdeflate/blob/v1.24/COPYING"], "spdx": ["MIT"] },
+        "libraw-COPYRIGHT": { "label": "COPYRIGHT", "title": "LibRaw", "file": "libraw-COPYRIGHT.txt", "from": ["https://github.com/LibRaw/LibRaw/blob/0.21.4/COPYRIGHT"], "spdx": [] },
+        "zlib-LICENSE": { "label": "LICENSE", "title": "zlib", "file": "zlib-LICENSE.txt", "from": ["https://github.com/madler/zlib/blob/v1.3.1/LICENSE"], "spdx": ["Zlib"] },
+        "comfortaa-OFL": { "label": "OFL", "title": "Comfortaa, SIL Open Font License 1.1", "file": "comfortaa-OFL.txt", "from": ["https://github.com/alexeiva/comfortaa/blob/4aa21cfb7b018629dcf17aab6220e638411c7164/OFL.txt"], "spdx": ["OFL-1.1"] }
     }
 }

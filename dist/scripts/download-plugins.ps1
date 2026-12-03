@@ -5,11 +5,12 @@
 $pluginNames = "qtapng", "kimageformats"
 
 # The release the archives come from ("cont") is rebuilt in place, so each archive the builds use
-# is pinned to the SHA-256 it had when jurplel/kimageformats-binaries built it at commit 2a9c7ab
-# (2025-06-07, kimageformats-ubuntu-20.04 and qtapng-ubuntu-20.04 on 2025-02-28). The macOS
-# release's notices (resources/notices/notices.json) name the same archives and checksums, and
+# is pinned to the SHA-256 it has now. The macOS and Windows archives were built by
+# jurplel/kimageformats-binaries at commit 2a9c7ab on 2025-06-07; the two ubuntu-20.04 archives
+# were uploaded on 2025-02-28 by an earlier commit and haven't changed since. The macOS builds'
+# notices (resources/notices/notices.json) name the same archives and checksums, and
 # dist/scripts/check-notices.py checks the two agree. A new archive needs its checksum here and,
-# for macOS, its notices.
+# for macOS, its notices and dist/notices-upstream.json.
 $pinnedSha256 = @{
     'kimageformats-macos-14-6.8.3.zip' = 'fc30f3049dd451b5a91c7290635963ca9b4986c528879ca976a1c1be9577219c'
     'qtapng-macos-14-6.8.3.zip' = 'd77f9cb4871319bb8c84b63d74953eeb5726b050dcaf97d1128d23f1d9857ab5'

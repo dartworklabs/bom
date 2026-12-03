@@ -25,9 +25,9 @@ struct Text
     // same text can be in more than one place)
     QString file;
     QStringList from;
-    // The SPDX licenses it is the text of (none for a notice), and the SHA-256 of its file
+    // The SPDX licenses it is the text of (none for a notice). The SHA-256 of each upstream file
+    // is pinned in dist/notices-upstream.json, which the packaging check and the tests read.
     QStringList spdx;
-    QString sha256;
 };
 
 struct Component
@@ -66,13 +66,17 @@ struct Archive
     QString sha256;
 };
 
-// One build: the macOS release (qt6) or the legacy Intel release (qt5)
+// One build: the macOS release (qt6), the legacy Intel release (qt5), or a build for another
+// system (other), which Bom doesn't release and which lists no files of its own
 struct Profile
 {
     QString id;
     QString title;
+    bool inventory = true;
+    QStringList intro;
     QList<Archive> plugins;
-    // Where its plugins come from, and how to replace its libraries
+    // Where its plugins come from (or where the macOS builds' lists are), and how to replace its
+    // libraries
     QString sourceNote;
     QStringList replacing;
 };
@@ -86,12 +90,19 @@ struct Notices
     QMap<QString, Text> texts;
 };
 
-// The builds the notices describe, and the one this app is (by the Qt it was built with)
+// The builds the notices describe, and the one this app is: on macOS by the Qt it was built
+// with, elsewhere "other"
 QStringList profiles();
 QString currentProfile();
 
-// A build's notices, with {bomVersion}, {repo}, {qtVersion}, {qtSeries} and {profileTitle}
-// filled in for this app
+// The name of the app bundle a program in this folder runs from (Bom-nightly-….app for a
+// nightly), or "Bom.app" when it runs from no bundle
+QString appBundleName(const QString &applicationDirPath);
+// A word as the shell reads it back: as it is when it has nothing the shell reads, else quoted
+QString shellWord(const QString &word);
+
+// A build's notices, with {bomVersion}, {repo}, {qtVersion}, {qtSeries}, {appBundle} and
+// {appBundleArgument} (the bundle's name as a shell word) filled in for this app
 Notices load(const QString &profile = currentProfile());
 
 // A text's words, as its file has them (with Windows line ends read as plain ones)

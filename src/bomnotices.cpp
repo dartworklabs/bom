@@ -1,7 +1,9 @@
 #include "bomnotices.h"
 #include "bomtheme.h"
 
+#include <QCoreApplication>
 #include <QDesktopServices>
+#include <QDir>
 #include <QFile>
 #include <QFontDatabase>
 #include <QJsonArray>
@@ -41,7 +43,8 @@ QJsonObject root()
             .object();
 }
 
-// The values the notices leave open: this build's version and repository, and the Qt it runs on
+// The values the notices leave open: this build's version and repository, the Qt it runs on,
+// and the name of the app as it is (a nightly's bundle is named after its build)
 QString fillIn(QString text)
 {
     const QVersionNumber qt = QVersionNumber::fromString(QString::fromLatin1(qVersion()));
@@ -50,6 +53,11 @@ QString fillIn(QString text)
     text.replace(QStringLiteral("{qtVersion}"), qt.toString());
     text.replace(QStringLiteral("{qtSeries}"),
                  QStringLiteral("%1.%2").arg(qt.majorVersion()).arg(qt.minorVersion()));
+    if (text.contains(QLatin1String("{appBundle"))) {
+        const QString bundle = BomNotices::appBundleName(QCoreApplication::applicationDirPath());
+        text.replace(QStringLiteral("{appBundleArgument}"), BomNotices::shellWord(bundle));
+        text.replace(QStringLiteral("{appBundle}"), bundle);
+    }
     return text;
 }
 
@@ -182,11 +190,39 @@ QStringList BomNotices::profiles()
 
 QString BomNotices::currentProfile()
 {
-#if QT_VERSION_MAJOR == 5
+#if !defined(Q_OS_MACOS)
+    // Bom releases only the macOS builds; their lists of files aren't this build's
+    return QStringLiteral("other");
+#elif QT_VERSION_MAJOR == 5
     return QStringLiteral("qt5");
 #else
     return QStringLiteral("qt6");
 #endif
+}
+
+QString BomNotices::appBundleName(const QString &applicationDirPath)
+{
+    // Inside a bundle, the program is in <name>.app/Contents/MacOS
+    const QStringList parts = QDir::cleanPath(QDir::fromNativeSeparators(applicationDirPath))
+                                      .split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    const int count = static_cast<int>(parts.size());
+    if (count >= 3 && parts.at(count - 1) == QLatin1String("MacOS")
+        && parts.at(count - 2) == QLatin1String("Contents")
+        && parts.at(count - 3).endsWith(QLatin1String(".app"))) {
+        return parts.at(count - 3);
+    }
+    return QStringLiteral("Bom.app");
+}
+
+QString BomNotices::shellWord(const QString &word)
+{
+    static const QRegularExpression plain(QStringLiteral("^[A-Za-z0-9._+@%,:/=-]+$"));
+    if (plain.match(word).hasMatch())
+        return word;
+    // In single quotes everything is itself, but a single quote, which closes and reopens them
+    QString quoted = word;
+    quoted.replace(QLatin1Char('\''), QStringLiteral("'\\''"));
+    return QLatin1Char('\'') + quoted + QLatin1Char('\'');
 }
 
 BomNotices::Notices BomNotices::load(const QString &profile)
@@ -198,6 +234,8 @@ BomNotices::Notices BomNotices::load(const QString &profile)
             json.value(QLatin1String("profiles")).toObject().value(profile).toObject();
     notices.profile.id = profile;
     notices.profile.title = string(profileObject, "title");
+    notices.profile.inventory = profileObject.value(QLatin1String("inventory")).toBool(true);
+    notices.profile.intro = strings(profileObject.value(QLatin1String("intro")));
     notices.profile.sourceNote = string(profileObject, "sourceNote");
     notices.profile.replacing = strings(profileObject.value(QLatin1String("replacing")));
     const QJsonArray archives = profileObject.value(QLatin1String("plugins")).toArray();
@@ -206,9 +244,8 @@ BomNotices::Notices BomNotices::load(const QString &profile)
                 { string(archive.toObject(), "name"), string(archive.toObject(), "sha256") });
     }
 
-    notices.intro = strings(json.value(QLatin1String("intro")));
-    for (QString &intro : notices.intro)
-        intro.replace(QStringLiteral("{profileTitle}"), notices.profile.title);
+    // What Bom is, then what this build's list holds
+    notices.intro = strings(json.value(QLatin1String("intro"))) + notices.profile.intro;
 
     // The build's components
     QSet<QString> used;
@@ -258,7 +295,6 @@ BomNotices::Notices BomNotices::load(const QString &profile)
         text.file = string(object, "file");
         text.from = strings(object.value(QLatin1String("from")));
         text.spdx = strings(object.value(QLatin1String("spdx")));
-        text.sha256 = string(object, "sha256");
         notices.texts.insert(text.id, text);
     }
     return notices;

@@ -4,6 +4,7 @@ tests/data (each file a stub with a Mach-O header), and against notices that are
 way each. Run by CTest as CheckNoticesTests."""
 import contextlib
 import copy
+import hashlib
 import io
 import importlib.util
 import json
@@ -21,6 +22,8 @@ REPO = os.path.dirname(HERE)
 GATE = os.path.join(REPO, "dist", "scripts", "check-notices.py")
 NOTICES = os.path.join(REPO, "resources", "notices", "notices.json")
 DOWNLOADER = os.path.join(REPO, "dist", "scripts", "download-plugins.ps1")
+UPSTREAM = os.path.join(REPO, "dist", "notices-upstream.json")
+WORKFLOW = os.path.join(REPO, ".github", "workflows", "build.yml")
 
 spec = importlib.util.spec_from_file_location("check_notices", GATE)
 gate = importlib.util.module_from_spec(spec)
@@ -156,55 +159,128 @@ class AppTests(unittest.TestCase):
 
 
 class ManifestTests(unittest.TestCase):
-    """Notices that are wrong in one way each: the checks find each."""
+    """Notices that are wrong in one way each: the checks find each. The notices, the upstream
+    pins, the downloader and the workflow are copies, so a test can change any of them."""
 
     def setUp(self):
         self.root = tempfile.mkdtemp()
         shutil.copytree(os.path.dirname(NOTICES), os.path.join(self.root, "notices"))
         self.notices_path = os.path.join(self.root, "notices", "notices.json")
-        self.downloader = os.path.join(self.root, "download-plugins.ps1")
-        shutil.copy(DOWNLOADER, self.downloader)
+        self.files = {}
+        for name, source in (("upstream", UPSTREAM), ("downloader", DOWNLOADER),
+                             ("workflow", WORKFLOW)):
+            self.files[name] = os.path.join(self.root, os.path.basename(source))
+            shutil.copy(source, self.files[name])
         with open(NOTICES, encoding="utf-8") as f:
             self.notices = json.load(f)
+        with open(UPSTREAM, encoding="utf-8") as f:
+            self.upstream = json.load(f)
 
     def tearDown(self):
         shutil.rmtree(self.root)
 
-    def problems(self, notices=None):
+    def problems(self, notices=None, upstream=None):
         with open(self.notices_path, "w", encoding="utf-8") as f:
             json.dump(notices or self.notices, f)
-        status, output = run("--manifest", "--downloader", self.downloader, self.notices_path)
-        return status, output
+        with open(self.files["upstream"], "w", encoding="utf-8") as f:
+            json.dump(upstream or self.upstream, f)
+        return run("--manifest", "--upstream", self.files["upstream"], "--downloader",
+                   self.files["downloader"], "--workflow", self.files["workflow"],
+                   self.notices_path)
+
+    def edit(self, name, old, new):
+        with open(self.files[name], encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn(old, text)
+        with open(self.files[name], "w", encoding="utf-8") as f:
+            f.write(text.replace(old, new))
+
+    def write_text(self, file, data):
+        with open(os.path.join(self.root, "notices", "licenses", file), "wb") as f:
+            f.write(data)
 
     def component(self, notices, name, build=None):
         for group in notices["groups"]:
             for component in group["components"]:
-                if component["name"] == name and (build is None
-                                                  or build in component.get("builds", [build])):
+                if component["name"] == name and (build is None or build in component["builds"]):
                     return component
         raise KeyError(name)
 
     def test_the_real_notices_pass(self):
         status, output = run("--manifest", NOTICES)
         self.assertEqual(status, 0, output)
+        self.assertEqual(self.problems()[0], 0)
 
-    def test_a_changed_text_fails(self):
-        path = os.path.join(self.root, "notices", "licenses", "x265-COPYING.txt")
-        with open(path, "ab") as f:
-            f.write(b"\n")
-        status, output = self.problems()
-        self.assertEqual(status, 1)
-        self.assertIn("Text x265-COPYING: x265-COPYING.txt is not the file the notices name", output)
-
-    def test_another_license_in_place_of_a_text_fails(self):
-        # The MIT text stands in for x265's GPL, its checksum updated to match
+    # The review's two mutations: a wrong source at the right version, and x265's GPL cut down
+    # to its title, with the checksum beside it updated (the notices now keep none)
+    def test_a_wrong_source_at_the_same_version_fails(self):
         notices = copy.deepcopy(self.notices)
-        source = os.path.join(self.root, "notices", "licenses", "brotli-LICENSE.txt")
-        shutil.copy(source, os.path.join(self.root, "notices", "licenses", "x265-COPYING.txt"))
-        notices["texts"]["x265-COPYING"]["sha256"] = notices["texts"]["brotli-LICENSE"]["sha256"]
+        self.component(notices, "libheif")["source"] = \
+            "https://example.invalid/libheif/v1.19.8.tar.gz"
         status, output = self.problems(notices)
         self.assertEqual(status, 1)
-        self.assertIn("Text x265-COPYING: x265-COPYING.txt is not the text of GPL-2.0", output)
+        self.assertIn("libheif (qt6 build): its source https://example.invalid/libheif/"
+                      "v1.19.8.tar.gz is not the pinned https://github.com/strukturag/libheif/"
+                      "archive/v1.19.8.tar.gz", output)
+
+    def test_a_license_cut_to_its_title_fails(self):
+        notices = copy.deepcopy(self.notices)
+        truncated = b"GNU GENERAL PUBLIC LICENSE\nVersion 2, June 1991\n"
+        self.write_text("x265-COPYING.txt", truncated)
+        notices["texts"]["x265-COPYING"]["sha256"] = hashlib.sha256(truncated).hexdigest()
+        status, output = self.problems(notices)
+        self.assertEqual(status, 1)
+        self.assertIn("Text x265-COPYING: x265-COPYING.txt is not the upstream file pinned for "
+                      "it", output)
+        self.assertIn("Text x265-COPYING: x265-COPYING.txt is not the whole text of GPL-2.0",
+                      output)
+
+    def test_a_license_cut_to_its_title_fails_with_its_pin_changed_too(self):
+        upstream = copy.deepcopy(self.upstream)
+        truncated = b"GNU GENERAL PUBLIC LICENSE\nVersion 2, June 1991\n"
+        self.write_text("x265-COPYING.txt", truncated)
+        upstream["texts"]["x265-COPYING.txt"]["sha256"] = hashlib.sha256(truncated).hexdigest()
+        status, output = self.problems(upstream=upstream)
+        self.assertEqual(status, 1)
+        self.assertIn("x265-COPYING.txt is not the whole text of GPL-2.0", output)
+
+    def test_another_license_in_place_of_a_text_fails(self):
+        # The MIT text stands in for x265's GPL, its pin changed to match
+        upstream = copy.deepcopy(self.upstream)
+        source = os.path.join(self.root, "notices", "licenses", "brotli-LICENSE.txt")
+        shutil.copy(source, os.path.join(self.root, "notices", "licenses", "x265-COPYING.txt"))
+        upstream["texts"]["x265-COPYING.txt"]["sha256"] = \
+            upstream["texts"]["brotli-LICENSE.txt"]["sha256"]
+        status, output = self.problems(upstream=upstream)
+        self.assertEqual(status, 1)
+        self.assertIn("x265-COPYING.txt is not the whole text of GPL-2.0", output)
+
+    def test_a_text_from_elsewhere_than_its_pin_fails(self):
+        notices = copy.deepcopy(self.notices)
+        notices["texts"]["x265-COPYING"]["from"] = [
+            "https://bitbucket.org/multicoreware/x265_git/raw/3.6/COPYING"]
+        self.assertIn("the pin says https://bitbucket.org/multicoreware/x265_git/raw/4.1/COPYING",
+                      self.problems(notices)[1])
+
+    def test_a_version_moved_in_the_notices_alone_fails(self):
+        notices = copy.deepcopy(self.notices)
+        heif = self.component(notices, "libheif")
+        heif["version"] = "1.20.0"
+        heif["source"] = "https://github.com/strukturag/libheif/archive/v1.20.0.tar.gz"
+        status, output = self.problems(notices)
+        self.assertEqual(status, 1)
+        self.assertIn("libheif (qt6 build): version 1.20.0, pinned 1.19.8", output)
+
+    def test_the_other_builds_kde_source_fails(self):
+        notices = copy.deepcopy(self.notices)
+        kde = self.component(notices, "KImageFormats", "qt5")
+        kde["source"] = "https://download.kde.org/stable/frameworks/6.14/kimageformats-6.14.0.tar.xz"
+        self.assertIn("KImageFormats (qt5 build): its source", self.problems(notices)[1])
+
+    def test_a_copyleft_component_without_a_source_fails(self):
+        notices = copy.deepcopy(self.notices)
+        del self.component(notices, "LibRaw")["source"]
+        self.assertIn("LibRaw: under LGPL-2.1-only but gives no source", self.problems(notices)[1])
 
     def test_a_license_without_its_text_fails(self):
         notices = copy.deepcopy(self.notices)
@@ -218,14 +294,6 @@ class ManifestTests(unittest.TestCase):
         self.component(notices, "x265")["license"] = "MIT"
         self.assertIn("x265 4.1: no text of MIT", self.problems(notices)[1])
 
-    def test_a_source_at_another_version_fails(self):
-        notices = copy.deepcopy(self.notices)
-        self.component(notices, "libheif")["source"] = \
-            "https://github.com/strukturag/libheif/archive/master.tar.gz"
-        status, output = self.problems(notices)
-        self.assertEqual(status, 1)
-        self.assertIn("libheif: its source", output)
-
     def test_a_file_with_two_owners_fails(self):
         notices = copy.deepcopy(self.notices)
         self.component(notices, "QtApng")["bundle"].append("PlugIns/imageformats/libqgif.dylib")
@@ -235,9 +303,11 @@ class ManifestTests(unittest.TestCase):
 
     def test_a_text_from_a_branch_fails(self):
         notices = copy.deepcopy(self.notices)
-        notices["texts"]["comfortaa-OFL"]["from"] = [
-            "https://github.com/alexeiva/comfortaa/blob/master/OFL.txt"]
-        self.assertIn("is not at a fixed version", self.problems(notices)[1])
+        upstream = copy.deepcopy(self.upstream)
+        branch = "https://github.com/alexeiva/comfortaa/blob/master/OFL.txt"
+        notices["texts"]["comfortaa-OFL"]["from"] = [branch]
+        upstream["texts"]["comfortaa-OFL.txt"]["url"] = branch
+        self.assertIn("is not at a fixed version", self.problems(notices, upstream)[1])
 
     def test_a_codec_inside_a_plugin_the_build_lacks_fails(self):
         notices = copy.deepcopy(self.notices)
@@ -250,18 +320,36 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("no signature for WTFPL", self.problems(notices)[1])
 
     def test_an_archive_pinned_otherwise_fails(self):
-        with open(self.downloader, encoding="utf-8") as f:
-            script = f.read()
-        with open(self.downloader, "w", encoding="utf-8") as f:
-            f.write(script.replace("fc30f3049dd451b5", "0000000000000000"))
+        self.edit("downloader", "fc30f3049dd451b5", "0000000000000000")
         status, output = self.problems()
         self.assertEqual(status, 1)
         self.assertIn("download-plugins.ps1 pins kimageformats-macos-14-6.8.3.zip", output)
+
+    def test_a_build_the_workflow_doesnt_make_fails(self):
+        self.edit("workflow", "runner: 'macos-15'\n            qtVersion: '6.8.3'",
+                  "runner: 'macos-15'\n            qtVersion: '6.9.0'")
+        self.assertIn("Build qt6: build.yml builds it on macos-15 with Qt 6.9.0, the pins say "
+                      "6.8.3", self.problems()[1])
+
+    def test_archives_the_downloader_doesnt_take_fail(self):
+        notices = copy.deepcopy(self.notices)
+        notices["profiles"]["qt5"]["plugins"][0]["name"] = "kimageformats-macos-12-5.15.2.zip"
+        self.assertIn("Build qt5: the notices name the archives", self.problems(notices)[1])
 
     def test_an_unused_text_fails(self):
         notices = copy.deepcopy(self.notices)
         self.component(notices, "Brotli")["texts"] = ["lcms2-LICENSE"]
         self.assertIn("Text brotli-LICENSE is not used", self.problems(notices)[1])
+
+    def test_a_fixed_app_name_in_the_instructions_fails(self):
+        notices = copy.deepcopy(self.notices)
+        notices["profiles"]["qt6"]["replacing"][-1] = "`codesign --force --deep --sign - Bom.app`"
+        self.assertIn("Build qt6: the replacing section must name the app as it is",
+                      self.problems(notices)[1])
+
+    def test_missing_pins_are_an_error(self):
+        status = run("--manifest", "--upstream", os.path.join(self.root, "none.json"), NOTICES)[0]
+        self.assertEqual(status, 2)
 
 
 if __name__ == "__main__":
