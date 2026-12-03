@@ -66,8 +66,10 @@ QVGraphicsView::QVGraphicsView(QWidget *parent) : QGraphicsView(parent)
             &QVGraphicsView::loadedPixmapRecolored);
 
     loadingIndicator = new QVLoadingIndicator(this);
-    connect(&imageCore, &QVImageCore::loadingChanged, this,
-            [this]() { loadingIndicator->setLoading(imageCore.isLoading()); });
+    connect(&imageCore, &QVImageCore::loadingChanged, this, [this]() {
+        loadingIndicator->setLoading(imageCore.isLoading());
+        emit navigationTargetChanged();
+    });
 
     // Should replace the other timer eventually
     expensiveScaleTimerNew = new QTimer(this);
@@ -93,7 +95,8 @@ void QVGraphicsView::resizeEvent(QResizeEvent *event)
         resetScale();
     else
         centerOn(loadedPixmapItem);
-    loadingIndicator->updatePosition();
+    placeLoadingIndicator();
+    emit contentRectChanged();
 }
 
 void QVGraphicsView::dropEvent(QDropEvent *event)
@@ -464,8 +467,8 @@ bool QVGraphicsView::imageFitsViewHorizontally() const
         return false;
 
     const QRectF shownRect = transform().mapRect(loadedPixmapItem->sceneBoundingRect());
-    // A fitted image overhangs the viewport by the (negative) margin on each side.
-    return shownRect.width() <= viewport()->width() - 2 * MARGIN + 1;
+    // A fitted image overhangs the photo area by the (negative) margin on each side.
+    return shownRect.width() <= contentRect().width() - 2 * MARGIN + 1;
 }
 
 void QVGraphicsView::smartZoom(const QPoint &pos)
@@ -747,6 +750,44 @@ void QVGraphicsView::handleDisplayChange()
     imageCore.handleDisplayChange();
 }
 
+void QVGraphicsView::setContentInsets(const QMargins &newInsets)
+{
+    if (newInsets == photoInsets)
+        return;
+    photoInsets = newInsets;
+
+    // Fit the photo to the new area, or keep the original size centred in it
+    if (!isOriginalSize)
+        resetScale();
+    else if (getCurrentFileDetails().isPixmapLoaded)
+        centerOn(loadedPixmapItem);
+    placeLoadingIndicator();
+    emit contentRectChanged();
+}
+
+QRect QVGraphicsView::contentRect() const
+{
+    const QRect area = viewport()->geometry().marginsRemoved(photoInsets);
+    return QRect(area.topLeft(), area.size().expandedTo(QSize(0, 0)));
+}
+
+void QVGraphicsView::setLoadingIndicatorBottom(int y)
+{
+    if (y == loadingIndicatorBottom)
+        return;
+    loadingIndicatorBottom = y;
+    placeLoadingIndicator();
+}
+
+void QVGraphicsView::placeLoadingIndicator()
+{
+    const QRect area = contentRect();
+    loadingIndicator->setPlacement(area,
+                                   loadingIndicatorBottom >= 0 ? loadingIndicatorBottom
+                                                               : area.top() + area.height()
+                                                   - QVLoadingIndicator::BOTTOM_MARGIN);
+}
+
 void QVGraphicsView::updateLoadedPixmapItem()
 {
     // set pixmap and offset
@@ -949,15 +990,20 @@ void QVGraphicsView::fitInViewMarginless(const QRectF &rect)
         return;
     scale(1 / unity.width(), 1 / unity.height());
 
-    // Determine what we are resizing to
-    const int adjWidth = width() - MARGIN;
-    const int adjHeight = height() - MARGIN - obscuredHeight;
+    // Determine what we are resizing to: the photo area, less the content insets
+    const int insetWidth = photoInsets.left() + photoInsets.right();
+    const int insetHeight = photoInsets.top() + photoInsets.bottom();
+    const int adjWidth = width() - MARGIN - insetWidth;
+    const int adjHeight = height() - MARGIN - obscuredHeight - insetHeight;
 
     QRectF viewRect;
     // Resize to window size unless you are meant to stop at the actual size, basically
     if (qvGetSettingBool(PastActualSizeEnabled)
         || (adjustedImageSize.width() >= adjWidth || adjustedImageSize.height() >= adjHeight)) {
-        viewRect = viewport()->rect().adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN);
+        viewRect = viewport()
+                           ->rect()
+                           .marginsRemoved(photoInsets)
+                           .adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN);
         viewRect.setHeight(viewRect.height() - obscuredHeight);
     } else {
         // stop at actual size
@@ -1014,21 +1060,23 @@ void QVGraphicsView::centerOn(const QPointF &pos)
     int obscuredHeight = 0;
 #endif
 
-    qreal width = viewport()->width();
-    qreal height = viewport()->height() - obscuredHeight;
+    // The middle of the photo area: the viewport less the titlebar over its top and the insets
+    qreal width = viewport()->width() - photoInsets.left() - photoInsets.right();
+    qreal height = viewport()->height() - obscuredHeight - photoInsets.top() - photoInsets.bottom();
     QPointF viewPoint = transform().map(pos);
 
     if (isRightToLeft()) {
         qint64 horizontal = 0;
         horizontal += horizontalScrollBar()->minimum();
         horizontal += horizontalScrollBar()->maximum();
-        horizontal -= int(viewPoint.x() - width / 2.0);
+        horizontal -= int(viewPoint.x() - photoInsets.left() - width / 2.0);
         horizontalScrollBar()->setValue(horizontal);
     } else {
-        horizontalScrollBar()->setValue(int(viewPoint.x() - width / 2.0));
+        horizontalScrollBar()->setValue(int(viewPoint.x() - photoInsets.left() - width / 2.0));
     }
 
-    verticalScrollBar()->setValue(int(viewPoint.y() - obscuredHeight - (height / 2.0)));
+    verticalScrollBar()->setValue(
+            int(viewPoint.y() - obscuredHeight - photoInsets.top() - (height / 2.0)));
 }
 
 void QVGraphicsView::centerOn(qreal x, qreal y)

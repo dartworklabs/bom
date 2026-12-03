@@ -27,6 +27,9 @@ set(TEST_SOURCES
     ../src/bomglyphs.cpp
     ../src/bompillbutton.cpp
     ../src/bomemptyview.cpp
+    ../src/bomfloatingface.cpp
+    ../src/bomcontrolbar.cpp
+    ../src/bomtoast.cpp
 )
 
 # Add platform-specific sources
@@ -130,6 +133,11 @@ qview_add_test(brandtests BrandTests tst_brandtests.cpp)
 
 # Bom's palette, type and the appearance setting
 qview_add_test(themetests ThemeTests tst_themetests.cpp)
+
+# The bar over the photo, its notes, the photo's insets and the loading pill. It shows windows,
+# so it runs offscreen without the Cocoa functions (the share menu falls back to Open With).
+qview_add_test(controlbartests ControlBarTests tst_controlbartests.cpp HEADLESS)
+set_tests_properties(ControlBarTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # The empty window's guide, the shared glyphs and shadows, and no welcome dialog
 qview_add_test(emptyviewtests EmptyViewTests tst_emptyviewtests.cpp)

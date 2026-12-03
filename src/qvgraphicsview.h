@@ -54,6 +54,18 @@ public:
     // Call when the window moved to another display or the display's color profile changed
     void handleDisplayChange();
 
+    // Margins inside the view that the photo keeps clear of, such as the info panel's: the photo
+    // fits and centres in what is left. Things floating over the photo, like the bar, don't count.
+    void setContentInsets(const QMargins &insets);
+    QMargins contentInsets() const { return photoInsets; }
+
+    // The view less its content insets, in the view's coordinates: the photo area
+    QRect contentRect() const;
+
+    // Where the bottom edge of the "Loading…" pill goes, in the view's coordinates (above the bar
+    // while it shows); below 0, 24 above the bottom of the photo area
+    void setLoadingIndicatorBottom(int y);
+
     const QVImageCore::FileDetails &getCurrentFileDetails() const
     {
         return imageCore.getCurrentFileDetails();
@@ -62,6 +74,7 @@ public:
     const QMovie &getLoadedMovie() const { return imageCore.getLoadedMovie(); }
     bool isLoading() const { return imageCore.isLoading(); }
     QString getNavigationTargetPath() const { return imageCore.getNavigationTargetPath(); }
+    int getNavigationTargetIndex() const { return imageCore.getNavigationTargetIndex(); }
     bool isPausedForLoad() const { return imageCore.isPausedForLoad(); }
 
 signals:
@@ -70,6 +83,12 @@ signals:
     void fileChanged();
 
     void updatedLoadedPixmapItem();
+
+    // The photo area moved or changed size: the view was resized or its insets changed
+    void contentRectChanged();
+
+    // A file started or stopped loading, or the file navigation continues from changed
+    void navigationTargetChanged();
 
 protected:
     void wheelEvent(QWheelEvent *event) override;
@@ -125,6 +144,7 @@ private:
     bool imageFitsViewHorizontally() const;
     void endTrackpadGesture();
     void smartZoom(const QPoint &pos);
+    void placeLoadingIndicator();
 
     QGraphicsPixmapItem *loadedPixmapItem;
 
@@ -171,6 +191,9 @@ private:
     QVImageCore imageCore{ this };
 
     QVLoadingIndicator *loadingIndicator;
+    int loadingIndicatorBottom = -1;
+
+    QMargins photoInsets;
 
     QTimer *expensiveScaleTimerNew;
     QPointF centerPoint;

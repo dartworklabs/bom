@@ -1,7 +1,9 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include "bomcontrolbar.h"
 #include "bomemptyview.h"
 #include "bomtheme.h"
+#include "bomtoast.h"
 #include "qvapplication.h"
 #include "qvcocoafunctions.h"
 #include "qvrenamedialog.h"
@@ -111,6 +113,39 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     // Make info dialog object
     info = new QVInfoDialog(this);
+    // The bar's Info looks "on" while it shows
+    info->installEventFilter(this);
+
+    // The bar over the photo (spec §6.2), and the notes above it
+    controlBar = new BomControlBar(graphicsView);
+    controlBar->setCanvas(graphicsView->viewport());
+    connect(controlBar, &BomControlBar::previousRequested, this, &MainWindow::previousFile);
+    connect(controlBar, &BomControlBar::nextRequested, this, &MainWindow::nextFile);
+    connect(controlBar, &BomControlBar::rotateRequested, this, &MainWindow::rotateRight);
+    connect(controlBar, &BomControlBar::shareRequested, this, [this]() { sharePhoto(); });
+    connect(controlBar, &BomControlBar::deleteRequested, this, [this]() { askDeleteFile(false); });
+    // Until the info panel comes (PR 4), Info opens and closes the file info dialog
+    connect(controlBar, &BomControlBar::infoToggled, this, [this](bool open) {
+        if (open)
+            showFileInfo();
+        else
+            info->hide();
+    });
+    connect(controlBar, &BomControlBar::mimeDataDropped, this, [this](const QMimeData *mimeData) {
+        graphicsView->loadMimeData(mimeData);
+        updateEmptyView();
+    });
+    connect(controlBar, &BomControlBar::placementChanged, this, &MainWindow::layoutOverlays);
+
+    toast = new BomToast(graphicsView);
+    connect(toast, &BomToast::placementChanged, this, &MainWindow::layoutOverlays);
+
+    connect(graphicsView, &QVGraphicsView::contentRectChanged, this, &MainWindow::layoutOverlays);
+    // A load starting or the file navigation moving on: the guide and the bar follow at once
+    connect(graphicsView, &QVGraphicsView::navigationTargetChanged, this, [this]() {
+        updateEmptyView();
+        updateBarPosition();
+    });
 
     // Timer for slideshow
     slideshowTimer = new QTimer(this);
@@ -124,7 +159,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     actionManager.addCloneOfAction(contextMenu, "open");
     actionManager.addCloneOfAction(contextMenu, "openurl");
     contextMenu->addMenu(actionManager.buildRecentsMenu(true, contextMenu));
-    contextMenu->addMenu(actionManager.buildOpenWithMenu(contextMenu));
+    contextOpenWithMenu = actionManager.buildOpenWithMenu(contextMenu);
+    contextMenu->addMenu(contextOpenWithMenu);
     actionManager.addCloneOfAction(contextMenu, "opencontainingfolder");
     actionManager.addCloneOfAction(contextMenu, "showfileinfo");
     contextMenu->addSeparator();
@@ -193,6 +229,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     // Load window geometry
     QSettings settings;
     restoreGeometry(settings.value("geometry").toByteArray());
+
+    layoutOverlays();
 }
 
 MainWindow::~MainWindow()
@@ -213,6 +251,8 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
     // A photo dropped on the canvas starts loading during the drop; look again once it has
     if (event->type() == QEvent::Drop && watched == graphicsView->viewport())
         QTimer::singleShot(0, this, &MainWindow::updateEmptyView);
+    else if (watched == info && (event->type() == QEvent::Show || event->type() == QEvent::Hide))
+        controlBar->setInfoOpen(event->type() == QEvent::Show);
     return QMainWindow::eventFilter(watched, event);
 }
 
@@ -459,6 +499,21 @@ void MainWindow::shortcutsUpdated()
 
     if (const QAction *openAction = qvApp->getActionManager().getAction("open"))
         emptyView->setOpenShortcut(openAction->shortcut());
+
+    // The bar's tooltips name the shortcuts of the actions its buttons stand for
+    const struct
+    {
+        BomControlBar::Button button;
+        const char *action;
+    } barActions[] = { { BomControlBar::Button::Previous, "previousfile" },
+                       { BomControlBar::Button::Next, "nextfile" },
+                       { BomControlBar::Button::Rotate, "rotateright" },
+                       { BomControlBar::Button::Delete, "delete" },
+                       { BomControlBar::Button::Info, "showfileinfo" } };
+    for (const auto &barAction : barActions) {
+        if (const QAction *action = qvApp->getActionManager().getAction(barAction.action))
+            controlBar->setShortcut(barAction.button, action->shortcut());
+    }
 }
 
 void MainWindow::openRecent(int i)
@@ -479,6 +534,7 @@ void MainWindow::fileChanged()
     updateWindowTitle();
     updateWindowFilePath();
     updateEmptyView();
+    updateBarPosition();
 
     // repaint to handle error message
     update();
@@ -497,6 +553,51 @@ void MainWindow::updateEmptyView()
     const int titlebarOverlap = window && window->handle() ? getTitlebarOverlap() : 0;
     emptyView->setTopInset(qMax(0, titlebarOverlap - graphicsView->mapTo(this, QPoint()).y()));
     emptyView->setVisible(isEmpty);
+
+    // The bar is for a photo, one on its way or one that couldn't be opened
+    controlBar->setAvailable(!isEmpty);
+}
+
+void MainWindow::layoutOverlays()
+{
+    // Placing one thing can move another (the bar and the note say when they change), so one pass
+    // at a time
+    if (layingOutOverlays)
+        return;
+    layingOutOverlays = true;
+
+    // The bar centred in the photo area, 20 above its bottom (spec §6.2). The note goes 10 above
+    // it while it shows and in its place while it doesn't, following its fade; the "Loading…" pill
+    // goes 10 above both, or where #20 put it, 24 above the bottom.
+    const int stackGap = 10;
+    const QRect area = graphicsView->contentRect();
+    controlBar->setArea(area);
+    const QRect bar = controlBar->barRect();
+    const qreal shown = controlBar->revealAmount();
+    const auto following = [shown](int hiddenBottom, int shownBottom) {
+        return hiddenBottom + qRound((shownBottom - hiddenBottom) * shown);
+    };
+
+    int loadingBottom = following(area.top() + area.height() - QVLoadingIndicator::BOTTOM_MARGIN,
+                                  bar.top() - stackGap);
+
+    toast->setMaximumNoteWidth(area.width() - 2 * BomControlBar::SideMargin);
+    if (!toast->isHidden()) {
+        const int toastBottom = following(
+                bar.top() + (BomControlBar::Height + BomToast::Height) / 2, bar.top() - stackGap);
+        toast->move(area.left() + (area.width() - toast->width()) / 2,
+                    toastBottom - toast->height());
+        loadingBottom = toastBottom - toast->height() - stackGap;
+    }
+    graphicsView->setLoadingIndicatorBottom(loadingBottom);
+
+    layingOutOverlays = false;
+}
+
+void MainWindow::updateBarPosition()
+{
+    controlBar->setPosition(graphicsView->getNavigationTargetIndex(),
+                            static_cast<int>(getCurrentFileDetails().folderFileInfoList.size()));
 }
 
 void MainWindow::disableActions()
@@ -531,6 +632,20 @@ void MainWindow::disableActions()
     for (const auto &menu : openWithMenus) {
         menu->setEnabled(getCurrentFileDetails().isPixmapLoaded);
     }
+
+    // The bar's buttons follow the actions they stand for; Share, the Open With menu
+    const auto isActionEnabled = [this](const QString &key) {
+        const auto clones = qvApp->getActionManager().getAllClonesOfAction(key, this);
+        return !clones.isEmpty() && clones.first()->isEnabled();
+    };
+    controlBar->button(BomControlBar::Button::Previous)
+            ->setEnabled(isActionEnabled("previousfile"));
+    controlBar->button(BomControlBar::Button::Next)->setEnabled(isActionEnabled("nextfile"));
+    controlBar->button(BomControlBar::Button::Rotate)->setEnabled(isActionEnabled("rotateright"));
+    controlBar->button(BomControlBar::Button::Share)
+            ->setEnabled(getCurrentFileDetails().isPixmapLoaded);
+    controlBar->button(BomControlBar::Button::Delete)->setEnabled(isActionEnabled("delete"));
+    controlBar->button(BomControlBar::Button::Info)->setEnabled(isActionEnabled("showfileinfo"));
 }
 
 void MainWindow::requestPopulateOpenWithMenu()
@@ -1417,6 +1532,54 @@ void MainWindow::toggleFullScreen()
     }
 
     setUpdatesEnabled(true);
+}
+
+void MainWindow::sharePhoto(QWidget *anchor)
+{
+    if (!getCurrentFileDetails().isPixmapLoaded)
+        return;
+    const QString path = getCurrentFileDetails().fileInfo.absoluteFilePath();
+    if (!anchor)
+        anchor = controlBar->button(BomControlBar::Button::Share);
+
+#ifdef COCOA_LOADED
+    // macOS's share menu, pointing at the button
+    if (QGuiApplication::platformName() == QLatin1String("cocoa")) {
+        QVCocoaFunctions::showSharePicker(path, anchor, anchor->rect());
+        return;
+    }
+#endif
+
+    // Elsewhere, the apps that open it: the context menu's Open With, copied so its choices go
+    // to the same actions
+    auto *menu = new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    const auto openWithActions = contextOpenWithMenu->actions();
+    for (QAction *original : openWithActions) {
+        if (original->isSeparator()) {
+            if (!menu->isEmpty())
+                menu->addSeparator();
+            continue;
+        }
+        if (!original->isVisible())
+            continue;
+        QAction *copy = menu->addAction(original->icon(), original->text());
+        copy->setEnabled(original->isEnabled());
+        const QPointer<QAction> source = original;
+        connect(copy, &QAction::triggered, this, [this, source]() {
+            if (source)
+                ActionManager::actionTriggered(source, this);
+        });
+    }
+    // Above the button, where the share menu would be
+    menu->popup(anchor->mapToGlobal(QPoint(0, -menu->sizeHint().height() - 6)));
+}
+
+void MainWindow::showToast(const QString &text, const QString &actionText,
+                           std::function<void()> onAction, int msec)
+{
+    toast->showMessage(text, actionText, std::move(onAction), msec);
+    layoutOverlays();
 }
 
 int MainWindow::getTitlebarOverlap() const

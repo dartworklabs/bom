@@ -59,6 +59,10 @@ public:
 
     static TrashResult moveToTrash(const QString &filePath);
 
+    // Shows macOS's share menu for the file, pointing at anchor (in window's coordinates, e.g. a
+    // button's rect in the button)
+    static void showSharePicker(const QString &path, QWidget *window, const QRect &anchor);
+
     static QByteArray getIccProfileForWindow(const QWindow *window);
 
     // Calls callback when the color profile of the display showing the window changes, until the

@@ -1,5 +1,26 @@
 #include "qvloadingindicator.h"
+#include "bomshadow.h"
+#include "bomtheme.h"
+
+#include <QFontMetricsF>
 #include <QPainter>
+#include <QtMath>
+
+namespace {
+
+// Floating, like the bar: black 25% in light and 59% in dark, blur 12, down 6
+constexpr int LightShadowAlpha = 64;
+constexpr int DarkShadowAlpha = 150;
+constexpr qreal ShadowBlur = 12;
+constexpr qreal ShadowOffset = 6;
+
+// The position's type (spec §6.1): 13pt/500, quieter than the buttons' 600
+QFont textFont(const QPaintDevice *device)
+{
+    return BomTheme::font(device, 13, 500);
+}
+
+} // namespace
 
 QVLoadingIndicator::QVLoadingIndicator(QWidget *parent) : QWidget(parent)
 {
@@ -10,14 +31,9 @@ QVLoadingIndicator::QVLoadingIndicator(QWidget *parent) : QWidget(parent)
     text = tr("Loading…");
     setAccessibleName(text);
 
-    const QFontMetrics metrics = fontMetrics();
-#if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
-    const int textWidth = metrics.horizontalAdvance(text);
-#else
-    const int textWidth = metrics.width(text);
-#endif
-    setFixedSize(PADDING + SPINNER_SIZE + SPACING + textWidth + PADDING,
-                 qMax(28, metrics.height() + 12));
+    const int textWidth = qCeil(QFontMetricsF(textFont(this)).horizontalAdvance(text));
+    pillWidth = LEFT_PADDING + SPINNER_SIZE + SPACING + textWidth + RIGHT_PADDING;
+    setFixedSize(pillWidth + 2 * SHADOW_ROOM, PILL_HEIGHT + 2 * SHADOW_ROOM);
 
     showDelayTimer.setSingleShot(true);
     showDelayTimer.setInterval(SHOW_DELAY_MS);
@@ -49,6 +65,9 @@ QVLoadingIndicator::QVLoadingIndicator(QWidget *parent) : QWidget(parent)
         spinAngle = value.toInt();
         update();
     });
+
+    connect(BomTheme::notifier(), &BomThemeNotifier::changed, this,
+            QOverload<>::of(&QWidget::update));
 }
 
 void QVLoadingIndicator::setLoading(bool loading)
@@ -70,10 +89,30 @@ void QVLoadingIndicator::setLoading(bool loading)
     }
 }
 
+void QVLoadingIndicator::setPlacement(const QRect &area, int bottomY)
+{
+    if (area == placementArea && bottomY == placementBottom)
+        return;
+    placementArea = area;
+    placementBottom = bottomY;
+    updatePosition();
+}
+
 void QVLoadingIndicator::updatePosition()
 {
-    if (const QWidget *parent = parentWidget())
-        move((parent->width() - width()) / 2, parent->height() - height() - BOTTOM_MARGIN);
+    const QWidget *parent = parentWidget();
+    if (!parent)
+        return;
+    const QRect area = placementArea.isValid() ? placementArea : parent->rect();
+    const int bottom = placementBottom >= 0 ? placementBottom : parent->height() - BOTTOM_MARGIN;
+    const int spare = area.width() - pillWidth;
+    const int left = area.left() + (spare >= 0 ? spare / 2 : -((1 - spare) / 2));
+    move(left - SHADOW_ROOM, bottom - PILL_HEIGHT - SHADOW_ROOM);
+}
+
+QRect QVLoadingIndicator::pillRect() const
+{
+    return QRect(pos() + QPoint(SHADOW_ROOM, SHADOW_ROOM), QSize(pillWidth, PILL_HEIGHT));
 }
 
 void QVLoadingIndicator::fadeTo(qreal targetOpacity)
@@ -88,31 +127,44 @@ void QVLoadingIndicator::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event)
 
+    const bool dark = BomTheme::isDark();
+    const BomTheme::Palette colors = BomTheme::paletteFor(dark);
+
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
+    painter.setRenderHint(QPainter::TextAntialiasing);
     painter.setOpacity(opacity);
 
-    // Dark translucent pill that reads on light and dark images alike
-    const QRectF pillRect = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-    const qreal radius = pillRect.height() / 2;
-    painter.setPen(QPen(QColor(255, 255, 255, 46), 1));
-    painter.setBrush(QColor(30, 30, 32, 210));
-    painter.drawRoundedRect(pillRect, radius, radius);
-
-    // Spinner: a faint ring with a quarter arc going around it
-    const QRectF spinnerRect =
-            QRectF(PADDING, (height() - SPINNER_SIZE) / 2.0, SPINNER_SIZE, SPINNER_SIZE)
-                    .adjusted(1, 1, -1, -1);
+    // The bar's pill, smaller: its fill and hairline edge on a soft shadow
+    const QRectF pill(SHADOW_ROOM, SHADOW_ROOM, pillWidth, PILL_HEIGHT);
+    const qreal radius = pill.height() / 2;
+    drawSoftShadow(painter, pill, radius, dark ? DarkShadowAlpha : LightShadowAlpha, ShadowBlur,
+                   ShadowOffset);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(colors.bar);
+    painter.drawRoundedRect(pill, radius, radius);
+    const QRectF edge = pill.adjusted(0.5, 0.5, -0.5, -0.5);
+    painter.setPen(QPen(colors.hairline, 1));
     painter.setBrush(Qt::NoBrush);
-    painter.setPen(QPen(QColor(255, 255, 255, 64), 2));
+    painter.drawRoundedRect(edge, edge.height() / 2, edge.height() / 2);
+
+    // Spinner: a faint ring with a quarter arc going around it, in the glyphs' stroke
+    const QRectF spinnerRect =
+            QRectF(pill.left() + LEFT_PADDING, pill.center().y() - SPINNER_SIZE / 2.0, SPINNER_SIZE,
+                   SPINNER_SIZE)
+                    .adjusted(1, 1, -1, -1);
+    QColor ringColor = colors.ink;
+    ringColor.setAlphaF(0.16);
+    painter.setPen(QPen(ringColor, 1.6));
     painter.drawEllipse(spinnerRect);
-    QPen arcPen(Qt::white, 2);
-    arcPen.setCapStyle(Qt::RoundCap);
-    painter.setPen(arcPen);
+    painter.setPen(QPen(colors.ink, 1.6, Qt::SolidLine, Qt::RoundCap));
     painter.drawArc(spinnerRect, -spinAngle * 16, 90 * 16);
 
-    painter.setPen(Qt::white);
-    painter.setFont(font());
-    const QRect textRect = rect().adjusted(PADDING + SPINNER_SIZE + SPACING, 0, -PADDING, 0);
-    painter.drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft, text);
+    const QFont font = textFont(this);
+    const QFontMetricsF metrics(font);
+    painter.setFont(font);
+    painter.setPen(colors.ink);
+    painter.drawText(QPointF(pill.left() + LEFT_PADDING + SPINNER_SIZE + SPACING,
+                             pill.center().y() + (metrics.ascent() - metrics.descent()) / 2),
+                     text);
 }

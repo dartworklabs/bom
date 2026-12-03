@@ -5,6 +5,7 @@
 #include <QDebug>
 #include <QFileIconProvider>
 #include <QCollator>
+#include <QWidget>
 
 #import <Cocoa/Cocoa.h>
 
@@ -364,6 +365,35 @@ QVCocoaFunctions::TrashResult QVCocoaFunctions::moveToTrash(const QString &fileP
                              QString::fromNSString(error.domain), QString::number(error.code));
     }
     return result;
+}
+
+void QVCocoaFunctions::showSharePicker(const QString &path, QWidget *window, const QRect &anchor)
+{
+    if (!window || path.isEmpty())
+        return;
+    QWidget *topLevel = window->window();
+    QWindow *windowHandle = topLevel->windowHandle();
+    if (!windowHandle)
+        return;
+    auto *view = reinterpret_cast<NSView *>(windowHandle->winId());
+    if (!view)
+        return;
+
+    // The anchor in the view, whose origin is at the top left like Qt's when it is flipped (Qt's
+    // views are), else at the bottom left
+    const QPoint topLeft = window->mapTo(topLevel, anchor.topLeft());
+    NSRect rect = NSMakeRect(topLeft.x(), topLeft.y(), anchor.width(), anchor.height());
+    if (!view.isFlipped)
+        rect.origin.y = view.bounds.size.height - topLeft.y() - anchor.height();
+
+    // The picker shows above the anchor and stays alive until the next one replaces it
+    static NSSharingServicePicker *picker = nil;
+    [picker release];
+    picker = [[NSSharingServicePicker alloc]
+            initWithItems:@[ [NSURL fileURLWithPath:path.toNSString()] ]];
+    [picker showRelativeToRect:rect
+                        ofView:view
+                 preferredEdge:view.isFlipped ? NSRectEdgeMinY : NSRectEdgeMaxY];
 }
 
 QByteArray QVCocoaFunctions::getIccProfileForWindow(const QWindow *window)

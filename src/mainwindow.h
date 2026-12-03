@@ -11,7 +11,11 @@
 #include <QNetworkAccessManager>
 #include <QStack>
 
+#include <functional>
+
+class BomControlBar;
 class BomEmptyView;
+class BomToast;
 
 namespace Ui {
 class MainWindow;
@@ -117,6 +121,15 @@ public:
 
     void toggleFullScreen();
 
+    // Share: macOS's share menu pointing at anchor (the bar's Share button by default), elsewhere
+    // the Open With menu above it
+    void sharePhoto(QWidget *anchor = nullptr);
+
+    // A note over the photo, 10 above the bar (or in its place while it is hidden), with an action
+    // such as "Undo" after it. A new note replaces the one showing.
+    void showToast(const QString &text, const QString &actionText, std::function<void()> onAction,
+                   int msec = 4000);
+
     int getTitlebarOverlap() const;
 
     // The user's own background colour, or else the theme's canvas
@@ -171,6 +184,12 @@ private:
     // Shows the empty window's guide while there is no photo and none is loading
     void updateEmptyView();
 
+    // Places the bar in the photo area, the note above it and the "Loading…" pill above both
+    void layoutOverlays();
+
+    // The bar's "3 / 9": where navigation is (the file on its way while one loads)
+    void updateBarPosition();
+
     void showErrorMessage(const QString &text, const QString &informativeText = {});
 
 #ifdef COCOA_LOADED
@@ -182,6 +201,15 @@ private:
     QVGraphicsView *graphicsView;
 
     BomEmptyView *emptyView;
+
+    BomControlBar *controlBar;
+
+    BomToast *toast;
+
+    // The context menu's Open With, which the bar's Share copies where there is no share menu
+    QMenu *contextOpenWithMenu;
+
+    bool layingOutOverlays = false;
 
     QMenu *contextMenu;
     QMenu *virtualMenu;
