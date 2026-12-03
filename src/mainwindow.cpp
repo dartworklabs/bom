@@ -4,6 +4,7 @@
 #include "bomcontrolbar.h"
 #include "bomemptyview.h"
 #include "bominfopanel.h"
+#include "bomrotationsaver.h"
 #include "bomtheme.h"
 #include "bomtoast.h"
 #include "menusymbols.h"
@@ -58,6 +59,9 @@ namespace {
 //   BOM_TEST_BAR_HOVER=<button>   previous, next, rotate, share, delete or info: that button drawn
 //                                 under the mouse, with its tooltip (and the bar pinned)
 //   BOM_TEST_TOAST=text|action    a note with a do-nothing action, until another replaces it
+//   BOM_TEST_ROTATE_NOTE=saved    the note after a rotation saved to the file, "Rotated · Undo"
+//                                 (its Undo does nothing); =unsaved, the note for a file that
+//                                 can't keep it. In the app's language, until another replaces it
 //   BOM_TEST_LOADING=1            the "Loading..." pill
 //   BOM_TEST_PANEL=open           the info panel open
 // They take effect once the first photo shows. Other builds don't have them. And, for the first
@@ -72,13 +76,15 @@ struct TestPose
     int hover = -1;
     QString toastText;
     QString toastAction;
+    QString rotateNote;
     bool loading = false;
     bool panelOpen = false;
     QString contextMenu;
 
     bool isSet() const
     {
-        return pinned || hover >= 0 || !toastText.isEmpty() || loading || panelOpen;
+        return pinned || hover >= 0 || !toastText.isEmpty() || !rotateNote.isEmpty() || loading
+                || panelOpen;
     }
 };
 
@@ -94,6 +100,9 @@ const TestPose &testPose()
         const auto separator = toast.indexOf(QLatin1Char('|'));
         read.toastText = separator < 0 ? toast : toast.left(separator);
         read.toastAction = separator < 0 ? QString() : toast.mid(separator + 1);
+        const QString rotateNote = qEnvironmentVariable("BOM_TEST_ROTATE_NOTE");
+        if (rotateNote == QLatin1String("saved") || rotateNote == QLatin1String("unsaved"))
+            read.rotateNote = rotateNote;
         read.loading = qEnvironmentVariable("BOM_TEST_LOADING") == QLatin1String("1");
         read.panelOpen = qEnvironmentVariable("BOM_TEST_PANEL") == QLatin1String("open");
         read.contextMenu = qEnvironmentVariable("BOM_TEST_CONTEXT_MENU");
@@ -336,6 +345,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     toast = new BomToast(graphicsView);
     connect(toast, &BomToast::placementChanged, this, &MainWindow::layoutOverlays);
 
+    // Turns saved to the photo's file (spec §6.13) on macOS; elsewhere they stay on screen only.
+    // A write that changed the file leaves the photo on screen as it is, now as that file.
+    rotationSaver = new BomRotationSaver(this);
+    connect(rotationSaver, &BomRotationSaver::fileWritten, this,
+            [this](const QString &path, int quarterTurns, const QVImageCore::FileVersion &version) {
+                graphicsView->fileTurned(path, quarterTurns, version);
+                // Its size in the panel swaps with a quarter turn
+                if (quarterTurns != 0)
+                    updateInfoPanel();
+            });
+    connect(rotationSaver, &BomRotationSaver::rotationSaved, this, &MainWindow::showRotationNote);
+    connect(rotationSaver, &BomRotationSaver::rotationNotSaved, this,
+            [this]() { showToast(notSavedRotatedText(), QString(), {}); });
+
     // The info panel on the right, over everything else there (spec §6.3). While it shows, the
     // photo keeps clear of it, and the bar centres in what is left.
     infoPanel = new BomInfoPanel(graphicsView);
@@ -359,6 +382,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(graphicsView, &QVGraphicsView::navigationTargetChanged, this, [this]() {
         updateEmptyView();
         updateBarPosition();
+        // Turns of a photo left behind are written now, without their pause
+        rotationSaver->flushOthers(graphicsView->getNavigationTargetPath());
     });
 
     // Timer for slideshow
@@ -489,6 +514,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
                 }
                 if (!pose.toastText.isEmpty())
                     showToast(pose.toastText, pose.toastAction, []() {}, 0);
+                if (pose.rotateNote == QLatin1String("saved"))
+                    showToast(rotatedText(), undoText(), []() {}, 0);
+                else if (pose.rotateNote == QLatin1String("unsaved"))
+                    showToast(notSavedRotatedText(), QString(), {}, 0);
                 if (pose.loading) {
                     if (auto *indicator = graphicsView->findChild<QVLoadingIndicator *>())
                         indicator->setLoading(true);
@@ -643,6 +672,9 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
     QSettings settings;
     settings.setValue("geometry", saveGeometry());
+
+    // Turns still waiting go into their files before the window goes
+    rotationSaver->settleAll();
 
     qvApp->deleteFromLastActiveWindows(this);
     qvApp->getActionManager().untrackClonedActions(contextMenu);
@@ -837,6 +869,9 @@ void MainWindow::fileChanged()
 {
     populateOpenWithTimer->start();
     disableActions();
+
+    // Turns of the photo that showed before are written now, without their pause
+    rotationSaver->flushOthers(getCurrentFileDetails().fileInfo.absoluteFilePath());
 
     updateInfoPanel();
     // The share menu was for the photo that was showing
@@ -1542,6 +1577,10 @@ void MainWindow::deleteFile(bool permanent)
     const QString filePath = getActionFilePath();
     const QString fileName = QFileInfo(filePath).fileName();
 
+    // Its turns still to be written go into it first: it goes to the Trash as it shows (and comes
+    // back from it so), and the Trash's record of which file it is is taken after them
+    rotationSaver->settle(filePath);
+
 #if defined COCOA_LOADED || defined QV_BUILDING_TESTS
     if (!permanent) {
         // macOS can move an open file to the Trash, so keep the image open until we know whether
@@ -1603,6 +1642,9 @@ void MainWindow::deleteFile(bool permanent)
 
 void MainWindow::finishDelete(const QString &filePath, const QString &trashFilePath)
 {
+    // Its turns are in it: nothing more to write there, and their Undo is over
+    rotationSaver->forget(filePath);
+
     // If the user already moved on and that file is still loading, that is where we end up
     if (!graphicsView->isLoading()
         || QVImageCore::isSameFilePath(graphicsView->getNavigationTargetPath(), filePath)) {
@@ -1674,7 +1716,8 @@ QString MainWindow::movedToTrashText(bool recycleBin)
 
 QString MainWindow::undoText()
 {
-    //: The action on the note after moving a photo to the Trash: puts it back
+    //: The action on the note after moving a photo to the Trash, or rotating one: puts it back as
+    //: it was
     return tr("Undo");
 }
 
@@ -1893,10 +1936,14 @@ void MainWindow::rename()
 
     auto *renameDialog = new QVRenameDialog(this, getCurrentFileDetails().fileInfo);
     connect(renameDialog, &QVRenameDialog::newFileToOpen, this, &MainWindow::openFile);
-    connect(renameDialog, &QVRenameDialog::readyToRenameFile, this, [this]() {
+    const QString oldPath = getCurrentFileDetails().fileInfo.absoluteFilePath();
+    connect(renameDialog, &QVRenameDialog::readyToRenameFile, this, [this, oldPath]() {
         if (auto device = graphicsView->getLoadedMovie().device()) {
             device->close();
         }
+        // Its turns go into it under its old name; an Undo after that wouldn't find it
+        rotationSaver->settle(oldPath);
+        rotationSaver->forget(oldPath);
     });
 
     renameDialog->open();
@@ -1926,12 +1973,66 @@ void MainWindow::rotateRight()
 {
     graphicsView->rotateImage(90);
     resetZoom();
+    saveTurn(1);
 }
 
 void MainWindow::rotateLeft()
 {
     graphicsView->rotateImage(-90);
     resetZoom();
+    saveTurn(-1);
+}
+
+void MainWindow::saveTurn(int quarterTurns)
+{
+    // A photo showing: not a file that couldn't be opened, nor an empty window
+    const auto &details = getCurrentFileDetails();
+    if (!rotationSaver->canSave() || !details.isPixmapLoaded || details.errorData.hasError)
+        return;
+    const QString path = details.fileInfo.absoluteFilePath();
+    // Its last turns' note still up: these join them, and one Undo takes them all back
+    const bool noteUp = toast->isShowing() && noteRotationPath == path
+            && noteRotationGroup == rotationSaver->group(path);
+    rotationSaver->turned(path, graphicsView->getLoadedFileVersion(), quarterTurns, noteUp);
+}
+
+void MainWindow::showRotationNote(const QString &path, quint64 group)
+{
+    // For 4 seconds, longer while the pointer or the keyboard is on it, as after deleting
+    showToast(rotatedText(), undoText(), [this, path, group]() { undoRotation(path, group); });
+    noteRotationPath = path;
+    noteRotationGroup = group;
+}
+
+void MainWindow::undoRotation(const QString &path, quint64 group)
+{
+    if (noteRotationPath == path && noteRotationGroup == group) {
+        noteRotationPath.clear();
+        noteRotationGroup = 0;
+    }
+    const int quarterTurns = rotationSaver->undo(path, group);
+    if (quarterTurns <= 0)
+        return;
+    // The photo, if it shows, turns back at once; its file follows
+    const auto &details = getCurrentFileDetails();
+    if (details.isPixmapLoaded
+        && QVImageCore::isSameFilePath(details.fileInfo.absoluteFilePath(), path)) {
+        graphicsView->rotateImage(-quarterTurns * 90);
+        resetZoom();
+    }
+}
+
+QString MainWindow::rotatedText()
+{
+    //: The note after rotating a photo, once it is saved rotated in its file
+    return tr("Rotated");
+}
+
+QString MainWindow::notSavedRotatedText()
+{
+    //: The note after rotating a photo whose file can't be saved rotated (it is read-only, or a
+    //: kind of file that can't keep a rotation): the photo is rotated on screen only
+    return tr("Can't save this file rotated, so it's only rotated on screen");
 }
 
 void MainWindow::mirror()
@@ -2391,8 +2492,10 @@ void MainWindow::fillShareMenu()
 void MainWindow::showToast(const QString &text, const QString &actionText,
                            std::function<void()> onAction, int msec)
 {
-    // Whatever deletion the old note offered to undo, this one doesn't
+    // Whatever deletion or turns the old note offered to undo, this one doesn't
     noteDeletion = {};
+    noteRotationPath.clear();
+    noteRotationGroup = 0;
     toast->showMessage(text, actionText, std::move(onAction), msec);
     layoutOverlays();
 }

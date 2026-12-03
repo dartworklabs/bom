@@ -3,6 +3,7 @@
 
 #include "openwith.h"
 #include "photometadata.h"
+#include "photorotation.h"
 
 #include <QWindow>
 #include <QMenu>
@@ -100,6 +101,24 @@ public:
     static std::function<void()> reverseGeocode(double latitude, double longitude,
                                                 const QString &language,
                                                 const std::function<void(const QString &)> &done);
+
+    // Turning a photo in its file (spec §6.13, in qvcocoaorientation.mm, which needs no window).
+    // A photo's bytes with its orientation turned by quarterTurns clockwise as it shows, or set to
+    // orientation when that is 1–8, copied by ImageIO without touching the pixels or anything else
+    // (CGImageDestinationCopyImageSource), and read back to check. Only for JPEG, HEIC/HEIF and
+    // TIFF holding one image; otherwise, or when ImageIO fails, empty with why in error (and
+    // unsupported set for a kind of file it can't do). The data unchanged when the orientation
+    // already is the one asked for. previous and now get the orientation before and after.
+    static QByteArray reorientImageData(const QByteArray &data, int quarterTurns, int orientation,
+                                        int *previous, int *now, QString *error, bool *unsupported);
+
+    // Writes that into the file at path, if it is still the version expected: in place, only the
+    // bytes that change, read back to check, with its access and modification times put back (so
+    // sorting by date doesn't move it), and the file as it was if anything fails. It can wait on a
+    // cloud or network volume, so it is for a worker thread.
+    static PhotoRotation::SaveResult saveOrientation(const QString &path,
+                                                     const QVImageCore::FileVersion &expected,
+                                                     int quarterTurns, int orientation);
 };
 
 #endif // QVCOCOAFUNCTIONS_H

@@ -54,6 +54,18 @@ public:
     void setSpeed(const int &desiredSpeed);
     void rotateImage(int rotation);
 
+    // The version of the file the photo showing was read from, and its file turned while it showed
+    // (see QVImageCore::fileTurned)
+    const QVImageCore::FileVersion &getLoadedFileVersion() const
+    {
+        return imageCore.getLoadedFileVersion();
+    }
+    void fileTurned(const QString &filePath, int quarterTurns,
+                    const QVImageCore::FileVersion &version)
+    {
+        imageCore.fileTurned(filePath, quarterTurns, version);
+    }
+
     // Call when the window moved to another display or the display's color profile changed
     void handleDisplayChange();
 

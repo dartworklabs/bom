@@ -255,6 +255,8 @@ static bool isSelfContainedSvg(const QByteArray &svgData)
 #endif
 
 QHash<QString, unsigned> QVImageCore::fileReloadCounts;
+QSet<QString> QVImageCore::filesBeingWritten;
+std::function<void(const QString &)> QVImageCore::fileWriteWaiter;
 
 namespace {
 // An SVG that took longer than this to render, loaded or rendered again (a complex drawing, or one
@@ -520,6 +522,11 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
         return;
     }
 
+    // Turns of this photo still to be written to it, or being written, are done first, so it is
+    // read as they leave it (spec §6.13). Nothing waits when there are none.
+    if (fileWriteWaiter)
+        fileWriteWaiter(sanitaryFileName);
+
     // Pause playing movie because it feels better that way (and remember to resume it if the user
     // comes back to it before anything else shows)
     if (currentFileDetails.isMovieLoaded && loadedMovie.state() == QMovie::Running)
@@ -538,13 +545,7 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     // A reload reads the file again, so what is cached or being read for any display, in any
     // window, may show the file as it was. Reads that started before this aren't cached.
     if (isReloading) {
-        const QString keyPrefix = sanitaryFileName + "\n";
-        const auto cacheKeys = QVImageCore::imageCache.keys();
-        for (const QString &key : cacheKeys) {
-            if (key.startsWith(keyPrefix))
-                QVImageCore::imageCache.remove(key);
-        }
-        fileReloadCounts[sanitaryFileName]++;
+        forgetFileReads(sanitaryFileName);
         // Measured again by this load
         slowSvgRenders.remove(sanitaryFileName);
     }
@@ -1189,6 +1190,11 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     pausedForLoad = false;
     emit loadingChanged();
 
+    // A turn on screen belongs to the photo it was given to: the photo now loaded, another one or
+    // the same one read again, starts unturned (spec §6.2). Turns saved to its file show by its
+    // own orientation.
+    currentRotation = 0;
+
     if (currentFileDetails.errorData.hasError) {
         loadEmptyPixmap();
         return;
@@ -1286,6 +1292,8 @@ void QVImageCore::closeImage()
     // Still busy with a load, so not an empty window to open other files in
     currentFileDetails.isLoadRequested = waitingOnLoad;
     pausedForLoad = false;
+    // The turn on screen went with the photo
+    currentRotation = 0;
     loadEmptyPixmap();
 }
 
@@ -1483,8 +1491,9 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
         || preloadFilesInProgress.contains(preloadKey))
         return;
 
-    // Missing, or not a regular file (a named pipe would block the read)
-    if (fileVersion.size < 0)
+    // Missing, or not a regular file (a named pipe would block the read); or being turned in its
+    // file, which a read meanwhile might catch halfway (it is read when it is shown)
+    if (fileVersion.size < 0 || filesBeingWritten.contains(filePath))
         return;
 
     // A preload decodes nothing that would take more of the cache than pixels not shown may. The
@@ -1644,6 +1653,16 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
     return version;
 }
 
+#ifdef Q_OS_UNIX
+QVImageCore::FileVersion QVImageCore::getOpenFileVersion(int fileDescriptor)
+{
+    struct stat st;
+    if (::fstat(fileDescriptor, &st) != 0)
+        return {};
+    return versionFromStat(st);
+}
+#endif
+
 bool QVImageCore::isFileGone(const QString &filePath)
 {
     if (filePath.isEmpty())
@@ -1737,6 +1756,14 @@ void QVImageCore::refreshDisplayColorSpace()
     }
 
     const QString filePath = currentFileDetails.fileInfo.absoluteFilePath();
+
+    // Its orientation is being written: look again once that is done, when the file and the turn
+    // on screen agree again
+    if (filesBeingWritten.contains(filePath)) {
+        displayChangeTimer.start();
+        return;
+    }
+
     qCDebug(lcColorSpace) << "display color space changed:" << describeColorSpace(loadedColorSpace)
                           << "->" << describeColorSpace(targetColorSpace) << "for" << filePath;
 
@@ -2066,6 +2093,60 @@ QPixmap QVImageCore::pixmapForImage(const QImage &image, int rotation)
     QTransform transform;
     transform.rotate(rotation);
     return QPixmap::fromImage(image.transformed(transform));
+}
+
+void QVImageCore::forgetFileReads(const QString &filePath)
+{
+    const QString keyPrefix = filePath + "\n";
+    const auto cacheKeys = QVImageCore::imageCache.keys();
+    for (const QString &key : cacheKeys) {
+        if (key.startsWith(keyPrefix))
+            QVImageCore::imageCache.remove(key);
+    }
+    // Reads under way don't go into the cache, and a load waiting on one reads again
+    fileReloadCounts[filePath]++;
+}
+
+void QVImageCore::beginFileWrite(const QString &filePath)
+{
+    filesBeingWritten.insert(filePath);
+    forgetFileReads(filePath);
+}
+
+void QVImageCore::endFileWrite(const QString &filePath)
+{
+    filesBeingWritten.remove(filePath);
+    // Read while it was written, it may show it halfway; or the write kept its version (a JPEG's
+    // orientation changes in place, and its time is put back), so the cache can't tell
+    forgetFileReads(filePath);
+}
+
+bool QVImageCore::isFileBeingWritten(const QString &filePath)
+{
+    return filesBeingWritten.contains(filePath);
+}
+
+void QVImageCore::setFileWriteWaiter(std::function<void(const QString &)> waiter)
+{
+    fileWriteWaiter = std::move(waiter);
+}
+
+void QVImageCore::fileTurned(const QString &filePath, int quarterTurns, const FileVersion &version)
+{
+    // Only the still image on screen: an animation's file is never turned
+    if (!currentFileDetails.isPixmapLoaded || currentFileDetails.isMovieLoaded
+        || !isSameFilePath(filePath, currentFileDetails.fileInfo.absoluteFilePath()))
+        return;
+
+    // The pixels stay as they are on screen; the file now has these turns
+    currentRotation = ((currentRotation - quarterTurns * 90) % 360 + 360) % 360;
+    loadedFileVersion = version;
+    // Read as the file is now: coming back to it before another photo shows keeps it as it is
+    loadedReloadCount = fileReloadCounts.value(filePath);
+    if (quarterTurns % 2 != 0)
+        currentFileDetails.orientationSwapsSize = !currentFileDetails.orientationSwapsSize;
+    // Its size can change with its orientation
+    currentFileDetails.fileInfo.refresh();
 }
 
 // TODO: Remove this function---extremely inefficient

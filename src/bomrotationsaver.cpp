@@ -1,0 +1,345 @@
+#include "bomrotationsaver.h"
+
+#ifdef COCOA_LOADED
+#  include "qvcocoafunctions.h"
+#endif
+
+#include <QDebug>
+#include <QScopeGuard>
+#include <QtConcurrent/QtConcurrentRun>
+
+namespace {
+
+using SaveResult = PhotoRotation::SaveResult;
+
+// Every window's saver, for loads in any window
+QList<BomRotationSaver *> &savers()
+{
+    static QList<BomRotationSaver *> list;
+    return list;
+}
+
+int normalizedTurns(int quarterTurns)
+{
+    return (quarterTurns % 4 + 4) % 4;
+}
+
+#ifdef QV_BUILDING_TESTS
+BomRotationSaver::Writer &writerForTests()
+{
+    static BomRotationSaver::Writer writer;
+    return writer;
+}
+#endif
+
+// What a new saver writes with
+BomRotationSaver::Writer initialWriter()
+{
+#ifdef QV_BUILDING_TESTS
+    return writerForTests();
+#else
+    return BomRotationSaver::platformWriter();
+#endif
+}
+
+} // namespace
+
+#ifdef QV_BUILDING_TESTS
+void BomRotationSaver::setWriterForTests(Writer writer)
+{
+    writerForTests() = std::move(writer);
+}
+#endif
+
+BomRotationSaver::BomRotationSaver(QObject *parent) : QObject(parent), writer(initialWriter())
+{
+    // One write at a time, in the order asked
+    pool.setMaxThreadCount(1);
+
+    coalesceTimer.setSingleShot(true);
+    coalesceTimer.setInterval(DefaultCoalesceMsec);
+    connect(&coalesceTimer, &QTimer::timeout, this, [this]() {
+        const QString path = coalescingPath;
+        coalescingPath.clear();
+        dispatch(path);
+    });
+
+    savers().append(this);
+    QVImageCore::setFileWriteWaiter(&BomRotationSaver::settleEverywhere);
+}
+
+BomRotationSaver::~BomRotationSaver()
+{
+    savers().removeAll(this);
+    // Turns still waiting are written all the same; the window is going, so nobody is told
+    blockSignals(true);
+    settleAll();
+}
+
+BomRotationSaver::Writer BomRotationSaver::platformWriter()
+{
+#ifdef COCOA_LOADED
+    return &QVCocoaFunctions::saveOrientation;
+#else
+    return {};
+#endif
+}
+
+void BomRotationSaver::setWriter(Writer newWriter)
+{
+    writer = std::move(newWriter);
+}
+
+void BomRotationSaver::setCoalesceMsec(int msec)
+{
+    coalesceTimer.setInterval(msec);
+}
+
+void BomRotationSaver::turned(const QString &path, const QVImageCore::FileVersion &version,
+                              int quarterTurns, bool continuing)
+{
+    if (!writer || path.isEmpty())
+        return;
+
+    Photo &photo = photos[path];
+    const bool busy = photo.hasPending || photo.inFlight;
+    // What shows is the file as it is, unless a write of it is still on its way
+    if (!busy)
+        photo.version = version;
+
+    // A group goes on while its note is up, or while its turns are still on their way
+    const bool goesOn = photo.group != 0 && !photo.undone && (continuing || busy);
+    if (!goesOn) {
+        photo.group = ++lastGroup;
+        photo.groupTurns = 0;
+        photo.groupOrigin = 0;
+        photo.undone = false;
+        // An Undo still waiting: these turns start from the orientation it puts back, in the
+        // same write, and the new group's Undo puts that orientation back again
+        if (photo.hasPending && photo.pendingIsUndo) {
+            photo.groupOrigin = photo.pendingOrientation;
+            photo.pendingIsUndo = false;
+        }
+    }
+
+    photo.groupTurns = normalizedTurns(photo.groupTurns + quarterTurns);
+    if (photo.hasPending && photo.pendingOrientation != 0)
+        photo.pendingOrientation = PhotoRotation::turned(photo.pendingOrientation, quarterTurns);
+    else
+        photo.pendingTurns = normalizedTurns(photo.pendingTurns + quarterTurns);
+    photo.hasPending = true;
+
+    // Another photo's turns don't wait for these
+    if (!coalescingPath.isEmpty() && coalescingPath != path)
+        dispatch(coalescingPath);
+    coalescingPath = path;
+    coalesceTimer.start();
+}
+
+quint64 BomRotationSaver::group(const QString &path) const
+{
+    return photos.value(path).group;
+}
+
+int BomRotationSaver::undo(const QString &path, quint64 group)
+{
+    const auto it = photos.find(path);
+    // Only the group still standing, once its first write told the orientation before it
+    if (it == photos.end() || it->group != group || group == 0 || it->undone
+        || it->groupOrigin == 0)
+        return -1;
+
+    Photo &photo = *it;
+    photo.undone = true;
+    // Turns not written yet are dropped; whatever is being written is put back after it
+    photo.hasPending = true;
+    photo.pendingTurns = 0;
+    photo.pendingOrientation = photo.groupOrigin;
+    photo.pendingIsUndo = true;
+    dispatch(path);
+    return photo.groupTurns;
+}
+
+void BomRotationSaver::flushOthers(const QString &path)
+{
+    QStringList waiting;
+    for (auto it = photos.constBegin(); it != photos.constEnd(); ++it) {
+        if (it->hasPending && it.key() != path)
+            waiting.append(it.key());
+    }
+    for (const QString &other : waiting)
+        dispatch(other);
+}
+
+void BomRotationSaver::dispatch(const QString &path)
+{
+    if (coalescingPath == path) {
+        coalesceTimer.stop();
+        coalescingPath.clear();
+    }
+    const auto it = photos.constFind(path);
+    if (it == photos.constEnd() || !it->hasPending)
+        return;
+    if (!ready.contains(path))
+        ready.append(path);
+    startNext();
+}
+
+void BomRotationSaver::startNext()
+{
+    if (inFlight)
+        return;
+    while (!ready.isEmpty()) {
+        const QString path = ready.takeFirst();
+        Job job;
+        if (!takeJob(path, &job))
+            continue;
+
+        QVImageCore::beginFileWrite(path);
+        photos[path].inFlight = true;
+        inFlightJob = job;
+        auto *watcher = new QFutureWatcher<SaveResult>(this);
+        inFlight = watcher;
+        connect(watcher, &QFutureWatcher<SaveResult>::finished, this, [this, watcher]() {
+            // Unless settle waited for it and finished it already
+            if (watcher == inFlight)
+                finishInFlight();
+            watcher->deleteLater();
+        });
+        const Writer write = writer;
+        watcher->setFuture(QtConcurrent::run(&pool, [write, job]() {
+            return write(job.path, job.expected, job.quarterTurns, job.orientation);
+        }));
+        return;
+    }
+}
+
+bool BomRotationSaver::takeJob(const QString &path, Job *job)
+{
+    const auto it = photos.find(path);
+    if (it == photos.end() || !it->hasPending || !writer)
+        return false;
+
+    Photo &photo = *it;
+    job->path = path;
+    job->expected = photo.version;
+    job->quarterTurns = photo.pendingTurns;
+    job->orientation = photo.pendingOrientation;
+    job->group = photo.group;
+    job->isUndo = photo.pendingIsUndo;
+    photo.hasPending = false;
+    photo.pendingTurns = 0;
+    photo.pendingOrientation = 0;
+    photo.pendingIsUndo = false;
+    // Four turns one way: nothing to write
+    return job->orientation != 0 || job->quarterTurns != 0;
+}
+
+void BomRotationSaver::finishInFlight()
+{
+    QFutureWatcher<SaveResult> *watcher = inFlight;
+    inFlight = nullptr;
+    if (!watcher)
+        return;
+    const Job job = inFlightJob;
+    inFlightJob = Job();
+    finish(job, watcher->result());
+    startNext();
+}
+
+void BomRotationSaver::finish(const Job &job, const SaveResult &result)
+{
+    Photo &photo = photos[job.path];
+    photo.inFlight = false;
+    QVImageCore::endFileWrite(job.path);
+
+    if (result.isSaved()) {
+        photo.version = result.version;
+        // The orientation before the group: the one its first write found
+        if (!job.isUndo && job.group == photo.group && photo.groupOrigin == 0)
+            photo.groupOrigin = result.previousOrientation;
+    } else {
+        qInfo().noquote() << "Couldn't save the rotation of" << job.path << "-" << result.detail;
+    }
+    // Writes of a group whose Undo was asked for say nothing: the Undo speaks for them. An Undo
+    // that fails says so, as the screen is back as it was and the file isn't.
+    const bool speaks = job.isUndo ? !result.isSaved() : job.group == photo.group && !photo.undone;
+
+    // Nothing of photo is used below: those told may turn photos again
+    if (result.isSaved())
+        emit fileWritten(job.path, result.turns(), result.version);
+    else if (result.status != SaveResult::Status::Changed)
+        emit fileWritten(job.path, 0, job.expected); // as it was
+    if (!speaks)
+        return;
+    if (result.isSaved())
+        emit rotationSaved(job.path, job.group);
+    else
+        emit rotationNotSaved(job.path, job.group, result.status);
+}
+
+void BomRotationSaver::settle(const QString &path)
+{
+    if (settling || path.isEmpty())
+        return;
+    settling = true;
+    const auto done = qScopeGuard([this]() { settling = false; });
+
+    for (;;) {
+        if (inFlight && inFlightJob.path == path) {
+            inFlight->waitForFinished();
+            finishInFlight();
+            continue;
+        }
+        const auto it = photos.constFind(path);
+        if (it == photos.constEnd() || !it->hasPending)
+            break;
+
+        // Nothing of it is being written: write it here, now
+        ready.removeAll(path);
+        if (coalescingPath == path) {
+            coalesceTimer.stop();
+            coalescingPath.clear();
+        }
+        Job job;
+        if (!takeJob(path, &job))
+            continue;
+        QVImageCore::beginFileWrite(path);
+        photos[path].inFlight = true;
+        finish(job, writer(job.path, job.expected, job.quarterTurns, job.orientation));
+    }
+}
+
+void BomRotationSaver::settleAll()
+{
+    QStringList paths = photos.keys();
+    if (inFlight && !paths.contains(inFlightJob.path))
+        paths.append(inFlightJob.path);
+    for (const QString &path : paths)
+        settle(path);
+}
+
+void BomRotationSaver::forget(const QString &path)
+{
+    if (isBusy(path))
+        return;
+    photos.remove(path);
+    ready.removeAll(path);
+    if (coalescingPath == path) {
+        coalesceTimer.stop();
+        coalescingPath.clear();
+    }
+}
+
+bool BomRotationSaver::isBusy(const QString &path) const
+{
+    const auto it = photos.constFind(path);
+    return it != photos.constEnd() && (it->hasPending || it->inFlight);
+}
+
+void BomRotationSaver::settleEverywhere(const QString &path)
+{
+    const auto all = savers();
+    for (BomRotationSaver *saver : all)
+        saver->settle(path);
+}
