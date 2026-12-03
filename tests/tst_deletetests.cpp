@@ -19,15 +19,19 @@
 #include <QTemporaryDir>
 #include <QTranslator>
 
+#include <type_traits>
+
 using Button = BomControlBar::Button;
 
 namespace {
 
 // The Trash as the tests make it: a folder of their own that files move into, or a location
-// without one (a Synology Drive folder, say), where nothing moves. Every request is recorded.
+// without one (a Synology Drive folder, say), where nothing moves. Every request is recorded. Files
+// get a name of their own there, or (KeepName) keep theirs, so that once the Trash lets one go
+// another file of that name takes its path.
 struct FakeTrash
 {
-    enum class Mode { Move, Unsupported };
+    enum class Mode { Move, KeepName, Unsupported };
 
     QString folder;
     Mode mode = Mode::Move;
@@ -46,8 +50,10 @@ struct FakeTrash
             return result;
         }
         // A name of its own each time, as a Trash gives a second file of the same name
-        const QString target = QDir(folder).filePath(
-                QStringLiteral("%1-%2").arg(++count).arg(QFileInfo(path).fileName()));
+        const QString name = mode == Mode::KeepName
+                ? QFileInfo(path).fileName()
+                : QStringLiteral("%1-%2").arg(++count).arg(QFileInfo(path).fileName());
+        const QString target = QDir(folder).filePath(name);
         result.success = QFile::rename(path, target);
         if (result.success) {
             result.pathInTrash = target;
@@ -80,6 +86,9 @@ private slots:
     void undoLastPhotoOfFolder();
     void rapidDeletes();
     void menuUndoMatchesTheNote();
+    void menuUndoOwnsWhatItRestores();
+    void otherFileAtTheTrashPathStays();
+    void goneFromTheTrashSaysSo();
     void everyWayToDeleteIsTheSame();
     void folderWithoutTrashAsksAndHasNoNote();
     void permanentDeleteHasNoNote();
@@ -530,8 +539,8 @@ void DeleteTests::menuUndoMatchesTheNote()
     window->askDeleteFile(false);
     QVERIFY(waitForPhoto(window, photos.at(2)));
     QVERIFY(toast->isShowing());
-    const MainWindow::DeletedPaths noted = { trash.moved.at(1),
-                                             QFileInfo(photos.at(1)).absoluteFilePath() };
+    const MainWindow::DeletedPaths noted = window->getDeletedFiles().top();
+    QCOMPARE(noted.pathInTrash, trash.moved.at(1));
 
     // Edit > Undo while the note shows: the same photo comes back, and the note goes with
     // nothing left to do
@@ -541,10 +550,12 @@ void DeleteTests::menuUndoMatchesTheNote()
     QVERIFY(!toast->isShowing());
     QVERIFY(waitForPhoto(window, photos.at(1)));
 
-    // That deletion undone, asking again does nothing (the first photo stays in the Trash)
+    // That deletion undone, asking again does nothing (the first photo stays in the Trash, and
+    // no note says anything)
     window->undoDeletion(noted);
     QVERIFY(!QFile::exists(photos.at(0)));
     QVERIFY(undoEnabled(window));
+    QVERIFY(!toast->isShowing());
 
     // Another note, not a deletion's, replaces a deletion's: Edit > Undo then puts that deletion
     // back and leaves the other note alone
@@ -561,6 +572,133 @@ void DeleteTests::menuUndoMatchesTheNote()
     triggerUndo(window);
     QVERIFY(QFile::exists(photos.at(0)));
     QVERIFY(toast->isShowing());
+
+    closeWindow(window);
+}
+
+void DeleteTests::menuUndoOwnsWhatItRestores()
+{
+    // Undoing takes the entry off the stack before it opens the photo again, so the restore works
+    // on a copy of its own, never on the stack's (a reference there would be read after it is gone)
+    static_assert(std::is_same<decltype(&MainWindow::undoDeletion),
+                               void (MainWindow::*)(MainWindow::DeletedPaths)>::value,
+                  "undoDeletion must take its own copy of the entry");
+
+    const QStringList photos = makeFolder("owned", 4);
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
+    QVERIFY(openPhoto(window, photos.at(0)));
+    for (int i = 0; i < 3; ++i) {
+        window->askDeleteFile(false);
+        QVERIFY(waitForPhoto(window, photos.at(i + 1)));
+    }
+    QCOMPARE(window->getDeletedFiles().size(), 3);
+
+    // Each Edit > Undo: the newest entry's photo is back where it was, shows, and the entry is gone
+    for (int i = 2; i >= 0; --i) {
+        const MainWindow::DeletedPaths newest = window->getDeletedFiles().top();
+        QCOMPARE(newest.previousPath, QFileInfo(photos.at(i)).absoluteFilePath());
+        QVERIFY(!newest.identity.isEmpty());
+        triggerUndo(window);
+        QVERIFY(QFile::exists(photos.at(i)));
+        QVERIFY(!QFile::exists(newest.pathInTrash));
+        QCOMPARE(window->getDeletedFiles().size(), i);
+        QVERIFY(!window->getDeletedFiles().contains(newest));
+        QVERIFY(waitForPhoto(window, photos.at(i)));
+    }
+    QVERIFY(!undoEnabled(window));
+
+    closeWindow(window);
+}
+
+void DeleteTests::otherFileAtTheTrashPathStays()
+{
+    // Folder A's photo.png goes to the Trash; the Trash is emptied; folder B's photo.png, deleted
+    // in another window, lands at the same Trash path. A's Undo must not bring B's file into A.
+    trash.mode = FakeTrash::Mode::KeepName;
+    const QString folderA = dataDir.filePath("same-name-a");
+    const QString folderB = dataDir.filePath("same-name-b");
+    QVERIFY(QDir().mkpath(folderA));
+    QVERIFY(QDir().mkpath(folderB));
+    const auto makePhoto = [](const QString &path, const QSize &size, const QColor &color) {
+        QImage image(size, QImage::Format_RGB32);
+        image.fill(color);
+        return image.save(path);
+    };
+    const QString photoA = QDir(folderA).filePath("photo.png");
+    const QString photoB = QDir(folderB).filePath("photo.png");
+    QVERIFY(makePhoto(photoA, QSize(64, 48), Qt::darkCyan));
+    QVERIFY(makePhoto(QDir(folderA).filePath("zzz.png"), QSize(64, 48), Qt::gray));
+    QVERIFY(makePhoto(photoB, QSize(96, 80), Qt::darkRed));
+    QVERIFY(makePhoto(QDir(folderB).filePath("zzz.png"), QSize(64, 48), Qt::gray));
+    const QString trashPath = QDir(trash.folder).filePath("photo.png");
+
+    MainWindow *windowA = showWindow(QSize(780, 560));
+    QVERIFY(windowA);
+    QVERIFY(openPhoto(windowA, photoA));
+    auto *toastA = windowA->findChild<BomToast *>();
+    windowA->askDeleteFile(false);
+    QCOMPARE(trash.moved.last(), trashPath);
+    QVERIFY(toastA->isShowing());
+
+    // The Trash emptied, then B's photo in the same place
+    QVERIFY(QFile::remove(trashPath));
+    MainWindow *windowB = showWindow(QSize(780, 560));
+    QVERIFY(windowB);
+    QVERIFY(openPhoto(windowB, photoB));
+    windowB->askDeleteFile(false);
+    QCOMPARE(trash.moved.last(), trashPath);
+    QVERIFY(!QFile::exists(photoB));
+
+    // A's note: nothing moves, and it says it couldn't find the photo
+    QVERIFY(toastA->isShowing());
+    toastA->actionButton()->click();
+    QVERIFY(!QFile::exists(photoA));
+    QVERIFY(QFile::exists(trashPath));
+    QVERIFY(toastA->isShowing());
+    QCOMPARE(toastA->text(), QStringLiteral("Couldn't find it in the Trash"));
+    QVERIFY(toastA->actionText().isEmpty());
+    QVERIFY(!visibleMessageBox(windowA));
+    // That deletion can't come back, so A has nothing left to undo
+    QVERIFY(!undoEnabled(windowA));
+    QVERIFY(windowA->getDeletedFiles().isEmpty());
+
+    // B's own Undo still puts B's photo back, in B
+    triggerUndo(windowB);
+    QVERIFY(QFile::exists(photoB));
+    QVERIFY(!QFile::exists(trashPath));
+    QCOMPARE(QImage(photoB).size(), QSize(96, 80));
+    QVERIFY(waitForPhoto(windowB, photoB));
+
+    closeWindow(windowB);
+    closeWindow(windowA);
+}
+
+void DeleteTests::goneFromTheTrashSaysSo()
+{
+    // Emptied from the Trash meanwhile: Edit > Undo says so on a note, moves nothing, and goes on
+    // to the older deletion next time
+    const QStringList photos = makeFolder("emptied", 3);
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
+    QVERIFY(openPhoto(window, photos.at(0)));
+    auto *toast = window->findChild<BomToast *>();
+    window->askDeleteFile(false);
+    QVERIFY(waitForPhoto(window, photos.at(1)));
+    window->askDeleteFile(false);
+    QVERIFY(waitForPhoto(window, photos.at(2)));
+    QVERIFY(QFile::remove(trash.moved.at(1)));
+
+    triggerUndo(window);
+    QVERIFY(!QFile::exists(photos.at(1)));
+    QVERIFY(toast->isShowing());
+    QCOMPARE(toast->text(), QStringLiteral("Couldn't find it in the Trash"));
+    QVERIFY(!visibleMessageBox(window));
+    QCOMPARE(window->getDeletedFiles().size(), 1);
+
+    triggerUndo(window);
+    QVERIFY(QFile::exists(photos.at(0)));
+    QVERIFY(waitForPhoto(window, photos.at(0)));
 
     closeWindow(window);
 }
@@ -736,10 +874,12 @@ void DeleteTests::koreanWords()
     QCoreApplication::installTranslator(&translator);
     const QString moved = MainWindow::movedToTrashText();
     const QString undo = MainWindow::undoText();
+    const QString notInTrash = MainWindow::notInTrashText();
     QCoreApplication::removeTranslator(&translator);
     // Appendix A
     QCOMPARE(moved, QString::fromUtf8("휴지통으로 옮겼어요"));
     QCOMPARE(undo, QString::fromUtf8("실행 취소"));
+    QCOMPARE(notInTrash, QString::fromUtf8("휴지통에서 찾을 수 없어요"));
 }
 
 void DeleteTests::renderPreviews()

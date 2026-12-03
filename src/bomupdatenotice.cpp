@@ -20,6 +20,7 @@ UpdateNotice *UpdateNotice::instance()
 UpdateNotice::UpdateNotice(QObject *parent) : QObject(parent)
 {
     dismissed = QVersionNumber::fromString(QSettings().value(dismissedKey()).toString());
+    available = savedNewerRelease();
     wasOn = notificationsOn();
     // Turning notifications off in Settings hides the word at once, and on brings it back
     if (qvApp) {
@@ -31,6 +32,17 @@ UpdateNotice::UpdateNotice(QObject *parent) : QObject(parent)
             emit changed();
         });
     }
+}
+
+QVersionNumber UpdateNotice::savedNewerRelease()
+{
+#ifndef QV_DISABLE_ONLINE_VERSION_CHECK
+    // Found on this launch or an earlier one and not installed since: still newer
+    const QVersionNumber saved = UpdateChecker::savedRelease();
+    if (UpdateChecker::isNewerThanCurrent(saved))
+        return saved;
+#endif
+    return QVersionNumber();
 }
 
 bool UpdateNotice::notificationsOn()
@@ -66,7 +78,7 @@ void UpdateNotice::dismiss()
 
 void UpdateNotice::reset()
 {
-    available = QVersionNumber();
+    available = savedNewerRelease();
     dismissed = QVersionNumber::fromString(QSettings().value(dismissedKey()).toString());
     wasOn = notificationsOn();
     emit changed();

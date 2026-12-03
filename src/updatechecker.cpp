@@ -5,9 +5,28 @@
 #  include <QTimer>
 #endif
 
+namespace {
+
+// When a request was last sent; the newest release the last successful check found, and when
+const char *const LastCheckKey = "lastupdatecheck";
+const char *const ReleaseKey = "lastupdaterelease";
+const char *const ReleaseFoundKey = "lastupdatereleasefound";
+
+} // namespace
+
 UpdateChecker::UpdateChecker(QObject *parent) : QObject(parent)
 {
     latestVersion = errorVersion();
+
+    // What the last successful check found, while the startup check wouldn't ask again: the About
+    // window says it, and the empty windows, as if the answer had just come
+    QDateTime found;
+    const QVersionNumber saved = savedRelease(&found);
+    if (!saved.isNull() && found.isValid()
+        && QDateTime::currentDateTimeUtc() < found.addSecs(STARTUP_CHECK_INTERVAL_HOURS * 3600)) {
+        state = State::Checked;
+        latestVersion = saved;
+    }
 
     connect(&netAccessManager, &QNetworkAccessManager::finished, this, &UpdateChecker::readReply);
 }
@@ -50,6 +69,9 @@ void UpdateChecker::check(bool isStartupCheck)
 void UpdateChecker::sendRequest(const QUrl &url)
 {
     checking = true;
+    // Counted from now, so a check that fails or never comes back (the app quit first) doesn't
+    // send another at every launch
+    setLastCheckTime(QDateTime::currentDateTimeUtc());
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
 
@@ -91,19 +113,34 @@ void UpdateChecker::readReply(QNetworkReply *reply)
     state = State::Checked;
     latestVersion = version;
 
-    setLastCheckTime(QDateTime::currentDateTimeUtc());
+    // Kept for the next launch, which may not ask again for a while
+    QSettings settings;
+    settings.setValue(ReleaseKey, version.toString());
+    settings.setValue(ReleaseFoundKey, QDateTime::currentDateTimeUtc().toSecsSinceEpoch());
 
     emit checkedUpdates();
 }
 
+QVersionNumber UpdateChecker::savedRelease(QDateTime *found)
+{
+    const QSettings settings;
+    const QVersionNumber version = versionFromTag(settings.value(ReleaseKey).toString());
+    if (found) {
+        const qint64 secsSinceEpoch = settings.value(ReleaseFoundKey).toLongLong();
+        *found = secsSinceEpoch == 0 ? QDateTime()
+                                     : QDateTime::fromSecsSinceEpoch(secsSinceEpoch, Qt::UTC);
+    }
+    return version;
+}
+
 QDateTime UpdateChecker::getLastCheckTime() const
 {
-    qint64 secsSinceEpoch = QSettings().value("lastupdatecheck").toLongLong();
+    qint64 secsSinceEpoch = QSettings().value(LastCheckKey).toLongLong();
     return secsSinceEpoch == 0 ? QDateTime()
                                : QDateTime::fromSecsSinceEpoch(secsSinceEpoch, Qt::UTC);
 }
 
 void UpdateChecker::setLastCheckTime(QDateTime value)
 {
-    QSettings().setValue("lastupdatecheck", value.toSecsSinceEpoch());
+    QSettings().setValue(LastCheckKey, value.toSecsSinceEpoch());
 }

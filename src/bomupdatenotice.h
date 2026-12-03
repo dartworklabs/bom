@@ -7,9 +7,11 @@
 #include <QVersionNumber>
 
 // Whether a newer version is out, for the empty windows to say (spec §6.14): one for the whole app.
-// The update checks that come back tell it the newest release; it offers word of one newer than
-// this app while update notifications are on, unless the user said Not Now to that release or a
-// newer one. Not Now is kept in the settings, outside the options Restore Defaults puts back.
+// It starts from the newest release the last successful update check found, on this launch or an
+// earlier one (kept in the settings by UpdateChecker), and the checks that come back tell it more.
+// It offers word of one newer than this app while update notifications are on, unless the user
+// said Not Now to that release or a newer one. Not Now is kept in the settings, outside the
+// options Restore Defaults puts back.
 class UpdateNotice : public QObject
 {
     Q_OBJECT
@@ -33,7 +35,7 @@ public:
     void dismiss();
     QVersionNumber dismissedVersion() const { return dismissed; }
 
-    // Reads Not Now from the settings again, and forgets what the checks found (tests)
+    // Starts again from the settings, as at launch: Not Now and the last release found (tests)
     void reset();
 
     // Where Not Now is kept
@@ -50,6 +52,8 @@ signals:
 
 private:
     static bool notificationsOn();
+    // The release the settings keep from the last successful check, if newer than this app
+    static QVersionNumber savedNewerRelease();
 
     QVersionNumber available;
     QVersionNumber dismissed;

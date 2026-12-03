@@ -82,6 +82,39 @@ public slots:
     void open(const QUrl &url) { urls.append(url); }
 };
 
+// An UpdateChecker that takes a finished reply from the test, as UpdateCheckerTests does
+class TestUpdateChecker : public UpdateChecker
+{
+public:
+    using UpdateChecker::readReply;
+};
+
+// A finished reply that serves a fixed body
+class FakeReply : public QNetworkReply
+{
+public:
+    explicit FakeReply(const QByteArray &body) : data(body)
+    {
+        open(QIODevice::ReadOnly);
+        setFinished(true);
+    }
+
+    void abort() override { }
+
+protected:
+    qint64 readData(char *buffer, qint64 maxSize) override
+    {
+        const qint64 count = qMin<qint64>(maxSize, data.size() - position);
+        memcpy(buffer, data.constData() + position, count);
+        position += count;
+        return count;
+    }
+
+private:
+    QByteArray data;
+    qint64 position = 0;
+};
+
 } // namespace
 
 // Word of a newer version (spec §6.14): update notifications on for new users, no dialog when a
@@ -100,6 +133,8 @@ private slots:
 
     void notificationsOnOnlyForMissingKey();
     void startupCheckKeepsItsInterval();
+    void failedStartupCheckWaitsItsInterval();
+    void newerReleaseSurvivesARestart();
     void newerVersionShowsNoDialog();
     void aboutShowsWhatTheCheckFound();
     void offerHoldsTheRowFirst();
@@ -246,6 +281,8 @@ void UpdateNoticeTests::init()
         settings.remove(UpdateNotice::dismissedKey());
         settings.remove(DefaultAppController::dismissedKey());
         settings.remove("lastupdatecheck");
+        settings.remove("lastupdaterelease");
+        settings.remove("lastupdatereleasefound");
     }
     // There is no display to ask for a color space
     setOption("colorspaceconversion", 2);
@@ -318,6 +355,105 @@ void UpdateNoticeTests::startupCheckKeepsItsInterval()
     checker.check(true);
     QVERIFY(checker.isChecking());
     QTRY_VERIFY_WITH_TIMEOUT(!checker.isChecking(), 20000);
+}
+
+void UpdateNoticeTests::failedStartupCheckWaitsItsInterval()
+{
+    // Never checked: the startup check asks, and counts from when it asked
+    QVERIFY(!QSettings().contains("lastupdatecheck"));
+    const qint64 before = QDateTime::currentDateTimeUtc().toSecsSinceEpoch();
+    {
+        UpdateChecker launch;
+        launch.check(true);
+        QVERIFY(launch.isChecking());
+        const qint64 asked = QSettings().value("lastupdatecheck").toLongLong();
+        QVERIFY(asked >= before && asked <= before + 5);
+        // It fails (the closed port)
+        QTRY_VERIFY_WITH_TIMEOUT(!launch.isChecking(), 20000);
+        QCOMPARE(launch.getState(), UpdateChecker::State::Failed);
+    }
+
+    // The next launch, a minute later: no request, though the last one failed
+    {
+        UpdateChecker launch;
+        launch.check(true);
+        QVERIFY(!launch.isChecking());
+    }
+
+    // A launch that quits before the answer comes counts too
+    QSettings().remove("lastupdatecheck");
+    {
+        UpdateChecker launch;
+        launch.check(true);
+        QVERIFY(launch.isChecking());
+    }
+    {
+        UpdateChecker launch;
+        launch.check(true);
+        QVERIFY(!launch.isChecking());
+        // The About window's check asks now all the same
+        launch.check(false);
+        QVERIFY(launch.isChecking());
+        QTRY_VERIFY_WITH_TIMEOUT(!launch.isChecking(), 20000);
+    }
+}
+
+void UpdateNoticeTests::newerReleaseSurvivesARestart()
+{
+    // A launch finds 99.0 while a photo is open, where no notice shows (and the request went out
+    // just before, as sending it records)
+    QSettings().setValue("lastupdatecheck", QDateTime::currentDateTimeUtc().toSecsSinceEpoch());
+    {
+        TestUpdateChecker launch;
+        FakeReply reply(QByteArray(R"({"tag_name":"v99.0"})"));
+        launch.readReply(&reply);
+        QCOMPARE(launch.getLatestVersion(), QVersionNumber(99, 0));
+    }
+
+    // The next launch, inside the interval: it doesn't ask again, and knows 99.0 at once, for the
+    // About window and the empty window
+    {
+        UpdateChecker launch;
+        launch.check(true);
+        QVERIFY(!launch.isChecking());
+        QCOMPARE(launch.getState(), UpdateChecker::State::Checked);
+        QCOMPARE(launch.getLatestVersion(), QVersionNumber(99, 0));
+        QVAboutDialog about;
+        about.setUpdateState(launch.getState(), launch.getLatestVersion());
+        QCOMPARE(about.versionText(),
+                 QStringLiteral("Version " QV_VERSION_STRING " \u00B7 Version 99.0 is available"));
+    }
+    UpdateNotice::instance()->reset();
+    QCOMPARE(UpdateNotice::instance()->availableVersion(), QVersionNumber(99, 0));
+    MainWindow *window = emptyWindow(QSize(760, 540));
+    QVERIFY(shows(noticeOf(window)));
+    closeWindow(window);
+
+    // Found 5 hours ago: the next launch asks again (About shows only the version until then), and
+    // the empty window still tells of 99.0 meanwhile
+    QSettings().setValue("lastupdatereleasefound",
+                         QDateTime::currentDateTimeUtc().toSecsSinceEpoch() - 5 * 3600);
+    {
+        UpdateChecker launch;
+        QCOMPARE(launch.getState(), UpdateChecker::State::NotChecked);
+    }
+    UpdateNotice::instance()->reset();
+    QVERIFY(UpdateNotice::instance()->offersNotice());
+
+    // Not Now to it, then a restart: still nothing
+    UpdateNotice::instance()->dismiss();
+    UpdateNotice::instance()->reset();
+    QVERIFY(!UpdateNotice::instance()->offersNotice());
+
+    // A release no newer than this app: nothing to tell
+    QSettings().remove(UpdateNotice::dismissedKey());
+    {
+        TestUpdateChecker launch;
+        FakeReply reply(QByteArray("{\"tag_name\":\"" QV_VERSION_STRING "\"}"));
+        launch.readReply(&reply);
+    }
+    UpdateNotice::instance()->reset();
+    QVERIFY(UpdateNotice::instance()->availableVersion().isNull());
 }
 
 void UpdateNoticeTests::newerVersionShowsNoDialog()

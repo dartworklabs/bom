@@ -34,10 +34,14 @@ public:
     {
         QString pathInTrash;
         QString previousPath;
+        // The item at pathInTrash just after it went there (see fileIdentity in the .cpp): only
+        // that item is put back
+        QString identity;
 
         bool operator==(const DeletedPaths &other) const
         {
-            return pathInTrash == other.pathInTrash && previousPath == other.previousPath;
+            return pathInTrash == other.pathInTrash && previousPath == other.previousPath
+                    && identity == other.identity;
         }
     };
 
@@ -86,8 +90,13 @@ public:
     void undoDelete();
 
     // Puts this deletion back from the Trash and shows the photo again, if it is still waiting to
-    // be undone. The note after a deletion undoes its own this way.
-    void undoDeletion(const DeletedPaths &deletion);
+    // be undone and its item is still the one in the Trash (else it says it couldn't find it). The
+    // note after a deletion undoes its own this way. It takes its own copy, as undoing takes the
+    // entry off the stack before it opens the photo.
+    void undoDeletion(DeletedPaths deletion);
+
+    // The deletions Undo can still put back, the newest on top
+    const QStack<DeletedPaths> &getDeletedFiles() const { return lastDeletedFiles; }
 
     void copy();
 
@@ -147,6 +156,8 @@ public:
     // The note after moving a photo to the Trash (spec §6.8), and its action
     static QString movedToTrashText();
     static QString undoText();
+    // The note when Undo finds another item, or none, where the photo went in the Trash
+    static QString notInTrashText();
 
 #ifdef QV_BUILDING_TESTS
     // For tests: what moving a file to the Trash does instead, so no test reaches the real Trash

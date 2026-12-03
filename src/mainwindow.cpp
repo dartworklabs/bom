@@ -93,39 +93,40 @@ const TestPose &testPose()
 } // namespace
 #endif
 
-#if defined COCOA_LOADED || defined QV_BUILDING_TESTS
-#  ifdef Q_OS_UNIX
-#    include <sys/stat.h>
-#  endif
+#ifdef Q_OS_UNIX
+#  include <sys/stat.h>
+#endif
 
-// Changes when the entry at this path is replaced or rewritten, e.g. by a sync client. Uses lstat
-// because deleting removes the directory entry itself, even if it is a symbolic link. (Tests run
-// this on every platform.)
+// Changes when the entry at this path is replaced or rewritten, e.g. by a sync client, or when
+// another file takes its place; empty when nothing is there. Uses lstat because deleting removes
+// the directory entry itself, even if it is a symbolic link. Where there is no lstat (Windows),
+// the entry's size and modification time.
 static QString fileIdentity(const QString &path)
 {
-#  ifdef Q_OS_UNIX
+#ifdef Q_OS_UNIX
     struct stat st;
     if (::lstat(QFile::encodeName(path).constData(), &st) != 0)
         return {};
-#    ifdef Q_OS_DARWIN
+#  ifdef Q_OS_DARWIN
     const struct timespec &modified = st.st_mtimespec;
-#    else
+#  else
     const struct timespec &modified = st.st_mtim;
-#    endif
+#  endif
     return QStringLiteral("%1:%2:%3:%4.%5")
             .arg(st.st_dev)
             .arg(st.st_ino)
             .arg(st.st_size)
             .arg(modified.tv_sec)
             .arg(modified.tv_nsec);
-#  else
+#else
     const QFileInfo info(path);
     if (!info.exists() && !info.isSymLink())
         return {};
     return QStringLiteral("%1:%2").arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch());
-#  endif
+#endif
 }
 
+#if defined COCOA_LOADED || defined QV_BUILDING_TESTS
 #  ifdef QV_BUILDING_TESTS
 // What tests have moving to the Trash do (MainWindow::setTrashForTests)
 static MainWindow::TrashFunction &trashForTests()
@@ -1356,9 +1357,12 @@ void MainWindow::finishDelete(const QString &filePath, const QString &trashFileP
             if (lastDeletedFiles.at(i).pathInTrash == trashFilePath)
                 lastDeletedFiles.removeAt(i);
         }
-        lastDeletedFiles.push({ trashFilePath, filePath });
+        // Which item it is there, so that only this one ever comes back: the Trash may be emptied
+        // and another file moved to the same path
+        const DeletedPaths deletion = { trashFilePath, filePath, fileIdentity(trashFilePath) };
+        lastDeletedFiles.push(deletion);
         // In the Trash, so it can come back: the note offers to (spec §6.8)
-        showDeletionNote(lastDeletedFiles.top());
+        showDeletionNote(deletion);
     }
 
     disableActions();
@@ -1382,6 +1386,12 @@ QString MainWindow::undoText()
 {
     //: The action on the note after moving a photo to the Trash: puts it back
     return tr("Undo");
+}
+
+QString MainWindow::notInTrashText()
+{
+    //: A note after Undo when the photo it would put back is no longer in the Trash
+    return tr("Couldn't find it in the Trash");
 }
 
 void MainWindow::showErrorMessage(const QString &text, const QString &informativeText)
@@ -1462,11 +1472,14 @@ QString MainWindow::deleteFileLinuxFallback(const QString &path, bool putBack)
 
 void MainWindow::undoDelete()
 {
-    if (!lastDeletedFiles.isEmpty())
-        undoDeletion(lastDeletedFiles.top());
+    if (lastDeletedFiles.isEmpty())
+        return;
+    // A copy: undoing takes the entry off the stack before it opens the photo again
+    const DeletedPaths newest = lastDeletedFiles.top();
+    undoDeletion(newest);
 }
 
-void MainWindow::undoDeletion(const DeletedPaths &deletion)
+void MainWindow::undoDeletion(DeletedPaths deletion)
 {
     // Only one still waiting: the note's may have been undone from the menu already
     if (!lastDeletedFiles.contains(deletion))
@@ -1490,12 +1503,14 @@ void MainWindow::undoDeletion(const DeletedPaths &deletion)
 
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)) || (defined Q_OS_MACOS && COCOA_LOADED)
     const QString fileName = QFileInfo(deletion.previousPath).fileName();
-    const QFileInfo trashedInfo(deletion.pathInTrash);
-    // isSymLink: a relative symbolic link dangles while it is in the Trash but can be restored.
-    if (!trashedInfo.exists() && !trashedInfo.isSymLink()) {
-        // Gone from the Trash, so this entry can never be restored; move on to the older ones.
+    // Only the item this deletion put in the Trash comes back. Gone from the Trash, or another file
+    // at its path now (the Trash emptied, then another folder's file of that name deleted), it can
+    // never be restored: nothing moves, and Undo goes on to the older ones. (fileIdentity also
+    // sees a relative symbolic link, which dangles while it is in the Trash.)
+    const QString identityNow = fileIdentity(deletion.pathInTrash);
+    if (identityNow.isEmpty() || identityNow != deletion.identity) {
         forget();
-        showErrorMessage(tr("Failed undoing deletion of %1.").arg(fileName));
+        showToast(notInTrashText(), QString(), {});
         return;
     }
 

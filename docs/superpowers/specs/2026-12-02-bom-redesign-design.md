@@ -287,7 +287,7 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 
 ## 부록 A. 새 화면 문구 (영어 원문 / 한국어)
 
-(§6.8–6.15의 새 문구 — Moved to Trash · Undo / 휴지통으로 옮겼어요 · 실행 취소, Rotated · Undo / 돌렸어요 · 실행 취소, Open Photos with Bom / 사진을 Bom으로 열기 · Not Now / 나중에, Can't Open This Photo / 이 사진을 열 수 없어요, Location · Show in Maps / 장소 · 지도에서 보기, Resize… / 크기 조절…, Rename… / 이름 바꾸기… — 는 같은 규칙으로 이 표에 더한다.)
+(§6.8–6.15의 새 문구 — Moved to Trash · Undo / 휴지통으로 옮겼어요 · 실행 취소, Couldn't find it in the Trash / 휴지통에서 찾을 수 없어요(실행 취소할 사진이 휴지통에 없거나 다른 파일로 바뀌었을 때), Rotated · Undo / 돌렸어요 · 실행 취소, Open Photos with Bom / 사진을 Bom으로 열기 · Not Now / 나중에, Can't Open This Photo / 이 사진을 열 수 없어요, Location · Show in Maps / 장소 · 지도에서 보기, Resize… / 크기 조절…, Rename… / 이름 바꾸기… — 는 같은 규칙으로 이 표에 더한다.)
 
 | 자리 | English | 한국어 |
 |---|---|---|

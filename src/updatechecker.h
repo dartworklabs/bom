@@ -11,11 +11,14 @@ public:
     // was, so a failure stays known until a later check succeeds.
     enum class State { NotChecked, Failed, Checked };
 
+    // It starts knowing what the last successful check found, while that is as recent as the
+    // startup check's interval: the next launch shows it without asking again
     explicit UpdateChecker(QObject *parent = nullptr);
 
     // Asks GitHub for the newest release, unless a request is already on its way (or, for the
-    // startup check, the last one was less than STARTUP_CHECK_INTERVAL_HOURS ago). What it finds
-    // shows quietly (spec §6.14): in the About window and the empty window, never in a dialog.
+    // startup check, one was sent less than STARTUP_CHECK_INTERVAL_HOURS ago, whether or not it
+    // came back). What it finds shows quietly (spec §6.14): in the About window and the empty
+    // window, never in a dialog.
     //
     // Builds for manual testing only (QV_TEST_IDENTITY), for screenshots of the real app:
     // BOM_TEST_UPDATE=available:<version> answers every check at once with that release, without
@@ -30,6 +33,10 @@ public:
     // The newest release the last check found, or errorVersion() when none has come back or the
     // last one failed
     QVersionNumber getLatestVersion() const { return latestVersion; }
+
+    // The newest release the last successful check found, as kept in the settings (null if none
+    // did), and when it was found
+    static QVersionNumber savedRelease(QDateTime *found = nullptr);
 
     // The running app's version, e.g. 1.10 (not the VERSION double, which would read 1.1)
     static QVersionNumber currentVersion() { return QVersionNumber::fromString(QV_VERSION_STRING); }
@@ -79,6 +86,7 @@ protected:
     // The check came back without a release: the state, the version and the signal
     void fail(const char *reason);
 
+    // When a request was last sent, the startup check's or another's
     QDateTime getLastCheckTime() const;
 
     void setLastCheckTime(QDateTime value);
