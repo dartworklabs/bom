@@ -811,85 +811,85 @@ Não tem permissão de escrita ou o ficheiro é apenas de leitura.</translation>
         <translation>Cor de fundo</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="225"/>
+        <location filename="../src/qvoptionsdialog.ui" line="221"/>
         <source>Changes the amount of information displayed in the titlebar</source>
         <translation>Altera o tipo de informação a mostrar na barra de título</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="228"/>
+        <location filename="../src/qvoptionsdialog.ui" line="224"/>
         <source>Titlebar text</source>
         <translation>Texto da barra de título</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="272"/>
+        <location filename="../src/qvoptionsdialog.ui" line="268"/>
         <source>Basic</source>
         <translation>Básico</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="279"/>
+        <location filename="../src/qvoptionsdialog.ui" line="275"/>
         <source>Minimal</source>
         <translation>Minimal</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="289"/>
+        <location filename="../src/qvoptionsdialog.ui" line="285"/>
         <source>Practical</source>
         <translation>Prático</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="296"/>
+        <location filename="../src/qvoptionsdialog.ui" line="292"/>
         <source>Verbose</source>
         <translation>Detalhado</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="358"/>
+        <location filename="../src/qvoptionsdialog.ui" line="354"/>
         <location filename="../src/qvoptionsdialog.ui" line="120"/>
         <source>Control when the window should resize to fit the image&apos;s actual size</source>
         <translation>Controla quando é que a janela se deve ajustar ao tamanho da imagem</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="361"/>
+        <location filename="../src/qvoptionsdialog.ui" line="357"/>
         <source>Window matches image size</source>
         <translation>Janela coincidente com o tamanho da imagem</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="391"/>
+        <location filename="../src/qvoptionsdialog.ui" line="387"/>
         <source>Never</source>
         <translation>Nunca</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="396"/>
+        <location filename="../src/qvoptionsdialog.ui" line="392"/>
         <source>When launching</source>
         <translation>Ao iniciar</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="401"/>
+        <location filename="../src/qvoptionsdialog.ui" line="397"/>
         <source>When opening images</source>
         <translation>Ao abrir imagens</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="430"/>
+        <location filename="../src/qvoptionsdialog.ui" line="426"/>
         <source>Minimum size</source>
         <translation>Tamanho mínimo</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="453"/>
+        <location filename="../src/qvoptionsdialog.ui" line="449"/>
         <source>Control the minimum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Controla o tamanho mínimo que a janela deve atingir para que seja ajustada ao tamanho da imagem</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="456"/>
+        <location filename="../src/qvoptionsdialog.ui" line="452"/>
         <location filename="../src/qvoptionsdialog.ui" line="187"/>
         <source>% of screen size</source>
         <translation>% do ecrã</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="496"/>
+        <location filename="../src/qvoptionsdialog.ui" line="492"/>
         <location filename="../src/qvoptionsdialog.ui" line="184"/>
         <source>Control the maximum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Controla o tamanho máximo que a janela deve atingir para que seja ajustada ao tamanho da imagem</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="499"/>
+        <location filename="../src/qvoptionsdialog.ui" line="495"/>
         <source>Maximum size</source>
         <translation>Tamanho máximo</translation>
     </message>
@@ -904,22 +904,22 @@ Não tem permissão de escrita ou o ficheiro é apenas de leitura.</translation>
         <translation>Barra de &amp;título sempre escura</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="584"/>
+        <location filename="../src/qvoptionsdialog.ui" line="580"/>
         <source>Show menubar</source>
         <translation>Mostrar barra de menu</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="601"/>
+        <location filename="../src/qvoptionsdialog.ui" line="597"/>
         <source>Choose whether or not to display the titlebar text while in fullscreen</source>
         <translation>Escolha se o texto da barra de título deve ser mostrado no modo de ecrã completo</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="604"/>
+        <location filename="../src/qvoptionsdialog.ui" line="600"/>
         <source>Show titlebar text in fullscreen</source>
         <translation>Mostrar texto da barra de título em ecrã completo</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="611"/>
+        <location filename="../src/qvoptionsdialog.ui" line="607"/>
         <source>Quit on last window closed</source>
         <translation>Sair ao fechar a última janela</translation>
     </message>
@@ -929,43 +929,43 @@ Não tem permissão de escrita ou o ficheiro é apenas de leitura.</translation>
         <translation>Imagem</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="700"/>
+        <location filename="../src/qvoptionsdialog.ui" line="696"/>
         <source>Scaling</source>
         <translation>Escala</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="744"/>
+        <location filename="../src/qvoptionsdialog.ui" line="740"/>
         <source>Turn this off to see individual pixels</source>
         <translation>Desative a opção para mostrar pixéis individuais</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="747"/>
+        <location filename="../src/qvoptionsdialog.ui" line="743"/>
         <source>Bilinear filtering</source>
         <translation>Filtro bilinear</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="757"/>
+        <location filename="../src/qvoptionsdialog.ui" line="753"/>
         <source>Images appear aliased (having jagged edges) without this, but it is faster</source>
         <translation>Sem esta opção, as imagens perdem qualidade mas aparecem mais rápido</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="760"/>
+        <location filename="../src/qvoptionsdialog.ui" line="756"/>
         <source>Image scaling</source>
         <translation>Escala de imagens</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="770"/>
+        <location filename="../src/qvoptionsdialog.ui" line="766"/>
         <source>Choose whether or not the image continues to be scaled when zooming above the window size (can be laggier with large images)</source>
         <translation>Escolha se as imagens devem ser ajustadas se ampliadas acima do tamanho da janela (pode ser demorado com imagens grandes)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="838"/>
+        <location filename="../src/qvoptionsdialog.ui" line="834"/>
         <location filename="../src/qvoptionsdialog.ui" line="319"/>
         <source>The amount to zoom every scroll wheel click</source>
         <translation>O valor de zoom ao deslocar com a roda do rato</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="841"/>
+        <location filename="../src/qvoptionsdialog.ui" line="837"/>
         <source>Zoom amount</source>
         <translation>Valor de zoom</translation>
     </message>
@@ -980,68 +980,68 @@ Não tem permissão de escrita ou o ficheiro é apenas de leitura.</translation>
         <translation>Roda do rato amplia/reduz</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1087"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1083"/>
         <source>Stop the image from going past its actual size when resizing the window - you can still zoom past it though</source>
         <translation>Impedir que a imagem ultrapasse o tamanho real ao redimensionar a janela (mas ainda a poderá ampliar/reduzir)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1090"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1086"/>
         <source>Image resizes past actual size</source>
         <translation>A imagem redimensiona e ultrapassa o tamanho real</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1036"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1032"/>
         <location filename="../src/qvoptionsdialog.ui" line="408"/>
         <source>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</source>
         <translation>Ignora os lados selecionados de uma imagem ao ajustar à janela (alguns lados estendem-se para além dos limites da janela)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1066"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1062"/>
         <source>Fit whole image</source>
         <translation>Ajustar à imagem</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1071"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1067"/>
         <source>Fit height</source>
         <translation>Ajustar à altura</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1076"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1072"/>
         <source>Fit width</source>
         <translation>Ajustar à largura</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1039"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1035"/>
         <source>On window resize</source>
         <translation>Ao redimensionar a janela</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="958"/>
+        <location filename="../src/qvoptionsdialog.ui" line="954"/>
         <source>Choose whether or not zooming in and out above 100% zoom will zoom towards the cursor</source>
         <translation>Escolha se o zoom acima de 100% irá ampliar em direção ao cursor</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="961"/>
+        <location filename="../src/qvoptionsdialog.ui" line="957"/>
         <source>Zoom towards cursor</source>
         <translation>Zoom em direção ao cursor</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1155"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1151"/>
         <source>Color space conversion</source>
         <translation>Conversão de cores</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1184"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1180"/>
         <source>Auto-detect</source>
         <translation>Deteção automática</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1189"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1185"/>
         <source>sRGB</source>
         <translation>sRGB</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1194"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1190"/>
         <source>Display P3</source>
         <translation>Mostrar P3</translation>
     </message>
@@ -1051,12 +1051,12 @@ Não tem permissão de escrita ou o ficheiro é apenas de leitura.</translation>
         <translation>Outras</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1395"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1391"/>
         <source>Sort files by</source>
         <translation>Ordenar ficheiros por</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1419"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1415"/>
         <source>Name</source>
         <translation>Nome</translation>
     </message>
@@ -1065,33 +1065,33 @@ Não tem permissão de escrita ou o ficheiro é apenas de leitura.</translation>
         <translation type="vanished">Última modificação</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1434"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1430"/>
         <source>Size</source>
         <translation>Tamanho</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1439"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1435"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1444"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1440"/>
         <source>Random</source>
         <translation>Aleatoriamente</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1527"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1523"/>
         <location filename="../src/qvoptionsdialog.ui" line="592"/>
         <source>Controls the amount of images preloaded</source>
         <translation>Controla o número de imagens pré-carregadas</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1530"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1526"/>
         <source>Preloading</source>
         <translation>Pré-carregamento</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1179"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1175"/>
         <location filename="../src/qvoptionsdialog.ui" line="599"/>
         <source>Disabled</source>
         <translation>Desativada</translation>
@@ -1102,145 +1102,145 @@ Não tem permissão de escrita ou o ficheiro é apenas de leitura.</translation>
         <translation type="unfinished">Definições avançadas</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1424"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1420"/>
         <source>Date Modified</source>
         <translation>Data de alteração</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1429"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1425"/>
         <source>Date Created</source>
         <translation>Data de criação</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1565"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1561"/>
         <source>Adjacent</source>
         <translation>Adjacente</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1570"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1566"/>
         <source>Extended</source>
         <translation>Expandido</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1581"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1577"/>
         <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
         <translation>Controla se a aplicação deve voltar ao início após mostrar a última imagem da pasta</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1584"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1580"/>
         <source>Loop through folders</source>
         <translation>Percorrer pastas</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1649"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1645"/>
         <source>Slideshow direction</source>
         <translation>Direção da apresentação</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1673"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1669"/>
         <source>Forward</source>
         <translation>Frente</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1678"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1674"/>
         <source>Backward</source>
         <translation>Atrás</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1707"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1703"/>
         <source>Slideshow timer</source>
         <translation>Temporizador</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1455"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1451"/>
         <source>Ascending</source>
         <translation>Ascendente</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="773"/>
+        <location filename="../src/qvoptionsdialog.ui" line="769"/>
         <source>Scaling above window size</source>
         <translation>Ajustar acima do tamanho da janela</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1465"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1461"/>
         <source>Descending</source>
         <translation>Descendente</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1730"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1726"/>
         <source> sec</source>
         <translation> seg.</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1909"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1905"/>
         <source>Save recent files</source>
         <translation>Guardar ficheiros recentes</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1916"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1912"/>
         <source>Update notifications on startup</source>
         <extracomment>The notifications are for new Bom releases</extracomment>
         <translation>Desativar notificação de atualizações</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1310"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1306"/>
         <source>Language</source>
         <translation>Idioma</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1899"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1895"/>
         <source>Detect supported files in folder even if extension isn&apos;t recognized (may be slow with larger/network folders)</source>
         <translation>Detetar ficheiros suportados na pasta mesmo que a sua extensão não seja conhecida (lento em pastas de rede/com muitos ficheiros)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1902"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1898"/>
         <source>Allow MIME content detection</source>
         <translation>Permitir deteção de conteúdo MIME</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1923"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1919"/>
         <source>Skip hidden files when browsing to the next/previous file</source>
         <translation>Ignorar ficheiros ocultos ao ir para o ficheiro anterior/seguinte</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1926"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1922"/>
         <source>Skip hidden files</source>
         <extracomment>Don&apos;t view files with &apos;hidden&apos; attribute</extracomment>
         <translation>Ignorar ficheiros ocultos</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1834"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1830"/>
         <source>Move Back</source>
         <translation>Recuar</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1839"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1835"/>
         <source>Do Nothing</source>
         <translation>Nada fazer</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1844"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1840"/>
         <source>Move Forward</source>
         <translation>Avançar</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1807"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1803"/>
         <source>After deletion</source>
         <translation>Depois de eliminar</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1855"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1851"/>
         <source>Ask before deleting files</source>
         <translation>Perguntar antes de eliminar ficheiros</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="2064"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2060"/>
         <location filename="../src/qvoptionsdialog.ui" line="835"/>
         <source>Shortcuts</source>
         <translation>Atalhos</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="2059"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2055"/>
         <source>Action</source>
         <translation>Ação</translation>
     </message>

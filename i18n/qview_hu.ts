@@ -793,85 +793,85 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
         <translation>Háttér színe</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="225"/>
+        <location filename="../src/qvoptionsdialog.ui" line="221"/>
         <source>Changes the amount of information displayed in the titlebar</source>
         <translation>A címsorban megjelenítendő információk mennyisége</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="228"/>
+        <location filename="../src/qvoptionsdialog.ui" line="224"/>
         <source>Titlebar text</source>
         <translation>Címsorban lévő szöveg</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="272"/>
+        <location filename="../src/qvoptionsdialog.ui" line="268"/>
         <source>Basic</source>
         <translation>Alapvető</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="279"/>
+        <location filename="../src/qvoptionsdialog.ui" line="275"/>
         <source>Minimal</source>
         <translation>Minimális</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="289"/>
+        <location filename="../src/qvoptionsdialog.ui" line="285"/>
         <source>Practical</source>
         <translation>Praktikus</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="296"/>
+        <location filename="../src/qvoptionsdialog.ui" line="292"/>
         <source>Verbose</source>
         <translation>Beszédes</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="358"/>
+        <location filename="../src/qvoptionsdialog.ui" line="354"/>
         <location filename="../src/qvoptionsdialog.ui" line="120"/>
         <source>Control when the window should resize to fit the image&apos;s actual size</source>
         <translation>Szabályozható, hogy az programablak mérete mikor változzon meg a kép tényleges méretéhez képest</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="361"/>
+        <location filename="../src/qvoptionsdialog.ui" line="357"/>
         <source>Window matches image size</source>
         <translation>Az ablak kövesse a kép méretét</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="391"/>
+        <location filename="../src/qvoptionsdialog.ui" line="387"/>
         <source>Never</source>
         <translation>Soha</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="396"/>
+        <location filename="../src/qvoptionsdialog.ui" line="392"/>
         <source>When launching</source>
         <translation>A program indításakor</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="401"/>
+        <location filename="../src/qvoptionsdialog.ui" line="397"/>
         <source>When opening images</source>
         <translation>Képfájlok megnyitásakor</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="430"/>
+        <location filename="../src/qvoptionsdialog.ui" line="426"/>
         <source>Minimum size</source>
         <translation>Minimális ablakméret</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="453"/>
+        <location filename="../src/qvoptionsdialog.ui" line="449"/>
         <source>Control the minimum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Az ablak minimális mérete, melyet az ablaknak el kell érnie a kép tényleges méretéhez igazodva</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="456"/>
+        <location filename="../src/qvoptionsdialog.ui" line="452"/>
         <location filename="../src/qvoptionsdialog.ui" line="187"/>
         <source>% of screen size</source>
         <translation>% a képernyő méretéhez viszonyítva</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="496"/>
+        <location filename="../src/qvoptionsdialog.ui" line="492"/>
         <location filename="../src/qvoptionsdialog.ui" line="184"/>
         <source>Control the maximum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Az ablak maximális mérete, melyet az ablaknak el kell érnie a kép tényleges méretéhez igazodva</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="499"/>
+        <location filename="../src/qvoptionsdialog.ui" line="495"/>
         <source>Maximum size</source>
         <translation>Maximális ablakméret</translation>
     </message>
@@ -886,22 +886,22 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
         <translation>A &amp;címsor mindig legyen sötét megjelenítésű</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="584"/>
+        <location filename="../src/qvoptionsdialog.ui" line="580"/>
         <source>Show menubar</source>
         <translation>Menüsor megjelenítése</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="601"/>
+        <location filename="../src/qvoptionsdialog.ui" line="597"/>
         <source>Choose whether or not to display the titlebar text while in fullscreen</source>
         <translation>Válaszd ki, hogy teljes-képernyős megjelenítés esetén a címsor szövege megjelenjen, vagy mégsem</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="604"/>
+        <location filename="../src/qvoptionsdialog.ui" line="600"/>
         <source>Show titlebar text in fullscreen</source>
         <translation>Címsor szövegének mutatása teljes-képernyős módban</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="611"/>
+        <location filename="../src/qvoptionsdialog.ui" line="607"/>
         <source>Quit on last window closed</source>
         <translation>Kilépés az utolsó ablak bezárásakor</translation>
     </message>
@@ -911,48 +911,48 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
         <translation>Képfájl</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="700"/>
+        <location filename="../src/qvoptionsdialog.ui" line="696"/>
         <source>Scaling</source>
         <translation>Méretezés</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="744"/>
+        <location filename="../src/qvoptionsdialog.ui" line="740"/>
         <source>Turn this off to see individual pixels</source>
         <translation>A különálló pixelek megjelenítéséhez kapcsold be ezt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="747"/>
+        <location filename="../src/qvoptionsdialog.ui" line="743"/>
         <source>Bilinear filtering</source>
         <translation>Bilineáris szűrő</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="757"/>
+        <location filename="../src/qvoptionsdialog.ui" line="753"/>
         <source>Images appear aliased (having jagged edges) without this, but it is faster</source>
         <translation>A képek megjelenítésénél lépcsőzetesség (szaggatott élek) alakul ki, azonban felgyorsul a kirajzolás</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="760"/>
+        <location filename="../src/qvoptionsdialog.ui" line="756"/>
         <source>Image scaling</source>
         <translation>Kép felskálázása</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="770"/>
+        <location filename="../src/qvoptionsdialog.ui" line="766"/>
         <source>Choose whether or not the image continues to be scaled when zooming above the window size (can be laggier with large images)</source>
         <translation>Válaszd ki, hogy a kép továbbra is skálázva maradjon-e, ha az ablakméreten túl nagyítottál (nagy képeknél magasabb lehet a késleltetés)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="773"/>
+        <location filename="../src/qvoptionsdialog.ui" line="769"/>
         <source>Scaling above window size</source>
         <translation>Skálázás megtartása az ablak mérettől függetlenül</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="838"/>
+        <location filename="../src/qvoptionsdialog.ui" line="834"/>
         <location filename="../src/qvoptionsdialog.ui" line="319"/>
         <source>The amount to zoom every scroll wheel click</source>
         <translation>A zoomolás százalékos mértéke minden egyes görgetésnél</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="841"/>
+        <location filename="../src/qvoptionsdialog.ui" line="837"/>
         <source>Zoom amount</source>
         <translation>Zoomolás mértéke</translation>
     </message>
@@ -967,68 +967,68 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
         <translation>Egérgörgővel történő &amp;zoomolás</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1087"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1083"/>
         <source>Stop the image from going past its actual size when resizing the window - you can still zoom past it though</source>
         <translation>A beállítás kikapcsolásával, a megjelenített képfájl igazodik a megjelenítőablak méretéhez - a zoomolás továbbra is lehetséges</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1090"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1086"/>
         <source>Image resizes past actual size</source>
         <translation>A kép aktuális mérete kövesse az ablak méretét</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1036"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1032"/>
         <location filename="../src/qvoptionsdialog.ui" line="408"/>
         <source>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</source>
         <translation>Figyelmen kívül hagyja a kép kiválasztott oldalait az ablakhoz történő illesztéskor (egyes oldalak túlnyúlnak az ablak határain)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1066"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1062"/>
         <source>Fit whole image</source>
         <translation>A teljes kép igazodjon</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1071"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1067"/>
         <source>Fit height</source>
         <translation>A kép magassága igazodjon</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1076"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1072"/>
         <source>Fit width</source>
         <translation>A kép szélessége igazodjon</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1039"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1035"/>
         <source>On window resize</source>
         <translation>Az ablak átméretezésekkor</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="958"/>
+        <location filename="../src/qvoptionsdialog.ui" line="954"/>
         <source>Choose whether or not zooming in and out above 100% zoom will zoom towards the cursor</source>
         <translation>Válaszd ki, hogy 100%-os nagyítás feletti zoomolás esetén az egérkurzor körül történjen a zoomolás</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="961"/>
+        <location filename="../src/qvoptionsdialog.ui" line="957"/>
         <source>Zoom towards cursor</source>
         <translation>Zoomolás az egérkurzor körül</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1155"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1151"/>
         <source>Color space conversion</source>
         <translation>Színtér átalakítás</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1184"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1180"/>
         <source>Auto-detect</source>
         <translation>Automatikus felismerés</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1189"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1185"/>
         <source>sRGB</source>
         <translation>sRGB</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1194"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1190"/>
         <source>Display P3</source>
         <translation>P3 megjelenítés</translation>
     </message>
@@ -1038,12 +1038,12 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
         <translation>További beállítások</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1395"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1391"/>
         <source>Sort files by</source>
         <translation>Fájlok rendezése</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1419"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1415"/>
         <source>Name</source>
         <translation>Név</translation>
     </message>
@@ -1052,43 +1052,43 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
         <translation type="vanished">Utolsó módosítás</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1434"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1430"/>
         <source>Size</source>
         <translation>Méret</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1439"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1435"/>
         <source>Type</source>
         <translation>Típus</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1444"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1440"/>
         <source>Random</source>
         <translation>Véletlenszerű</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1455"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1451"/>
         <source>Ascending</source>
         <translation>Növekvő</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1465"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1461"/>
         <source>Descending</source>
         <translation>Csökkenő</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1527"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1523"/>
         <location filename="../src/qvoptionsdialog.ui" line="592"/>
         <source>Controls the amount of images preloaded</source>
         <translation>Az előretöltött képek mennyiségét lehet szabályozni</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1530"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1526"/>
         <source>Preloading</source>
         <translation>Képek előtöltése</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1179"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1175"/>
         <location filename="../src/qvoptionsdialog.ui" line="599"/>
         <source>Disabled</source>
         <translation>Kikapcsolva</translation>
@@ -1099,130 +1099,130 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
         <translation type="unfinished">Speciális beállítások</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1424"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1420"/>
         <source>Date Modified</source>
         <translation>Módosítás dátuma</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1429"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1425"/>
         <source>Date Created</source>
         <translation>Létrehozás dátuma</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1565"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1561"/>
         <source>Adjacent</source>
         <translation>Szomszédos fájlok</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1570"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1566"/>
         <source>Extended</source>
         <translation>Kivőbített</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1581"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1577"/>
         <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
         <translation>Megadható, hogy a Bom menjen-e vissza az első elemhez, miután elérte a mappa utolsó elemét</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1584"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1580"/>
         <source>Loop through folders</source>
         <translation>Könyvtárak körbejárása</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1649"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1645"/>
         <source>Slideshow direction</source>
         <translation>Diavetítés feldolgozási sorrendje</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1673"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1669"/>
         <source>Forward</source>
         <translation>Előremenő</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1678"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1674"/>
         <source>Backward</source>
         <translation>Hátramenő</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1707"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1703"/>
         <source>Slideshow timer</source>
         <translation>Diavetítés időzítése</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1730"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1726"/>
         <source> sec</source>
         <translation> másodperc</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1899"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1895"/>
         <source>Detect supported files in folder even if extension isn&apos;t recognized (may be slow with larger/network folders)</source>
         <translation>Támogatott fájlok észlelése a mappában akkor is, ha a kiterjesztést nem ismeri fel (nagyobb/hálózati mappák esetén lassú lehet)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1902"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1898"/>
         <source>Allow MIME content detection</source>
         <translation>MIME tartalomészlelés engedélyezése</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1909"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1905"/>
         <source>Save recent files</source>
         <translation>Nemrég megnyitott fájlok mentése</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1916"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1912"/>
         <source>Update notifications on startup</source>
         <extracomment>The notifications are for new Bom releases</extracomment>
         <translation>Elérhető frissítések megjelenítése a program indulásakor</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1310"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1306"/>
         <source>Language</source>
         <translation>Nyelv</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1923"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1919"/>
         <source>Skip hidden files when browsing to the next/previous file</source>
         <translation>Rejtett fájlok kihagyása a következő/előző fájlhoz való böngészéskor</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1926"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1922"/>
         <source>Skip hidden files</source>
         <extracomment>Don&apos;t view files with &apos;hidden&apos; attribute</extracomment>
         <translation>Rejtett fájlok kihagyása</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1834"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1830"/>
         <source>Move Back</source>
         <translation>Lépés eggyel hátra</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1839"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1835"/>
         <source>Do Nothing</source>
         <translation>Semmit se csináljon</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1844"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1840"/>
         <source>Move Forward</source>
         <translation>Lépés eggyel előre</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1807"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1803"/>
         <source>After deletion</source>
         <translation>Egy képfájl törlése után</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="1855"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1851"/>
         <source>Ask before deleting files</source>
         <translation>Kérjen a program megerősítést a törlés előtt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="2064"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2060"/>
         <location filename="../src/qvoptionsdialog.ui" line="835"/>
         <source>Shortcuts</source>
         <translation>Billentyűkombinációk</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="2059"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2055"/>
         <source>Action</source>
         <translation>Végrehajtandó cselekvés</translation>
     </message>
