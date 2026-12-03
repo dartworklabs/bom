@@ -254,10 +254,20 @@ QByteArray QVCocoaFunctions::reorientImageData(const QByteArray &data, int quart
 }
 
 PhotoRotation::SaveResult
-QVCocoaFunctions::saveOrientation(const QString &path, const QVImageCore::FileVersion &expected,
-                                  int quarterTurns, int orientation)
+QVCocoaFunctions::saveOrientation(const QString &shownPath,
+                                  const QVImageCore::FileVersion &expected, int quarterTurns,
+                                  int orientation)
 {
     SaveResult result;
+    // A photo opened through a symbolic link turns where it is: replacing the link itself would
+    // leave the photo as it was
+    const QFileInfo shownInfo(shownPath);
+    const QString path = shownInfo.isSymLink() ? shownInfo.canonicalFilePath() : shownPath;
+    if (path.isEmpty()) {
+        result.status = SaveResult::Status::Changed;
+        result.detail = QStringLiteral("The link leads nowhere");
+        return result;
+    }
     const QByteArray nativePath = QFile::encodeName(path);
     const int fd = ::open(nativePath.constData(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) {

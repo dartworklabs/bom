@@ -249,6 +249,7 @@ private slots:
     void changedBeforeTheReplaceStaysAsChanged();
     void failureBeforeTheReplaceLeavesTheFile();
     void endingBeforeTheReplaceLeavesTheFile();
+    void linkTurnsThePhotoItLeadsTo();
     void reorientedDataIsCheckedInMemory();
 
 private:
@@ -636,6 +637,24 @@ void RotationFileTests::endingBeforeTheReplaceLeavesTheFile()
         QVERIFY(copies.first().startsWith(QLatin1Char('.')));
         QVERIFY(QFile::remove(dir.filePath(copies.first())));
     }
+}
+
+void RotationFileTests::linkTurnsThePhotoItLeadsTo()
+{
+    // Opened through a symbolic link: the photo it leads to turns, and the link stays a link
+    const QByteArray original = makePhoto(CFSTR("public.jpeg"), 1);
+    const QString target = photo(QStringLiteral("target.jpg"), original);
+    const QString link = dir.filePath(QStringLiteral("link.jpg"));
+    QVERIFY(QFile::link(target, link));
+    const auto removeLink = qScopeGuard([&link]() { QFile::remove(link); });
+
+    const SaveResult result =
+            QVCocoaFunctions::saveOrientation(link, QVImageCore::getFileVersion(link), 1, 0);
+    QVERIFY2(result.isSaved(), qPrintable(result.detail));
+    QVERIFY(QFileInfo(link).isSymLink());
+    QCOMPARE(QFileInfo(link).canonicalFilePath(), QFileInfo(target).canonicalFilePath());
+    QCOMPARE(readWithImageIO(readFile(target)).orientation, 6);
+    QCOMPARE(result.version, QVImageCore::getFileVersion(link));
 }
 
 void RotationFileTests::reorientedDataIsCheckedInMemory()
