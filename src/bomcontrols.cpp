@@ -245,7 +245,16 @@ public:
 
         QColor fill;
         QColor ink = enabled ? t.ink : t.faint;
-        if (kind == QLatin1String("text")) {
+        // A chip's edge, and its face under the mouse
+        QColor edge;
+        QColor overlay;
+        if (kind == QLatin1String("chip")) {
+            // On a card's well, where the soft pill wouldn't show (spec §6.1 chip, well-edge)
+            fill = t.chip;
+            edge = t.wellEdge;
+            if (enabled && (hover || down))
+                overlay = t.hover;
+        } else if (kind == QLatin1String("text")) {
             fill = hover || down ? t.hover : QColor(Qt::transparent);
             ink = enabled ? t.muted : t.faint;
         } else if (kind == QLatin1String("primary") && enabled) {
@@ -265,6 +274,16 @@ public:
         painter->setPen(Qt::NoPen);
         painter->setBrush(fill);
         painter->drawRoundedRect(r, radius, radius);
+        if (overlay.isValid()) {
+            painter->setBrush(overlay);
+            painter->drawRoundedRect(r, radius, radius);
+        }
+        if (edge.isValid()) {
+            painter->setPen(QPen(edge, 1));
+            painter->setBrush(Qt::NoBrush);
+            painter->drawRoundedRect(r, radius, radius);
+            painter->setPen(Qt::NoPen);
+        }
         if (kind == QLatin1String("swatch")) {
             // The colour is the button's icon
             const QImage swatch = button->icon.pixmap(16, 16).toImage();

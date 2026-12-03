@@ -41,6 +41,12 @@ BomPillButton::BomPillButton(Style style, QWidget *parent)
             QOverload<>::of(&QWidget::update));
 }
 
+void BomPillButton::setTextColor(const QColor &color)
+{
+    textColor = color;
+    update();
+}
+
 void BomPillButton::setLeadingGlyph(BomGlyph glyph)
 {
     leadingGlyph = glyph;
@@ -94,8 +100,8 @@ bool BomPillButton::showsFocusRing() const
 
 QFont BomPillButton::labelFont() const
 {
-    // Button and pill text: 600, -0.005em (spec §6.1)
-    return BomTheme::font(this, labelPointSize, 600, -0.005);
+    // Button and pill text: 600, -0.005em (spec §6.1); a text link a step lighter, as it is quieter
+    return BomTheme::font(this, labelPointSize, style == Style::Text ? 500 : 600, -0.005);
 }
 
 QSize BomPillButton::sizeHint() const
@@ -180,17 +186,29 @@ void BomPillButton::paintEvent(QPaintEvent *event)
 
     const BomTheme::Palette colors =
             tone == Tone::Theme ? BomTheme::palette() : BomTheme::paletteFor(tone == Tone::Dark);
+    const bool enabled = isEnabled();
+    const bool lit = enabled && (isDown() || hovered);
     QColor fill;
     QColor foreground;
-    if (style == Style::Ink) {
-        fill = isDown()   ? mix(colors.ink, colors.canvas, InkPressedMix)
-                : hovered ? mix(colors.ink, colors.canvas, InkHoverMix)
-                          : colors.ink;
+    switch (style) {
+    case Style::Ink:
+        fill = !enabled    ? colors.faint
+                : isDown() ? mix(colors.ink, colors.canvas, InkPressedMix)
+                : hovered  ? mix(colors.ink, colors.canvas, InkHoverMix)
+                           : colors.ink;
         foreground = colors.canvas;
-    } else {
-        fill = isDown() || hovered ? colors.softHover : colors.soft;
-        foreground = colors.ink;
+        break;
+    case Style::Soft:
+        fill = lit ? colors.softHover : colors.soft;
+        foreground = enabled ? colors.ink : colors.faint;
+        break;
+    case Style::Text:
+        fill = lit ? colors.hover : QColor(Qt::transparent);
+        foreground = enabled ? colors.muted : colors.faint;
+        break;
     }
+    if (enabled && textColor.isValid())
+        foreground = textColor;
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);

@@ -167,8 +167,14 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 
 ### 6.9 기본 앱 지정 (U2)
 
-- `Info.plist`의 Viewer 문서 형식(`CFBundleDocumentTypes`)에 `LSItemContentTypes`(public.jpeg, public.png, public.heic, public.heif, public.tiff, com.compuserve.gif, org.webmproject.webp, public.avif, public.jpeg-xl, com.microsoft.bmp, public.camera-raw-image, public.svg-image, com.adobe.photoshop-image 등)와 `LSHandlerRank`(Alternate)를 더한다. `LSItemContentTypes`가 있으면 같은 사전의 확장자 선언을 대신하므로, 지금 확장자로 선언된 형식이 빠지지 않게 UTI로 옮기거나 확장자만 담은 별도 사전을 남긴다. `public.image`는 넓은 선언용으로만 쓴다.
-- 설정과 빈 창에 “사진을 Bom으로 열기” — 누르면 지원하는 **구체적인** 사진 형식(위 목록, `public.image` 제외)마다 기본 앱(Viewer)을 Bom으로 바꾼다. macOS 12+는 `NSWorkspace setDefaultApplicationAtURL:toOpenContentType:completionHandler:`(비동기, 형식마다 동의·오류 처리), 그 아래는 `LSSetDefaultRoleHandlerForContentType`(kLSRolesViewer). 이미 기본 앱이면 숨긴다. 빈 창에서는 “나중에”로 닫을 수 있고 닫으면 다시 안 묻는다.
+- `Info.plist`의 Viewer 문서 형식(`CFBundleDocumentTypes`)에 `LSItemContentTypes`를 `LSHandlerRank`(Alternate)로 더한다. 사전은 넷이다.
+  1. **기본 앱 지정 대상**(사용자 결정 2026-12-03: 사진 형식 + RAW): public.jpeg, public.heic, public.heif, public.png, com.compuserve.gif, org.webmproject.webp, public.avif, public.jpeg-xl, public.tiff, com.microsoft.bmp, public.jpeg-2000, 그리고 Bom의 RAW 리더(kimg_raw·LibRaw)가 선언한 확장자마다 macOS가 정한 **카메라별** RAW 형식(com.adobe.raw-image(DNG), com.canon.cr2-raw-image, com.canon.cr3-raw-image, com.canon.crw-raw-image, com.nikon.raw-image, com.nikon.nrw-raw-image, com.sony.arw-raw-image, com.sony.sr2-raw-image, com.sony.raw-image, com.fuji.raw-image, com.olympus.raw-image, com.panasonic.rw2-raw-image, com.panasonic.raw-image, com.pentax.raw-image, com.leica.rwl-raw-image, com.samsung.raw-image, com.hasselblad.3fr-raw-image, com.hasselblad.fff-raw-image, com.phaseone.raw-image, com.leafamerica.raw-image, com.konicaminolta.raw-image, com.kodak.raw-image, com.epson.raw-image). macOS에 형식이 없는 확장자(k25·kdc·mdc·mef·x3f)와 다른 형식인 것(.sti)은 뺀다.
+  2. **“다음으로 열기”용 선언만**: public.camera-raw-image(RAW 묶음 — macOS는 기본 앱을 카메라별 형식마다 따로 두므로 읽기·지정에 쓰지 않는다), public.svg-image, com.adobe.photoshop-image, com.truevision.tga-image, com.sgi.sgi-image, com.microsoft.ico, com.apple.icns, com.ilm.openexr-image, public.radiance(HDR), com.microsoft.dds, public.pbm, public.xbitmap-image. com.apple.pict는 넣지 않는다(Bom의 .pic는 Softimage PIC).
+  3. 지금까지의 확장자 43개를 담은 확장자만의 사전 — 그대로, 순위도 예전처럼(지정 없음 = Default). `LSItemContentTypes`가 있는 사전은 확장자 선언을 무시하므로 따로 둔다(옛 macOS에 없는 AVIF·JPEG XL 형식도 이것으로 계속 열린다).
+  4. `public.image` 하나 — 넓은 선언용으로만 쓴다.
+- 설정과 빈 창에 “사진을 Bom으로 열기” — 누르면 1의 형식마다(그 macOS가 아는 것만) 기본 앱(Viewer)을 Bom으로 바꾼다. 한 번에 하나씩, 사용자가 거절하면 나머지는 묻지 않고, 끝나면 시스템 상태를 다시 읽어 남은 형식 수를 알린다(“사진 형식 N개는 아직 다른 앱에서 열려요.”). macOS 12+는 `NSWorkspace setDefaultApplicationAtURL:toOpenContentType:completionHandler:`(비동기, 형식마다 동의·오류 처리), 그 아래는 `LSSetDefaultRoleHandlerForContentType`(kLSRolesViewer). LaunchServices 읽기(기본 앱·형식·번들)와 macOS 12 미만의 지정은 작업 스레드에서 하고 GUI 스레드를 막지 않는다. 첫 확인은 빈 창이 뜬 뒤에 하고, 사진을 열며 뜬 창에서는 하지 않는다. 1의 형식이 모두 이미 Bom이면 숨긴다.
+- 빈 창(사용자 결정 2026-12-03: 시안 A): 안내 덩어리 아래 28에 조용한 한 줄 — muted 12.5pt “사진이 다른 앱에서 열려요.” · 회색 알약 “사진을 Bom으로 열기”(높이 28) · 글자 링크 “나중에”. 자리가 모자라면 줄을 알약 위로 올리고, 그래도 안 되면 보이지 않는다(안내 덩어리는 움직이지 않는다). 사용자 배경색에서는 글자가 안내의 지원 형식 줄처럼 읽히는 색을 쓴다. “나중에”로 닫으면 다시 안 묻는다(설정에 저장, 고급 설정의 기본값 복원과 무관).
+- 설정: 스위치 카드와 ‘고급 설정…’ 사이의 카드 하나(이때 카드 넷) — 왼쪽 muted “사진이 다른 앱에서 열려요.”(또는 남은 형식 수), 오른쪽 흰 칩 알약 “사진을 Bom으로 열기”(카드의 well 위라 회색 알약은 보이지 않으므로 chip). 기본 앱이 되면 카드가 사라지고 창 높이가 줄어든다.
 
 ### 6.10 단축키 (U3)
 
@@ -299,6 +305,8 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 | 설정 | Appearance: Match System / Light / Dark | 모양: 시스템 설정 따르기 / 밝게 / 어둡게 |
 | 설정 | Photo Order: Name / Date Modified / Date Created / Size | 사진 순서: 이름 / 수정한 날짜 / 만든 날짜 / 크기 |
 | 설정 | Go back to the first photo after the last · Ask before deleting · Tell me when a new version is out · Advanced Settings… | 마지막 사진 다음에 처음으로 돌아가기 · 지우기 전에 한 번 묻기 · 새 버전이 나오면 알려 주기 · 고급 설정… |
+| 기본 앱(빈 창·설정) | Photos open in another app. · Open Photos with Bom · Not Now | 사진이 다른 앱에서 열려요. · 사진을 Bom으로 열기 · 나중에 |
+| 기본 앱(남은 형식) | 1 photo type still opens in another app. / %1 photo types still open in another app. | 사진 형식 1개는 아직 다른 앱에서 열려요. / 사진 형식 %1개는 아직 다른 앱에서 열려요. |
 | 열 수 없는 사진 | Can't Open This Photo | 이 사진을 열 수 없어요 |
 | 열 수 없는 사진 (이유) | The file can't be found. · It's in a format Bom can't read. · The file seems to be damaged. · The file can't be read. (있지만 열리지 않음: 권한, 받지 않은 클라우드 파일 등) · The file has changed since. Reload it to try again. (실패 뒤 파일이 바뀜) | 파일을 찾을 수 없어요. · Bom이 읽을 수 없는 형식이에요. · 파일이 손상된 것 같아요. · 파일을 읽을 수 없어요. · 파일이 그 사이에 바뀌었어요. 다시 불러와 보세요. |
 | 열 수 없는 사진 (알약) | Open in Another App · (Show in Finder, Reload File = 그 플랫폼의 기존 메뉴 문구; 파일이 없으면 Show in Finder만, 바뀌었으면 Reload File · Show in Finder) | 다른 앱으로 열기 · Finder에서 보기 · 다시 불러오기 |
