@@ -888,6 +888,8 @@ void BomInfoPanel::layoutContent()
     // A photo that couldn't be opened can't be shown in the Finder or shared.
     const int lastBaseline = valueBaselineYs.isEmpty() ? titleBaselineY : valueBaselineYs.last();
     const int pillsTop = lastBaseline + ValueToPills;
+    fitPill(folderPill, folderWords, contentWidth());
+    fitPill(sharePill, shareWords, contentWidth());
     const int folderWidth = qMin(folderPill->sizeHint().width(), contentWidth());
     const int shareWidth = qMin(sharePill->sizeHint().width(), contentWidth());
     folderPill->setGeometry(Padding, pillsTop, folderWidth, PillHeight);
@@ -897,6 +899,34 @@ void BomInfoPanel::layoutContent()
         sharePill->setGeometry(Padding, pillsTop + PillHeight + PillGap, shareWidth, PillHeight);
     folderPill->setVisible(!shownFor.failed && fits(folderPill));
     sharePill->setVisible(!shownFor.failed && fits(sharePill));
+}
+
+void BomInfoPanel::fitPill(BomPillButton *pill, const QString &words, int room)
+{
+    // The words whole where they can be: 13pt with 15 inside; where that is wider than the room
+    // (a long menu wording, a wide font, 96 DPI), less inside, down to 10, then smaller, down to
+    // 10pt. Measured in the font the pill paints with, so what is measured is what is drawn.
+    int padding = PillPadding;
+    qreal size = 13;
+    pill->setText(words);
+    pill->setLabelPointSize(size);
+    pill->setPillHeight(PillHeight, padding);
+    while (pill->labelledSizeHint().width() > room && padding > MinimumPillPadding)
+        pill->setPillHeight(PillHeight, --padding);
+    while (pill->labelledSizeHint().width() > room && size > MinimumPillPointSize) {
+        size -= 0.5;
+        pill->setLabelPointSize(size);
+    }
+    // Past that, shortened at the end, the whole words in the tooltip
+    if (pill->labelledSizeHint().width() > room) {
+        const QFontMetricsF metrics(pill->labelFont(), pill);
+        pill->setText(metrics.elidedText(words, Qt::ElideRight, room - 2 * padding - 1));
+        pill->setToolTip(words);
+    } else {
+        pill->setToolTip(QString());
+    }
+    // Screen readers read them whole
+    pill->setAccessibleName(words);
 }
 
 void BomInfoPanel::setShown(bool newShown)
@@ -1015,8 +1045,8 @@ void BomInfoPanel::retranslate()
                                          : QStringLiteral("%1 (%2)").arg(closeText, shortcut));
     link->setText(tr("Show in Maps"));
     link->setAccessibleName(link->text());
-    folderPill->setText(showInFolderText());
-    sharePill->setText(tr("Share…"));
+    folderWords = showInFolderText();
+    shareWords = tr("Share…");
     if (shown)
         rebuild();
     else

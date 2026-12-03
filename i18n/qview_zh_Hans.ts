@@ -446,33 +446,33 @@
         <translation type="unfinished">文件夹</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1009"/>
+        <location filename="../src/bominfopanel.cpp" line="1039"/>
         <source>Info</source>
         <translation type="unfinished">信息</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1010"/>
+        <location filename="../src/bominfopanel.cpp" line="1040"/>
         <source>Close</source>
         <translation type="unfinished">关闭</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1016"/>
+        <location filename="../src/bominfopanel.cpp" line="1046"/>
         <source>Show in Maps</source>
         <translation type="unfinished">在地图中显示</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1019"/>
+        <location filename="../src/bominfopanel.cpp" line="1049"/>
         <source>Share…</source>
         <translation type="unfinished">共享…</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1084"/>
+        <location filename="../src/bominfopanel.cpp" line="1114"/>
         <source>%1 at %2</source>
         <extracomment>How a date and a time of day go together, as in &quot;December 2, 2026 at 7:39 PM&quot;</extracomment>
         <translation type="unfinished">%1 %2</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1112"/>
+        <location filename="../src/bominfopanel.cpp" line="1142"/>
         <source>%1 MP</source>
         <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
         <translation type="unfinished">%1万像素</translation>

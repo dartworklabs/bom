@@ -144,6 +144,8 @@ public:
     // and the rows 50 apart; the pills 26 below the last value, 32 high, 15 inside, 8 apart; the
     // close button 28 round. The waits: 100 ms at most for the metadata, 400 ms before a place is
     // looked up. Up to 3 reads at a time, so one stuck on a cloud drive doesn't hold up the next.
+    // Pill words too wide for the panel's 252 get down to 10 inside, then down to 10pt, and only
+    // then are shortened.
     // It shows only in a view at least MinimumViewWidth wide (beside a photo area that holds PR 3's
     // icons-only bar: 292 and 16 on each side) and tall enough for its title and close button.
     enum : int {
@@ -156,6 +158,8 @@ public:
         PillHeight = 32,
         PillPadding = 15,
         PillGap = 8,
+        MinimumPillPadding = 10,
+        MinimumPillPointSize = 10,
         CloseSize = 28,
         HoldMsec = 100,
         GeocodeDelayMsec = 400,
@@ -227,6 +231,8 @@ private:
     // Puts what is known on the panel
     void rebuild();
     void layoutContent();
+    // Sets a pill's words, smaller or shortened where they are wider than room
+    void fitPill(BomPillButton *pill, const QString &words, int room);
     void setShown(bool shown);
     void scheduleGeocode();
     void geocodeNow();
@@ -284,6 +290,9 @@ private:
     BomInfoLink *link;
     BomPillButton *folderPill;
     BomPillButton *sharePill;
+    // The pills' whole words, which a pill shows smaller, or shortened, where they don't fit
+    QString folderWords;
+    QString shareWords;
 
     // The photo what shows is about, its rows, and the place "Show in Maps" opens
     Photo shownFor;

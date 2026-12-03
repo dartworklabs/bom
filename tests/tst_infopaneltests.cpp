@@ -4,6 +4,7 @@
 #include "actionmanager.h"
 #include "bomcontrolbar.h"
 #include "bominfopanel.h"
+#include "bompillbutton.h"
 #include "bomtheme.h"
 #include "mainwindow.h"
 #include "openwith.h"
@@ -207,11 +208,13 @@ void checkPills(const BomInfoPanel *panel)
         QVERIFY2(pill.right() + 1 <= 300 - 24, qPrintable(QString::number(pill.right())));
         QVERIFY(QRect(QPoint(), panel->size()).contains(pill));
     }
-    // Their words fit them
-    for (const QAbstractButton *pill : { panel->folderButton(), panel->shareButton() }) {
-        const QFontMetricsF words(BomTheme::font(pill, 13, 600, -0.005), pill);
-        QVERIFY2(words.horizontalAdvance(pill->text()) + 2 * 15 <= pill->width() + 1,
+    // Their words fit them, in the font they are painted in, with at least 10 on each side
+    for (const QAbstractButton *button : { panel->folderButton(), panel->shareButton() }) {
+        const auto *pill = static_cast<const BomPillButton *>(button);
+        const QFontMetricsF painted(pill->labelFont(), pill);
+        QVERIFY2(painted.horizontalAdvance(pill->text()) + 2 * 10 <= pill->width() + 1,
                  qPrintable(pill->text()));
+        QVERIFY2(pill->labelledSizeHint().width() <= pill->width(), qPrintable(pill->text()));
     }
 }
 
@@ -291,6 +294,7 @@ private slots:
     void menuWordsWithoutMnemonic_data();
     void menuWordsWithoutMnemonic();
     void pillsWrapWhenTheyDontFit();
+    void pillWordsFitTheRoom();
     void cameraName_data();
     void cameraName();
     void coordinates_data();
@@ -570,7 +574,8 @@ void InfoPanelTests::panelGeometry()
             }
         }
     }
-    QVERIFY2(qAbs(titleTop / ratio - 24) <= 1, qPrintable(QString::number(titleTop / ratio)));
+    // (within the antialiasing and the overshoot of round capitals, which differ by font)
+    QVERIFY2(qAbs(titleTop / ratio - 24) <= 2, qPrintable(QString::number(titleTop / ratio)));
     const qreal titleLeft = firstInkLeft(titleBaseline - 14, titleBaseline);
     QVERIFY2(titleLeft >= 24 && titleLeft < 26.5, qPrintable(QString::number(titleLeft)));
     for (int i = 0; i < labels.size(); ++i) {
@@ -1171,6 +1176,75 @@ void InfoPanelTests::pillsWrapWhenTheyDontFit()
              QPoint(24, panel->folderButton()->geometry().bottom() + 1 + 8));
     QCoreApplication::removeTranslator(&translator);
     QTRY_COMPARE(panel->shareButton()->text(), QStringLiteral("Share…"));
+    checkPills(panel);
+    closeWindow(window);
+}
+
+void InfoPanelTests::pillWordsFitTheRoom()
+{
+    // The folder pill takes the menu's words, which can be wider than the panel's 252 of room
+    // (Linux's "Open Containing Folder" at 96 DPI in DejaVu Sans Bold). It keeps them whole: less
+    // room inside, then a smaller size, and only past that shortened, with the whole words in its
+    // tooltip and for screen readers.
+    QAction *folderAction = qvApp->getActionManager().getAction("opencontainingfolder");
+    QVERIFY(folderAction);
+    const QString menuWords = folderAction->text();
+    const auto restore = qScopeGuard([&]() { folderAction->setText(menuWords); });
+    const QString photo = makePhoto("roomy", "roomy.png");
+    MainWindow *window = showWindow(QSize(1000, 700));
+    QVERIFY(window);
+    useFakes(window);
+    BomInfoPanel *panel = panelOf(window);
+    QVERIFY(openPhoto(window, photo));
+    window->setInfoPanelOpen(true);
+    QTRY_VERIFY(panel->isShown());
+    auto *folder = static_cast<BomPillButton *>(panel->folderButton());
+    const auto useMenuWords = [&](const QString &words) {
+        folderAction->setText(words);
+        QEvent change(QEvent::LanguageChange);
+        QCoreApplication::sendEvent(panel, &change);
+    };
+
+    // Linux's own words: whole, in any font, at 72 or 96 DPI
+    useMenuWords(QStringLiteral("Open Containing &Folder"));
+    QCOMPARE(folder->text(), QStringLiteral("Open Containing Folder"));
+    QVERIFY(folder->toolTip().isEmpty());
+    checkPills(panel);
+    QVERIFY(folder->width() <= 252);
+    QCOMPARE(folder->accessibleName(), QStringLiteral("Open Containing Folder"));
+
+    // Words too wide for 13pt with 15 inside: smaller, and whole where 10pt holds them; else
+    // shortened, with the whole words in the tooltip (which one depends on the font and the DPI)
+    const QString longer = QStringLiteral("Open the Folder That Holds This Photo");
+    useMenuWords(QStringLiteral("Open the Folder &That Holds This Photo"));
+    QVERIFY(folder->labelFont().pointSizeF() < 13 || folder->text() != longer
+            || folder->labelledSizeHint().width() <= 252);
+    if (folder->text() == longer) {
+        QVERIFY(folder->toolTip().isEmpty());
+    } else {
+        QVERIFY2(folder->text().endsWith(QChar(0x2026)), qPrintable(folder->text()));
+        QCOMPARE(folder->toolTip(), longer);
+        QCOMPARE(folder->labelFont().pointSizeF(), 10.0);
+    }
+    checkPills(panel);
+    QVERIFY(folder->width() <= 252);
+    QCOMPARE(folder->accessibleName(), longer);
+
+    // Words that don't fit even small: shortened, the whole words in the tooltip
+    const QString endless = QStringLiteral(
+            "Open the Folder That Holds This Photo, Wherever It Is Kept On This Computer");
+    useMenuWords(endless);
+    checkPills(panel);
+    QVERIFY(folder->width() <= 252);
+    QVERIFY2(folder->text().endsWith(QChar(0x2026)), qPrintable(folder->text()));
+    QCOMPARE(folder->toolTip(), endless);
+    QCOMPARE(folder->accessibleName(), endless);
+
+    // Back to the usual words: the usual size again
+    useMenuWords(menuWords);
+    QCOMPARE(folder->text(), BomInfoPanel::withoutMnemonic(menuWords));
+    QCOMPARE(folder->labelFont().pointSizeF(), 13.0);
+    QVERIFY(folder->toolTip().isEmpty());
     checkPills(panel);
     closeWindow(window);
 }
