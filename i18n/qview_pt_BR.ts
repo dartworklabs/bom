@@ -411,68 +411,68 @@
 <context>
     <name>BomInfoPanel</name>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="773"/>
+        <location filename="../src/bominfopanel.cpp" line="810"/>
         <source>Date Taken</source>
         <translation type="unfinished">Data de captura</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="775"/>
+        <location filename="../src/bominfopanel.cpp" line="812"/>
         <source>Date Modified</source>
         <translation type="unfinished">Data de modificação</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="780"/>
+        <location filename="../src/bominfopanel.cpp" line="817"/>
         <source>Dimensions</source>
         <translation type="unfinished">Dimensões</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="783"/>
+        <location filename="../src/bominfopanel.cpp" line="820"/>
         <source>File</source>
         <translation type="unfinished">Arquivo</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="787"/>
+        <location filename="../src/bominfopanel.cpp" line="824"/>
         <source>Camera</source>
         <translation type="unfinished">Câmera</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="791"/>
+        <location filename="../src/bominfopanel.cpp" line="828"/>
         <source>Location</source>
         <translation type="unfinished">Local</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="801"/>
+        <location filename="../src/bominfopanel.cpp" line="838"/>
         <source>Folder</source>
         <translation type="unfinished">Pasta</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1039"/>
+        <location filename="../src/bominfopanel.cpp" line="1076"/>
         <source>Info</source>
         <translation type="unfinished">Informações</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1040"/>
+        <location filename="../src/bominfopanel.cpp" line="1077"/>
         <source>Close</source>
         <translation type="unfinished">Fechar</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1046"/>
+        <location filename="../src/bominfopanel.cpp" line="1083"/>
         <source>Show in Maps</source>
         <translation type="unfinished">Mostrar no Mapas</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1049"/>
+        <location filename="../src/bominfopanel.cpp" line="1086"/>
         <source>Share…</source>
         <translation type="unfinished">Compartilhar…</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1114"/>
+        <location filename="../src/bominfopanel.cpp" line="1151"/>
         <source>%1 at %2</source>
         <extracomment>How a date and a time of day go together, as in &quot;December 2, 2026 at 7:39 PM&quot;</extracomment>
         <translation type="unfinished">%1 às %2</translation>
     </message>
     <message>
-        <location filename="../src/bominfopanel.cpp" line="1142"/>
+        <location filename="../src/bominfopanel.cpp" line="1179"/>
         <source>%1 MP</source>
         <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
         <translation type="unfinished">%1 MP</translation>

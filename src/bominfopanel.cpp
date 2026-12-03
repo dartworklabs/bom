@@ -26,6 +26,7 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QResizeEvent>
+#include <QScreen>
 #include <QThreadPool>
 #include <QWindow>
 #include <QtMath>
@@ -590,10 +591,40 @@ bool BomInfoPanel::event(QEvent *event)
 #endif
         event->accept();
         return true;
+    // Another font (the app's, or this widget's): every text is measured again, and the pills fit
+    // again where the panel keeps its size
+    case QEvent::FontChange:
+    case QEvent::ApplicationFontChange: {
+        const bool handled = QWidget::event(event);
+        refitText();
+        return handled;
+    }
     default:
         break;
     }
     return QWidget::event(event);
+}
+
+void BomInfoPanel::refitText()
+{
+    if (shown)
+        rebuild();
+    else
+        layoutContent();
+}
+
+void BomInfoPanel::watchScreen(QScreen *screen)
+{
+    // Its window on another screen, or the screen's logical DPI changed: points measure another
+    // number of pixels, so every text is measured again
+    if (screen == watchedScreen)
+        return;
+    if (watchedScreen)
+        disconnect(watchedScreen, nullptr, this, nullptr);
+    watchedScreen = screen;
+    if (screen) {
+        connect(screen, &QScreen::logicalDotsPerInchChanged, this, &BomInfoPanel::refitText);
+    }
 }
 
 void BomInfoPanel::paintEvent(QPaintEvent *event)
@@ -636,9 +667,15 @@ void BomInfoPanel::showEvent(QShowEvent *event)
         if (watchedHandle)
             watchedHandle->removeEventFilter(this);
         watchedHandle = handle;
-        if (handle)
+        if (handle) {
             handle->installEventFilter(this);
+            connect(handle, &QWindow::screenChanged, this, [this](QScreen *screen) {
+                watchScreen(screen);
+                refitText();
+            });
+        }
     }
+    watchScreen(handle ? handle->screen() : nullptr);
     scheduleGeocode();
 }
 

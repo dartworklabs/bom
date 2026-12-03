@@ -295,6 +295,7 @@ private slots:
     void menuWordsWithoutMnemonic();
     void pillsWrapWhenTheyDontFit();
     void pillWordsFitTheRoom();
+    void pillsRefitWhenTheFontChanges();
     void cameraName_data();
     void cameraName();
     void coordinates_data();
@@ -1247,6 +1248,63 @@ void InfoPanelTests::pillWordsFitTheRoom()
     QVERIFY(folder->toolTip().isEmpty());
     checkPills(panel);
     closeWindow(window);
+}
+
+void InfoPanelTests::pillsRefitWhenTheFontChanges()
+{
+    // The app's font changes while the panel keeps its size (nothing resizes it to refit it by):
+    // the pills and the rows are measured again in the new font, and the pills' words still fit.
+    // On a panel of its own at a fixed place, as in a window whose layout doesn't move.
+    const QFont original = QApplication::font();
+    const auto restore = qScopeGuard([&]() { QApplication::setFont(original); });
+    QWidget host;
+    host.resize(800, 700);
+    auto *panel = new BomInfoPanel(&host);
+    panel->setGeometry(500, 0, 300, 700);
+    const std::shared_ptr<FakeMetadata> metadata = fake;
+    panel->setMetadataReader([metadata](const QString &path) { return metadata->read(path); });
+    panel->setGeocoder(nullptr);
+    const QString photo = makePhoto("fontswap", "fontswap.png");
+    fake->set("fontswap.png", metadataAt(37.5665, 126.978, QStringLiteral("Camera")));
+    BomInfoPanel::Photo shown;
+    shown.path = photo;
+    shown.size = QFileInfo(photo).size();
+    shown.modified = QFileInfo(photo).lastModified();
+    shown.dimensions = QSize(64, 48);
+    shown.format = "png";
+    panel->setPhoto(shown);
+    panel->setOpen(true);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    QTRY_VERIFY(panel->mapsLink()->isVisible());
+    checkPills(panel);
+
+    for (const QString &family :
+         { QStringLiteral("Courier New"), QStringLiteral("Verdana"), original.family() }) {
+        QFont font = original;
+        font.setFamily(family);
+        QApplication::setFont(font);
+        QCoreApplication::processEvents();
+        const QString where = QStringLiteral("font %1").arg(family);
+        QVERIFY2(panel->geometry() == QRect(500, 0, 300, 700), qPrintable(where));
+        checkPills(panel);
+        if (QTest::currentTestFailed())
+            return;
+        // The rows too: the title in the new font
+        auto *title = panel->findChild<QLabel *>(QStringLiteral("infoTitle"));
+        QVERIFY2(title->font().family() == QApplication::font().family(), qPrintable(where));
+    }
+
+    // The screen's logical DPI changing, or the window moving to another screen, measures
+    // everything again too
+    QSignalSpy remeasured(panel, &BomInfoPanel::contentChanged);
+    QWindow *handle = host.windowHandle();
+    QVERIFY(handle && handle->screen());
+    emit handle->screen()->logicalDotsPerInchChanged(handle->screen()->logicalDotsPerInch());
+    QCOMPARE(remeasured.size(), 1);
+    emit handle->screenChanged(handle->screen());
+    QCOMPARE(remeasured.size(), 2);
+    checkPills(panel);
 }
 
 void InfoPanelTests::cameraName_data()

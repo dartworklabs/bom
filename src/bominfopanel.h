@@ -23,6 +23,7 @@ class BomInfoLink;
 class BomInfoCloseButton;
 class BomPillButton;
 class QAbstractButton;
+class QScreen;
 class QWindow;
 
 // The info panel on the right of the photo (spec §6.3), in place of the old file info dialog: the
@@ -231,6 +232,9 @@ private:
     // Puts what is known on the panel
     void rebuild();
     void layoutContent();
+    // Measures every text again (another font, another DPI): the rows and the pills
+    void refitText();
+    void watchScreen(QScreen *screen);
     // Sets a pill's words, smaller or shortened where they are wider than room
     void fitPill(BomPillButton *pill, const QString &words, int room);
     void setShown(bool shown);
@@ -279,6 +283,8 @@ private:
     // on the screen schedules the lookup, leaving it drops what is under way
     QPointer<QWidget> watchedWindow;
     QPointer<QWindow> watchedHandle;
+    // Its window's screen, whose logical DPI it follows
+    QPointer<QScreen> watchedScreen;
 
     QTimer holdTimer;
     QTimer geocodeTimer;
