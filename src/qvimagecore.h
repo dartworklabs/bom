@@ -11,6 +11,9 @@
 #include <QCache>
 #include <QElapsedTimer>
 #include <QHash>
+#ifdef QV_BUILDING_TESTS
+#  include <QMutex>
+#endif
 
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
 #  include <QColorSpace>
@@ -134,6 +137,10 @@ public:
         FileVersion svgRenderVersion;
         // An SVG rendered at one window's raster size, which other windows' loads can't use
         bool isRenderedForWindow = false;
+        // A preload that decoded nothing, as the image would take more of the cache than a preload
+        // may, by the size in its header or else by its file's size. It has no pixels, and so no
+        // version.
+        bool skippedForSize = false;
     };
 
     explicit QVImageCore(QObject *parent = nullptr);
@@ -142,10 +149,12 @@ public:
     static ReadData readFile(const QString &fileName, const QColorSpace &targetColorSpace,
                              int svgSize, unsigned reloadCount);
     // Like readFile, but with an expected version it decodes nothing from a file opened at
-    // another version (returning an error)
+    // another version (returning an error), and with a maximum cache cost (KiB, not negative)
+    // nothing that would cost more: decoded, where its header tells safely, or else by its file's
+    // size (returning no image, skippedForSize)
     static ReadData readFileOfVersion(const QString &fileName, const QColorSpace &targetColorSpace,
                                       int svgSize, unsigned reloadCount,
-                                      const FileVersion *expectedVersion);
+                                      const FileVersion *expectedVersion, qint64 maxCacheCost = -1);
     static ReadData readShownVersion(const QString &fileName, const QString &sourceFilePath,
                                      const FileVersion &shownVersion,
                                      const QColorSpace &targetColorSpace, unsigned reloadCount,
@@ -226,6 +235,17 @@ protected:
     FileDetails getEmptyFileDetails();
 
 private:
+    // Sets the cache's size and looks at what it holds, what is being preloaded and what preloads
+    // decoded
+    friend class ImageCoreTests;
+
+    // Caches pixels that aren't shown (a preload, a load set aside, a read for another display)
+    // only if they take at most maxUnshownCacheCost(), so they don't push out the images around
+    // the one shown. What is shown goes in with addToCache.
+    void addUnshownToCache(const ReadData &readData);
+    // Half the cache, in KiB
+    static qint64 maxUnshownCacheCost();
+
     void finishLoad(const ReadData &readData);
     // The file being read is still to be shown: it wasn't closed, and nothing else (or only it
     // again) was requested meanwhile
@@ -276,6 +296,12 @@ private:
     int colorSpaceConversion = -1;
 
     static QCache<QString, ReadData> imageCache;
+#ifdef QV_BUILDING_TESTS
+    // The files preloads decoded, which tests can't tell from the cache: their pixels may be
+    // dropped after decoding
+    static QStringList preloadDecodedFiles;
+    static QMutex preloadDecodedFilesMutex;
+#endif
 
     DirInfo lastDirInfo;
     unsigned randomSortSeed = 0;
