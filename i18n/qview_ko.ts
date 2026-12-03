@@ -338,34 +338,62 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="254"/>
+        <location filename="../src/bomemptyview.cpp" line="260"/>
         <source>No recent photos</source>
         <translation>최근에 본 사진이 없습니다</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="737"/>
+        <location filename="../src/bomemptyview.cpp" line="784"/>
         <source>Drag a photo here.</source>
         <translation>사진을 여기로 끌어 오세요.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="738"/>
+        <location filename="../src/bomemptyview.cpp" line="785"/>
         <source>Or pick one to open.</source>
         <translation>아니면 하나 골라 여세요.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="743"/>
+        <location filename="../src/bomemptyview.cpp" line="790"/>
         <source>Open Photo</source>
         <translation>사진 열기</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="747"/>
+        <location filename="../src/bomemptyview.cpp" line="794"/>
         <source>Recent</source>
         <translation>최근 항목</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="749"/>
+        <location filename="../src/bomemptyview.cpp" line="796"/>
         <source>Photos you opened recently</source>
         <translation>최근에 연 사진</translation>
+    </message>
+</context>
+<context>
+    <name>DefaultAppController</name>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="185"/>
+        <source>Open Photos with Bom</source>
+        <translation>사진을 Bom으로 열기</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="190"/>
+        <source>Photos open in another app.</source>
+        <translation>사진이 다른 앱에서 열려요.</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="195"/>
+        <source>Not Now</source>
+        <translation>나중에</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="204"/>
+        <source>1 photo type still opens in another app.</source>
+        <translation>사진 형식 1개는 아직 다른 앱에서 열려요.</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="205"/>
+        <source>%1 photo types still open in another app.</source>
+        <translation>사진 형식 %1개는 아직 다른 앱에서 열려요.</translation>
     </message>
 </context>
 <context>
@@ -1704,82 +1732,82 @@ You can reenable them in the options dialog.</source>
     <name>BomSettingsWindow</name>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="38"/>
-        <location filename="../src/bomsettingswindow.cpp" line="40"/>
         <source>Settings</source>
         <translation>설정</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="45"/>
+        <location filename="../src/bomsettingswindow.cpp" line="120"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation>바꾸면 바로 적용됩니다. 나머지는 ‘고급 설정’에 있습니다.</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="52"/>
+        <location filename="../src/bomsettingswindow.cpp" line="46"/>
         <source>Match System</source>
         <translation>시스템 설정 따르기</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="53"/>
+        <location filename="../src/bomsettingswindow.cpp" line="47"/>
         <source>Light</source>
         <translation>밝게</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="54"/>
+        <location filename="../src/bomsettingswindow.cpp" line="48"/>
         <source>Dark</source>
         <translation>어둡게</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <location filename="../src/bomsettingswindow.cpp" line="57"/>
         <source>Name</source>
         <translation>이름</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="63"/>
+        <location filename="../src/bomsettingswindow.cpp" line="58"/>
         <source>Date Modified</source>
         <translation>수정한 날짜</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <location filename="../src/bomsettingswindow.cpp" line="59"/>
         <source>Date Created</source>
         <translation>만든 날짜</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="65"/>
+        <location filename="../src/bomsettingswindow.cpp" line="60"/>
         <source>Size</source>
         <translation>크기</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <location filename="../src/bomsettingswindow.cpp" line="282"/>
         <source>Unknown</source>
         <translation>알 수 없음</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="81"/>
+        <location filename="../src/bomsettingswindow.cpp" line="77"/>
         <source>Go back to the first photo after the last</source>
         <translation>마지막 사진 다음에 처음으로 돌아가기</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="83"/>
+        <location filename="../src/bomsettingswindow.cpp" line="79"/>
         <source>Ask before deleting</source>
         <translation>지우기 전에 한 번 묻기</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="86"/>
+        <location filename="../src/bomsettingswindow.cpp" line="82"/>
         <source>Tell me when a new version is out</source>
         <translation>새 버전이 나오면 알려 주기</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="93"/>
+        <location filename="../src/bomsettingswindow.cpp" line="110"/>
         <source>Advanced Settings…</source>
         <translation>고급 설정…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="118"/>
+        <location filename="../src/bomsettingswindow.cpp" line="151"/>
         <source>Appearance</source>
         <translation>모양</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="119"/>
+        <location filename="../src/bomsettingswindow.cpp" line="152"/>
         <source>Photo Order</source>
         <translation>사진 순서</translation>
     </message>

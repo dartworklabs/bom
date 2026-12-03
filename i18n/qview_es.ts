@@ -333,34 +333,62 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="254"/>
+        <location filename="../src/bomemptyview.cpp" line="260"/>
         <source>No recent photos</source>
         <translation type="unfinished">No hay fotos recientes</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="737"/>
+        <location filename="../src/bomemptyview.cpp" line="784"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Arrastra una foto aquí.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="738"/>
+        <location filename="../src/bomemptyview.cpp" line="785"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">O elige una para abrirla.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="743"/>
+        <location filename="../src/bomemptyview.cpp" line="790"/>
         <source>Open Photo</source>
         <translation type="unfinished">Abrir foto</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="747"/>
+        <location filename="../src/bomemptyview.cpp" line="794"/>
         <source>Recent</source>
         <translation type="unfinished">Recientes</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="749"/>
+        <location filename="../src/bomemptyview.cpp" line="796"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Fotos que abriste recientemente</translation>
+    </message>
+</context>
+<context>
+    <name>DefaultAppController</name>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="185"/>
+        <source>Open Photos with Bom</source>
+        <translation type="unfinished">Abrir fotos con Bom</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="190"/>
+        <source>Photos open in another app.</source>
+        <translation type="unfinished">Las fotos se abren en otra app.</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="195"/>
+        <source>Not Now</source>
+        <translation type="unfinished">Ahora no</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="204"/>
+        <source>1 photo type still opens in another app.</source>
+        <translation type="unfinished">1 tipo de foto aún se abre en otra app.</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="205"/>
+        <source>%1 photo types still open in another app.</source>
+        <translation type="unfinished">%1 tipos de foto aún se abren en otra app.</translation>
     </message>
 </context>
 <context>
@@ -1583,82 +1611,82 @@ Es posible reactivarlas en el dialogo de opciones.</translation>
     <name>BomSettingsWindow</name>
     <message>
         <location filename="../src/bomsettingswindow.cpp" line="38"/>
-        <location filename="../src/bomsettingswindow.cpp" line="40"/>
         <source>Settings</source>
         <translation type="unfinished">Configuración</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="45"/>
+        <location filename="../src/bomsettingswindow.cpp" line="120"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation type="unfinished">Los cambios se aplican al instante. Todo lo demás está en Configuración avanzada.</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="52"/>
+        <location filename="../src/bomsettingswindow.cpp" line="46"/>
         <source>Match System</source>
         <translation type="unfinished">Igual que el sistema</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="53"/>
+        <location filename="../src/bomsettingswindow.cpp" line="47"/>
         <source>Light</source>
         <translation type="unfinished">Claro</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="54"/>
+        <location filename="../src/bomsettingswindow.cpp" line="48"/>
         <source>Dark</source>
         <translation type="unfinished">Oscuro</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <location filename="../src/bomsettingswindow.cpp" line="57"/>
         <source>Name</source>
         <translation type="unfinished">Nombre</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="63"/>
+        <location filename="../src/bomsettingswindow.cpp" line="58"/>
         <source>Date Modified</source>
         <translation type="unfinished">Fecha de modificación</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <location filename="../src/bomsettingswindow.cpp" line="59"/>
         <source>Date Created</source>
         <translation type="unfinished">Fecha de creación</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="65"/>
+        <location filename="../src/bomsettingswindow.cpp" line="60"/>
         <source>Size</source>
         <translation type="unfinished">Tamaño</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <location filename="../src/bomsettingswindow.cpp" line="282"/>
         <source>Unknown</source>
         <translation type="unfinished">Desconocido</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="81"/>
+        <location filename="../src/bomsettingswindow.cpp" line="77"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Volver a la primera foto después de la última</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="83"/>
+        <location filename="../src/bomsettingswindow.cpp" line="79"/>
         <source>Ask before deleting</source>
         <translation type="unfinished">Preguntar antes de eliminar</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="86"/>
+        <location filename="../src/bomsettingswindow.cpp" line="82"/>
         <source>Tell me when a new version is out</source>
         <translation type="unfinished">Avisarme cuando haya una nueva versión</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="93"/>
+        <location filename="../src/bomsettingswindow.cpp" line="110"/>
         <source>Advanced Settings…</source>
         <translation type="unfinished">Configuración avanzada…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="118"/>
+        <location filename="../src/bomsettingswindow.cpp" line="151"/>
         <source>Appearance</source>
         <translation type="unfinished">Apariencia</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="119"/>
+        <location filename="../src/bomsettingswindow.cpp" line="152"/>
         <source>Photo Order</source>
         <translation type="unfinished">Orden de las fotos</translation>
     </message>
