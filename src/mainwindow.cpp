@@ -1546,8 +1546,28 @@ void MainWindow::showDeletionNote(const DeletedPaths &deletion)
     noteDeletion = deletion;
 }
 
+bool MainWindow::trashIsRecycleBin()
+{
+    // Windows calls its Trash the Recycle Bin (the owner's choice for the notes, 2026-12-03)
+#ifdef Q_OS_WIN
+    return true;
+#else
+    return false;
+#endif
+}
+
 QString MainWindow::movedToTrashText()
 {
+    return movedToTrashText(trashIsRecycleBin());
+}
+
+QString MainWindow::movedToTrashText(bool recycleBin)
+{
+    if (recycleBin) {
+        //: The note after deleting a photo on Windows, whose Trash is the Recycle Bin
+        return tr("Moved to Recycle Bin");
+    }
+    //: The note after deleting a photo on macOS and Linux
     return tr("Moved to Trash");
 }
 
@@ -1559,6 +1579,16 @@ QString MainWindow::undoText()
 
 QString MainWindow::notInTrashText()
 {
+    return notInTrashText(trashIsRecycleBin());
+}
+
+QString MainWindow::notInTrashText(bool recycleBin)
+{
+    if (recycleBin) {
+        //: A note on Windows after Undo when the photo it would put back is no longer in the
+        //: Recycle Bin
+        return tr("Couldn't find it in the Recycle Bin");
+    }
     //: A note after Undo when the photo it would put back is no longer in the Trash
     return tr("Couldn't find it in the Trash");
 }

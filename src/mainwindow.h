@@ -160,11 +160,16 @@ public:
     void showToast(const QString &text, const QString &actionText, std::function<void()> onAction,
                    int msec = 4000);
 
-    // The note after moving a photo to the Trash (spec §6.8), and its action
+    // The note after moving a photo to the Trash (spec §6.8), and its action. The notes name the
+    // Trash as the system does: the Recycle Bin on Windows (trashIsRecycleBin()); the words for
+    // either are there on every system.
     static QString movedToTrashText();
+    static QString movedToTrashText(bool recycleBin);
     static QString undoText();
     // The note when Undo finds another item, or none, where the photo went in the Trash
     static QString notInTrashText();
+    static QString notInTrashText(bool recycleBin);
+    static bool trashIsRecycleBin();
 
     // Which item a "gio info" listing of a trash:/// item describes (Linux with a Qt older than
     // 5.15, which deletes through gio): its device and inode with its size and modification time,

@@ -98,6 +98,7 @@ private slots:
     void folderWithoutTrashAsksAndHasNoNote();
     void permanentDeleteHasNoNote();
     void testsNeverReachTheRealTrash();
+    void notesNameTheTrashAsTheSystemDoes();
     void koreanWords();
     void renderPreviews();
 
@@ -337,7 +338,7 @@ void DeleteTests::deletesWithoutAsking()
 
     // The note says so and offers Undo; Edit > Undo can too
     QVERIFY(toast->isShowing());
-    QCOMPARE(toast->text(), QStringLiteral("Moved to Trash"));
+    QCOMPARE(toast->text(), MainWindow::movedToTrashText());
     QCOMPARE(toast->actionText(), QStringLiteral("Undo"));
     QVERIFY(!toast->isHidden());
     QVERIFY(undoEnabled(window));
@@ -380,7 +381,7 @@ void DeleteTests::asksWhenTheUserWantsTo()
     QTRY_COMPARE(trash.asked.size(), 1);
     QVERIFY(!QFile::exists(photos.at(1)));
     QVERIFY(toast->isShowing());
-    QCOMPARE(toast->text(), QStringLiteral("Moved to Trash"));
+    QCOMPARE(toast->text(), MainWindow::movedToTrashText());
     QCOMPARE(qvApp->getSettingsManager().getBool(SettingsManager::Setting::AskDelete), true);
 
     closeWindow(window);
@@ -670,7 +671,7 @@ void DeleteTests::otherFileAtTheTrashPathStays()
     QVERIFY(!QFile::exists(photoA));
     QVERIFY(QFile::exists(trashPath));
     QVERIFY(toastA->isShowing());
-    QCOMPARE(toastA->text(), QStringLiteral("Couldn't find it in the Trash"));
+    QCOMPARE(toastA->text(), MainWindow::notInTrashText());
     QVERIFY(toastA->actionText().isEmpty());
     QVERIFY(!visibleMessageBox(windowA));
     // That deletion can't come back, so A has nothing left to undo
@@ -705,7 +706,7 @@ void DeleteTests::goneFromTheTrashSaysSo()
     triggerUndo(window);
     QVERIFY(!QFile::exists(photos.at(1)));
     QVERIFY(toast->isShowing());
-    QCOMPARE(toast->text(), QStringLiteral("Couldn't find it in the Trash"));
+    QCOMPARE(toast->text(), MainWindow::notInTrashText());
     QVERIFY(!visibleMessageBox(window));
     QCOMPARE(window->getDeletedFiles().size(), 1);
 
@@ -729,7 +730,7 @@ void DeleteTests::unknownItemHasNoUndo()
     window->askDeleteFile(false);
     QVERIFY(!QFile::exists(photos.at(0)));
     QVERIFY(toast->isShowing());
-    QCOMPARE(toast->text(), QStringLiteral("Moved to Trash"));
+    QCOMPARE(toast->text(), MainWindow::movedToTrashText());
     QVERIFY(toast->actionText().isEmpty());
     QVERIFY(toast->actionButton()->isHidden());
     QVERIFY(window->getDeletedFiles().isEmpty());
@@ -881,7 +882,7 @@ void DeleteTests::everyWayToDeleteIsTheSame()
         QCOMPARE(trash.asked.last(), QFileInfo(photos.at(i)).absoluteFilePath());
         QVERIFY2(!visibleMessageBox(window), qPrintable(way));
         QVERIFY2(toast->isShowing(), qPrintable(way));
-        QCOMPARE(toast->text(), QStringLiteral("Moved to Trash"));
+        QCOMPARE(toast->text(), MainWindow::movedToTrashText());
     }
 
     closeWindow(window);
@@ -989,20 +990,58 @@ void DeleteTests::testsNeverReachTheRealTrash()
     closeWindow(window);
 }
 
+void DeleteTests::notesNameTheTrashAsTheSystemDoes()
+{
+    // The owner's choice (2026-12-03): Windows says Recycle Bin, macOS and Linux Trash
+    QCOMPARE(MainWindow::movedToTrashText(true), QStringLiteral("Moved to Recycle Bin"));
+    QCOMPARE(MainWindow::movedToTrashText(false), QStringLiteral("Moved to Trash"));
+    QCOMPARE(MainWindow::notInTrashText(true),
+             QStringLiteral("Couldn't find it in the Recycle Bin"));
+    QCOMPARE(MainWindow::notInTrashText(false), QStringLiteral("Couldn't find it in the Trash"));
+#ifdef Q_OS_WIN
+    QVERIFY(MainWindow::trashIsRecycleBin());
+#else
+    QVERIFY(!MainWindow::trashIsRecycleBin());
+#endif
+    QCOMPARE(MainWindow::movedToTrashText(),
+             MainWindow::movedToTrashText(MainWindow::trashIsRecycleBin()));
+    QCOMPARE(MainWindow::notInTrashText(),
+             MainWindow::notInTrashText(MainWindow::trashIsRecycleBin()));
+
+    // And the note after a delete says it so
+    const QStringList photos = makeFolder("words", 2);
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
+    QVERIFY(openPhoto(window, photos.at(0)));
+    window->askDeleteFile(false);
+    auto *toast = window->findChild<BomToast *>();
+    QVERIFY(toast->isShowing());
+#ifdef Q_OS_WIN
+    QCOMPARE(toast->text(), QStringLiteral("Moved to Recycle Bin"));
+#else
+    QCOMPARE(toast->text(), QStringLiteral("Moved to Trash"));
+#endif
+    closeWindow(window);
+}
+
 void DeleteTests::koreanWords()
 {
     QTranslator translator;
     if (!loadKorean(translator))
         QSKIP("No Korean catalog in this build");
     QCoreApplication::installTranslator(&translator);
-    const QString moved = MainWindow::movedToTrashText();
+    const QString moved = MainWindow::movedToTrashText(false);
+    const QString movedToRecycleBin = MainWindow::movedToTrashText(true);
     const QString undo = MainWindow::undoText();
-    const QString notInTrash = MainWindow::notInTrashText();
+    const QString notInTrash = MainWindow::notInTrashText(false);
+    const QString notInRecycleBin = MainWindow::notInTrashText(true);
     QCoreApplication::removeTranslator(&translator);
-    // Appendix A
+    // Appendix A: Korean says 휴지통 on every system, Windows included
     QCOMPARE(moved, QString::fromUtf8("휴지통으로 옮겼어요"));
+    QCOMPARE(movedToRecycleBin, QString::fromUtf8("휴지통으로 옮겼어요"));
     QCOMPARE(undo, QString::fromUtf8("실행 취소"));
     QCOMPARE(notInTrash, QString::fromUtf8("휴지통에서 찾을 수 없어요"));
+    QCOMPARE(notInRecycleBin, QString::fromUtf8("휴지통에서 찾을 수 없어요"));
 }
 
 void DeleteTests::renderPreviews()

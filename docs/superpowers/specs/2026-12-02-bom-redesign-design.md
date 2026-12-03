@@ -308,5 +308,10 @@ qView의 포크를 이름만 바꾼 상태에서 벗어나 dartworklabs의 뷰�
 | 설정 | Go back to the first photo after the last · Ask before deleting · Tell me when a new version is out · Advanced Settings… | 마지막 사진 다음에 처음으로 돌아가기 · 지우기 전에 한 번 묻기 · 새 버전이 나오면 알려 주기 · 고급 설정… |
 | 기본 앱(빈 창·설정) | Photos open in another app. · Open Photos with Bom · Not Now | 사진이 다른 앱에서 열려요. · 사진을 Bom으로 열기 · 나중에 |
 | 기본 앱(남은 형식) | 1 photo type still opens in another app. / %1 photo types still open in another app. | 사진 형식 1개는 아직 다른 앱에서 열려요. / 사진 형식 %1개는 아직 다른 앱에서 열려요. |
+| 지우기 알림(macOS·Linux) | Moved to Trash · Undo | 휴지통으로 옮겼어요 · 실행 취소 |
+| 지우기 알림(Windows, 사용자 결정 2026-12-03) | Moved to Recycle Bin · Undo | 휴지통으로 옮겼어요 · 실행 취소 |
+| 실행 취소 실패 알림(macOS·Linux) — 휴지통에 그 사진이 없거나 다른 파일로 바뀜 | Couldn't find it in the Trash | 휴지통에서 찾을 수 없어요 |
+| 실행 취소 실패 알림(Windows) | Couldn't find it in the Recycle Bin | 휴지통에서 찾을 수 없어요 |
+| 빈 창 업데이트 알림(§6.14, 사용자 승인 2026-12-03) | A new version is out. · Get Version %1 · Not Now | 새 버전이 나왔어요. · 새 버전 %1 받기 · 나중에 |
 
 영어 문구도 화면 PR의 캡처 승인 범위에 든다(영어 시스템 캡처를 한 장씩 붙인다).
