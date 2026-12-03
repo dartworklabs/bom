@@ -169,9 +169,13 @@ void ShortcutManager::initializeShortcutsList()
                            "reloadfile",
                            keyBindingsToStringList(QKeySequence::Refresh),
                            {} });
-    // Ctrl+R (⌘R) rotates right, as in Preview, so Reload keeps the platform's other keys: none on
-    // macOS, F5 in GNOME
+    // Ctrl+R (⌘R) rotates right, as in Preview, so Reload keeps the platform's other keys (F5 in
+    // GNOME), and on macOS, where ⌘R was its only one, gets ⇧⌘R (the owner's choice, spec §6.10)
     shortcutsList.last().defaultShortcuts.removeAll(QKeySequence(Qt::CTRL | Qt::Key_R).toString());
+#ifdef Q_OS_MACOS
+    shortcutsList.last().defaultShortcuts
+            << QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R).toString();
+#endif
     shortcutsList.append({ tr("Open Containing Folder"), "opencontainingfolder", {}, {} });
     // Sets open containing folder action name to platform-appropriate alternative
 #ifdef Q_OS_WIN

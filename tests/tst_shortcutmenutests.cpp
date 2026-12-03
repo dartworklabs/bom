@@ -42,6 +42,8 @@ private slots:
     void keptDefaultsMove_data();
     void keptDefaultsMove();
     void keptDefaultsMoveOnce();
+    void reloadMovesOnEveryKeyboardScheme_data();
+    void reloadMovesOnEveryKeyboardScheme();
     void clearedStaysClearedOnEveryKeyboardScheme_data();
     void clearedStaysClearedOnEveryKeyboardScheme();
     void userKeyWinsOverNewDefault();
@@ -368,11 +370,18 @@ void ShortcutMenuTests::defaultsTable()
     QCOMPARE(entry(list, "fullscreen").defaultShortcuts, fullScreen);
     QCOMPARE(entry(list, "fullscreen").readableName, QStringLiteral("Full Screen"));
 
-    // Rename keeps Cmd+Return and F2; Reload loses Ctrl+R where the platform gave it that
+    // Rename keeps Cmd+Return and F2; Reload loses Ctrl+R where the platform gave it that, and
+    // has Shift+Cmd+R on macOS
     QCOMPARE(entry(list, "rename").defaultShortcuts,
              QStringList({ key(Qt::CTRL | Qt::Key_Return), key(Qt::Key_F2) }));
     QStringList reload = ShortcutManager::keyBindingsToStringList(QKeySequence::Refresh);
     reload.removeAll(ctrlR);
+#ifdef Q_OS_MACOS
+    reload << key(Qt::CTRL | Qt::SHIFT | Qt::Key_R);
+    QVERIFY(actionManager.getAction("reloadfile")
+                    ->shortcuts()
+                    .contains(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R)));
+#endif
     QCOMPARE(entry(list, "reloadfile").defaultShortcuts, reload);
 
     // In the menus only, and assignable in Advanced Settings: the flips, Random, Share
@@ -423,6 +432,7 @@ void ShortcutMenuTests::defaultsTable()
 void ShortcutMenuTests::defaultsOnEveryKeyboardScheme_data()
 {
     QTest::addColumn<QString>("scheme");
+    // Reload's keys from the scheme (Shift+Cmd+R comes on top in macOS builds)
     QTest::addColumn<QStringList>("reload");
     QTest::addColumn<QStringList>("fullScreen");
     const QString f = key(Qt::Key_F);
@@ -456,7 +466,11 @@ void ShortcutMenuTests::defaultsOnEveryKeyboardScheme()
     ShortcutManager::setKeyBindings(previous);
     qvApp->getShortcutManager().updateShortcuts();
 
-    QCOMPARE(entry(list, "reloadfile").defaultShortcuts, reload);
+    QStringList expectedReload = reload;
+#ifdef Q_OS_MACOS
+    expectedReload << key(Qt::CTRL | Qt::SHIFT | Qt::Key_R);
+#endif
+    QCOMPARE(entry(list, "reloadfile").defaultShortcuts, expectedReload);
     QStringList expectedFullScreen = fullScreen;
 #ifdef Q_OS_WIN
     expectedFullScreen << key(Qt::ALT | Qt::Key_Return);
@@ -490,6 +504,9 @@ void ShortcutMenuTests::keptDefaultsMove_data()
     const QStringList refresh = ShortcutManager::keyBindingsToStringList(QKeySequence::Refresh);
     QStringList newReload = refresh;
     newReload.removeAll(ctrlR);
+#ifdef Q_OS_MACOS
+    newReload << key(Qt::CTRL | Qt::SHIFT | Qt::Key_R);
+#endif
     QStringList oldRename = { key(Qt::CTRL | Qt::Key_Return), key(Qt::Key_F2) };
     if (!refresh.contains(ctrlR))
         oldRename << ctrlR;
@@ -617,6 +634,58 @@ void ShortcutMenuTests::keptDefaultsMoveOnce()
     QCOMPARE(settings.value("shortcuts/rotateright").toStringList(), QStringList(key(Qt::Key_Up)));
 }
 
+void ShortcutMenuTests::reloadMovesOnEveryKeyboardScheme_data()
+{
+    QTest::addColumn<QString>("scheme");
+    // What an older version saved: the scheme's Refresh keys
+    QTest::addColumn<QStringList>("saved");
+    // Reload's new default in this build
+    QTest::addColumn<QStringList>("inUse");
+    const QString ctrlR = key(Qt::CTRL | Qt::Key_R);
+    const QString f5 = key(Qt::Key_F5);
+    QStringList shiftCtrlR;
+#ifdef Q_OS_MACOS
+    shiftCtrlR << key(Qt::CTRL | Qt::SHIFT | Qt::Key_R);
+#endif
+    // macOS: the old Cmd+R moves to Shift+Cmd+R
+    QTest::newRow("macOS, Cmd+R") << "mac" << QStringList(ctrlR) << shiftCtrlR;
+    QTest::newRow("GNOME, Ctrl+R and F5")
+            << "gnome" << QStringList({ ctrlR, f5 }) << QStringList(f5) + shiftCtrlR;
+    for (const char *scheme : { "windows", "x11", "kde" })
+        QTest::addRow("%s, F5", scheme)
+                << scheme << QStringList(f5) << QStringList(f5) + shiftCtrlR;
+}
+
+void ShortcutMenuTests::reloadMovesOnEveryKeyboardScheme()
+{
+    QFETCH(QString, scheme);
+    QFETCH(QStringList, saved);
+    QFETCH(QStringList, inUse);
+
+    {
+        QSettings settings;
+        settings.remove(ShortcutManager::defaultsVersionKey);
+        settings.setValue("shortcuts/reloadfile", saved);
+    }
+    const auto previous = ShortcutManager::setKeyBindings(schemeBindings(scheme));
+    QList<ShortcutManager::SShortcut> list;
+    {
+        ShortcutManager manager;
+        list = manager.getShortcutsList();
+    }
+    ShortcutManager::setKeyBindings(previous);
+
+    // Forgotten, so Reload follows its new default, which no other item has
+    QVERIFY(!QSettings().contains("shortcuts/reloadfile"));
+    QCOMPARE(entry(list, "reloadfile").shortcuts, inUse);
+    for (const auto &shortcut : list) {
+        if (shortcut.name == QLatin1String("reloadfile"))
+            continue;
+        for (const QString &sequence : inUse)
+            QVERIFY2(!shortcut.defaultShortcuts.contains(sequence), qPrintable(shortcut.name));
+    }
+}
+
 void ShortcutMenuTests::clearedStaysClearedOnEveryKeyboardScheme_data()
 {
     QTest::addColumn<QString>("scheme");
@@ -729,6 +798,10 @@ void ShortcutMenuTests::advancedSettingsListsNewDefaults()
              QStringList({ native(QKeySequence(Qt::CTRL | Qt::Key_Return)),
                            native(QKeySequence(Qt::Key_F2)) }));
     QCOMPARE(capsOf("fullscreen").value(0), native(QKeySequence(Qt::Key_F)));
+    QVERIFY(!capsOf("reloadfile").contains(native(QKeySequence(Qt::CTRL | Qt::Key_R))));
+#ifdef Q_OS_MACOS
+    QVERIFY(capsOf("reloadfile").contains(native(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R))));
+#endif
     for (const char *name : { "mirror", "flip", "randomfile", "share" })
         QVERIFY2(capsOf(name).isEmpty(), name);
     QCOMPARE(nameOf("fullscreen"), QStringLiteral("Full Screen"));
