@@ -4,6 +4,9 @@
 #include <QVariant>
 #include <QVector>
 
+class QLocale;
+class QTranslator;
+
 struct SettingData
 {
     QVariant defaultValue;
@@ -68,6 +71,11 @@ public:
 
     bool loadTranslation() const;
 
+    // Loads Qt's own translation for a locale from a directory of Qt's catalogs: Qt Base's, or
+    // else the qt_<language> one
+    static bool loadQtTranslation(QTranslator &translator, const QLocale &locale,
+                                  const QString &directory);
+
     void loadSettings();
 
     // String-based access (legacy)
@@ -88,6 +96,9 @@ public:
 
     // Direct enum-based access to setting data
     const SettingData &getSettingData(Setting setting) const;
+
+    // Saves one setting and reloads, so every window shows it at once
+    void setSetting(Setting setting, const QVariant &value);
 
 signals:
     void settingsUpdated();

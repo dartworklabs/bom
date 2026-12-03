@@ -810,92 +810,92 @@ No write permission or file is read-only.</source>
         <translation>窗口</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="39"/>
-        <source>Back&amp;ground color:</source>
-        <translation>背景颜色(&amp;G)：</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="166"/>
+        <source>Background color</source>
+        <translation>背景颜色</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="56"/>
+        <location filename="../src/qvoptionsdialog.ui" line="221"/>
         <source>Changes the amount of information displayed in the titlebar</source>
         <translation>标题栏显示信息</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="59"/>
-        <source>Titlebar text:</source>
-        <translation>标题栏文本:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="224"/>
+        <source>Titlebar text</source>
+        <translation>标题栏文本</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="66"/>
-        <source>&amp;Basic</source>
-        <translation>最简(&amp;B)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="268"/>
+        <source>Basic</source>
+        <translation>最简</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="73"/>
-        <source>&amp;Minimal</source>
-        <translation>基本(&amp;M)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="275"/>
+        <source>Minimal</source>
+        <translation>基本</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="83"/>
-        <source>&amp;Practical</source>
-        <translation>适量(&amp;P)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="285"/>
+        <source>Practical</source>
+        <translation>适量</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="90"/>
-        <source>&amp;Verbose</source>
-        <translation>详细(&amp;V)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="292"/>
+        <source>Verbose</source>
+        <translation>详细</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="110"/>
+        <location filename="../src/qvoptionsdialog.ui" line="354"/>
         <location filename="../src/qvoptionsdialog.ui" line="120"/>
         <source>Control when the window should resize to fit the image&apos;s actual size</source>
         <translation>控制窗口适应图像尺寸的时机</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="113"/>
-        <source>Window matches image size:</source>
-        <translation>窗口适应图像尺寸:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="357"/>
+        <source>Window matches image size</source>
+        <translation>窗口适应图像尺寸</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="127"/>
+        <location filename="../src/qvoptionsdialog.ui" line="387"/>
         <source>Never</source>
         <translation>从不</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="132"/>
+        <location filename="../src/qvoptionsdialog.ui" line="392"/>
         <source>When launching</source>
         <translation>启动时</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="137"/>
+        <location filename="../src/qvoptionsdialog.ui" line="397"/>
         <source>When opening images</source>
         <translation>打开图像时</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="145"/>
-        <source>Minimum size:</source>
-        <translation>最小尺寸:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="426"/>
+        <source>Minimum size</source>
+        <translation>最小尺寸</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="152"/>
+        <location filename="../src/qvoptionsdialog.ui" line="449"/>
         <source>Control the minimum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>窗口适应图像的最小尺寸</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="155"/>
+        <location filename="../src/qvoptionsdialog.ui" line="452"/>
         <location filename="../src/qvoptionsdialog.ui" line="187"/>
         <source>% of screen size</source>
         <translation>% 屏幕大小</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="174"/>
+        <location filename="../src/qvoptionsdialog.ui" line="492"/>
         <location filename="../src/qvoptionsdialog.ui" line="184"/>
         <source>Control the maximum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>窗口适应图像的最大尺寸</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="177"/>
-        <source>Maximum size:</source>
-        <translation>最大尺寸:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="495"/>
+        <source>Maximum size</source>
+        <translation>最大尺寸</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="219"/>
@@ -908,24 +908,24 @@ No write permission or file is read-only.</source>
         <translation>总是深色标题栏(&amp;T)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="232"/>
+        <location filename="../src/qvoptionsdialog.ui" line="580"/>
         <source>Show menubar</source>
         <translation>显示菜单栏</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="239"/>
+        <location filename="../src/qvoptionsdialog.ui" line="597"/>
         <source>Choose whether or not to display the titlebar text while in fullscreen</source>
         <translation>选择是否在全屏显示时展示标题栏</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="242"/>
+        <location filename="../src/qvoptionsdialog.ui" line="600"/>
         <source>Show titlebar text in fullscreen</source>
         <translation>全屏时显示标题栏</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="249"/>
-        <source>&amp;Quit on last window closed</source>
-        <translation>最后一个窗口关闭时退出(&amp;Q)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="607"/>
+        <source>Quit on last window closed</source>
+        <translation>最后一个窗口关闭时退出</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="257"/>
@@ -933,50 +933,50 @@ No write permission or file is read-only.</source>
         <translation>图像</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="263"/>
-        <source>Scaling:</source>
-        <translation>缩放比例:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="696"/>
+        <source>Scaling</source>
+        <translation>缩放比例</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="270"/>
+        <location filename="../src/qvoptionsdialog.ui" line="740"/>
         <source>Turn this off to see individual pixels</source>
         <translation>关闭此选项以查看单个像素</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="273"/>
-        <source>&amp;Bilinear filtering</source>
-        <translation>双线性过滤(&amp;B)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="743"/>
+        <source>Bilinear filtering</source>
+        <translation>双线性过滤</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="283"/>
+        <location filename="../src/qvoptionsdialog.ui" line="753"/>
         <source>Images appear aliased (having jagged edges) without this, but it is faster</source>
         <translation>关闭后图像变形(有锯齿状边缘),但显示更快</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="286"/>
-        <source>&amp;Image scaling</source>
-        <translation>图像缩放(&amp;I)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="756"/>
+        <source>Image scaling</source>
+        <translation>图像缩放</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="296"/>
+        <location filename="../src/qvoptionsdialog.ui" line="766"/>
         <source>Choose whether or not the image continues to be scaled when zooming above the window size (can be laggier with large images)</source>
         <translation>当超过窗口大小时是否继续缩放图像(在大图像上可能会更慢)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="299"/>
-        <source>&amp;Scaling above window size</source>
-        <translation>缩放到窗口大小以上(&amp;S)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="769"/>
+        <source>Scaling above window size</source>
+        <translation>缩放到窗口大小以上</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="309"/>
+        <location filename="../src/qvoptionsdialog.ui" line="834"/>
         <location filename="../src/qvoptionsdialog.ui" line="319"/>
         <source>The amount to zoom every scroll wheel click</source>
         <translation>每次滚轮点击的缩放量</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="312"/>
-        <source>Zoom amount:</source>
-        <translation>缩放量:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="837"/>
+        <source>Zoom amount</source>
+        <translation>缩放量</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="341"/>
@@ -989,68 +989,68 @@ No write permission or file is read-only.</source>
         <translation>滚动和缩放(&amp;Z)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="367"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1083"/>
         <source>Stop the image from going past its actual size when resizing the window - you can still zoom past it though</source>
         <translation>在调整窗口大小时,阻止图像超过其实际大小 - 但您仍然可以缩放它</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="370"/>
-        <source>Image resizes &amp;past actual size</source>
-        <translation>图像大小超过实际大小(&amp;P)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1086"/>
+        <source>Image resizes past actual size</source>
+        <translation>图像大小超过实际大小</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="386"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1032"/>
         <location filename="../src/qvoptionsdialog.ui" line="408"/>
         <source>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</source>
         <translation>拟合到窗口时忽略图像的选定边(某些边将超出窗口边界)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="390"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1062"/>
         <source>Fit whole image</source>
         <translation>适应整个图像</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="395"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1067"/>
         <source>Fit height</source>
         <translation>适应高度</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="400"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1072"/>
         <source>Fit width</source>
         <translation>适应宽度</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="411"/>
-        <source>On window resize:</source>
-        <translation>调整窗口大小时:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1035"/>
+        <source>On window resize</source>
+        <translation>调整窗口大小时</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="431"/>
+        <location filename="../src/qvoptionsdialog.ui" line="954"/>
         <source>Choose whether or not zooming in and out above 100% zoom will zoom towards the cursor</source>
         <translation>当缩放到100%以上时是否向鼠标方向缩放</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="434"/>
-        <source>Zoom &amp;towards cursor</source>
+        <location filename="../src/qvoptionsdialog.ui" line="957"/>
+        <source>Zoom towards cursor</source>
         <translation>向鼠标缩放</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="457"/>
-        <source>Color space conversion:</source>
-        <translation>色彩空间转换：</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1151"/>
+        <source>Color space conversion</source>
+        <translation>色彩空间转换</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="476"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1180"/>
         <source>Auto-detect</source>
         <translation>自动检测</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="481"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1185"/>
         <source>sRGB</source>
         <translation>sRGB (标准红绿蓝色彩空间)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="486"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1190"/>
         <source>Display P3</source>
         <translation>显示P3</translation>
     </message>
@@ -1060,12 +1060,12 @@ No write permission or file is read-only.</source>
         <translation>其他</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="511"/>
-        <source>Sort files by:</source>
-        <translation>文件排序:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1391"/>
+        <source>Sort files by</source>
+        <translation>文件排序</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="519"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1415"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
@@ -1074,177 +1074,177 @@ No write permission or file is read-only.</source>
         <translation type="vanished">修改日期</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="534"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1430"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="539"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1435"/>
         <source>Type</source>
         <translation>类型</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="544"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1440"/>
         <source>Random</source>
         <translation>随机</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="552"/>
-        <source>A&amp;scending</source>
-        <translation>升序(&amp;S)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1451"/>
+        <source>Ascending</source>
+        <translation>升序</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="562"/>
-        <source>D&amp;escending</source>
-        <translation>降序(&amp;E)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1461"/>
+        <source>Descending</source>
+        <translation>降序</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="582"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1523"/>
         <location filename="../src/qvoptionsdialog.ui" line="592"/>
         <source>Controls the amount of images preloaded</source>
         <translation>控制预加载的图像数量</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="585"/>
-        <source>Preloading:</source>
-        <translation>预加载:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1526"/>
+        <source>Preloading</source>
+        <translation>预加载</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="471"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1175"/>
         <location filename="../src/qvoptionsdialog.ui" line="599"/>
         <source>Disabled</source>
         <translation>禁用</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="17"/>
-        <source>Settings</source>
-        <translation>设置</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="20"/>
+        <source>Advanced Settings</source>
+        <translation type="unfinished">高级设置</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="524"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1420"/>
         <source>Date Modified</source>
         <translation>修改日期</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="529"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1425"/>
         <source>Date Created</source>
         <translation>创建日期</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="604"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1561"/>
         <source>Adjacent</source>
         <translation>下一个</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="609"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1566"/>
         <source>Extended</source>
         <translation>扩展</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="617"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1577"/>
         <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
         <translation>控制Bom是否在到达文件夹末尾后返回到第一个项目</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="620"/>
-        <source>&amp;Loop through folders</source>
-        <translation>循环浏览文件夹(&amp;L)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1580"/>
+        <source>Loop through folders</source>
+        <translation>循环浏览文件夹</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="643"/>
-        <source>Slideshow direction:</source>
-        <translation>幻灯片放映方向:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1645"/>
+        <source>Slideshow direction</source>
+        <translation>幻灯片放映方向</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="651"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1669"/>
         <source>Forward</source>
         <translation>前进</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="656"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1674"/>
         <source>Backward</source>
         <translation>后退</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="664"/>
-        <source>Slideshow timer:</source>
-        <translation>幻灯片计时器:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1703"/>
+        <source>Slideshow timer</source>
+        <translation>幻灯片计时器</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="671"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1726"/>
         <source> sec</source>
         <translation> 秒</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="703"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1895"/>
         <source>Detect supported files in folder even if extension isn&apos;t recognized (may be slow with larger/network folders)</source>
         <translation>根据内容识别文件，忽略扩展名（对于较大的/网络文件夹可能会很慢）</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="706"/>
-        <source>Allow &amp;MIME content detection</source>
-        <translation>允许检测 MIME 内容(&amp;M)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1898"/>
+        <source>Allow MIME content detection</source>
+        <translation>允许检测 MIME 内容</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="713"/>
-        <source>Save &amp;recent files</source>
-        <translation>保存最近的文件(&amp;R)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1905"/>
+        <source>Save recent files</source>
+        <translation>保存最近的文件</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="720"/>
-        <source>&amp;Update notifications on startup</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1912"/>
+        <source>Update notifications on startup</source>
         <extracomment>The notifications are for new Bom releases</extracomment>
-        <translation>启动时更新通知(&amp;U)</translation>
+        <translation>启动时更新通知</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="501"/>
-        <source>Language:</source>
-        <translation>语言:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1306"/>
+        <source>Language</source>
+        <translation>语言</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="727"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1919"/>
         <source>Skip hidden files when browsing to the next/previous file</source>
         <translation>浏览到下一个/上一个文件时跳过隐藏文件</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="730"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1922"/>
         <source>Skip hidden files</source>
         <extracomment>Don&apos;t view files with &apos;hidden&apos; attribute</extracomment>
         <translation>跳过隐藏文件</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="741"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1830"/>
         <source>Move Back</source>
         <translation>后退</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="746"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1835"/>
         <source>Do Nothing</source>
         <translation>不执行</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="751"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1840"/>
         <source>Move Forward</source>
         <translation>前进</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="759"/>
-        <source>After deletion:</source>
-        <translation>删除后：</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1803"/>
+        <source>After deletion</source>
+        <translation>删除后</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="766"/>
-        <source>&amp;Ask before deleting files</source>
-        <translation>删除文件前询问(&amp;A)</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1851"/>
+        <source>Ask before deleting files</source>
+        <translation>删除文件前询问</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="787"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2060"/>
         <location filename="../src/qvoptionsdialog.ui" line="835"/>
         <source>Shortcuts</source>
         <translation>快捷键</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="830"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2055"/>
         <source>Action</source>
         <translation>动作</translation>
     </message>
@@ -1584,6 +1584,90 @@ No write permission or file is read-only.</source>
 You can reenable them in the options dialog.</source>
         <translation>已禁用更新通知.
 你可以在选项中重新启用它们.</translation>
+    </message>
+</context>
+<context>
+    <name>BomSettingsWindow</name>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="38"/>
+        <location filename="../src/bomsettingswindow.cpp" line="40"/>
+        <source>Settings</source>
+        <translation type="unfinished">设置</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="45"/>
+        <source>Changes apply right away. Everything else is in Advanced Settings.</source>
+        <translation type="unfinished">更改会立即生效。其他选项都在“高级设置”中。</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="52"/>
+        <source>Match System</source>
+        <translation type="unfinished">跟随系统</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="53"/>
+        <source>Light</source>
+        <translation type="unfinished">浅色</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="54"/>
+        <source>Dark</source>
+        <translation type="unfinished">深色</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <source>Name</source>
+        <translation type="unfinished">名称</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="63"/>
+        <source>Date Modified</source>
+        <translation type="unfinished">修改日期</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <source>Date Created</source>
+        <translation type="unfinished">创建日期</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="65"/>
+        <source>Size</source>
+        <translation type="unfinished">大小</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">未知</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
+        <source>Go back to the first photo after the last</source>
+        <translation type="unfinished">最后一张照片之后回到第一张</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="83"/>
+        <source>Ask before deleting</source>
+        <translation type="unfinished">删除前询问</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="86"/>
+        <source>Tell me when a new version is out</source>
+        <translation type="unfinished">有新版本时通知我</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="93"/>
+        <source>Advanced Settings…</source>
+        <translation type="unfinished">高级设置…</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="118"/>
+        <source>Appearance</source>
+        <translation type="unfinished">外观</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="119"/>
+        <source>Photo Order</source>
+        <translation type="unfinished">照片顺序</translation>
     </message>
 </context>
 </TS>

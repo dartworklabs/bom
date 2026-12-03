@@ -35,6 +35,9 @@ namespace BomTheme {
 struct Palette
 {
     QColor canvas, ink, muted, faint, soft, softHover, hover, hairline, bar, accent;
+    // The settings windows' grouped cards (well, with a fine well-edge), a switch's track when off,
+    // the outline of an unchecked box, and raised chips (key caps, number fields on a card)
+    QColor well, wellEdge, track, edge, chip;
 };
 
 // The appearance setting, or the system's when it is 0

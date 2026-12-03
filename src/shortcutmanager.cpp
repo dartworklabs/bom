@@ -17,9 +17,25 @@ void ShortcutManager::updateShortcuts()
     settings.beginGroup("shortcuts");
 
     // Set all shortcuts to the user-set shortcut or the default
+    QStringList fixedShortcuts;
     for (auto &shortcut : shortcutsList) {
-        shortcut.shortcuts =
+        shortcut.savedShortcuts =
                 settings.value(shortcut.name, shortcut.defaultShortcuts).toStringList();
+        if (shortcut.editable) {
+            shortcut.shortcuts = shortcut.savedShortcuts;
+        } else {
+            shortcut.shortcuts = shortcut.defaultShortcuts;
+            fixedShortcuts << shortcut.shortcuts;
+        }
+    }
+    // A key the platform fixes for one item isn't another's while the app runs, even if saved for
+    // it before it was fixed; the saved choice itself is left as it is
+    const QStringList &takenShortcuts = fixedShortcuts;
+    for (auto &shortcut : shortcutsList) {
+        if (shortcut.editable) {
+            for (const QString &takenShortcut : takenShortcuts)
+                shortcut.shortcuts.removeAll(takenShortcut);
+        }
     }
 
     // Set all action shortcuts now that the shortcuts have changed
@@ -181,6 +197,14 @@ void ShortcutManager::initializeShortcutsList()
         < QOperatingSystemVersion(QOperatingSystemVersion::MacOS, 13)) {
         shortcutsList.last().readableName = tr("Preferences");
     }
+#ifdef Q_OS_MACOS
+    // The application menu's standard Settings item: Qt's native menu gives it ⌘, (macOS's
+    // QKeySequence::Preferences) whatever the action's shortcut is, with Qt's Cocoa platform
+    // whether or not COCOA_LOADED. So it is fixed, and no other shortcut may take ⌘,.
+    shortcutsList.last().defaultShortcuts =
+            QStringList(QKeySequence(Qt::CTRL | Qt::Key_Comma).toString());
+    shortcutsList.last().editable = false;
+#endif
     // mac exclusive shortcuts
 #ifdef Q_OS_MACOS
     shortcutsList.append(

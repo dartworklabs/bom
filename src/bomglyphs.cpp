@@ -83,6 +83,39 @@ void glyphPaths(BomGlyph glyph, QPainterPath &stroke, QPainterPath &fill)
     case BomGlyph::ChevronDown:
         polyline(stroke, { { 5, 7 }, { 9, 11 }, { 13, 7 } });
         break;
+    case BomGlyph::Window:
+        stroke.addRoundedRect(QRectF(2.4, 3.4, 13.2, 11.2), 2.2, 2.2);
+        polyline(stroke, { { 2.4, 6.9 }, { 15.6, 6.9 } });
+        break;
+    case BomGlyph::Sliders:
+        polyline(stroke, { { 2.5, 5.5 }, { 4.4, 5.5 } });
+        stroke.addEllipse(QPointF(6.5, 5.5), 2, 2);
+        polyline(stroke, { { 8.6, 5.5 }, { 15.5, 5.5 } });
+        polyline(stroke, { { 2.5, 12.5 }, { 9.4, 12.5 } });
+        stroke.addEllipse(QPointF(11.5, 12.5), 2, 2);
+        polyline(stroke, { { 13.6, 12.5 }, { 15.5, 12.5 } });
+        break;
+    case BomGlyph::Keyboard:
+        stroke.addRoundedRect(QRectF(2, 4.4, 14, 9.2), 2, 2);
+        for (const qreal x : { 5.2, 7.75, 10.25, 12.8 })
+            fill.addEllipse(QPointF(x, 7.6), 0.75, 0.75);
+        polyline(stroke, { { 6.6, 10.6 }, { 11.4, 10.6 } });
+        break;
+    case BomGlyph::ChevronUpDown:
+        // A popup's ⌃⌄
+        polyline(stroke, { { 5.8, 7.2 }, { 9, 4.2 }, { 12.2, 7.2 } });
+        polyline(stroke, { { 5.8, 10.8 }, { 9, 13.8 }, { 12.2, 10.8 } });
+        break;
+    case BomGlyph::ChevronRight:
+        polyline(stroke, { { 6.9, 3.8 }, { 12.1, 9 }, { 6.9, 14.2 } });
+        break;
+    case BomGlyph::ChevronUp:
+        // ChevronDown turned over
+        polyline(stroke, { { 5, 11 }, { 9, 7 }, { 13, 11 } });
+        break;
+    case BomGlyph::Check:
+        polyline(stroke, { { 3.6, 9.6 }, { 7.3, 13.2 }, { 14.4, 5 } });
+        break;
     }
 }
 
