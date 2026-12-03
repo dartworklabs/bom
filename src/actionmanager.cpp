@@ -255,8 +255,10 @@ void ActionManager::untrackClonedActions(const QList<QAction *> &actions)
             if (key.length() != 0)
                 menuCloneLibrary.remove(key, menu);
         } else {
-            QString key = action->data().toStringList().first();
-            actionCloneLibrary.remove(key, action);
+            // An action with no key (such as the share menu's copies) was never tracked
+            const QStringList data = action->data().toStringList();
+            if (!data.isEmpty())
+                actionCloneLibrary.remove(data.first(), action);
         }
     }
 }

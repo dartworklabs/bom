@@ -331,6 +331,46 @@
     </message>
 </context>
 <context>
+    <name>BomControlBar</name>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <source>Previous</source>
+        <translation type="unfinished">Önceki</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <source>Next</source>
+        <translation type="unfinished">Sonraki</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <source>Rotate</source>
+        <translation type="unfinished">Döndür</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <source>Share</source>
+        <translation type="unfinished">Paylaş</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <source>Delete</source>
+        <translation type="unfinished">Sil</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <source>Info</source>
+        <translation type="unfinished">Bilgi</translation>
+    </message>
+    <message>
+        <location filename="../src/bomcontrolbar.cpp" line="725"/>
+        <location filename="../src/bomcontrolbar.cpp" line="751"/>
+        <source>%1 / %2</source>
+        <extracomment>The photo&apos;s place among the photos in its folder, as in &quot;3 / 9&quot;</extracomment>
+        <translation type="unfinished">%1 / %2</translation>
+    </message>
+</context>
+<context>
     <name>BomEmptyView</name>
     <message>
         <location filename="../src/bomemptyview.cpp" line="261"/>

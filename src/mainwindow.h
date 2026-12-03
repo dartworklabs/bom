@@ -7,11 +7,16 @@
 #include "openwith.h"
 
 #include <QMainWindow>
+#include <QPointer>
 #include <QShortcut>
 #include <QNetworkAccessManager>
 #include <QStack>
 
+#include <functional>
+
+class BomControlBar;
 class BomEmptyView;
+class BomToast;
 
 namespace Ui {
 class MainWindow;
@@ -117,6 +122,18 @@ public:
 
     void toggleFullScreen();
 
+    // Share: macOS's share menu pointing at anchor (the bar's Share button by default), elsewhere
+    // the Open With menu above it
+    void sharePhoto(QWidget *anchor = nullptr);
+
+    // A note over the photo, 10 above the bar (or in its place while it is hidden), with an action
+    // such as "Undo" after it. A new note replaces the one showing.
+    void showToast(const QString &text, const QString &actionText, std::function<void()> onAction,
+                   int msec = 4000);
+
+    // Whether the apps that open the photo showing are still being looked up (Open With, Share)
+    bool isOpenWithLookupPending() const;
+
     int getTitlebarOverlap() const;
 
     // The user's own background colour, or else the theme's canvas
@@ -171,6 +188,24 @@ private:
     // Shows the empty window's guide while there is no photo and none is loading
     void updateEmptyView();
 
+    // Places the bar in the photo area, the note above it and the "Loading…" pill above both
+    void layoutOverlays();
+
+    // The bar's "3 / 9": the place of the photo showing
+    void updateBarPosition();
+
+    // The share menu's apps for its file, then "Other..."
+    void fillShareMenu();
+
+    // Where the share menu goes: next to its button (above it when there is room), wholly inside
+    // the screen's available area and never over the button. Too big for every side, it keeps as
+    // many apps as fit (shortened to the width) and "Other..." last.
+    QRect placeShareMenu();
+    // The available area of the screen the share menu's button is on (or nearest to)
+    QRect shareMenuArea() const;
+    // Leaves out apps from the end, and shortens their names, until the menu fits room
+    void fitShareMenu(const QSize &room);
+
     void showErrorMessage(const QString &text, const QString &informativeText = {});
 
 #ifdef COCOA_LOADED
@@ -182,6 +217,25 @@ private:
     QVGraphicsView *graphicsView;
 
     BomEmptyView *emptyView;
+
+    BomControlBar *controlBar;
+
+    BomToast *toast;
+
+    // Where there is no share menu, Share shows the apps that open the photo: the last ones found
+    // (and the file they are for, and the file a lookup is under way for), and the menu showing
+    // them for a file
+    QList<OpenWith::OpenWithItem> resolvedOpenWithItems;
+    QString resolvedOpenWithPath;
+    QString requestedOpenWithPath;
+    QPointer<QMenu> shareMenu;
+    QString shareMenuPath;
+    // The button the share menu shows next to, on the screen
+    QRect shareMenuAnchor;
+    // A lookup of the apps that open the photo is under way
+    bool openWithLookupRunning = false;
+
+    bool layingOutOverlays = false;
 
     QMenu *contextMenu;
     QMenu *virtualMenu;

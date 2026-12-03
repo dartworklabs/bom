@@ -32,6 +32,9 @@ set(TEST_SOURCES
     ../src/bomglyphs.cpp
     ../src/bompillbutton.cpp
     ../src/bomemptyview.cpp
+    ../src/bomfloatingface.cpp
+    ../src/bomcontrolbar.cpp
+    ../src/bomtoast.cpp
     ../src/bomnotices.cpp
 )
 
@@ -94,8 +97,9 @@ function(qview_add_test target test_name test_source)
         target_link_libraries(${target} PRIVATE ${PLATFORM_SPECIFIC_LIBS})
     endif()
 
-    # Add compile definitions
+    # Add compile definitions; QV_BUILDING_TESTS turns on what the sources record only for tests
     target_compile_definitions(${target} PRIVATE
+        QV_BUILDING_TESTS
         "VERSION=${PROJECT_VERSION}"
         "QV_VERSION_STRING=\"${PROJECT_VERSION}\""
         "QV_GITHUB_REPO=\"${QV_GITHUB_REPO}\""
@@ -122,8 +126,10 @@ add_dependencies(imageformatstests fakeheifplugin)
 target_compile_definitions(imageformatstests PRIVATE
     "FAKE_HEIF_PLUGIN=\"$<TARGET_FILE:fakeheifplugin>\"")
 
-# How decoded images are prepared for the cache and the window's pixmap; needs no screen
-qview_add_test(imagecoretests ImageCoreTests tst_imagecoretests.cpp)
+# How decoded images are prepared for the cache and the window's pixmap, and which images are
+# preloaded; needs no screen. It starts the app, whose Cocoa functions would write its macOS
+# defaults.
+qview_add_test(imagecoretests ImageCoreTests tst_imagecoretests.cpp HEADLESS)
 set_tests_properties(ImageCoreTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # Starting the app and opening its first window load no image format plugin on macOS; needs no
@@ -158,6 +164,21 @@ endif()
 
 # Bom's palette, type and the appearance setting
 qview_add_test(themetests ThemeTests tst_themetests.cpp)
+
+# The bar over the photo, its notes, the photo's insets and the loading pill. It shows windows,
+# so it runs offscreen without the Cocoa functions (the share menu falls back to Open With).
+qview_add_test(controlbartests ControlBarTests tst_controlbartests.cpp HEADLESS)
+set_tests_properties(ControlBarTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+# The photo window posed for screenshots from environment variables, which only builds for manual
+# testing have: built as one (QV_TEST_IDENTITY), offscreen like the bar's tests
+qview_add_test(testposetests TestPoseTests tst_testposetests.cpp HEADLESS)
+target_compile_definitions(testposetests PRIVATE QV_TEST_IDENTITY)
+set_tests_properties(TestPoseTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+# The poses are read once per run: a second run with BOM_TEST_BAR=pinned alone
+add_test(NAME TestPoseTestsPinned COMMAND testposetests)
+set_tests_properties(TestPoseTestsPinned PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=pinned")
 
 # The empty window's guide, the shared glyphs and shadows, and no welcome dialog
 qview_add_test(emptyviewtests EmptyViewTests tst_emptyviewtests.cpp)
