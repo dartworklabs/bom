@@ -130,9 +130,13 @@ set_tests_properties(StartupTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscre
 # The brand SVGs compiled into the app
 qview_add_test(brandtests BrandTests tst_brandtests.cpp)
 
-# The simple Settings window and the advanced dialog behind it, also in Korean when lrelease can
-# compile the catalog
+# The simple Settings window and the advanced dialog behind it
 qview_add_test(settingswindowtests SettingsWindowTests tst_settingswindowtests.cpp)
+
+# The menus' icons, order and wording
+qview_add_test(menutests MenuTests tst_menutests.cpp)
+
+# Both also look at Bom's Korean, when lrelease can compile the catalog
 if(TARGET Qt${QT_VERSION_MAJOR}::lrelease)
     set(KO_CATALOG_QM "${CMAKE_CURRENT_BINARY_DIR}/catalogs/qview_ko.qm")
     add_custom_command(OUTPUT "${KO_CATALOG_QM}"
@@ -141,8 +145,11 @@ if(TARGET Qt${QT_VERSION_MAJOR}::lrelease)
             -qm "${KO_CATALOG_QM}"
         DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../i18n/qview_ko.ts"
         VERBATIM)
-    target_sources(settingswindowtests PRIVATE "${KO_CATALOG_QM}")
-    target_compile_definitions(settingswindowtests PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")
+    add_custom_target(kocatalog DEPENDS "${KO_CATALOG_QM}")
+    foreach(KO_TEST settingswindowtests menutests)
+        add_dependencies(${KO_TEST} kocatalog)
+        target_compile_definitions(${KO_TEST} PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")
+    endforeach()
 endif()
 
 # Bom's palette, type and the appearance setting

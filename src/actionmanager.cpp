@@ -7,6 +7,99 @@
 #include <QSettings>
 #include <QMimeDatabase>
 #include <QFileIconProvider>
+#include <QDesktopServices>
+
+namespace {
+
+struct MenuIcon
+{
+    const char *key;
+    // SF Symbols 1 to 3, so all are there on the deployment target (macOS 12 with Qt 6.8; the
+    // Qt 5 build for older Macs shows none below macOS 11, as there are no symbols there)
+    const char *symbol;
+    BomGlyph glyph;
+};
+
+// Every item of the menu bar's menus and of the context menu has one (MenuTests checks)
+const MenuIcon menuIcons[] = {
+    // File
+    { "newwindow", "macwindow.badge.plus", BomGlyph::WindowPlus },
+    { "open", "folder", BomGlyph::Folder },
+    { "openurl", "link", BomGlyph::Link },
+    { "recents", "clock", BomGlyph::Clock },
+    { "clearrecents", "xmark.circle", BomGlyph::Close },
+    { "openwith", "arrow.up.forward.app", BomGlyph::OpenWith },
+    { "openwithother", "ellipsis.circle", BomGlyph::More },
+    { "opencontainingfolder", "finder", BomGlyph::FinderFolder },
+    { "showfileinfo", "info.circle", BomGlyph::Info },
+    { "reloadfile", "arrow.clockwise", BomGlyph::Reload },
+    { "closewindow", "xmark", BomGlyph::Close },
+    { "closeallwindows", "xmark", BomGlyph::Close },
+    { "quit", "power", BomGlyph::Power },
+    // Edit
+    { "undo", "arrow.uturn.backward", BomGlyph::Undo },
+    { "copy", "doc.on.doc", BomGlyph::Copy },
+    { "paste", "doc.on.clipboard", BomGlyph::Paste },
+    { "rename", "pencil", BomGlyph::Pencil },
+    { "delete", "trash", BomGlyph::Trash },
+    { "deletepermanent", "xmark.bin", BomGlyph::Trash },
+    // View
+    { "view", "magnifyingglass", BomGlyph::Search },
+    { "zoomin", "plus.magnifyingglass", BomGlyph::ZoomIn },
+    { "zoomout", "minus.magnifyingglass", BomGlyph::ZoomOut },
+    { "resetzoom", "arrow.up.left.and.down.right.magnifyingglass", BomGlyph::ZoomFit },
+    { "originalsize", "1.magnifyingglass", BomGlyph::ZoomActual },
+    { "rotateleft", "rotate.left", BomGlyph::RotateLeft },
+    { "rotateright", "rotate.right", BomGlyph::Rotate },
+    { "mirror", "arrow.left.and.right.righttriangle.left.righttriangle.right",
+      BomGlyph::FlipHorizontal },
+    { "flip", "arrow.up.and.down.righttriangle.up.righttriangle.down", BomGlyph::FlipVertical },
+    { "fullscreen", "arrow.up.left.and.arrow.down.right", BomGlyph::FullScreen },
+    // Go
+    { "firstfile", "backward.end", BomGlyph::First },
+    { "previousfile", "chevron.left", BomGlyph::Previous },
+    { "nextfile", "chevron.right", BomGlyph::Next },
+    { "lastfile", "forward.end", BomGlyph::Last },
+    { "randomfile", "shuffle", BomGlyph::Shuffle },
+    // Tools
+    { "tools", "wrench.and.screwdriver", BomGlyph::Sliders },
+    { "slideshow", "play.rectangle", BomGlyph::Slideshow },
+    { "pause", "pause", BomGlyph::Pause },
+    { "nextframe", "forward.frame", BomGlyph::NextFrame },
+    { "decreasespeed", "tortoise", BomGlyph::Slower },
+    { "resetspeed", "speedometer", BomGlyph::ResetSpeed },
+    { "increasespeed", "hare", BomGlyph::Faster },
+    { "saveframeas", "square.and.arrow.down", BomGlyph::Save },
+    { "options", "gearshape", BomGlyph::Gear },
+    // Help
+    { "help", "questionmark.circle", BomGlyph::Question },
+    { "about", "info.circle", BomGlyph::Info },
+    { "github", "globe", BomGlyph::Globe },
+};
+
+const MenuIcon *findMenuIcon(const QString &key)
+{
+    for (const MenuIcon &entry : menuIcons) {
+        if (key == QLatin1String(entry.key))
+            return &entry;
+    }
+    return nullptr;
+}
+
+// On macOS the menus get SF Symbols on their native items. Qt clears an item's image whenever it
+// updates the item (its text, its state), so they go on again each time the menu opens.
+void keepMenuSymbols(QMenu *menu)
+{
+#ifdef COCOA_LOADED
+    QObject::connect(menu, &QMenu::aboutToShow, menu,
+                     [menu] { QVCocoaFunctions::setMenuSymbols(menu); });
+    QVCocoaFunctions::setMenuSymbols(menu);
+#else
+    Q_UNUSED(menu)
+#endif
+}
+
+} // namespace
 
 #include <utility>
 
@@ -187,12 +280,17 @@ QMenuBar *ActionManager::buildMenuBar(QWidget *parent)
 
 #ifdef Q_OS_MACOS
     addCloneOfAction(fileMenu, "newwindow");
+    fileMenu->addSeparator();
 #endif
     addCloneOfAction(fileMenu, "open");
     addCloneOfAction(fileMenu, "openurl");
     fileMenu->addMenu(buildRecentsMenu(true, fileMenu));
-    addCloneOfAction(fileMenu, "reloadfile");
     fileMenu->addSeparator();
+    fileMenu->addMenu(buildOpenWithMenu(fileMenu));
+    addCloneOfAction(fileMenu, "opencontainingfolder");
+    addCloneOfAction(fileMenu, "showfileinfo");
+    fileMenu->addSeparator();
+    addCloneOfAction(fileMenu, "reloadfile");
 #ifdef Q_OS_MACOS
     fileMenu->addSeparator();
     addCloneOfAction(fileMenu, "closewindow");
@@ -201,10 +299,6 @@ QMenuBar *ActionManager::buildMenuBar(QWidget *parent)
 #ifdef COCOA_LOADED
     QVCocoaFunctions::setAlternate(fileMenu, fileMenu->actions().length() - 1);
 #endif
-    fileMenu->addSeparator();
-    fileMenu->addMenu(buildOpenWithMenu(fileMenu));
-    addCloneOfAction(fileMenu, "opencontainingfolder");
-    addCloneOfAction(fileMenu, "showfileinfo");
     fileMenu->addSeparator();
     addCloneOfAction(fileMenu, "quit");
 
@@ -259,6 +353,23 @@ QMenuBar *ActionManager::buildMenuBar(QWidget *parent)
     menuBar->addMenu(buildHelpMenu(false, menuBar));
     // End of help menu
 
+    const auto menuActions = menuBar->actions();
+    for (const QAction *menuAction : menuActions) {
+        QMenu *menu = menuAction->menu();
+        if (!menu)
+            continue;
+        keepMenuSymbols(menu);
+        const auto actions = menu->actions();
+        for (const QAction *action : actions) {
+            if (action->menu())
+                keepMenuSymbols(action->menu());
+        }
+    }
+#ifdef COCOA_LOADED
+    // The application menu's and the Window menu's own items too
+    QVCocoaFunctions::watchStandardMenuSymbols();
+#endif
+
     return menuBar;
 }
 
@@ -267,15 +378,15 @@ QMenu *ActionManager::buildViewMenu(bool addIcon, QWidget *parent)
     auto *viewMenu = new QMenu(tr("&View"), parent);
     viewMenu->menuAction()->setData("view");
     if (addIcon)
-        viewMenu->setIcon(QIcon::fromTheme("zoom-fit-best"));
+        viewMenu->setIcon(submenuIcon("view", QIcon::fromTheme("zoom-fit-best")));
 
     addCloneOfAction(viewMenu, "zoomin");
     addCloneOfAction(viewMenu, "zoomout");
     addCloneOfAction(viewMenu, "resetzoom");
     addCloneOfAction(viewMenu, "originalsize");
     viewMenu->addSeparator();
-    addCloneOfAction(viewMenu, "rotateright");
     addCloneOfAction(viewMenu, "rotateleft");
+    addCloneOfAction(viewMenu, "rotateright");
     viewMenu->addSeparator();
     addCloneOfAction(viewMenu, "mirror");
     addCloneOfAction(viewMenu, "flip");
@@ -290,10 +401,14 @@ QMenu *ActionManager::buildToolsMenu(bool addIcon, QWidget *parent)
 {
     auto *toolsMenu = new QMenu(tr("&Tools"), parent);
     toolsMenu->menuAction()->setData("tools");
-    if (addIcon)
-        toolsMenu->setIcon(QIcon::fromTheme("configure", QIcon::fromTheme("preferences-other")));
+    if (addIcon) {
+        toolsMenu->setIcon(submenuIcon(
+                "tools", QIcon::fromTheme("configure", QIcon::fromTheme("preferences-other"))));
+    }
 
-    addCloneOfAction(toolsMenu, "saveframeas");
+    // The slideshow first, then what only animated images use
+    addCloneOfAction(toolsMenu, "slideshow");
+    toolsMenu->addSeparator();
     addCloneOfAction(toolsMenu, "pause");
     addCloneOfAction(toolsMenu, "nextframe");
     toolsMenu->addSeparator();
@@ -301,7 +416,8 @@ QMenu *ActionManager::buildToolsMenu(bool addIcon, QWidget *parent)
     addCloneOfAction(toolsMenu, "resetspeed");
     addCloneOfAction(toolsMenu, "increasespeed");
     toolsMenu->addSeparator();
-    addCloneOfAction(toolsMenu, "slideshow");
+    addCloneOfAction(toolsMenu, "saveframeas");
+    toolsMenu->addSeparator();
     // The menu bar's copy is the macOS application menu's settings item, by role, as translated
     // words ("설정…") don't start with "Setting" the way Qt's guess needs. A context menu keeps
     // its copy where it is.
@@ -318,9 +434,11 @@ QMenu *ActionManager::buildHelpMenu(bool addIcon, QWidget *parent)
     auto *helpMenu = new QMenu(tr("&Help"), parent);
     helpMenu->menuAction()->setData("help");
     if (addIcon)
-        helpMenu->setIcon(QIcon::fromTheme("help-about"));
+        helpMenu->setIcon(submenuIcon("help", QIcon::fromTheme("help-about")));
 
     addCloneOfAction(helpMenu, "about");
+    helpMenu->addSeparator();
+    addCloneOfAction(helpMenu, "github");
 
     menuCloneLibrary.insert(helpMenu->menuAction()->data().toString(), helpMenu);
     return helpMenu;
@@ -330,7 +448,7 @@ QMenu *ActionManager::buildRecentsMenu(bool includeClearAction, QWidget *parent)
 {
     auto *recentsMenu = new QMenu(tr("Open &Recent"), parent);
     recentsMenu->menuAction()->setData("recents");
-    recentsMenu->setIcon(QIcon::fromTheme("document-open-recent"));
+    recentsMenu->setIcon(submenuIcon("recents", QIcon::fromTheme("document-open-recent")));
 
     connect(recentsMenu, &QMenu::aboutToShow, this, [this] { this->loadRecentsList(); });
 
@@ -475,7 +593,7 @@ QMenu *ActionManager::buildOpenWithMenu(QWidget *parent)
 {
     auto *openWithMenu = new QMenu(tr("Open With"), parent);
     openWithMenu->menuAction()->setData("openwith");
-    openWithMenu->setIcon(QIcon::fromTheme("system-run"));
+    openWithMenu->setIcon(submenuIcon("openwith", QIcon::fromTheme("system-run")));
     openWithMenu->setDisabled(true);
 
     for (int i = 0; i < openWithMaxLength; i++) {
@@ -515,7 +633,7 @@ void ActionManager::actionTriggered(QAction *triggeredAction)
     auto key = triggeredAction->data().toStringList().first();
 
     // For some actions, do not look for a relevant window
-    QStringList windowlessActions = { "newwindow", "quit", "clearrecents", "open" };
+    QStringList windowlessActions = { "newwindow", "quit", "clearrecents", "open", "github" };
 #ifdef Q_OS_MACOS
     windowlessActions << "about" << "options";
 #endif
@@ -575,6 +693,8 @@ void ActionManager::actionTriggered(QAction *triggeredAction, MainWindow *releva
         qvApp->openAboutDialog(relevantWindow);
     } else if (key == "clearrecents") {
         qvApp->getActionManager().clearRecentsList();
+    } else if (key == "github") {
+        QDesktopServices::openUrl(repositoryUrl());
     }
 
     // The great filter
@@ -762,11 +882,12 @@ void ActionManager::initializeActionLibrary()
     rotateLeftAction->setData({ "disable" });
     actionLibrary.insert("rotateleft", rotateLeftAction);
 
-    auto *mirrorAction = new QAction(QIcon::fromTheme("object-flip-horizontal"), tr("&Mirror"));
+    auto *mirrorAction =
+            new QAction(QIcon::fromTheme("object-flip-horizontal"), tr("Flip &Horizontal"));
     mirrorAction->setData({ "disable" });
     actionLibrary.insert("mirror", mirrorAction);
 
-    auto *flipAction = new QAction(QIcon::fromTheme("object-flip-vertical"), tr("&Flip"));
+    auto *flipAction = new QAction(QIcon::fromTheme("object-flip-vertical"), tr("Flip &Vertical"));
     flipAction->setData({ "disable" });
     actionLibrary.insert("flip", flipAction);
 
@@ -855,6 +976,9 @@ void ActionManager::initializeActionLibrary()
 #endif
     actionLibrary.insert("about", aboutAction);
 
+    auto *gitHubAction = new QAction(tr("Bom on &GitHub"));
+    actionLibrary.insert("github", gitHubAction);
+
     //: This is for clearing the recents menu
     auto *clearRecentsAction = new QAction(QIcon::fromTheme("edit-delete"), tr("Clear &Menu"));
     actionLibrary.insert("clearrecents", clearRecentsAction);
@@ -881,7 +1005,52 @@ void ActionManager::initializeActionLibrary()
 
         if (data.last().contains("disable"))
             value->setEnabled(false);
+
+#ifndef Q_OS_MACOS
+        // Bom's glyphs rather than the desktop theme's icons (macOS menus get SF Symbols natively)
+        BomGlyph glyph;
+        if (menuGlyph(key, glyph))
+            value->setIcon(glyphIcon(glyph));
+#endif
     }
+}
+
+QIcon ActionManager::submenuIcon(const QString &key, const QIcon &themeIcon)
+{
+#ifndef Q_OS_MACOS
+    BomGlyph glyph;
+    if (menuGlyph(key, glyph))
+        return glyphIcon(glyph);
+#else
+    Q_UNUSED(key)
+#endif
+    return themeIcon;
+}
+
+QString ActionManager::actionKey(const QAction *action)
+{
+    const QStringList data = action->data().toStringList();
+    return data.isEmpty() ? QString() : data.constFirst();
+}
+
+QString ActionManager::menuSymbolName(const QString &key)
+{
+    const MenuIcon *entry = findMenuIcon(key);
+    return entry ? QString::fromLatin1(entry->symbol) : QString();
+}
+
+bool ActionManager::menuGlyph(const QString &key, BomGlyph &glyph)
+{
+    const MenuIcon *entry = findMenuIcon(key);
+    if (!entry)
+        return false;
+    glyph = entry->glyph;
+    return true;
+}
+
+QUrl ActionManager::repositoryUrl()
+{
+    return QUrl(QStringLiteral("https://github.com/" QV_GITHUB_REPO));
 }
 
 QIcon ActionManager::getCacheableMenuIcon(const QString &cacheKey, const QIcon &icon)

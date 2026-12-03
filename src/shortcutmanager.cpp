@@ -154,10 +154,14 @@ void ShortcutManager::initializeShortcutsList()
                            "rotateleft",
                            QStringList(QKeySequence(Qt::Key_Down).toString()),
                            {} });
-    shortcutsList.append(
-            { tr("Mirror"), "mirror", QStringList(QKeySequence(Qt::Key_F).toString()), {} });
-    shortcutsList.append(
-            { tr("Flip"), "flip", QStringList(QKeySequence(Qt::CTRL | Qt::Key_F).toString()), {} });
+    shortcutsList.append({ tr("Flip Horizontal"),
+                           "mirror",
+                           QStringList(QKeySequence(Qt::Key_F).toString()),
+                           {} });
+    shortcutsList.append({ tr("Flip Vertical"),
+                           "flip",
+                           QStringList(QKeySequence(Qt::CTRL | Qt::Key_F).toString()),
+                           {} });
 
     // Fixes alt+enter only working with numpad enter when using qt's standard keybinds
 #ifdef Q_OS_WIN

@@ -120,6 +120,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     auto &actionManager = qvApp->getActionManager();
 
     contextMenu = new QMenu(this);
+    contextMenu->setObjectName("contextMenu");
 
     actionManager.addCloneOfAction(contextMenu, "open");
     actionManager.addCloneOfAction(contextMenu, "openurl");

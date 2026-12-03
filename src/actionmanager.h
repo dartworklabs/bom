@@ -1,10 +1,12 @@
 #ifndef MENUBUILDER_H
 #define MENUBUILDER_H
 
+#include "bomglyphs.h"
 #include "mainwindow.h"
 
 #include <QMenuBar>
 #include <QMultiHash>
+#include <QUrl>
 
 class ActionManager : public QObject
 {
@@ -129,6 +131,19 @@ public:
 
     static QIcon getCacheableMenuIcon(const QString &cacheKey, const QIcon &icon);
 
+    // An action's key, the first string of its data ("open"); a submenu's own action has the
+    // submenu's key ("recents")
+    static QString actionKey(const QAction *action);
+
+    // What a menu item of an action or submenu shows beside its words: an SF Symbol on macOS (as
+    // macOS 26's own apps), a Bom glyph on Windows and Linux. Empty, or false, for keys that have
+    // none (the recent files and the apps under Open With show their own icons).
+    static QString menuSymbolName(const QString &key);
+    static bool menuGlyph(const QString &key, BomGlyph &glyph);
+
+    // The repository the Help menu's "Bom on GitHub" opens, the one the About window links to
+    static QUrl repositoryUrl();
+
     const QList<SRecent> &getRecentsList() const { return recentsList; }
 
     const QHash<QString, QAction *> &getActionLibrary() const { return actionLibrary; }
@@ -141,6 +156,9 @@ signals:
 
 protected:
     void initializeActionLibrary();
+
+    // A submenu's icon in a context menu: Bom's line icon, or the theme's on macOS
+    static QIcon submenuIcon(const QString &key, const QIcon &themeIcon);
 
     static bool hasAncestor(QObject *object, QObject *ancestor);
 
