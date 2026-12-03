@@ -48,7 +48,7 @@ QByteArray normalizedFormat(const QByteArray &format)
     return key;
 }
 
-Photo readPhoto(const QString &path)
+Photo readPhoto(const QString &path, const std::function<QString(const QString &)> &identity)
 {
     Photo photo;
     const QFileInfo info(path);
@@ -56,7 +56,13 @@ Photo readPhoto(const QString &path)
     photo.fileName = info.fileName();
     photo.baseName = info.completeBaseName();
     photo.suffix = info.suffix();
+    // Which file it is, before its header is read
+    if (identity)
+        photo.identity = identity(photo.path);
     photo.bytes = info.size();
+#ifdef COCOA_LOADED
+    photo.metadataKept = imageIOCanRead(photo.path);
+#endif
     QImageReader reader(path);
     reader.setAutoTransform(true);
     photo.format = normalizedFormat(reader.format());
@@ -200,14 +206,11 @@ QString copyName(const Photo &photo, const Settings &settings,
     return {};
 }
 
-QString copyName(const Photo &photo, const Settings &settings)
+QStringList namesIn(const QString &folder)
 {
-    const QDir folder = QFileInfo(photo.path).absoluteDir();
-    return copyName(photo, settings, [&folder](const QString &name) {
-        const QFileInfo info(folder.filePath(name));
-        // A dangling link takes the name too
-        return info.exists() || info.isSymLink();
-    });
+    // System: links to nothing take a name too
+    return QDir(folder).entryList(QDir::AllEntries | QDir::Hidden | QDir::System
+                                  | QDir::NoDotAndDotDot);
 }
 
 qint64 estimatedBytes(const Photo &photo, const Settings &settings)
@@ -236,20 +239,28 @@ Output outputFor(const Photo &photo, const Settings &settings)
 
 QSize fittedSize(const QSize &shown, const QSize &wanted)
 {
-    if (wanted.isEmpty() || shown.isEmpty())
-        return wanted;
-    // The same shape, give or take the rounding of an edge
+    if (shown.isEmpty())
+        return {};
+    if (wanted.isEmpty())
+        return shown;
+    QSize fitted = wanted;
+    // Not the same shape, give or take the rounding of an edge: another photo now, its own shape
+    // within the size
     const qint64 cross =
             qAbs(qint64(shown.width()) * wanted.height() - qint64(shown.height()) * wanted.width());
-    if (cross <= qMax(shown.width(), shown.height()))
-        return wanted;
-    // Another photo now: its own shape within the size, never larger than it is
-    const QSize fitted = shown.scaled(wanted, Qt::KeepAspectRatio);
-    return fitted.width() > shown.width() ? shown : fitted.expandedTo(QSize(1, 1));
+    if (cross > qMax(shown.width(), shown.height()))
+        fitted = shown.scaled(wanted, Qt::KeepAspectRatio).expandedTo(QSize(1, 1));
+    // Whichever way, never larger than the photo in either edge
+    if (fitted.width() > shown.width() || fitted.height() > shown.height())
+        return shown;
+    return fitted;
 }
 
-QByteArray encodeWithQt(const QString &source, const Output &output, QString *error)
+QByteArray encodeWithQt(const QString &source, const Output &output, QString *error,
+                        bool *metadataKept)
 {
+    if (metadataKept)
+        *metadataKept = false;
     QImageReader reader(source);
     reader.setAutoTransform(true);
     // The reader scales before it turns the photo
@@ -292,25 +303,12 @@ QByteArray encodeWithQt(const QString &source, const Output &output, QString *er
     return buffer.data();
 }
 
-QByteArray encode(const QString &source, const Output &output, QString *error)
+QByteArray encode(const QString &source, const Output &output, QString *error, bool *metadataKept)
 {
 #ifdef COCOA_LOADED
-    QString imageIOError;
-    QByteArray data = encodeWithImageIO(source, output, &imageIOError);
-    if (!data.isEmpty())
-        return data;
-    // What ImageIO can't read (a kind only a Qt plugin knows), Qt may; Qt can't write HEIC or TIFF
-    const QByteArray format = normalizedFormat(output.format);
-    if (format == "jpeg" || format == "png") {
-        data = encodeWithQt(source, output, nullptr);
-        if (!data.isEmpty())
-            return data;
-    }
-    if (error)
-        *error = imageIOError;
-    return {};
+    return encodeOnMac(source, output, error, metadataKept);
 #else
-    return encodeWithQt(source, output, error);
+    return encodeWithQt(source, output, error, metadataKept);
 #endif
 }
 

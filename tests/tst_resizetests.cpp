@@ -14,6 +14,7 @@
 #include <QLabel>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMutex>
 #include <QPainter>
 #include <QPointer>
 #include <QPushButton>
@@ -21,6 +22,7 @@
 #include <QSettings>
 #include <QSpinBox>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QTranslator>
 
 #include <atomic>
@@ -31,32 +33,85 @@ using PhotoResize::Settings;
 
 namespace {
 
-// The Trash as the tests make it: a folder of their own that files move into, or a location
-// without one (a Synology Drive folder, say), where nothing moves
+// The Trash as the tests make it: a folder of their own that files move into. It can refuse files
+// by name (a location without a Trash, say, or one file it can't take), move one but not say where,
+// or hold a call until let go. It is called on the resizer's thread.
 struct FakeTrash
 {
-    enum class Mode { Move, Unsupported };
-
     QString folder;
-    Mode mode = Mode::Move;
+    // Refuses every file, or those of these names
+    bool refuseAll = false;
+    QStringList refuse;
+    // Moves it, but answers with no place (as a Trash whose item can't be looked at)
+    bool silent = false;
+    // Waits for this before moving a file, and says it started
+    QSemaphore *gate = nullptr;
+    std::atomic<int> waiting{ 0 };
+
+    QMutex mutex;
     QStringList asked;
+    // Where the files that went went
+    QStringList moved;
     int count = 0;
 
     QVCocoaFunctions::TrashResult operator()(const QString &path)
     {
-        asked.append(path);
+        {
+            const QMutexLocker lock(&mutex);
+            asked.append(path);
+        }
+        if (gate) {
+            ++waiting;
+            gate->acquire();
+        }
         QVCocoaFunctions::TrashResult result;
-        if (mode == Mode::Unsupported) {
+        const QString name = QFileInfo(path).fileName();
+        if (refuseAll || refuse.contains(name)) {
             result.trashUnsupported = true;
             result.errorDescription = QStringLiteral("The operation couldn't be completed.");
             return result;
         }
-        const QString target = QDir(folder).filePath(
-                QStringLiteral("%1-%2").arg(++count).arg(QFileInfo(path).fileName()));
+        QString target;
+        {
+            const QMutexLocker lock(&mutex);
+            target = QDir(folder).filePath(QStringLiteral("%1-%2").arg(++count).arg(name));
+        }
         result.success = QFile::rename(path, target);
-        if (result.success)
-            result.pathInTrash = target;
+        if (result.success) {
+            const QMutexLocker lock(&mutex);
+            moved.append(target);
+            if (!silent)
+                result.pathInTrash = target;
+        }
         return result;
+    }
+
+    QStringList askedNames()
+    {
+        const QMutexLocker lock(&mutex);
+        const QStringList paths = asked;
+        QStringList names;
+        for (const QString &path : paths)
+            names << QFileInfo(path).fileName();
+        return names;
+    }
+
+    QString lastMoved()
+    {
+        const QMutexLocker lock(&mutex);
+        return moved.isEmpty() ? QString() : moved.constLast();
+    }
+
+    void reset()
+    {
+        const QMutexLocker lock(&mutex);
+        refuseAll = false;
+        refuse.clear();
+        silent = false;
+        gate = nullptr;
+        waiting = 0;
+        asked.clear();
+        moved.clear();
     }
 };
 
@@ -68,10 +123,19 @@ QByteArray digest(const QString &path)
     return QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256);
 }
 
+QByteArray magic(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    return file.read(3).toHex();
+}
+
 // The files in a folder, hidden ones too, by name
 QStringList filesIn(const QString &folder)
 {
-    return QDir(folder).entryList(QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDir::Name);
+    return QDir(folder).entryList(QDir::Files | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot,
+                                  QDir::Name);
 }
 
 // A made-up picture (never a real photo): sky, sun and a hill, so that it compresses like one
@@ -115,8 +179,8 @@ bool loadKorean(QTranslator &translator)
 } // namespace
 
 // Resize… (spec §6.15): what each choice gives, the copies' names, the work (copies, or originals
-// replaced with theirs in a stand-in Trash), stopping it, Undo, the window as captured, and the way
-// from the photo window. Photos are made by the tests in folders of their own; nothing here
+// replaced through a stand-in Trash, never for good), Stop, Undo, the window as captured, and the
+// way from the photo window. Photos are made by the tests in folders of their own; nothing here
 // reaches the real Trash.
 class ResizeTests : public QObject
 {
@@ -138,13 +202,23 @@ private slots:
     void copyTakesTheNextFreeName();
     void undoLeavesChangedCopies();
     void replacesThroughTheTrashAndUndoes();
-    void folderWithoutTrashAsksFirst();
-    void stopMidFolderLeavesNothing();
-    void photoChangedMeanwhileIsLeft();
+    void trashRefusingOneSavesThatOneAsACopy();
+    void noTrashSavesCopies();
+    void trashThatCantSayWhereSavesACopy();
+    void replacedAsJpegTakesTheNewExtension();
+    void failedInstallBringsTheOriginalBack();
+    void failedRestoreKeepsTheOriginalInTheTrash();
+    void photoChangedBeforeItsTurnIsLeft();
+    void photoChangedWhileMadeSmallerIsLeft();
+    void stopEndsBeforeTheNextPhoto();
+    void workStaysOffTheGuiThread();
+    void quitRemovesTheHiddenFile();
     void failuresAreSaid();
+    void metadataLossIsSaid();
     void windowForOnePhoto();
     void windowForSmallPhoto();
     void windowForPng();
+    void windowForKindBomCantWrite();
     void windowForFolderSkipsSmallOnes();
     void windowWorksAndCloses();
     void windowLayoutFits();
@@ -156,18 +230,23 @@ private slots:
 private:
     static void setOption(const QString &key, const QVariant &value);
     static void closeWindow(MainWindow *window);
-    // Runs a job and returns what it did
-    static BomResizer::Result runJob(BomResizer &resizer, const BomResizer::Job &job,
-                                     QWidget *parent = nullptr);
-    static BomResizer::Item itemFor(const QString &path, const Settings &settings);
+    // Runs a job, and an Undo, and returns what they did
+    static BomResizer::Result runJob(BomResizer &resizer, const BomResizer::Job &job);
+    static BomResizer::UndoResult undoJob(BomResizer &resizer, quint64 id);
+    static BomResizer::Item itemFor(BomResizer &resizer, const QString &path,
+                                    const Settings &settings);
+    static BomResizer::Job jobFor(BomResizer &resizer, const QStringList &paths,
+                                  const Settings &settings);
     static BomResizeWindow::Source sourceFor(const QString &path, const QStringList &folder = {});
-    // The visible message box among the top-level widgets
+    // A window showing, read and ready
+    static BomResizeWindow *openWindow(BomResizer &resizer, const QString &path,
+                                       const QStringList &folder = {});
     static QMessageBox *messageBox();
-    static QAbstractButton *buttonWithText(QMessageBox *box, const QString &text);
 
     // A folder of its own with photos of these sizes, IMG_1.jpg on (or .png)
     QStringList makeFolder(const QString &name, const QList<QSize> &sizes,
                            const char *format = "jpg");
+    void useTrash(BomResizer &resizer);
 
     QTemporaryDir dataDir;
     FakeTrash trash;
@@ -192,8 +271,7 @@ void ResizeTests::init()
     }
     // There is no display to ask for a color space
     setOption("colorspaceconversion", 2);
-    trash.mode = FakeTrash::Mode::Move;
-    trash.asked.clear();
+    trash.reset();
 }
 
 void ResizeTests::cleanup()
@@ -260,8 +338,12 @@ QStringList ResizeTests::makeFolder(const QString &name, const QList<QSize> &siz
     return paths;
 }
 
-BomResizer::Result ResizeTests::runJob(BomResizer &resizer, const BomResizer::Job &job,
-                                       QWidget *parent)
+void ResizeTests::useTrash(BomResizer &resizer)
+{
+    resizer.setTrash([this](const QString &path) { return trash(path); }, {}, {});
+}
+
+BomResizer::Result ResizeTests::runJob(BomResizer &resizer, const BomResizer::Job &job)
 {
     BomResizer::Result result;
     bool done = false;
@@ -270,18 +352,47 @@ BomResizer::Result ResizeTests::runJob(BomResizer &resizer, const BomResizer::Jo
                                                  result = finished;
                                                  done = true;
                                              });
-    resizer.start(job, parent);
+    resizer.start(job);
     if (!QTest::qWaitFor([&]() { return done; }, 10000))
         qWarning("The job didn't finish");
     QObject::disconnect(connection);
     return result;
 }
 
-BomResizer::Item ResizeTests::itemFor(const QString &path, const Settings &settings)
+BomResizer::UndoResult ResizeTests::undoJob(BomResizer &resizer, quint64 id)
 {
-    const Photo photo = PhotoResize::readPhoto(path);
-    return { photo.path, PhotoResize::outputFor(photo, settings), photo.baseName,
-             PhotoResize::outputSuffix(photo, settings) };
+    BomResizer::UndoResult result;
+    bool done = false;
+    const auto connection = QObject::connect(&resizer, &BomResizer::undone,
+                                             [&](const BomResizer::UndoResult &undone) {
+                                                 result = undone;
+                                                 done = true;
+                                             });
+    resizer.undo(id);
+    // Nothing to undo: nothing comes back
+    if (resizer.isUndoing() && !QTest::qWaitFor([&]() { return done; }, 10000))
+        qWarning("Undo didn't finish");
+    QObject::disconnect(connection);
+    return result;
+}
+
+BomResizer::Item ResizeTests::itemFor(BomResizer &resizer, const QString &path,
+                                      const Settings &settings)
+{
+    const Photo photo = PhotoResize::readPhoto(path, resizer.identityFunction());
+    return { photo.path,     photo.identity,
+             photo.size,     PhotoResize::outputFor(photo, settings),
+             photo.baseName, PhotoResize::outputSuffix(photo, settings) };
+}
+
+BomResizer::Job ResizeTests::jobFor(BomResizer &resizer, const QStringList &paths,
+                                    const Settings &settings)
+{
+    BomResizer::Job job;
+    job.replaceOriginals = settings.replaceOriginal;
+    for (const QString &path : paths)
+        job.items << itemFor(resizer, path, settings);
+    return job;
 }
 
 BomResizeWindow::Source ResizeTests::sourceFor(const QString &path, const QStringList &folder)
@@ -291,6 +402,18 @@ BomResizeWindow::Source ResizeTests::sourceFor(const QString &path, const QStrin
     source.thumbnail = QImage(path).scaled(160, 160, Qt::KeepAspectRatioByExpanding);
     source.folder = folder;
     return source;
+}
+
+BomResizeWindow *ResizeTests::openWindow(BomResizer &resizer, const QString &path,
+                                         const QStringList &folder)
+{
+    auto *window = new BomResizeWindow(nullptr, sourceFor(path, folder), &resizer);
+    window->show();
+    if (!QTest::qWaitForWindowExposed(window))
+        qWarning("The window didn't show");
+    if (!QTest::qWaitFor([window]() { return window->isReady(); }, 5000))
+        qWarning("The window didn't read its photo");
+    return window;
 }
 
 QMessageBox *ResizeTests::messageBox()
@@ -310,16 +433,6 @@ QMessageBox *ResizeTests::messageBox()
             },
             2000);
     return shown ? found : nullptr;
-}
-
-QAbstractButton *ResizeTests::buttonWithText(QMessageBox *box, const QString &text)
-{
-    const auto buttons = box->buttons();
-    for (QAbstractButton *button : buttons) {
-        if (button->text() == text)
-            return button;
-    }
-    return nullptr;
 }
 
 void ResizeTests::sizesFromChoices()
@@ -348,15 +461,6 @@ void ResizeTests::sizesFromChoices()
     // A sliver never goes to nothing
     settings.preset = Preset::Long1080;
     QCOMPARE(PhotoResize::targetSize(QSize(6000, 2), settings), QSize(1080, 1));
-
-    // What a photo is made into when it is written: the size worked out, unless the photo took
-    // another shape since (another file at its name), then its own shape, never larger
-    QCOMPARE(PhotoResize::fittedSize(QSize(2976, 1600), QSize(2048, 1101)), QSize(2048, 1101));
-    QCOMPARE(PhotoResize::fittedSize(QSize(3001, 2001), QSize(1501, 1001)), QSize(1501, 1001));
-    const QSize turned = PhotoResize::fittedSize(QSize(1600, 2976), QSize(2048, 1101));
-    QCOMPARE(turned.height(), 1101);
-    QVERIFY(turned.width() == 591 || turned.width() == 592);
-    QCOMPARE(PhotoResize::fittedSize(QSize(400, 300), QSize(2048, 1101)), QSize(400, 300));
 
     // Quality presets
     QCOMPARE(PhotoResize::jpegQuality(PhotoResize::Quality::Best), 95);
@@ -390,6 +494,27 @@ void ResizeTests::neverEnlarges()
     // An animation or a drawing never changes
     photo.resizable = false;
     QVERIFY(!PhotoResize::shrinks(photo, settings));
+
+    // What a photo is made into when it is written: the size worked out, unless the photo took
+    // another shape since, then its own shape; in every branch never larger in either edge
+    QCOMPARE(PhotoResize::fittedSize(QSize(2976, 1600), QSize(2048, 1101)), QSize(2048, 1101));
+    QCOMPARE(PhotoResize::fittedSize(QSize(3001, 2001), QSize(1501, 1001)), QSize(1501, 1001));
+    const QSize turned = PhotoResize::fittedSize(QSize(1600, 2976), QSize(2048, 1101));
+    QCOMPARE(turned.height(), 1101);
+    QVERIFY(turned.width() == 591 || turned.width() == 592);
+    // The same shape but smaller now (planned from 80 × 60, 39 × 30 by then): itself, not 40 × 30
+    QCOMPARE(PhotoResize::fittedSize(QSize(39, 30), QSize(40, 30)), QSize(39, 30));
+    QCOMPARE(PhotoResize::fittedSize(QSize(400, 300), QSize(2048, 1101)), QSize(400, 300));
+    QCOMPARE(PhotoResize::fittedSize(QSize(300, 400), QSize(2048, 1536)), QSize(300, 400));
+    QCOMPARE(PhotoResize::fittedSize(QSize(100, 100), QSize()), QSize(100, 100));
+    QVERIFY(!PhotoResize::fittedSize(QSize(), QSize(100, 100)).isValid());
+    for (const QSize &shown : { QSize(1, 1), QSize(7, 3), QSize(39, 30), QSize(1000, 2) }) {
+        for (const QSize &wanted : { QSize(40, 30), QSize(2, 1), QSize(5000, 3), QSize(1, 999) }) {
+            const QSize fitted = PhotoResize::fittedSize(shown, wanted);
+            QVERIFY(fitted.width() <= shown.width() && fitted.height() <= shown.height());
+            QVERIFY(fitted.width() >= 1 && fitted.height() >= 1);
+        }
+    }
 }
 
 void ResizeTests::kindsOfFile()
@@ -433,26 +558,29 @@ void ResizeTests::kindsOfFile()
     QVERIFY(PhotoResize::canKeepFormat("png"));
     QVERIFY(!PhotoResize::canKeepFormat("webp"));
     QVERIFY(!PhotoResize::canKeepFormat("gif"));
+    QVERIFY(!PhotoResize::canKeepFormat("bmp"));
 }
 
 void ResizeTests::copyNames()
 {
     const QStringList photos = makeFolder("names", { QSize(400, 300) });
     QVERIFY(!photos.isEmpty());
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
     Photo photo = PhotoResize::readPhoto(photos.at(0));
     Settings settings;
-    QCOMPARE(PhotoResize::copyName(photo, settings), QStringLiteral("IMG_1 (smaller).jpg"));
-    // Taken: the next number
-    QFile taken(QFileInfo(photos.at(0)).dir().filePath("IMG_1 (smaller).jpg"));
+    const auto takenIn = [](const QStringList &names) {
+        return [names](const QString &name) { return names.contains(name); };
+    };
+    QCOMPARE(PhotoResize::copyName(photo, settings, takenIn(PhotoResize::namesIn(folder))),
+             QStringLiteral("IMG_1 (smaller).jpg"));
+    // Taken (a file, and a link to nothing): the next number
+    QFile taken(QDir(folder).filePath("IMG_1 (smaller).jpg"));
     QVERIFY(taken.open(QIODevice::WriteOnly));
     taken.close();
-    QCOMPARE(PhotoResize::copyName(photo, settings), QStringLiteral("IMG_1 (smaller 2).jpg"));
-    // Any name taken counts, in any case the stand-in says
-    const QStringList names = { "IMG_1 (smaller).jpg", "IMG_1 (smaller 2).jpg",
-                                "IMG_1 (smaller 3).jpg" };
-    QCOMPARE(PhotoResize::copyName(photo, settings,
-                                   [&](const QString &name) { return names.contains(name); }),
-             QStringLiteral("IMG_1 (smaller 4).jpg"));
+    QVERIFY(QFile::link(QDir(folder).filePath("nowhere"),
+                        QDir(folder).filePath("IMG_1 (smaller 2).jpg")));
+    QCOMPARE(PhotoResize::copyName(photo, settings, takenIn(PhotoResize::namesIn(folder))),
+             QStringLiteral("IMG_1 (smaller 3).jpg"));
     // A PNG turned into a JPEG
     Photo png = photo;
     png.format = "png";
@@ -468,13 +596,17 @@ void ResizeTests::readsHeadersOnly()
 {
     const QStringList photos = makeFolder("headers", { QSize(640, 480) }, "png");
     QVERIFY(!photos.isEmpty());
-    const Photo photo = PhotoResize::readPhoto(photos.at(0));
+    const Photo photo = PhotoResize::readPhoto(
+            photos.at(0), [](const QString &path) { return QStringLiteral("id:") + path; });
     QCOMPARE(photo.size, QSize(640, 480));
     QCOMPARE(photo.format, QByteArray("png"));
     QCOMPARE(photo.fileName, QStringLiteral("IMG_1.png"));
     QCOMPARE(photo.baseName, QStringLiteral("IMG_1"));
     QCOMPARE(photo.bytes, QFileInfo(photos.at(0)).size());
+    QCOMPARE(photo.identity, QStringLiteral("id:") + photos.at(0));
     QVERIFY(photo.resizable);
+    // Qt's writer keeps no metadata
+    QVERIFY(!photo.metadataKept);
 
     // A drawing has no pixels to shrink; something unreadable neither
     const QString svg = dataDir.filePath("headers/drawing.svg");
@@ -503,8 +635,10 @@ void ResizeTests::qtWriterMakesTheSize()
     QMap<int, int> bytes;
     for (const int quality : { 95, 85, 70 }) {
         output.quality = quality;
-        const QByteArray data = PhotoResize::encodeWithQt(photos.at(0), output, &error);
+        bool kept = true;
+        const QByteArray data = PhotoResize::encodeWithQt(photos.at(0), output, &error, &kept);
         QVERIFY2(!data.isEmpty(), qPrintable(error));
+        QVERIFY(!kept);
         QImage image;
         QVERIFY(image.loadFromData(data, "JPEG"));
         QCOMPARE(image.size(), QSize(601, 401));
@@ -530,6 +664,12 @@ void ResizeTests::qtWriterMakesTheSize()
     QVERIFY(qGray(flat.pixel(90, 25)) > 240);
     QVERIFY(qGray(flat.pixel(10, 25)) < 200);
 
+    // Asked for more than the photo has (it changed since): never larger
+    output.size = QSize(2400, 1600);
+    QImage capped;
+    QVERIFY(capped.loadFromData(PhotoResize::encodeWithQt(photos.at(0), output, &error), "JPEG"));
+    QCOMPARE(capped.size(), QSize(1200, 800));
+
     // Something unreadable says why
     QVERIFY(PhotoResize::encodeWithQt(dataDir.filePath("qtwriter/missing.jpg"), output, &error)
                     .isEmpty());
@@ -547,16 +687,14 @@ void ResizeTests::savesCopiesAndUndoes()
 
     BomResizer resizer;
     resizer.setEncoder(&PhotoResize::encodeWithQt);
-    BomResizer::Job job;
-    for (const QString &path : photos)
-        job.items << itemFor(path, settings);
     QList<int> progress;
     connect(&resizer, &BomResizer::progressed, this,
             [&progress](int done, int total) { progress << done * 100 + total; });
-    const BomResizer::Result result = runJob(resizer, job);
-    QVERIFY(!result.cancelled);
-    QVERIFY(!result.replaced);
-    QCOMPARE(result.done, 2);
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QVERIFY(!result.stopped);
+    QVERIFY(!result.replaceJob);
+    QCOMPARE(result.copies, 2);
+    QCOMPARE(result.done(), 2);
     QVERIFY(result.undoable);
     QVERIFY(result.failures.isEmpty());
     QCOMPARE(progress, QList<int>({ 102, 202 }));
@@ -569,21 +707,23 @@ void ResizeTests::savesCopiesAndUndoes()
     QCOMPARE(QImage(QDir(folder).filePath("IMG_1 (smaller).jpg")).size(), QSize(800, 600));
     QCOMPARE(QImage(QDir(folder).filePath("IMG_2 (smaller).jpg")).size(), QSize(500, 750));
     QCOMPARE(digest(photos.at(0)), first);
-    QCOMPARE(result.sources, photos);
+    QCOMPARE(result.copySources, photos);
 
     // Undo takes the copies away and leaves the photos
     QVERIFY(resizer.canUndo(result.id));
-    const BomResizer::UndoResult undone = resizer.undo(result.id);
+    const BomResizer::UndoResult undone = undoJob(resizer, result.id);
     QCOMPARE(undone.undone, 2);
     QCOMPARE(undone.left, 0);
+    QCOMPARE(undone.retryId, quint64(0));
+    QCOMPARE(undone.copySources, photos);
     QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg" }));
     // Once
     QVERIFY(!resizer.canUndo(result.id));
-    QCOMPARE(resizer.undo(result.id).undone, 0);
+    QCOMPARE(undoJob(resizer, result.id).undone, 0);
 
     // One copy: its own words
-    job.items = { itemFor(photos.at(0), settings) };
-    QCOMPARE(BomResizer::doneText(runJob(resizer, job)), QStringLiteral("Saved a Copy"));
+    QCOMPARE(BomResizer::doneText(runJob(resizer, jobFor(resizer, { photos.at(0) }, settings))),
+             QStringLiteral("Saved a Copy"));
 }
 
 void ResizeTests::copyTakesTheNextFreeName()
@@ -603,12 +743,11 @@ void ResizeTests::copyTakesTheNextFreeName()
     settings.preset = Preset::Half;
     BomResizer resizer;
     resizer.setEncoder(&PhotoResize::encodeWithQt);
-    BomResizer::Job job;
-    job.items << itemFor(photos.at(0), settings);
-    const BomResizer::Result result = runJob(resizer, job);
-    QCOMPARE(result.done, 1);
-    QCOMPARE(QFileInfo(result.paths.value(0)).fileName(), QStringLiteral("IMG_1 (smaller 3).png"));
-    QCOMPARE(QImage(result.paths.value(0)).size(), QSize(400, 300));
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QCOMPARE(result.copies, 1);
+    QCOMPARE(QFileInfo(result.copyPaths.value(0)).fileName(),
+             QStringLiteral("IMG_1 (smaller 3).png"));
+    QCOMPARE(QImage(result.copyPaths.value(0)).size(), QSize(400, 300));
     // The files that were there are as they were
     QFile mine(QDir(folder).filePath("IMG_1 (smaller).png"));
     QVERIFY(mine.open(QIODevice::ReadOnly));
@@ -616,11 +755,9 @@ void ResizeTests::copyTakesTheNextFreeName()
 
     // Turned into a JPEG, the copy is a .jpg
     settings.toJpeg = true;
-    job.items = { itemFor(photos.at(0), settings) };
-    const BomResizer::Result jpeg = runJob(resizer, job);
-    QCOMPARE(QFileInfo(jpeg.paths.value(0)).fileName(), QStringLiteral("IMG_1 (smaller).jpg"));
-    QImageReader reader(jpeg.paths.value(0));
-    QCOMPARE(reader.format(), QByteArray("jpeg"));
+    const BomResizer::Result jpeg = runJob(resizer, jobFor(resizer, photos, settings));
+    QCOMPARE(QFileInfo(jpeg.copyPaths.value(0)).fileName(), QStringLiteral("IMG_1 (smaller).jpg"));
+    QCOMPARE(magic(jpeg.copyPaths.value(0)), QByteArray("ffd8ff"));
 }
 
 void ResizeTests::undoLeavesChangedCopies()
@@ -631,21 +768,19 @@ void ResizeTests::undoLeavesChangedCopies()
     settings.preset = Preset::Half;
     BomResizer resizer;
     resizer.setEncoder(&PhotoResize::encodeWithQt);
-    BomResizer::Job job;
-    for (const QString &path : photos)
-        job.items << itemFor(path, settings);
-    const BomResizer::Result result = runJob(resizer, job);
-    QCOMPARE(result.done, 2);
-    // Someone edits the first copy meanwhile: Undo keeps it
-    QFile edited(result.paths.at(0));
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QCOMPARE(result.copies, 2);
+    // Someone edits the first copy meanwhile: Undo keeps it, and has nothing to try again
+    QFile edited(result.copyPaths.at(0));
     QVERIFY(edited.open(QIODevice::Append));
     edited.write("edited");
     edited.close();
-    const BomResizer::UndoResult undone = resizer.undo(result.id);
+    const BomResizer::UndoResult undone = undoJob(resizer, result.id);
     QCOMPARE(undone.undone, 1);
     QCOMPARE(undone.left, 1);
-    QVERIFY(QFile::exists(result.paths.at(0)));
-    QVERIFY(!QFile::exists(result.paths.at(1)));
+    QCOMPARE(undone.retryId, quint64(0));
+    QVERIFY(QFile::exists(result.copyPaths.at(0)));
+    QVERIFY(!QFile::exists(result.copyPaths.at(1)));
     QCOMPARE(BomResizer::undoLeftText(undone), QStringLiteral("Couldn't undo all of it"));
     BomResizer::UndoResult none;
     none.left = 1;
@@ -666,221 +801,474 @@ void ResizeTests::replacesThroughTheTrashAndUndoes()
     settings.replaceOriginal = true;
     BomResizer resizer;
     resizer.setEncoder(&PhotoResize::encodeWithQt);
-    resizer.setTrash([this](const QString &path) { return trash(path); }, {}, {});
-    BomResizer::Job job;
-    job.replaceOriginals = true;
-    job.items << itemFor(photos.at(0), settings);
-    const BomResizer::Result result = runJob(resizer, job);
-    QCOMPARE(result.done, 1);
-    QVERIFY(result.replaced);
+    useTrash(resizer);
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, { photos.at(0) }, settings));
+    QCOMPARE(result.replaced, 1);
+    QCOMPARE(result.copies, 0);
+    QVERIFY(result.replaceJob);
     QVERIFY(result.undoable);
-    QCOMPARE(result.paths, QStringList(photos.at(0)));
+    QCOMPARE(result.replacedSources, QStringList(photos.at(0)));
+    QCOMPARE(result.replacedOutputs, QStringList(photos.at(0)));
     QCOMPARE(BomResizer::doneText(result), QStringLiteral("Resized"));
 
     // The original is in the Trash, the smaller photo has its name (and its permissions), and
     // nothing else is left beside it
-    QCOMPARE(trash.asked, QStringList(photos.at(0)));
-    const QString inTrash = QDir(trash.folder).filePath("1-IMG_1.jpg");
+    QCOMPARE(trash.askedNames(), QStringList("IMG_1.jpg"));
+    const QString inTrash = trash.lastMoved();
     QCOMPARE(digest(inTrash), original);
     QCOMPARE(QImage(photos.at(0)).size(), QSize(800, 500));
     QCOMPARE(QFileInfo(photos.at(0)).permissions(), permissions);
     QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg" }));
 
     // Undo puts the original back and the smaller one goes
-    const BomResizer::UndoResult undone = resizer.undo(result.id);
+    const BomResizer::UndoResult undone = undoJob(resizer, result.id);
     QCOMPARE(undone.undone, 1);
-    QCOMPARE(undone.paths, QStringList(photos.at(0)));
+    QCOMPARE(undone.restoredSources, QStringList(photos.at(0)));
+    QCOMPARE(undone.removedOutputs, QStringList(photos.at(0)));
     QCOMPARE(digest(photos.at(0)), original);
     QVERIFY(!QFile::exists(inTrash));
     QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg" }));
 
     // Another item at its place in the Trash by then: nothing moves
-    const BomResizer::Result again = runJob(resizer, job);
-    QCOMPARE(again.done, 1);
-    const QString secondInTrash = QDir(trash.folder).filePath("2-IMG_1.jpg");
+    const BomResizer::Result again = runJob(resizer, jobFor(resizer, { photos.at(0) }, settings));
+    QCOMPARE(again.replaced, 1);
+    const QString secondInTrash = trash.lastMoved();
+    QVERIFY(secondInTrash != inTrash);
     QVERIFY(QFile::remove(secondInTrash));
     QVERIFY(scene(QSize(50, 50)).save(secondInTrash));
     const QByteArray smaller = digest(photos.at(0));
-    const BomResizer::UndoResult refused = resizer.undo(again.id);
+    const BomResizer::UndoResult refused = undoJob(resizer, again.id);
     QCOMPARE(refused.undone, 0);
     QCOMPARE(refused.left, 1);
+    QCOMPARE(refused.retryId, quint64(0));
     QCOMPARE(digest(photos.at(0)), smaller);
 
     // Several at once: "Resized 2 Photos"
     BomResizer::Result two;
-    two.replaced = true;
-    two.done = 2;
+    two.replaceJob = true;
+    two.replaced = 2;
     QCOMPARE(BomResizer::doneText(two), QStringLiteral("Resized 2 Photos"));
 }
 
-void ResizeTests::folderWithoutTrashAsksFirst()
+void ResizeTests::trashRefusingOneSavesThatOneAsACopy()
 {
-    const QStringList photos = makeFolder("notrash", { QSize(1200, 800), QSize(1000, 700) });
+    // The Trash takes B but not A: A stays and gets a copy, B is replaced, and nothing is ever
+    // replaced for good (the review's mixed case)
+    const QStringList photos = makeFolder("mixed", { QSize(1200, 800), QSize(1000, 800) }, "png");
     QVERIFY(photos.size() == 2);
     const QString folder = QFileInfo(photos.at(0)).absolutePath();
-    const QByteArray first = digest(photos.at(0));
-    trash.mode = FakeTrash::Mode::Unsupported;
-    const QStringList inTrash = filesIn(trash.folder);
+    const QByteArray a = digest(photos.at(0));
+    const QByteArray b = digest(photos.at(1));
+    trash.refuse = QStringList("IMG_1.png");
 
     Settings settings;
     settings.preset = Preset::Half;
     settings.replaceOriginal = true;
     BomResizer resizer;
     resizer.setEncoder(&PhotoResize::encodeWithQt);
-    resizer.setTrash([this](const QString &path) { return trash(path); }, {}, {});
-    BomResizer::Job job;
-    job.replaceOriginals = true;
-    for (const QString &path : photos)
-        job.items << itemFor(path, settings);
-    QWidget parent;
-    parent.resize(600, 400);
-    parent.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&parent));
-
-    // Asked as deleting asks; Cancel leaves everything as it was
-    BomResizer::Result result;
-    bool done = false;
-    const auto connection =
-            connect(&resizer, &BomResizer::finished, this, [&](const BomResizer::Result &finished) {
-                result = finished;
-                done = true;
-            });
-    resizer.start(job, &parent);
-    QMessageBox *box = messageBox();
-    QVERIFY(box);
-    QCOMPARE(box->parentWidget(), &parent);
-    QCOMPARE(box->text(), QStringLiteral("The originals can't be moved to the Trash."));
-    QVERIFY(box->informativeText().contains(QStringLiteral("This location doesn't support")));
-    QVERIFY(box->informativeText().contains(QStringLiteral("Replace 2 originals")));
-    QVERIFY(!done);
-    QAbstractButton *cancelButton = buttonWithText(box, QStringLiteral("Cancel"));
-    QVERIFY(cancelButton);
-    QCOMPARE(box->defaultButton(), cancelButton);
-    cancelButton->click();
-    QTRY_VERIFY(done);
-    QCOMPARE(result.done, 0);
+    useTrash(resizer);
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QCOMPARE(result.replaced, 1);
+    QCOMPARE(result.copies, 1);
+    QVERIFY(result.undoable);
     QVERIFY(result.failures.isEmpty());
-    QCOMPARE(digest(photos.at(0)), first);
-    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg" }));
+    QCOMPARE(trash.askedNames(), QStringList({ "IMG_1.png", "IMG_2.png" }));
+    QCOMPARE(digest(photos.at(0)), a);
+    QCOMPARE(QImage(photos.at(1)).size(), QSize(500, 400));
+    QCOMPARE(filesIn(folder), QStringList({ "IMG_1 (smaller).png", "IMG_1.png", "IMG_2.png" }));
+    QCOMPARE(BomResizer::doneText(result), QStringLiteral("Resized 1, saved 1 as copies"));
 
-    // Replace Anyway: in place, without the Trash and without Undo
-    done = false;
-    resizer.start(job, &parent);
-    box = messageBox();
-    QVERIFY(box);
-    buttonWithText(box, QStringLiteral("Replace Anyway"))->click();
-    QTRY_VERIFY(done);
-    QCOMPARE(result.done, 2);
-    QVERIFY(!result.undoable);
-    QCOMPARE(QImage(photos.at(0)).size(), QSize(600, 400));
-    QCOMPARE(QImage(photos.at(1)).size(), QSize(500, 350));
-    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg" }));
-    QCOMPARE(filesIn(trash.folder), inTrash);
-
-    // One photo: its name
-    done = false;
-    job.items = { itemFor(photos.at(0), settings) };
-    resizer.start(job, &parent);
-    box = messageBox();
-    QVERIFY(box);
-    QCOMPARE(box->text(), QStringLiteral("IMG_1.jpg can't be moved to the Trash."));
-    // Stopping while it asks is Cancel
-    resizer.cancel();
-    QTRY_VERIFY(done);
-    QCOMPARE(result.done, 0);
-    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg" }));
-    disconnect(connection);
+    // Undo: A's copy goes, B comes back
+    const BomResizer::UndoResult undone = undoJob(resizer, result.id);
+    QCOMPARE(undone.undone, 2);
+    QCOMPARE(digest(photos.at(0)), a);
+    QCOMPARE(digest(photos.at(1)), b);
+    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.png", "IMG_2.png" }));
 }
 
-void ResizeTests::stopMidFolderLeavesNothing()
+void ResizeTests::noTrashSavesCopies()
 {
-    const QStringList photos =
-            makeFolder("stop", { QSize(1200, 800), QSize(1100, 800), QSize(1000, 800) });
-    QVERIFY(photos.size() == 3);
+    // A folder without a Trash (a Synology Drive folder): nothing is asked and nothing replaced
+    // for good; each photo gets a copy, and the note says why
+    const QStringList photos = makeFolder("notrash", { QSize(1200, 800), QSize(1000, 700) });
+    QVERIFY(photos.size() == 2);
     const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    const QByteArray first = digest(photos.at(0));
+    trash.refuseAll = true;
 
-    // The second photo's writing waits until let go
-    QSemaphore gate;
-    std::atomic<int> started(0);
-    BomResizer resizer;
-    resizer.setEncoder(
-            [&](const QString &source, const PhotoResize::Output &output, QString *error) {
-                if (++started == 2)
-                    gate.acquire();
-                return PhotoResize::encodeWithQt(source, output, error);
-            });
     Settings settings;
     settings.preset = Preset::Half;
-    BomResizer::Job job;
-    for (const QString &path : photos)
-        job.items << itemFor(path, settings);
-    BomResizer::Result result;
-    bool done = false;
-    connect(&resizer, &BomResizer::finished, this, [&](const BomResizer::Result &finished) {
-        result = finished;
-        done = true;
-    });
-    resizer.start(job, nullptr);
-    QVERIFY(resizer.isRunning());
-    // The first is made, hidden beside its photo
-    QTRY_COMPARE(started.load(), 2);
-    QTRY_COMPARE(filesIn(folder).size(), 4);
-    QVERIFY(filesIn(folder).first().startsWith(QStringLiteral(".bom-resize-")));
-
-    resizer.cancel();
-    gate.release();
-    QTRY_VERIFY(done);
-    QVERIFY(result.cancelled);
-    QCOMPARE(result.done, 0);
-    QVERIFY(!result.undoable);
-    QVERIFY(!resizer.isRunning());
-    // The third was never started, and nothing made is left
-    QCOMPARE(started.load(), 2);
-    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg", "IMG_3.jpg" }));
-
-    // A resizer that goes while its job runs takes its hidden files with it too
-    started = 0;
-    auto *going = new BomResizer;
-    going->setEncoder(
-            [&](const QString &source, const PhotoResize::Output &output, QString *error) {
-                if (++started == 2)
-                    gate.acquire();
-                return PhotoResize::encodeWithQt(source, output, error);
-            });
-    going->start(job, nullptr);
-    QTRY_COMPARE(started.load(), 2);
-    delete going;
-    gate.release();
-    QTRY_COMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg", "IMG_3.jpg" }));
+    settings.replaceOriginal = true;
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    useTrash(resizer);
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QVERIFY(!messageBox());
+    QCOMPARE(result.replaced, 0);
+    QCOMPARE(result.copies, 2);
+    QVERIFY(result.undoable);
+    QCOMPARE(digest(photos.at(0)), first);
+    QCOMPARE(filesIn(folder),
+             QStringList(
+                     { "IMG_1 (smaller).jpg", "IMG_1.jpg", "IMG_2 (smaller).jpg", "IMG_2.jpg" }));
+    QCOMPARE(BomResizer::doneText(result),
+             QStringLiteral("Couldn't use the Trash, so saved 2 copies"));
+    BomResizer::Result one = result;
+    one.copies = 1;
+    QCOMPARE(BomResizer::doneText(one), QStringLiteral("Couldn't use the Trash, so saved a copy"));
+    QCOMPARE(undoJob(resizer, result.id).undone, 2);
+    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg" }));
 }
 
-void ResizeTests::photoChangedMeanwhileIsLeft()
+void ResizeTests::trashThatCantSayWhereSavesACopy()
+{
+    // The Trash takes it but can't say which item it is: no Undo could find it, so it isn't
+    // replaced; the note says where to look, and a copy is saved
+    const QStringList photos = makeFolder("silent", { QSize(1200, 800) });
+    QVERIFY(!photos.isEmpty());
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    trash.silent = true;
+    Settings settings;
+    settings.preset = Preset::Half;
+    settings.replaceOriginal = true;
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    useTrash(resizer);
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QCOMPARE(result.replaced, 0);
+    QCOMPARE(result.copies, 1);
+    QCOMPARE(result.notes.size(), 1);
+    QVERIFY(result.notes.at(0).contains(QStringLiteral("look for it in the Trash")));
+    QCOMPARE(filesIn(folder), QStringList("IMG_1 (smaller).jpg"));
+}
+
+void ResizeTests::replacedAsJpegTakesTheNewExtension()
+{
+    // a.png replaced by a JPEG is a.jpg (and "a (2).jpg" when a.jpg is another file's); Undo
+    // keeps the two apart
+    const QStringList photos = makeFolder("tojpeg", { QSize(1200, 800), QSize(1000, 800) }, "png");
+    QVERIFY(photos.size() == 2);
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    const QByteArray a = digest(photos.at(0));
+    QFile other(QDir(folder).filePath("IMG_2.jpg"));
+    QVERIFY(other.open(QIODevice::WriteOnly));
+    other.write("someone else's");
+    other.close();
+
+    Settings settings;
+    settings.preset = Preset::Half;
+    settings.replaceOriginal = true;
+    settings.toJpeg = true;
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    useTrash(resizer);
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QCOMPARE(result.replaced, 2);
+    const QString aJpeg = QDir(folder).filePath("IMG_1.jpg");
+    const QString bJpeg = QDir(folder).filePath("IMG_2 (2).jpg");
+    QCOMPARE(result.replacedSources, photos);
+    QCOMPARE(result.replacedOutputs, QStringList({ aJpeg, bJpeg }));
+    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2 (2).jpg", "IMG_2.jpg" }));
+    QCOMPARE(magic(aJpeg), QByteArray("ffd8ff"));
+    QCOMPARE(QImage(aJpeg).size(), QSize(600, 400));
+    QFile kept(QDir(folder).filePath("IMG_2.jpg"));
+    QVERIFY(kept.open(QIODevice::ReadOnly));
+    QCOMPARE(kept.readAll(), QByteArray("someone else's"));
+
+    const BomResizer::UndoResult undone = undoJob(resizer, result.id);
+    QCOMPARE(undone.undone, 2);
+    QCOMPARE(undone.restoredSources, photos);
+    QCOMPARE(undone.removedOutputs, QStringList({ aJpeg, bJpeg }));
+    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.png", "IMG_2.jpg", "IMG_2.png" }));
+    QCOMPARE(digest(photos.at(0)), a);
+}
+
+void ResizeTests::failedInstallBringsTheOriginalBack()
+{
+    // The smaller photo can't take the original's name (a rename refused, as Windows may): the
+    // original comes back from the Trash and the smaller photo is a copy beside it
+    const QStringList photos = makeFolder("noinstall", { QSize(1200, 800) });
+    QVERIFY(!photos.isEmpty());
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    const QByteArray original = digest(photos.at(0));
+    Settings settings;
+    settings.preset = Preset::Half;
+    settings.replaceOriginal = true;
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    useTrash(resizer);
+    const QString target = photos.at(0);
+    resizer.setRename([target](const QString &from, const QString &to) {
+        if (to == target && from.contains(QStringLiteral(".bom-resize-")))
+            return false;
+        return QFile::rename(from, to);
+    });
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QCOMPARE(result.replaced, 0);
+    QCOMPARE(result.copies, 1);
+    QVERIFY(result.failures.isEmpty());
+    QCOMPARE(digest(photos.at(0)), original);
+    QVERIFY(!trash.lastMoved().isEmpty());
+    QVERIFY(!QFile::exists(trash.lastMoved()));
+    QCOMPARE(filesIn(folder), QStringList({ "IMG_1 (smaller).jpg", "IMG_1.jpg" }));
+}
+
+void ResizeTests::failedRestoreKeepsTheOriginalInTheTrash()
+{
+    // Neither can the smaller photo take its place nor the original come back (something took
+    // its name): the original stays in the Trash, the result says where, and Undo brings it back,
+    // trying again later while its name is taken
+    const QStringList photos = makeFolder("norestore", { QSize(1200, 800) });
+    QVERIFY(!photos.isEmpty());
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    const QByteArray original = digest(photos.at(0));
+    Settings settings;
+    settings.preset = Preset::Half;
+    settings.replaceOriginal = true;
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    useTrash(resizer);
+    const QString target = photos.at(0);
+    std::atomic<bool> refuse(true);
+    resizer.setRename([target, &refuse](const QString &from, const QString &to) {
+        if (refuse && to == target)
+            return false;
+        return QFile::rename(from, to);
+    });
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QCOMPARE(result.done(), 0);
+    QVERIFY(result.undoable);
+    QCOMPARE(result.failures.size(), 1);
+    const QString inTrash = trash.lastMoved();
+    QVERIFY(result.failures.at(0).contains(QDir::toNativeSeparators(inTrash)));
+    QCOMPARE(digest(inTrash), original);
+    QCOMPARE(BomResizer::doneText(result), QStringLiteral("Couldn't resize it"));
+    // No hidden file left beside it
+    QVERIFY(filesIn(folder).isEmpty());
+
+    // Its name taken meanwhile: Undo can't yet, and keeps it to try again
+    refuse = false;
+    QFile squatter(photos.at(0));
+    QVERIFY(squatter.open(QIODevice::WriteOnly));
+    squatter.write("sync client");
+    squatter.close();
+    const BomResizer::UndoResult blocked = undoJob(resizer, result.id);
+    QCOMPARE(blocked.undone, 0);
+    QCOMPARE(blocked.left, 1);
+    QVERIFY(blocked.retryId != 0);
+    QVERIFY(resizer.canUndo(blocked.retryId));
+    QCOMPARE(BomResizer::tryAgainText(), QStringLiteral("Try Again"));
+    QVERIFY(QFile::exists(inTrash));
+
+    // Free again: it comes back
+    QVERIFY(QFile::remove(photos.at(0)));
+    const BomResizer::UndoResult back = undoJob(resizer, blocked.retryId);
+    QCOMPARE(back.undone, 1);
+    QCOMPARE(back.restoredSources, QStringList(photos.at(0)));
+    QCOMPARE(digest(photos.at(0)), original);
+    QVERIFY(!QFile::exists(inTrash));
+}
+
+void ResizeTests::photoChangedBeforeItsTurnIsLeft()
+{
+    // Planned from an 80 × 60 PNG, a 39 × 30 one is there by the time its turn comes (the
+    // review's stale case): it is left, said so, and nothing goes to the Trash
+    const QStringList photos = makeFolder("stale", { QSize(80, 60) }, "png");
+    QVERIFY(!photos.isEmpty());
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    Settings settings;
+    settings.preset = Preset::Custom;
+    settings.customValue = 40;
+    settings.replaceOriginal = true;
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    useTrash(resizer);
+    const BomResizer::Job job = jobFor(resizer, photos, settings);
+    QCOMPARE(job.items.at(0).output.size, QSize(40, 30));
+    QTest::qWait(20);
+    QVERIFY(scene(QSize(39, 30)).save(photos.at(0)));
+    const QByteArray theirs = digest(photos.at(0));
+    const BomResizer::Result result = runJob(resizer, job);
+    QCOMPARE(result.done(), 0);
+    QVERIFY(!result.undoable);
+    QCOMPARE(result.failures.size(), 1);
+    QVERIFY(result.failures.at(0).contains(QStringLiteral("changed since")));
+    QVERIFY(trash.asked.isEmpty());
+    QCOMPARE(digest(photos.at(0)), theirs);
+    QCOMPARE(filesIn(folder), QStringList("IMG_1.png"));
+}
+
+void ResizeTests::photoChangedWhileMadeSmallerIsLeft()
 {
     const QStringList photos = makeFolder("meanwhile", { QSize(1200, 800) });
     QVERIFY(!photos.isEmpty());
     const QString folder = QFileInfo(photos.at(0)).absolutePath();
     Settings settings;
     settings.preset = Preset::Half;
+    settings.replaceOriginal = true;
     BomResizer resizer;
     // Another app saves over the photo while it is being made smaller
-    resizer.setEncoder(
-            [&](const QString &source, const PhotoResize::Output &output, QString *error) {
-                const QByteArray data = PhotoResize::encodeWithQt(source, output, error);
-                scene(QSize(300, 300)).save(source, "JPG", 50);
-                return data;
-            });
-    resizer.setTrash([this](const QString &path) { return trash(path); }, {}, {});
-    BomResizer::Job job;
-    job.replaceOriginals = true;
-    job.items << itemFor(photos.at(0), settings);
-    const BomResizer::Result result = runJob(resizer, job);
-    QCOMPARE(result.done, 0);
+    resizer.setEncoder([&](const QString &source, const PhotoResize::Output &output, QString *error,
+                           bool *kept) {
+        const QByteArray data = PhotoResize::encodeWithQt(source, output, error, kept);
+        QThread::msleep(20);
+        scene(QSize(300, 300)).save(source, "JPG", 50);
+        return data;
+    });
+    useTrash(resizer);
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QCOMPARE(result.done(), 0);
     QCOMPARE(result.failures.size(), 1);
     QVERIFY(result.failures.at(0).contains(QStringLiteral("changed")));
     // Theirs stays, nothing went to the Trash, nothing is left beside it
     QCOMPARE(QImage(photos.at(0)).size(), QSize(300, 300));
     QVERIFY(trash.asked.isEmpty());
     QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg" }));
+}
+
+void ResizeTests::stopEndsBeforeTheNextPhoto()
+{
+    // Stop while the second photo is made: it is finished, the third isn't started, and the result
+    // says exactly that, with an Undo for the two done
+    const QStringList photos =
+            makeFolder("stop", { QSize(1200, 800), QSize(1100, 800), QSize(1000, 800) });
+    QVERIFY(photos.size() == 3);
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    QSemaphore gate;
+    std::atomic<int> started(0);
+    BomResizer resizer;
+    resizer.setEncoder([&](const QString &source, const PhotoResize::Output &output, QString *error,
+                           bool *kept) {
+        if (++started == 2)
+            gate.acquire();
+        return PhotoResize::encodeWithQt(source, output, error, kept);
+    });
+    Settings settings;
+    settings.preset = Preset::Half;
+    BomResizer::Result result;
+    bool done = false;
+    connect(&resizer, &BomResizer::finished, this, [&](const BomResizer::Result &finished) {
+        result = finished;
+        done = true;
+    });
+    resizer.start(jobFor(resizer, photos, settings));
+    QVERIFY(resizer.isRunning());
+    QTRY_COMPARE(started.load(), 2);
+    resizer.cancel();
+    gate.release();
+    QTRY_VERIFY(done);
+    QVERIFY(result.stopped);
+    QCOMPARE(result.copies, 2);
+    QVERIFY(result.undoable);
+    QCOMPARE(started.load(), 2);
+    QCOMPARE(filesIn(folder),
+             QStringList({ "IMG_1 (smaller).jpg", "IMG_1.jpg", "IMG_2 (smaller).jpg", "IMG_2.jpg",
+                           "IMG_3.jpg" }));
+    QCOMPARE(BomResizer::doneText(result), QStringLiteral("Saved 2 Copies"));
+    QCOMPARE(undoJob(resizer, result.id).undone, 2);
+    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg", "IMG_3.jpg" }));
+
+    // Stopped before the first: nothing done, nothing left
+    started = 0;
+    resizer.start(jobFor(resizer, photos, settings));
+    resizer.cancel();
+    done = false;
+    QTRY_VERIFY(done);
+    QVERIFY(result.stopped);
+    QCOMPARE(result.done(), 0);
+    QVERIFY(!result.undoable);
+    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg", "IMG_3.jpg" }));
+}
+
+void ResizeTests::workStaysOffTheGuiThread()
+{
+    // A Trash that takes its time (a cloud drive): the GUI goes on meanwhile, Stop is heard, and
+    // the photo under way still ends whole
+    const QStringList photos = makeFolder("slowtrash", { QSize(1200, 800), QSize(1100, 800) });
+    QVERIFY(photos.size() == 2);
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    QSemaphore gate;
+    trash.gate = &gate;
+    Settings settings;
+    settings.preset = Preset::Half;
+    settings.replaceOriginal = true;
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    useTrash(resizer);
+    BomResizer::Result result;
+    bool done = false;
+    connect(&resizer, &BomResizer::finished, this, [&](const BomResizer::Result &finished) {
+        result = finished;
+        done = true;
+    });
+    resizer.start(jobFor(resizer, photos, settings));
+    QTRY_COMPARE(trash.waiting.load(), 1);
+    bool ticked = false;
+    QTimer::singleShot(10, this, [&ticked]() { ticked = true; });
+    QTRY_VERIFY(ticked);
+    resizer.cancel();
+    gate.release();
+    QTRY_VERIFY(done);
+    QVERIFY(result.stopped);
+    QCOMPARE(result.replaced, 1);
+    QCOMPARE(trash.askedNames(), QStringList("IMG_1.jpg"));
+    QCOMPARE(QImage(photos.at(0)).size(), QSize(600, 400));
+    QCOMPARE(QImage(photos.at(1)).size(), QSize(1100, 800));
+    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg" }));
+
+    // Undo too: the GUI goes on while a rename waits
+    trash.gate = nullptr;
+    QSemaphore undoGate;
+    std::atomic<bool> holding(true);
+    std::atomic<int> held(0);
+    resizer.setRename([&](const QString &from, const QString &to) {
+        if (holding) {
+            ++held;
+            undoGate.acquire();
+        }
+        return QFile::rename(from, to);
+    });
+    bool undone = false;
+    connect(&resizer, &BomResizer::undone, this, [&undone]() { undone = true; });
+    resizer.undo(result.id);
+    QVERIFY(resizer.isUndoing());
+    QTRY_COMPARE(held.load(), 1);
+    ticked = false;
+    QTimer::singleShot(10, this, [&ticked]() { ticked = true; });
+    QTRY_VERIFY(ticked);
+    QVERIFY(!undone);
+    holding = false;
+    undoGate.release();
+    QTRY_VERIFY(undone);
+    QCOMPARE(QImage(photos.at(0)).size(), QSize(1200, 800));
+}
+
+void ResizeTests::quitRemovesTheHiddenFile()
+{
+    // The app quits while a copy waits to take its name: the hidden file goes, and no copy is left
+    const QStringList photos = makeFolder("quit", { QSize(1200, 800), QSize(1100, 800) });
+    QVERIFY(photos.size() == 2);
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    QSemaphore gate;
+    std::atomic<int> held(0);
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    resizer.setRename([&](const QString &from, const QString &to) {
+        ++held;
+        gate.acquire();
+        return QFile::rename(from, to);
+    });
+    Settings settings;
+    settings.preset = Preset::Half;
+    resizer.start(jobFor(resizer, photos, settings));
+    QTRY_COMPARE(held.load(), 1);
+    QCOMPARE(filesIn(folder).filter(QStringLiteral(".bom-resize-")).size(), 1);
+    resizer.stopForQuit();
+    QVERIFY(filesIn(folder).filter(QStringLiteral(".bom-resize-")).isEmpty());
+    gate.release(2);
+    QTRY_VERIFY(!resizer.isRunning());
+    QCOMPARE(held.load(), 1);
+    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg" }));
 }
 
 void ResizeTests::failuresAreSaid()
@@ -891,19 +1279,67 @@ void ResizeTests::failuresAreSaid()
     resizer.setEncoder(&PhotoResize::encodeWithQt);
     Settings settings;
     settings.preset = Preset::Half;
-    BomResizer::Job job;
-    job.items << itemFor(photos.at(0), settings);
+    BomResizer::Job job = jobFor(resizer, photos, settings);
     BomResizer::Item missing = job.items.at(0);
     missing.source = QFileInfo(photos.at(0)).dir().filePath("gone.jpg");
     job.items << missing;
     const BomResizer::Result result = runJob(resizer, job);
-    QCOMPARE(result.done, 1);
+    QCOMPARE(result.copies, 1);
     QCOMPARE(result.failedNames, QStringList("gone.jpg"));
     QVERIFY(result.failures.at(0).startsWith(QStringLiteral("gone.jpg: ")));
     QCOMPARE(BomResizer::failedText(result), QStringLiteral("Couldn't resize gone.jpg."));
     BomResizer::Result two = result;
     two.failedNames << "other.jpg";
     QCOMPARE(BomResizer::failedText(two), QStringLiteral("Couldn't resize 2 photos."));
+}
+
+void ResizeTests::metadataLossIsSaid()
+{
+    // Where the writer is meant to keep the metadata (macOS's ImageIO), a photo saved by Qt's
+    // instead is said to have lost it: after the job, and in the window beforehand
+    const QStringList photos = makeFolder("metadata", { QSize(1200, 800), QSize(1100, 800) });
+    QVERIFY(photos.size() == 2);
+    BomResizer resizer;
+    resizer.setMetadataExpected(true);
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    Settings settings;
+    settings.preset = Preset::Half;
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QCOMPARE(result.notes.size(), 2);
+    QVERIFY(result.notes.at(0).startsWith(QStringLiteral("IMG_1.jpg: Saved without")));
+    // Kept: nothing said
+    resizer.setEncoder([](const QString &source, const PhotoResize::Output &output, QString *error,
+                          bool *kept) {
+        const QByteArray data = PhotoResize::encodeWithQt(source, output, error);
+        if (kept)
+            *kept = true;
+        return data;
+    });
+    QVERIFY(runJob(resizer, jobFor(resizer, photos, settings)).notes.isEmpty());
+
+    // The window: the one photo's estimate went through Qt's writer
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    BomResizeWindow *window = openWindow(resizer, photos.at(0));
+    auto *note = window->findChild<QLabel *>("metadataNote");
+    QTRY_VERIFY(note->isVisible());
+    QCOMPARE(note->text(),
+             QStringLiteral("This photo won't keep when and where it was taken, or the camera."));
+    window->setFolderMode(true);
+    window->reject();
+    window = openWindow(resizer, photos.at(0), photos);
+    window->setFolderMode(true);
+    QTRY_VERIFY(window->isReady());
+    note = window->findChild<QLabel *>("metadataNote");
+    QCOMPARE(note->text(),
+             QStringLiteral("2 won't keep when and where they were taken, or the camera."));
+    window->reject();
+    // Where only Qt writes, the window says it of the system
+    resizer.setMetadataExpected(false);
+    window = openWindow(resizer, photos.at(0));
+    QCOMPARE(window->findChild<QLabel *>("metadataNote")->text(),
+             QStringLiteral("On this system, smaller photos don't keep when and where they were "
+                            "taken, or the camera."));
+    window->reject();
 }
 
 void ResizeTests::windowForOnePhoto()
@@ -915,6 +1351,10 @@ void ResizeTests::windowForOnePhoto()
     auto *window = new BomResizeWindow(nullptr, sourceFor(photos.at(0), photos), &resizer);
     window->show();
     QVERIFY(QTest::qWaitForWindowExposed(window));
+    // Until the photo is read again as a file, the main button waits
+    if (!window->isReady())
+        QVERIFY(!window->mainButton()->isEnabled());
+    QTRY_VERIFY(window->isReady());
 
     // As captured: the first size that makes it smaller is chosen, each size's result shows
     QCOMPARE(window->settings().preset, Preset::Long2048);
@@ -957,12 +1397,14 @@ void ResizeTests::windowForOnePhoto()
     QVERIFY(!window->mainButton()->isEnabled());
     QCOMPARE(window->bytesAfterText(), QStringLiteral("Already smaller"));
 
-    // Replacing: its own words
+    // Replacing: its own words, and what happens where the Trash can't take an original
     window->setPreset(Preset::Half);
+    QVERIFY(!window->findChild<QWidget *>("replaceNote")->isVisible());
     window->setReplaceOriginal(true);
     QCOMPARE(window->mainButton()->text(), QStringLiteral("Resize"));
     QVERIFY(window->findChild<BomEdit::ChoiceRow *>("replace")->isChecked());
     QVERIFY(!window->findChild<BomEdit::ChoiceRow *>("copy")->isChecked());
+    QVERIFY(window->findChild<QWidget *>("replaceNote")->isVisible());
     QCOMPARE(window->findChild<BomEdit::ChoiceRow *>("replace")->value(),
 #ifdef Q_OS_WIN
              QStringLiteral("Original goes to Recycle Bin"));
@@ -981,9 +1423,7 @@ void ResizeTests::windowForSmallPhoto()
     QVERIFY(!photos.isEmpty());
     BomResizer resizer;
     resizer.setEncoder(&PhotoResize::encodeWithQt);
-    auto *window = new BomResizeWindow(nullptr, sourceFor(photos.at(0)), &resizer);
-    window->show();
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    BomResizeWindow *window = openWindow(resizer, photos.at(0));
     // Neither long edge makes it smaller: they say so and can't be chosen; half is chosen
     QCOMPARE(window->presetValue(Preset::Long2048), QStringLiteral("Already smaller"));
     QCOMPARE(window->presetValue(Preset::Long1080), QStringLiteral("Already smaller"));
@@ -1002,21 +1442,57 @@ void ResizeTests::windowForPng()
     QVERIFY(!photos.isEmpty());
     BomResizer resizer;
     resizer.setEncoder(&PhotoResize::encodeWithQt);
-    auto *window = new BomResizeWindow(nullptr, sourceFor(photos.at(0)), &resizer);
-    window->show();
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    BomResizeWindow *window = openWindow(resizer, photos.at(0));
     // Not a JPEG: the kind of file shows, as it is; no quality for a PNG
     auto *format = window->findChild<BomPopup *>("format");
     QVERIFY(format->isVisible());
+    QVERIFY(format->isEnabled());
     QCOMPARE(format->itemText(0), QStringLiteral("Original (PNG)"));
     QCOMPARE(format->currentIndex(), 0);
     QVERIFY(!window->findChild<QWidget *>("quality")->isVisible());
+    QVERIFY(!window->findChild<QWidget *>("formatNote")->isVisible());
     QCOMPARE(window->copyValue(), QStringLiteral("IMG_1 (smaller).png"));
     // As a JPEG: the quality shows, the copy is a .jpg
     window->setToJpeg(true);
     QCOMPARE(format->currentIndex(), 1);
     QVERIFY(window->findChild<QWidget *>("quality")->isVisible());
     QCOMPARE(window->copyValue(), QStringLiteral("IMG_1 (smaller).jpg"));
+    window->reject();
+}
+
+void ResizeTests::windowForKindBomCantWrite()
+{
+    // A BMP (as WebP or GIF): saved as JPEG, and the window says so; JPEG is the only kind offered
+    const QStringList photos = makeFolder("bmp", { QSize(1600, 1200) }, "bmp");
+    QVERIFY(!photos.isEmpty());
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    BomResizeWindow *window = openWindow(resizer, photos.at(0));
+    auto *format = window->findChild<BomPopup *>("format");
+    QVERIFY(format->isVisible());
+    QCOMPARE(format->count(), 1);
+    QCOMPARE(format->currentText(), QStringLiteral("JPEG"));
+    QVERIFY(!format->isEnabled());
+    auto *note = window->findChild<QLabel *>("formatNote");
+    QVERIFY(note->isVisible());
+    QCOMPARE(note->text(), QStringLiteral("Bom can't save BMP files, so it's saved as JPEG."));
+    QVERIFY(window->findChild<QWidget *>("quality")->isVisible());
+    QCOMPARE(window->copyValue(), QStringLiteral("IMG_1 (smaller).jpg"));
+    window->reject();
+
+    // In a folder with photos Bom can keep, the others are counted
+    const QString png = QFileInfo(photos.at(0)).dir().filePath("shot.png");
+    QVERIFY(scene(QSize(1600, 1200)).save(png));
+    window = openWindow(resizer, photos.at(0), { photos.at(0), png });
+    window->setFolderMode(true);
+    QTRY_VERIFY(window->isReady());
+    format = window->findChild<BomPopup *>("format");
+    QCOMPARE(format->count(), 2);
+    QCOMPARE(format->itemText(0), QStringLiteral("Original"));
+    QCOMPARE(window->findChild<QLabel *>("formatNote")->text(),
+             QStringLiteral("1 can't be saved in their own format, so they're saved as JPEG."));
+    window->setToJpeg(true);
+    QVERIFY(!window->findChild<QWidget *>("formatNote")->isVisible());
     window->reject();
 }
 
@@ -1036,9 +1512,7 @@ void ResizeTests::windowForFolderSkipsSmallOnes()
     folder << svg;
     BomResizer resizer;
     resizer.setEncoder(&PhotoResize::encodeWithQt);
-    auto *window = new BomResizeWindow(nullptr, sourceFor(photos.at(0), folder), &resizer);
-    window->show();
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    BomResizeWindow *window = openWindow(resizer, photos.at(0), folder);
     auto *scope = static_cast<BomEdit::Segmented *>(window->findChild<QWidget *>("scope"));
     QVERIFY(scope->isVisible());
     QCOMPARE(scope->accessibleDescription(), QStringLiteral("This Photo"));
@@ -1077,73 +1551,67 @@ void ResizeTests::windowWorksAndCloses()
     std::atomic<int> started(0);
     std::atomic<bool> hold(true);
     BomResizer resizer;
-    resizer.setEncoder(
-            [&](const QString &source, const PhotoResize::Output &output, QString *error) {
-                // The window's own size estimate (one photo) isn't held; the job's second photo is
-                if (hold && ++started == 2)
-                    gate.acquire();
-                return PhotoResize::encodeWithQt(source, output, error);
-            });
-    QPointer<BomResizeWindow> window =
-            new BomResizeWindow(nullptr, sourceFor(photos.at(0), photos), &resizer);
-    window->show();
-    QVERIFY(QTest::qWaitForWindowExposed(window));
-    // Its own size estimate done first (it counts as one start)
+    resizer.setEncoder([&](const QString &source, const PhotoResize::Output &output, QString *error,
+                           bool *kept) {
+        // The job's first photo is held (the window's own estimate is let through first)
+        if (hold && ++started == 1)
+            gate.acquire();
+        return PhotoResize::encodeWithQt(source, output, error, kept);
+    });
+    hold = false;
+    QPointer<BomResizeWindow> window = openWindow(resizer, photos.at(0), photos);
     QTRY_VERIFY(!window->bytesAfterText().contains(QStringLiteral("…")));
     window->setFolderMode(true);
-    QTRY_VERIFY(window->isFolderRead());
+    QTRY_VERIFY(window->isReady());
     QCOMPARE(window->changedCount(), 2);
+    hold = true;
     started = 0;
 
-    // Working: the choices rest, the progress shows, Cancel stops
+    // Working: the choices rest, the progress shows, Stop stops before the next photo; with
+    // nothing done yet, the window stays
     window->mainButton()->click();
     QVERIFY(window->isWorking());
     QVERIFY(!window->mainButton()->isEnabled());
     QCOMPARE(window->cancelButton()->text(), QStringLiteral("Stop"));
     QVERIFY(!window->findChild<BomEdit::ChoiceRow *>("preset0")->isEnabled());
-    QTRY_COMPARE(started.load(), 2);
+    QTRY_COMPARE(started.load(), 1);
     auto *progress = window->findChild<BomEdit::ProgressLine *>();
     QVERIFY(progress->isVisible());
-    QTRY_COMPARE(progress->fraction(), 0.5);
+    // The first photo can't be stopped half way: Stop comes after it, and it is done
     window->cancelButton()->click();
     gate.release();
-    QTRY_VERIFY(!window->isWorking());
-    QVERIFY(window->isVisible());
-    QCOMPARE(window->cancelButton()->text(), QStringLiteral("Cancel"));
-    QVERIFY(window->mainButton()->isEnabled());
-    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg", "IMG_3.jpg" }));
+    QTRY_VERIFY(!window);
+    QTRY_VERIFY(!resizer.isRunning());
+    QCOMPARE(filesIn(folder),
+             QStringList({ "IMG_1 (smaller).jpg", "IMG_1.jpg", "IMG_2.jpg", "IMG_3.jpg" }));
 
     // Again, to the end: it closes, the copies are there
     hold = false;
+    window = openWindow(resizer, photos.at(0), photos);
+    window->setFolderMode(true);
+    QTRY_VERIFY(window->isReady());
     BomResizer::Result result;
     connect(&resizer, &BomResizer::finished, this,
             [&result](const BomResizer::Result &finished) { result = finished; });
     window->mainButton()->click();
     QTRY_VERIFY(!window);
-    QCOMPARE(result.done, 2);
-    QCOMPARE(filesIn(folder),
-             QStringList({ "IMG_1 (smaller).jpg", "IMG_1.jpg", "IMG_2.jpg", "IMG_3 (smaller).jpg",
-                           "IMG_3.jpg" }));
+    QCOMPARE(result.copies, 2);
     QCOMPARE(QImage(QDir(folder).filePath("IMG_3 (smaller).jpg")).size(), QSize(2048, 1365));
+    QCOMPARE(QFileInfo(result.copyPaths.value(0)).fileName(),
+             QStringLiteral("IMG_1 (smaller 2).jpg"));
 
-    // Closing while it works stops it, with nothing left
-    QVERIFY(resizer.undo(result.id).undone == 2);
-    hold = true;
-    started = 0;
-    window = new BomResizeWindow(nullptr, sourceFor(photos.at(0), photos), &resizer);
-    window->show();
-    QVERIFY(QTest::qWaitForWindowExposed(window));
-    QTRY_VERIFY(!window->bytesAfterText().contains(QStringLiteral("…")));
-    window->setFolderMode(true);
-    QTRY_VERIFY(window->isFolderRead());
-    started = 0;
+    // Nothing could be done (the photo changed since the window read it): it stays and says why
+    window = openWindow(resizer, photos.at(2));
+    QTest::qWait(20);
+    QVERIFY(scene(QSize(2900, 2000)).save(photos.at(2)));
     window->mainButton()->click();
-    QTRY_COMPARE(started.load(), 2);
+    QMessageBox *box = messageBox();
+    QVERIFY(box);
+    QCOMPARE(box->text(), QStringLiteral("Couldn't resize IMG_3.jpg."));
+    QVERIFY(window);
+    QVERIFY(!window->isWorking());
+    box->accept();
     window->reject();
-    QTRY_VERIFY(!window);
-    gate.release();
-    QTRY_VERIFY(!resizer.isRunning());
-    QCOMPARE(filesIn(folder), QStringList({ "IMG_1.jpg", "IMG_2.jpg", "IMG_3.jpg" }));
 }
 
 void ResizeTests::windowLayoutFits()
@@ -1155,6 +1623,8 @@ void ResizeTests::windowLayoutFits()
     QVERIFY(photos.size() == 2);
     const QString png = makeFolder("layoutpng", { QSize(2400, 1600) }, "png").value(0);
     QVERIFY(!png.isEmpty());
+    const QString bmp = makeFolder("layoutbmp", { QSize(2400, 1600) }, "bmp").value(0);
+    QVERIFY(!bmp.isEmpty());
     BomResizer resizer;
     resizer.setEncoder(&PhotoResize::encodeWithQt);
 
@@ -1202,9 +1672,7 @@ void ResizeTests::windowLayoutFits()
         for (const int appearance : { 1, 2 }) {
             setOption("appearance", appearance);
             const QString look = language + (appearance == 1 ? "-light" : "-dark");
-            auto *window = new BomResizeWindow(nullptr, sourceFor(photos.at(0), photos), &resizer);
-            window->show();
-            QVERIFY(QTest::qWaitForWindowExposed(window));
+            BomResizeWindow *window = openWindow(resizer, photos.at(0), photos);
             check(window, look + "-photo");
             window->setFolderMode(true);
             QTRY_VERIFY(window->isFolderRead());
@@ -1215,11 +1683,13 @@ void ResizeTests::windowLayoutFits()
             check(window, look + "-custom-replace");
             window->reject();
 
-            window = new BomResizeWindow(nullptr, sourceFor(png), &resizer);
-            window->show();
-            QVERIFY(QTest::qWaitForWindowExposed(window));
+            window = openWindow(resizer, png);
             window->setToJpeg(true);
             check(window, look + "-png-jpeg");
+            window->reject();
+
+            window = openWindow(resizer, bmp);
+            check(window, look + "-bmp");
             window->reject();
         }
         if (language == QLatin1String("ko"))
@@ -1268,6 +1738,7 @@ void ResizeTests::photoWindowOpensIt()
     BomResizeWindow *sheet = nullptr;
     QTRY_VERIFY((sheet = window->findChild<BomResizeWindow *>()) != nullptr);
     QTRY_VERIFY(sheet->isVisible());
+    QTRY_VERIFY(sheet->isReady());
     QCOMPARE(sheet->windowModality(), Qt::WindowModal);
     QCOMPARE(sheet->copyValue(), QStringLiteral("IMG_1 (smaller).jpg"));
     // The folder's photos come from the photo window, in its order
@@ -1293,6 +1764,7 @@ void ResizeTests::photoWindowReplacesAndUndoes()
 {
     const QStringList photos = makeFolder("photoreplace", { QSize(1600, 1200), QSize(1200, 900) });
     QVERIFY(photos.size() == 2);
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
     const QByteArray original = digest(photos.at(0));
     auto *window = new MainWindow;
     window->resize(780, 560);
@@ -1303,17 +1775,26 @@ void ResizeTests::photoWindowReplacesAndUndoes()
     QTRY_VERIFY(window->getIsPixmapLoaded());
     QCOMPARE(window->getCurrentFileDetails().baseImageSize, QSize(1600, 1200));
 
-    window->openResizeWindow();
-    BomResizeWindow *sheet = nullptr;
-    QTRY_VERIFY((sheet = window->findChild<BomResizeWindow *>()) != nullptr);
-    sheet->setPreset(Preset::Half);
-    sheet->setReplaceOriginal(true);
-    sheet->mainButton()->click();
+    const auto replace = [window](bool toJpeg) {
+        window->openResizeWindow();
+        BomResizeWindow *sheet = nullptr;
+        if (!QTest::qWaitFor(
+                    [&]() { return (sheet = window->findChild<BomResizeWindow *>()) != nullptr; },
+                    5000)
+            || !QTest::qWaitFor([&]() { return sheet->isReady(); }, 5000))
+            return false;
+        sheet->setPreset(Preset::Half);
+        sheet->setReplaceOriginal(true);
+        sheet->setToJpeg(toJpeg);
+        sheet->mainButton()->click();
+        return true;
+    };
+    QVERIFY(replace(false));
     auto *toast = window->findChild<BomToast *>();
     QTRY_VERIFY(toast->isShowing());
     QCOMPARE(toast->text(), QStringLiteral("Resized"));
     // The original went to the (stand-in) Trash, through deleting's way; the smaller photo shows
-    QCOMPARE(trash.asked, QStringList(photos.at(0)));
+    QCOMPARE(trash.askedNames(), QStringList("IMG_1.jpg"));
     QTRY_COMPARE(window->getCurrentFileDetails().baseImageSize, QSize(800, 600));
 
     // Undo: the original back, and shown
@@ -1321,20 +1802,16 @@ void ResizeTests::photoWindowReplacesAndUndoes()
     QTRY_COMPARE(window->getCurrentFileDetails().baseImageSize, QSize(1600, 1200));
     QCOMPARE(digest(photos.at(0)), original);
 
-    // A folder without a Trash asks first, as deleting does
-    trash.mode = FakeTrash::Mode::Unsupported;
-    window->openResizeWindow();
-    QTRY_VERIFY((sheet = window->findChild<BomResizeWindow *>()) != nullptr);
-    sheet->setPreset(Preset::Half);
-    sheet->setReplaceOriginal(true);
-    sheet->mainButton()->click();
-    QMessageBox *box = messageBox();
-    QVERIFY(box);
-    QCOMPARE(box->text(), QStringLiteral("IMG_1.jpg can't be moved to the Trash."));
-    buttonWithText(box, QStringLiteral("Cancel"))->click();
-    QTRY_VERIFY(!sheet->isWorking());
+    // A folder without a Trash: nothing asked, a copy instead, and the note says so
+    trash.refuseAll = true;
+    QVERIFY(replace(false));
+    QTRY_COMPARE(toast->text(), QStringLiteral("Couldn't use the Trash, so saved a copy"));
+    QVERIFY(!messageBox());
     QCOMPARE(digest(photos.at(0)), original);
-    sheet->reject();
+    QVERIFY(QFile::exists(QDir(folder).filePath("IMG_1 (smaller).jpg")));
+    toast->actionButton()->click();
+    QTRY_VERIFY(!QFile::exists(QDir(folder).filePath("IMG_1 (smaller).jpg")));
+    QCOMPARE(window->getCurrentFileDetails().fileInfo.absoluteFilePath(), photos.at(0));
     closeWindow(window);
 }
 
@@ -1345,27 +1822,35 @@ void ResizeTests::koreanWords()
         QSKIP("No Korean catalog in this build");
     QCoreApplication::installTranslator(&translator);
     BomResizer::Result copies;
-    copies.done = 1;
+    copies.copies = 1;
     const QString savedOne = BomResizer::doneText(copies);
-    copies.done = 4;
+    copies.copies = 4;
     const QString savedFour = BomResizer::doneText(copies);
     BomResizer::Result replaced;
-    replaced.replaced = true;
-    replaced.done = 1;
+    replaced.replaceJob = true;
+    replaced.replaced = 1;
     const QString resizedOne = BomResizer::doneText(replaced);
-    replaced.done = 3;
+    replaced.replaced = 3;
     const QString resizedThree = BomResizer::doneText(replaced);
+    replaced.copies = 2;
+    const QString mixed = BomResizer::doneText(replaced);
+    replaced.replaced = 0;
+    replaced.copies = 1;
+    const QString noTrash = BomResizer::doneText(replaced);
+    replaced.copies = 2;
+    const QString noTrashTwo = BomResizer::doneText(replaced);
     const QString word = PhotoResize::copyWord();
 
     const QStringList photos = makeFolder("korean", { QSize(2976, 1600), QSize(800, 600) });
     BomResizer resizer;
     resizer.setEncoder(&PhotoResize::encodeWithQt);
-    auto *window = new BomResizeWindow(nullptr, sourceFor(photos.at(0), photos), &resizer);
-    window->show();
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    BomResizeWindow *window = openWindow(resizer, photos.at(0), photos);
     const QString mainText = window->mainButton()->text();
     const QString copyValue = window->copyValue();
     const QString small = window->presetValue(Preset::Long2048);
+    window->setReplaceOriginal(true);
+    const QString replaceNote = window->findChild<QLabel *>("replaceNote")->text();
+    window->setReplaceOriginal(false);
     window->setFolderMode(true);
     QTRY_VERIFY(window->isFolderRead());
     const QString folderMain = window->mainButton()->text();
@@ -1380,10 +1865,16 @@ void ResizeTests::koreanWords()
     QCOMPARE(savedFour, QString::fromUtf8("사본 4장을 저장했어요"));
     QCOMPARE(resizedOne, QString::fromUtf8("크기를 줄였어요"));
     QCOMPARE(resizedThree, QString::fromUtf8("사진 3장의 크기를 줄였어요"));
+    QCOMPARE(mixed, QString::fromUtf8("3장은 줄이고 2장은 사본으로 저장했어요"));
+    QCOMPARE(noTrash, QString::fromUtf8("휴지통을 쓸 수 없어 사본으로 저장했어요"));
+    QCOMPARE(noTrashTwo, QString::fromUtf8("휴지통을 쓸 수 없어 사본 2장으로 저장했어요"));
     QCOMPARE(word, QString::fromUtf8("작게"));
     QCOMPARE(mainText, QString::fromUtf8("사본 저장"));
     QCOMPARE(copyValue, QString::fromUtf8("IMG_1 (작게).jpg"));
     QCOMPARE(small, QString::fromUtf8("2048 × 1101"));
+    QCOMPARE(replaceNote,
+             QString::fromUtf8("휴지통에 넣을 수 없는 원본은 그대로 두고 사본을 "
+                               "저장해요."));
     QCOMPARE(folderMain, QString::fromUtf8("사본 저장"));
     QCOMPARE(note, QString::fromUtf8("1장은 이미 작아서 그대로 둬요"));
     QCOMPARE(qvApp->getActionManager().getAction("resize")->text(), QStringLiteral("Re&size..."));
@@ -1440,6 +1931,7 @@ void ResizeTests::renderPreviews()
         png = QDir(folder).filePath("Screenshot.png");
         QVERIFY(scene(QSize(2880, 1800)).save(png));
     }
+    const QString bmp = makeFolder("renderbmp", { QSize(2400, 1600) }, "bmp").value(0);
 
     BomResizer resizer;
     const auto save = [&](QWidget *window, const QString &name) {
@@ -1450,12 +1942,9 @@ void ResizeTests::renderPreviews()
         window->render(&image);
         QVERIFY(image.save(QDir(outputDir).filePath(name + QStringLiteral(".png"))));
     };
-    const auto open = [&](const QString &path) {
-        auto *window = new BomResizeWindow(nullptr, sourceFor(path, paths), &resizer);
+    const auto open = [&](const QString &path, const QStringList &folderPaths) {
+        BomResizeWindow *window = openWindow(resizer, path, folderPaths);
         window->setMetadataKept(true);
-        window->show();
-        if (!QTest::qWaitForWindowExposed(window))
-            qWarning("The window didn't show");
         return window;
     };
     for (const QString &language : { QStringLiteral("ko"), QStringLiteral("en") }) {
@@ -1469,7 +1958,7 @@ void ResizeTests::renderPreviews()
             setOption("appearance", appearance);
             const QString stem = QStringLiteral("resize-%1-%2-")
                                          .arg(language, appearance == 1 ? "light" : "dark");
-            BomResizeWindow *window = open(photo);
+            BomResizeWindow *window = open(photo, paths);
             QTRY_VERIFY(!window->bytesAfterText().contains(QStringLiteral("…")));
             save(window, stem + "photo");
             window->setFolderMode(true);
@@ -1477,7 +1966,7 @@ void ResizeTests::renderPreviews()
             save(window, stem + "folder");
             window->reject();
             if (appearance == 1) {
-                window = open(photo);
+                window = open(photo, paths);
                 window->setCustom(1600, PhotoResize::Unit::Pixels);
                 window->setReplaceOriginal(true);
                 QTRY_VERIFY(!window->bytesAfterText().contains(QStringLiteral("…")));
@@ -1486,15 +1975,19 @@ void ResizeTests::renderPreviews()
                 save(window, stem + "metadata-note");
                 window->reject();
                 if (!small.isEmpty()) {
-                    window = open(small);
+                    window = open(small, paths);
                     QTRY_VERIFY(!window->bytesAfterText().contains(QStringLiteral("…")));
                     save(window, stem + "small");
                     window->reject();
                 }
-                window = open(png);
+                window = open(png, paths);
                 window->setToJpeg(true);
                 QTRY_VERIFY(!window->bytesAfterText().contains(QStringLiteral("…")));
                 save(window, stem + "png-jpeg");
+                window->reject();
+                window = open(bmp, {});
+                QTRY_VERIFY(!window->bytesAfterText().contains(QStringLiteral("…")));
+                save(window, stem + "bmp");
                 window->reject();
             }
         }

@@ -230,8 +230,13 @@ BomResizeWindow::BomResizeWindow(QWidget *parent, const Source &source, BomResiz
     qualityRow = BomEdit::controlRow(tr("Quality"), qualityBox);
     formatRows->addWidget(formatRow);
     formatRows->addWidget(qualityRow);
-    connect(formatBox, QOverload<int>::of(&QComboBox::activated), this,
-            [this](int index) { setToJpeg(index == 1); });
+    connect(formatBox, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
+        // The last item is JPEG (the only one for a photo whose own kind Bom can't write)
+        setToJpeg(index == formatBox->count() - 1);
+    });
+    formatNote = BomEdit::caption(QString());
+    formatNote->setObjectName(QStringLiteral("formatNote"));
+    formatNote->setContentsMargins(BomControls::RowInset, 6, BomControls::RowInset, 0);
     connect(qualityBox, QOverload<int>::of(&QComboBox::activated), this,
             [this](int index) { setQuality(static_cast<PhotoResize::Quality>(index)); });
 
@@ -255,10 +260,14 @@ BomResizeWindow::BomResizeWindow(QWidget *parent, const Source &source, BomResiz
         if (!syncing)
             setReplaceOriginal(on);
     });
-    metadataNote = BomEdit::caption(
-            //: Under the Save choices on Windows and Linux, whose image writer keeps no metadata
-            tr("On this system, smaller photos don't keep when and where they were taken, or the "
-               "camera."));
+    replaceNote = BomEdit::caption(
+            //: Under the Save choices while Replace the Original is chosen: nothing is ever
+            //: replaced for good
+            tr("Where the Trash can't take an original, it stays and a copy is saved instead."));
+    replaceNote->setObjectName(QStringLiteral("replaceNote"));
+    replaceNote->setContentsMargins(BomControls::RowInset, 6, BomControls::RowInset, 0);
+    metadataNote = BomEdit::caption(QString());
+    metadataNote->setObjectName(QStringLiteral("metadataNote"));
     metadataNote->setContentsMargins(BomControls::RowInset, 6, BomControls::RowInset, 0);
 
     // The bytes before and after, or the progress, and the buttons
@@ -307,9 +316,11 @@ BomResizeWindow::BomResizeWindow(QWidget *parent, const Source &source, BomResiz
     layout->addSpacing(16);
     layout->addWidget(BomEdit::heading(tr("Format")));
     layout->addWidget(formatCard);
+    layout->addWidget(formatNote);
     layout->addSpacing(16);
     layout->addWidget(BomEdit::heading(tr("Save As")));
     layout->addWidget(saveCard);
+    layout->addWidget(replaceNote);
     layout->addWidget(metadataNote);
     layout->addSpacing(18);
     auto *rule = BomEdit::hairline();
@@ -333,28 +344,61 @@ BomResizeWindow::BomResizeWindow(QWidget *parent, const Source &source, BomResiz
             working = false;
             if (closing)
                 return;
-            if (result.cancelled) {
-                refresh();
+            // Something done (or an original to bring back): the photo window says what, with
+            // Undo, and what it couldn't do
+            if (result.done() > 0 || result.undoable) {
+                accept();
                 return;
             }
-            if (result.done == 0) {
-                refresh();
-                BomResizer::showFailures(result, this);
-                return;
-            }
-            // Done: the photo window says so, with Undo
-            accept();
+            // Nothing done: stopped before the first photo, or none could be
+            refresh();
+            BomResizer::showFailures(result, this);
         });
     }
 
     applyTheme();
     refresh();
+    readSource();
 }
 
 BomResizeWindow::~BomResizeWindow()
 {
     if (folderStop)
         folderStop->storeRelaxed(1);
+}
+
+BomResizer::IdentityFunction BomResizeWindow::identityFunction() const
+{
+    return resizer ? resizer->identityFunction() : BomResizer::IdentityFunction();
+}
+
+void BomResizeWindow::readSource()
+{
+    // The photo again, as a file: which one it is and its header (what the window shows came from
+    // the photo window), and the names in its folder for the copy's name. Until then the main
+    // button waits.
+    const QString path = photo.path;
+    const BomResizer::IdentityFunction identity = identityFunction();
+    const QPointer<BomResizeWindow> window(this);
+    BomResizer::runInBackground([path, identity, window]() {
+        const Photo read = PhotoResize::readPhoto(path, identity);
+        const QStringList names = PhotoResize::namesIn(QFileInfo(path).absolutePath());
+        BomResizer::postToGui([window, read, names]() {
+            if (!window)
+                return;
+            window->takenNames.clear();
+            for (const QString &name : names)
+                window->takenNames.insert(name.toLower());
+            const QSize shownBefore = window->photo.size;
+            window->photo = read;
+            window->photoRead = true;
+            // Read as another size than it showed (changed since): the first size that makes it
+            // smaller again
+            if (read.size != shownBefore)
+                window->pickUsefulPreset();
+            window->refresh();
+        });
+    });
 }
 
 void BomResizeWindow::applyTheme()
@@ -471,7 +515,10 @@ QString BomResizeWindow::copyValue() const
 {
     if (folderMode)
         return folderRead ? photosText(changedCount()) : QStringLiteral("…");
-    const QString name = PhotoResize::copyName(photo, current);
+    // From the folder's names as read in the background (the job checks again as it saves)
+    const QString name = PhotoResize::copyName(photo, current, [this](const QString &each) {
+        return takenNames.contains(each.toLower());
+    });
     return QFontMetrics(BomEdit::valueFont()).elidedText(name, Qt::ElideMiddle, CopyNameWidth);
 }
 
@@ -562,13 +609,17 @@ void BomResizeWindow::requestExactBytes()
     BomResizer::runInBackground([encoder, output, path, key, window]() {
         // In memory only: the same writer as saving, so the bytes are what the file will have
         QString error;
-        const QByteArray data = encoder(path, output, &error);
+        bool metadataKept = false;
+        const QByteArray data = encoder(path, output, &error, &metadataKept);
         const qint64 bytes = data.isEmpty() ? -1 : data.size();
-        BomResizer::postToGui([window, key, bytes]() {
+        BomResizer::postToGui([window, key, bytes, metadataKept]() {
             if (!window)
                 return;
             window->exactBytes.insert(key, bytes);
             window->exactPending.clear();
+            // The writer that ran didn't keep the metadata (ImageIO couldn't read it)
+            if (bytes > 0 && !metadataKept)
+                window->estimateLostMetadata = true;
             // The choice may have moved on meanwhile: that one next
             window->refresh();
         });
@@ -583,15 +634,15 @@ void BomResizeWindow::readFolder()
     folderStop = std::make_shared<QAtomicInt>(0);
     const std::shared_ptr<QAtomicInt> stop = folderStop;
     const QStringList paths = folderPaths;
-    const Photo known = photo;
+    const BomResizer::IdentityFunction identity = identityFunction();
     const QPointer<BomResizeWindow> window(this);
-    BomResizer::runInBackground([paths, known, stop, window]() {
-        // Each photo's header: its size and kind, never its pixels
+    BomResizer::runInBackground([paths, identity, stop, window]() {
+        // Each photo's header (its size and kind, never its pixels) and which file it is
         QList<Photo> photos;
         for (const QString &path : paths) {
             if (stop->loadRelaxed())
                 return;
-            photos << (path == known.path ? known : PhotoResize::readPhoto(path));
+            photos << PhotoResize::readPhoto(path, identity);
         }
         BomResizer::postToGui([photos, window]() {
             if (!window)
@@ -651,13 +702,18 @@ void BomResizeWindow::setReplaceOriginal(bool replace)
 
 void BomResizeWindow::setMetadataKept(bool kept)
 {
-    metadataKept = kept;
+    metadataForced = kept ? 1 : 0;
     refresh();
+}
+
+bool BomResizeWindow::isReady() const
+{
+    return photoRead && (!folderMode || folderRead);
 }
 
 void BomResizeWindow::start()
 {
-    if (working || !resizer || resizer->isRunning() || (folderMode && !folderRead))
+    if (working || !resizer || resizer->isRunning() || !isReady())
         return;
     BomResizer::Job job;
     job.replaceOriginals = current.replaceOriginal;
@@ -665,7 +721,9 @@ void BomResizeWindow::start()
     for (const Photo &each : photos) {
         if (!changes(each))
             continue;
-        job.items.append({ each.path, PhotoResize::outputFor(each, current), each.baseName,
+        // As the window read it: the job leaves it if it is another file or size by then
+        job.items.append({ each.path, each.identity, each.size,
+                           PhotoResize::outputFor(each, current), each.baseName,
                            PhotoResize::outputSuffix(each, current) });
     }
     if (job.items.isEmpty())
@@ -675,7 +733,7 @@ void BomResizeWindow::start()
     progressLabel->setText(job.items.size() <= 1 ? tr("Making it smaller…")
                                                  : tr("%1 of %2").arg(0).arg(job.items.size()));
     refresh();
-    resizer->start(job, this);
+    resizer->start(job);
 }
 
 void BomResizeWindow::reject()
@@ -763,26 +821,59 @@ void BomResizeWindow::refresh()
     sizeNote->setText(notes.join(QStringLiteral(" · ")));
     sizeNote->setVisible(!notes.isEmpty());
 
-    // Kind of file and quality
+    // Kind of file and quality: the row shows for any photo that isn't a JPEG. A kind Bom can't
+    // write (WebP, GIF…) is saved as JPEG, and the window says so.
+    bool notJpeg = false;
     bool keepable = false;
+    int unkeepable = 0;
     bool lossy = false;
     bool anyResizable = false;
     for (const Photo &each : photos) {
         if (!each.resizable)
             continue;
         anyResizable = true;
-        keepable = keepable
-                || (!PhotoResize::isJpeg(each.format) && PhotoResize::canKeepFormat(each.format));
-        lossy = lossy || PhotoResize::isLossy(PhotoResize::outputFormat(each, current));
+        if (PhotoResize::isJpeg(each.format))
+            continue;
+        notJpeg = true;
+        if (PhotoResize::canKeepFormat(each.format))
+            keepable = true;
+        else if (changes(each))
+            ++unkeepable;
     }
-    //: The first kind-of-file choice: as the photo is ("Original (PNG)" for one photo)
-    formatBox->setItemText(
-            0,
-            folderMode ? tr("Original")
-                       : tr("Original (%1)").arg(QString::fromLatin1(photo.format.toUpper())));
-    formatBox->setCurrentIndex(current.toJpeg ? 1 : 0);
-    formatBox->setEnabled(!working);
-    formatRow->setVisible(keepable);
+    for (const Photo &each : photos) {
+        if (each.resizable)
+            lossy = lossy || PhotoResize::isLossy(PhotoResize::outputFormat(each, current));
+    }
+    const QString kind = QString::fromLatin1(photo.format.toUpper());
+    // Original (the photo's kind) and JPEG, or JPEG alone for one photo whose kind can't be kept
+    const bool onlyJpeg = !folderMode && !keepable;
+    QStringList kinds;
+    if (!onlyJpeg) {
+        //: The first kind-of-file choice: as the photo is ("Original (PNG)" for one photo)
+        kinds << (folderMode ? tr("Original") : tr("Original (%1)").arg(kind));
+    }
+    kinds << QStringLiteral("JPEG");
+    bool sameKinds = formatBox->count() == kinds.size();
+    for (int i = 0; sameKinds && i < kinds.size(); ++i)
+        sameKinds = formatBox->itemText(i) == kinds.at(i);
+    if (!sameKinds) {
+        formatBox->clear();
+        formatBox->addItems(kinds);
+    }
+    formatBox->setCurrentIndex(onlyJpeg || current.toJpeg ? formatBox->count() - 1 : 0);
+    formatBox->setEnabled(!working && !onlyJpeg);
+    formatRow->setVisible(notJpeg);
+    QString formatText;
+    if (onlyJpeg && notJpeg) {
+        //: Under the kind of file, for one photo of a kind Bom can't write ("WEBP")
+        formatText = tr("Bom can't save %1 files, so it's saved as JPEG.").arg(kind);
+    } else if (folderMode && unkeepable > 0 && !current.toJpeg) {
+        //: Under the kind of file, for the folder's photos of kinds Bom can't write
+        formatText = tr("%1 can't be saved in their own format, so they're saved as JPEG.")
+                             .arg(unkeepable);
+    }
+    formatNote->setText(formatText);
+    formatNote->setVisible(!formatText.isEmpty());
     qualityBox->setCurrentIndex(int(current.quality));
     qualityBox->setEnabled(!working);
     qualityRow->setVisible(lossy || !anyResizable);
@@ -793,7 +884,33 @@ void BomResizeWindow::refresh()
     replaceRow->setChecked(current.replaceOriginal);
     copyRow->setEnabled(!working);
     replaceRow->setEnabled(!working);
-    metadataNote->setVisible(!metadataKept);
+    replaceNote->setVisible(current.replaceOriginal);
+    // What the smaller photos lose: everything where only Qt writes them, or the photos ImageIO
+    // can't read (their writer is Qt's then)
+    int metadataLost = 0;
+    for (const Photo &each : photos) {
+        if (changes(each) && !each.metadataKept)
+            ++metadataLost;
+    }
+    if (!folderMode && estimateLostMetadata)
+        metadataLost = qMax(metadataLost, 1);
+    const bool expected = resizer ? resizer->isMetadataExpected() : PhotoResize::keepsMetadata();
+    QString metadataText;
+    if (metadataForced == 0 || (metadataForced < 0 && !expected)) {
+        //: Under the Save choices on Windows and Linux, whose image writer keeps no metadata
+        metadataText = tr("On this system, smaller photos don't keep when and where they were "
+                          "taken, or the camera.");
+    } else if (metadataForced < 0 && metadataLost > 0 && isReady()) {
+        metadataText = folderMode
+                //: Under the Save choices, for the folder's photos whose metadata ImageIO can't
+                //: read (macOS)
+                ? tr("%1 won't keep when and where they were taken, or the camera.")
+                          .arg(metadataLost)
+                //: The same for one photo
+                : tr("This photo won't keep when and where it was taken, or the camera.");
+    }
+    metadataNote->setText(metadataText);
+    metadataNote->setVisible(!metadataText.isEmpty());
 
     // Footer
     beforeLabel->setVisible(!working);
@@ -805,7 +922,7 @@ void BomResizeWindow::refresh()
         afterLabel->setText(bytesAfterText());
     }
     primary->setText(mainText());
-    primary->setEnabled(!working && ready && changed > 0);
+    primary->setEnabled(!working && isReady() && changed > 0);
     //: Stops the resizing under way, leaving every photo as it was
     cancel->setText(working ? tr("Stop") : tr("Cancel"));
     syncing = false;

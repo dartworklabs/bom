@@ -432,6 +432,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     resizer = new BomResizer(this);
     resizer->setTrash(&moveFileToTrashForResize, &fileIdentity, &trashItemIdentity);
     connect(resizer, &BomResizer::finished, this, &MainWindow::resizeFinished);
+    connect(resizer, &BomResizer::undone, this, &MainWindow::resizeUndone);
 
     emptyContextMenu = new QMenu(this);
     emptyContextMenu->setObjectName("emptyContextMenu");
@@ -2453,7 +2454,8 @@ void MainWindow::openResizeWindow()
 {
     // A photo showing: not a file that couldn't be opened, nor an empty window
     const auto &details = getCurrentFileDetails();
-    if (!details.isPixmapLoaded || details.errorData.hasError || resizer->isRunning())
+    if (!details.isPixmapLoaded || details.errorData.hasError || resizer->isRunning()
+        || resizer->isUndoing())
         return;
 
     // What the window knows already: nothing is read from the photo again to open it
@@ -2484,35 +2486,52 @@ void MainWindow::openResizeWindow()
 
 void MainWindow::resizeFinished(const BomResizer::Result &result)
 {
-    if (result.cancelled || result.done == 0)
+    // Nothing done: the Resize window, still open, says why
+    if (result.done() == 0 && !result.undoable)
         return;
 
-    // A photo replaced while it shows: the smaller one now
+    // A photo replaced while it shows: the smaller one now, under its new name if it has one
     const QString shown = getCurrentFileDetails().fileInfo.absoluteFilePath();
-    if (result.replaced && result.paths.contains(shown))
-        graphicsView->reloadFile();
+    const int replaced = static_cast<int>(result.replacedSources.indexOf(shown));
+    if (!shown.isEmpty() && replaced >= 0) {
+        const QString output = result.replacedOutputs.value(replaced);
+        if (output == shown)
+            graphicsView->reloadFile();
+        else
+            openFile(output);
+    }
 
     const quint64 id = result.id;
     showToast(BomResizer::doneText(result), result.undoable ? undoText() : QString(),
-              [this, id]() { undoResize(id); });
+              [this, id]() { resizer->undo(id); });
 
-    // Some it couldn't do: said once the Resize window has closed
-    if (!result.failures.isEmpty())
+    // What it couldn't do, or else to know: said once the Resize window has closed
+    if (!result.failures.isEmpty() || !result.notes.isEmpty())
         QTimer::singleShot(0, this, [this, result]() { BomResizer::showFailures(result, this); });
 }
 
-void MainWindow::undoResize(quint64 id)
+void MainWindow::resizeUndone(const BomResizer::UndoResult &result)
 {
-    const BomResizer::UndoResult result = resizer->undo(id);
+    // A copy showing is gone: its photo instead. A smaller photo showing gave way to its original.
     const QString shown = getCurrentFileDetails().fileInfo.absoluteFilePath();
-    const int index = static_cast<int>(result.paths.indexOf(shown));
-    if (index >= 0) {
-        // A copy showing is gone: its photo instead. An original put back: it shows again.
-        if (index < result.sources.size())
-            openFile(result.sources.at(index));
-        else
-            graphicsView->reloadFile();
+    if (!shown.isEmpty()) {
+        const int copy = static_cast<int>(result.removedCopies.indexOf(shown));
+        const int output = static_cast<int>(result.removedOutputs.indexOf(shown));
+        if (copy >= 0) {
+            openFile(result.copySources.value(copy));
+        } else if (output >= 0) {
+            const QString source = result.restoredSources.value(output);
+            if (source == shown)
+                graphicsView->reloadFile();
+            else
+                openFile(source);
+        }
     }
-    if (result.left > 0)
-        showToast(BomResizer::undoLeftText(result), QString(), {});
+    if (result.left > 0) {
+        // An original still in the Trash can go back later (its name taken now, say)
+        const quint64 retry = result.retryId;
+        showToast(BomResizer::undoLeftText(result),
+                  retry != 0 ? BomResizer::tryAgainText() : QString(),
+                  [this, retry]() { resizer->undo(retry); });
+    }
 }

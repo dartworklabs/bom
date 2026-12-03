@@ -108,9 +108,49 @@ QString notWritten()
 
 } // namespace
 
-QByteArray PhotoResize::encodeWithImageIO(const QString &source, const Output &output,
-                                          QString *error)
+bool PhotoResize::imageIOCanRead(const QString &path)
 {
+    @autoreleasepool {
+        NSURL *url = [NSURL fileURLWithPath:path.toNSString()];
+        Owned<CGImageSourceRef> imageSource(
+                CGImageSourceCreateWithURL(static_cast<CFURLRef>(url), nullptr));
+        return imageSource && CGImageSourceGetType(imageSource.get())
+                && CGImageSourceGetCount(imageSource.get()) > 0;
+    }
+}
+
+QByteArray PhotoResize::encodeOnMac(const QString &source, const Output &output, QString *error,
+                                    bool *metadataKept)
+{
+    QString imageIOError;
+    QByteArray data = encodeWithImageIO(source, output, &imageIOError, metadataKept);
+    if (!data.isEmpty())
+        return data;
+    // What ImageIO can't read (a kind only a Qt plugin knows), Qt may, without the metadata; Qt
+    // can't write HEIC or TIFF
+    const QByteArray format = normalizedFormat(output.format);
+    if (format == "jpeg" || format == "png") {
+        data = encodeWithQt(source, output, nullptr, metadataKept);
+        if (!data.isEmpty())
+            return data;
+    }
+    if (error)
+        *error = imageIOError;
+    return {};
+}
+
+void PhotoResize::withAutoreleasePool(const std::function<void()> &work)
+{
+    @autoreleasepool {
+        work();
+    }
+}
+
+QByteArray PhotoResize::encodeWithImageIO(const QString &source, const Output &output,
+                                          QString *error, bool *metadataKept)
+{
+    if (metadataKept)
+        *metadataKept = false;
     @autoreleasepool {
         const QByteArray format = normalizedFormat(output.format);
         CFStringRef type = typeIdentifier(format);
@@ -132,8 +172,21 @@ QByteArray PhotoResize::encodeWithImageIO(const QString &source, const Output &o
         if (@available(macOS 10.14, *))
             index = CGImageSourceGetPrimaryImageIndex(imageSource.get());
 
+        // What the photo says about itself (EXIF: when it was taken, the camera; GPS: where;
+        // TIFF; IPTC), and its size as it shows
+        Owned<CFDictionaryRef> sourceProperties(
+                CGImageSourceCopyPropertiesAtIndex(imageSource.get(), index, nullptr));
+        NSDictionary *read = static_cast<NSDictionary *>(sourceProperties.get());
+        QSize shown([read[static_cast<id>(kCGImagePropertyPixelWidth)] intValue],
+                    [read[static_cast<id>(kCGImagePropertyPixelHeight)] intValue]);
+        if ([read[static_cast<id>(kCGImagePropertyOrientation)] intValue] >= 5)
+            shown.transpose();
+        // Exactly the size the window said (ImageIO may round the short edge the other way), but
+        // for a photo that changed since, its own shape, never larger than it is
+        QSize target = shown.isEmpty() ? output.size : fittedSize(shown, output.size);
+
         // The photo at the size, turned as it shows: never its embedded preview, always the image
-        const int longEdge = qMax(output.size.width(), output.size.height());
+        const int longEdge = qMax(target.width(), target.height());
         NSDictionary *options = @{
             static_cast<id>(kCGImageSourceCreateThumbnailFromImageAlways) : @YES,
             static_cast<id>(kCGImageSourceCreateThumbnailWithTransform) : @YES,
@@ -147,11 +200,11 @@ QByteArray PhotoResize::encodeWithImageIO(const QString &source, const Output &o
                 *error = notReadable();
             return {};
         }
-        // Exactly the size the window said (ImageIO may round the short edge the other way; a
-        // photo that changed shape since keeps its own), and a JPEG on white where the photo was
-        // see-through
+        // The target exactly, and a JPEG on white where the photo was see-through. A photo whose
+        // size its properties don't say keeps the thumbnail's shape, never larger.
         const QSize made(int(CGImageGetWidth(image.get())), int(CGImageGetHeight(image.get())));
-        const QSize target = fittedSize(made, output.size);
+        if (shown.isEmpty())
+            target = fittedSize(made, output.size);
         const bool flatten = format == "jpeg" && hasAlpha(image.get());
         if (made != target || flatten) {
             image.reset(redrawn(image.get(), target, flatten));
@@ -162,10 +215,8 @@ QByteArray PhotoResize::encodeWithImageIO(const QString &source, const Output &o
             }
         }
 
-        // What the photo says about itself (EXIF: when it was taken, the camera; GPS: where;
-        // TIFF; IPTC), now upright at its new size. The pixel sizes are the image's own.
-        Owned<CFDictionaryRef> sourceProperties(
-                CGImageSourceCopyPropertiesAtIndex(imageSource.get(), index, nullptr));
+        // What the photo says about itself, now upright at its new size. The pixel sizes are the
+        // image's own.
         NSMutableDictionary *properties = sourceProperties
                 ? [[static_cast<NSDictionary *>(sourceProperties.get()) mutableCopy] autorelease]
                 : [NSMutableDictionary dictionary];
@@ -209,6 +260,8 @@ QByteArray PhotoResize::encodeWithImageIO(const QString &source, const Output &o
                 *error = notWritten();
             return {};
         }
+        if (metadataKept)
+            *metadataKept = true;
         return QByteArray(static_cast<const char *>(data.bytes), int(data.length));
     }
 }

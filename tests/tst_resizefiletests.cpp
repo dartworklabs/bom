@@ -181,6 +181,7 @@ private slots:
     void heicKeptOrMadeJpeg();
     void unreadableSaysWhy();
     void copiesThroughTheResizerKeepIt();
+    void macWriterSaysWhenMetadataIsLost();
 
 private:
     QString path(const QString &name) const { return dir.filePath(name); }
@@ -285,6 +286,24 @@ void ResizeFileTests::exactSizes()
         QVERIFY(image.loadFromData(data, "JPEG"));
         QCOMPARE(image.size(), each.expected);
     }
+
+    // Asked for more than the photo has (another, smaller one at its name since): never larger,
+    // and its own shape
+    Fixture small;
+    small.stored = QSize(39, 30);
+    QVERIFY(writePhoto(path("small.jpg"), small));
+    PhotoResize::Output output;
+    output.size = QSize(40, 30);
+    output.format = "jpeg";
+    QString error;
+    QImage image;
+    QVERIFY(image.loadFromData(PhotoResize::encodeWithImageIO(path("small.jpg"), output, &error),
+                               "JPEG"));
+    QCOMPARE(image.size(), QSize(39, 30));
+    output.size = QSize(30, 40);
+    QVERIFY(image.loadFromData(PhotoResize::encodeWithImageIO(path("small.jpg"), output, &error),
+                               "JPEG"));
+    QVERIFY(image.width() <= 39 && image.height() <= 30);
 }
 
 void ResizeFileTests::qualityChangesBytes()
@@ -399,25 +418,30 @@ void ResizeFileTests::copiesThroughTheResizerKeepIt()
     const QString source = QDir(folder).filePath("IMG_4203.jpg");
     QVERIFY(writePhoto(source, fixture));
 
+    // The writer the app uses on macOS: ImageIO, with Qt's for what ImageIO can't read
     BomResizer resizer;
-    resizer.setEncoder(&PhotoResize::encodeWithImageIO);
+    resizer.setEncoder(&PhotoResize::encodeOnMac);
+    resizer.setMetadataExpected(true);
     PhotoResize::Settings settings;
     settings.preset = PhotoResize::Preset::Half;
-    const PhotoResize::Photo photo = PhotoResize::readPhoto(source);
+    const PhotoResize::Photo photo = PhotoResize::readPhoto(source, resizer.identityFunction());
     BomResizer::Job job;
-    job.items << BomResizer::Item{ source, PhotoResize::outputFor(photo, settings), photo.baseName,
-                                   PhotoResize::outputSuffix(photo, settings) };
+    job.items << BomResizer::Item{ source,         photo.identity,
+                                   photo.size,     PhotoResize::outputFor(photo, settings),
+                                   photo.baseName, PhotoResize::outputSuffix(photo, settings) };
     BomResizer::Result result;
     bool done = false;
     connect(&resizer, &BomResizer::finished, this, [&](const BomResizer::Result &finished) {
         result = finished;
         done = true;
     });
-    resizer.start(job, nullptr);
+    resizer.start(job);
     QTRY_VERIFY(done);
-    QCOMPARE(result.done, 1);
+    QCOMPARE(result.copies, 1);
+    // Kept: nothing said about it
+    QVERIFY(result.notes.isEmpty());
     const QString copy = QDir(folder).filePath("IMG_4203 (smaller).jpg");
-    QCOMPARE(result.paths, QStringList(copy));
+    QCOMPARE(result.copyPaths, QStringList(copy));
     QCOMPARE(QDir(folder).entryList(QDir::Files | QDir::Hidden, QDir::Name),
              QStringList({ "IMG_4203 (smaller).jpg", "IMG_4203.jpg" }));
     const PhotoMetadata metadata = QVCocoaFunctions::readPhotoMetadata(copy);
@@ -425,6 +449,37 @@ void ResizeFileTests::copiesThroughTheResizerKeepIt()
     QCOMPARE(metadata.camera, QStringLiteral("Canon EOS R5"));
     QVERIFY(metadata.hasLocation);
     QCOMPARE(QImage(copy).size(), QSize(600, 450));
+}
+
+void ResizeFileTests::macWriterSaysWhenMetadataIsLost()
+{
+    // ImageIO reads the photo: its metadata goes with it, and the window knows beforehand
+    Fixture fixture;
+    fixture.exif = jejuExif;
+    QVERIFY(writePhoto(path("kept.jpg"), fixture));
+    QVERIFY(PhotoResize::imageIOCanRead(path("kept.jpg")));
+    PhotoResize::Output output;
+    output.size = QSize(200, 150);
+    output.format = "jpeg";
+    QString error;
+    bool kept = false;
+    QVERIFY(!PhotoResize::encodeOnMac(path("kept.jpg"), output, &error, &kept).isEmpty());
+    QVERIFY(kept);
+
+    // Something only Qt reads (here an XPM, which ImageIO doesn't): Qt's writer, without metadata,
+    // and said so
+    QImage image(400, 300, QImage::Format_RGB32);
+    image.fill(QColor("#7FA6C9"));
+    QVERIFY(image.save(path("plain.xpm"), "XPM"));
+    QVERIFY(!PhotoResize::imageIOCanRead(path("plain.xpm")));
+    kept = true;
+    const QByteArray data = PhotoResize::encodeOnMac(path("plain.xpm"), output, &error, &kept);
+    QVERIFY(!data.isEmpty());
+    QVERIFY(!kept);
+    QImage made;
+    QVERIFY(made.loadFromData(data, "JPEG"));
+    QCOMPARE(made.size(), QSize(200, 150));
+    QVERIFY(!PhotoResize::imageIOCanRead(path("missing.jpg")));
 }
 
 int main(int argc, char *argv[])

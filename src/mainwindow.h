@@ -298,9 +298,10 @@ private:
     // Pause says Resume while the animation showing is paused (by the user), Pause otherwise
     void updatePauseActions();
 
-    // After Resize…: the note with its Undo, the smaller photo shown in place of the original
+    // After Resize…: the note with its Undo, the smaller photo shown in place of the original; and
+    // after its Undo, the photos shown as they were again
     void resizeFinished(const BomResizer::Result &result);
-    void undoResize(quint64 id);
+    void resizeUndone(const BomResizer::UndoResult &result);
 
 #if defined COCOA_LOADED || defined QV_BUILDING_TESTS
     void askDeleteImmediately(const QString &filePath, const QString &identity,

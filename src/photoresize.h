@@ -4,6 +4,7 @@
 #include <QByteArray>
 #include <QSize>
 #include <QString>
+#include <QStringList>
 
 #include <functional>
 
@@ -47,11 +48,17 @@ struct Photo
     qint64 bytes = 0;
     // A still picture with pixels to shrink: not a vector drawing, not an animation, not unreadable
     bool resizable = false;
+    // Which file it was when read (by the identity given to readPhoto), so that only that one is
+    // made smaller
+    QString identity;
+    // Its smaller photo keeps its metadata: ImageIO reads it (macOS); never with Qt's writer
+    bool metadataKept = false;
 };
 
-// The photo's header only (no pixels), its orientation applied. It can wait while a cloud drive
-// downloads the file, so it is for a worker thread.
-Photo readPhoto(const QString &path);
+// The photo's header only (no pixels), its orientation applied, and which file it is by identity.
+// It can wait while a cloud drive downloads the file, so it is for a worker thread.
+Photo readPhoto(const QString &path,
+                const std::function<QString(const QString &path)> &identity = {});
 
 // "jpg" → "jpeg", "tif" → "tiff", "heif" → "heic", in lower case
 QByteArray normalizedFormat(const QByteArray &format);
@@ -87,8 +94,9 @@ QString copyFileName(const QString &baseName, const QString &suffix, int number)
 // … when a name is taken (taken says whether a name in the photo's folder is)
 QString copyName(const Photo &photo, const Settings &settings,
                  const std::function<bool(const QString &name)> &taken);
-// The same, with the folder as it is now
-QString copyName(const Photo &photo, const Settings &settings);
+// The names in a folder, of files, folders and links (dangling ones too), for copyName; a worker
+// thread's
+QStringList namesIn(const QString &folder);
 
 // About how many bytes the smaller photo has, from the photo's own bytes per pixel
 qint64 estimatedBytes(const Photo &photo, const Settings &settings);
@@ -105,20 +113,33 @@ struct Output
 Output outputFor(const Photo &photo, const Settings &settings);
 
 // The size the photo, as it shows now, is made: wanted, unless the photo has another shape than
-// when wanted was worked out (it changed since), then its own shape within wanted, never larger
+// when wanted was worked out (it changed since), then its own shape within wanted. Never larger
+// than the photo in either edge (the photo's own size then: nothing to make smaller); invalid for
+// a photo of no size.
 QSize fittedSize(const QSize &shown, const QSize &wanted);
 
-// The photo at source made into output: its bytes, or empty with why in error. ImageIO on macOS
-// (keeping the metadata; what it can't read goes through Qt), Qt elsewhere. Reads the whole photo,
-// so it is for a worker thread.
-QByteArray encode(const QString &source, const Output &output, QString *error);
+// The photo at source made into output: its bytes, or empty with why in error, and whether its
+// metadata went with it. ImageIO on macOS (keeping the metadata; what it can't read goes through
+// Qt, keeping none), Qt elsewhere. Reads the whole photo, so it is for a worker thread.
+QByteArray encode(const QString &source, const Output &output, QString *error,
+                  bool *metadataKept = nullptr);
 // Qt's way, on every system: the photo's orientation applied, no metadata kept
-QByteArray encodeWithQt(const QString &source, const Output &output, QString *error);
+QByteArray encodeWithQt(const QString &source, const Output &output, QString *error,
+                        bool *metadataKept = nullptr);
 #ifdef Q_OS_MACOS
 // ImageIO's (qvcocoaresize.mm, in builds with the Cocoa functions): a thumbnail of the photo at
 // the size with its orientation applied, written with the photo's properties (EXIF, GPS, TIFF,
 // IPTC) and orientation 1
-QByteArray encodeWithImageIO(const QString &source, const Output &output, QString *error);
+QByteArray encodeWithImageIO(const QString &source, const Output &output, QString *error,
+                             bool *metadataKept = nullptr);
+// What encode does on macOS: ImageIO, and for what ImageIO can't read, Qt's way (JPEG and PNG
+// only), which keeps no metadata
+QByteArray encodeOnMac(const QString &source, const Output &output, QString *error,
+                       bool *metadataKept = nullptr);
+// Whether ImageIO reads the photo (its header only), so its smaller photo keeps its metadata
+bool imageIOCanRead(const QString &path);
+// Runs work in an autorelease pool, as a worker thread's calls into AppKit and Foundation want
+void withAutoreleasePool(const std::function<void()> &work);
 #endif
 
 } // namespace PhotoResize

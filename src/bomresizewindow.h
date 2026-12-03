@@ -7,6 +7,7 @@
 
 #include <QAtomicInt>
 #include <QHash>
+#include <QSet>
 #include <QImage>
 #include <QPointer>
 
@@ -46,8 +47,10 @@ public:
 
     PhotoResize::Settings settings() const { return current; }
     bool isFolderMode() const { return folderMode; }
-    // Reading the folder's photos, or resizing
+    // The photo (or the folder's photos) read again as files, in the background; until then the
+    // main button waits
     bool isFolderRead() const { return folderRead; }
+    bool isReady() const;
     bool isWorking() const { return working; }
 
     // The choices, as the rows make them
@@ -58,7 +61,8 @@ public:
     void setQuality(PhotoResize::Quality quality);
     void setReplaceOriginal(bool replace);
 
-    // Whether it tells that the smaller photos lose their metadata (where the writer drops it)
+    // For captures: whether it tells that the smaller photos lose their metadata, whatever the
+    // writer (it says so on its own where only Qt writes, or ImageIO can't read a photo)
     void setMetadataKept(bool kept);
 
     // The photos that change with the choices now (in this photo's or the folder's)
@@ -87,6 +91,9 @@ private:
     QString sizeText(const QSize &size) const;
     QString mainText() const;
 
+    BomResizer::IdentityFunction identityFunction() const;
+    // The photo as a file, and its folder's names, in the background
+    void readSource();
     void readFolder();
     // The one photo's exact bytes, made in the background
     void requestExactBytes();
@@ -96,6 +103,9 @@ private:
     void refresh();
 
     PhotoResize::Photo photo;
+    bool photoRead = false;
+    // The names in the photo's folder, in lower case, for the copy's name
+    QSet<QString> takenNames;
     QImage thumbnailImage;
     QStringList folderPaths;
     QList<PhotoResize::Photo> folderPhotos;
@@ -105,7 +115,10 @@ private:
 
     PhotoResize::Settings current;
     bool folderMode = false;
-    bool metadataKept = PhotoResize::keepsMetadata();
+    // The metadata note as captures want it (-1: as the photos say), and whether the one photo's
+    // size estimate went through Qt's writer
+    int metadataForced = -1;
+    bool estimateLostMetadata = false;
     bool working = false;
     bool closing = false;
     bool syncing = false;
@@ -129,6 +142,8 @@ private:
     BomEdit::ChoiceRow *copyRow = nullptr;
     BomEdit::ChoiceRow *replaceRow = nullptr;
     QLabel *metadataNote = nullptr;
+    QLabel *formatNote = nullptr;
+    QLabel *replaceNote = nullptr;
     QLabel *beforeLabel = nullptr;
     QLabel *afterLabel = nullptr;
     BomEdit::ProgressLine *progressLine = nullptr;
