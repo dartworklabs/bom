@@ -731,34 +731,46 @@ Brak uprawnień do zapisu lub plik jest tylko do odczytu.</translation>
         <translation>Zatrzymaj &amp;pokaz slajdów</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1672"/>
+        <location filename="../src/mainwindow.cpp" line="1714"/>
         <source>Moved to Trash</source>
         <extracomment>The note after deleting a photo on macOS and Linux</extracomment>
         <translation type="unfinished">Przeniesiono do kosza</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1678"/>
+        <location filename="../src/mainwindow.cpp" line="1721"/>
         <source>Undo</source>
-        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <extracomment>The action on the note after moving a photo to the Trash, or rotating one: puts it back as it was</extracomment>
         <translation type="unfinished">Cofnij</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1694"/>
+        <location filename="../src/mainwindow.cpp" line="1737"/>
         <source>Couldn&apos;t find it in the Trash</source>
         <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
         <translation type="unfinished">Nie znaleziono w koszu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1669"/>
+        <location filename="../src/mainwindow.cpp" line="1711"/>
         <source>Moved to Recycle Bin</source>
         <extracomment>The note after deleting a photo on Windows, whose Trash is the Recycle Bin</extracomment>
         <translation type="unfinished">Przeniesiono do kosza</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1691"/>
+        <location filename="../src/mainwindow.cpp" line="1734"/>
         <source>Couldn&apos;t find it in the Recycle Bin</source>
         <extracomment>A note on Windows after Undo when the photo it would put back is no longer in the Recycle Bin</extracomment>
         <translation type="unfinished">Nie znaleziono w koszu</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2028"/>
+        <source>Rotated</source>
+        <extracomment>The note after rotating a photo, once it is saved rotated in its file</extracomment>
+        <translation type="unfinished">Obrócono</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2035"/>
+        <source>Can&apos;t save this file rotated, so it&apos;s only rotated on screen</source>
+        <extracomment>The note after rotating a photo whose file can&apos;t be saved rotated (it is read-only, or a kind of file that can&apos;t keep a rotation): the photo is rotated on screen only</extracomment>
+        <translation type="unfinished">Tego pliku nie można zapisać obróconego, więc jest obrócony tylko na ekranie</translation>
     </message>
 </context>
 <context>
