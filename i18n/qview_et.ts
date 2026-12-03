@@ -363,34 +363,62 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="254"/>
+        <location filename="../src/bomemptyview.cpp" line="261"/>
         <source>No recent photos</source>
         <translation type="unfinished">Hiljutisi fotosid pole</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="737"/>
+        <location filename="../src/bomemptyview.cpp" line="785"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Lohista foto siia.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="738"/>
+        <location filename="../src/bomemptyview.cpp" line="786"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">Või vali üks avamiseks.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="743"/>
+        <location filename="../src/bomemptyview.cpp" line="791"/>
         <source>Open Photo</source>
         <translation type="unfinished">Ava foto</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="747"/>
+        <location filename="../src/bomemptyview.cpp" line="795"/>
         <source>Recent</source>
         <translation type="unfinished">Hiljutised</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="749"/>
+        <location filename="../src/bomemptyview.cpp" line="797"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Hiljuti avatud fotod</translation>
+    </message>
+</context>
+<context>
+    <name>DefaultAppController</name>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="411"/>
+        <source>Open Photos with Bom</source>
+        <translation type="unfinished">Ava fotod rakendusega Bom</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="416"/>
+        <source>Photos open in another app.</source>
+        <translation type="unfinished">Fotod avanevad teises rakenduses.</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="421"/>
+        <source>Not Now</source>
+        <translation type="unfinished">Mitte praegu</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="428"/>
+        <source>1 photo type still opens in another app.</source>
+        <translation type="unfinished">1 fototüüp avaneb endiselt teises rakenduses.</translation>
+    </message>
+    <message>
+        <location filename="../src/defaultapp.cpp" line="429"/>
+        <source>%1 photo types still open in another app.</source>
+        <translation type="unfinished">%1 fototüüpi avaneb endiselt teises rakenduses.</translation>
     </message>
 </context>
 <context>
@@ -1611,83 +1639,83 @@ Seadistuste vaatest saad selle jälle sisse lülitada.</translation>
 <context>
     <name>BomSettingsWindow</name>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="38"/>
         <location filename="../src/bomsettingswindow.cpp" line="40"/>
         <source>Settings</source>
         <translation type="unfinished">Seadistused</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="45"/>
+        <location filename="../src/bomsettingswindow.cpp" line="153"/>
         <source>Changes apply right away. Everything else is in Advanced Settings.</source>
         <translation type="unfinished">Muudatused rakenduvad kohe. Kõik muu on täpsemates seadistustes.</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="52"/>
+        <location filename="../src/bomsettingswindow.cpp" line="48"/>
         <source>Match System</source>
         <translation type="unfinished">Nagu süsteemis</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="53"/>
+        <location filename="../src/bomsettingswindow.cpp" line="49"/>
         <source>Light</source>
         <translation type="unfinished">Hele</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="54"/>
+        <location filename="../src/bomsettingswindow.cpp" line="50"/>
         <source>Dark</source>
         <translation type="unfinished">Tume</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <location filename="../src/bomsettingswindow.cpp" line="59"/>
         <source>Name</source>
         <translation type="unfinished">Nimi</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="63"/>
+        <location filename="../src/bomsettingswindow.cpp" line="60"/>
         <source>Date Modified</source>
         <translation type="unfinished">Muutmise kuupäev</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <location filename="../src/bomsettingswindow.cpp" line="61"/>
         <source>Date Created</source>
         <translation type="unfinished">Loomise kuupäev</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="65"/>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
         <source>Size</source>
         <translation type="unfinished">Suurus</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <location filename="../src/bomsettingswindow.cpp" line="317"/>
         <source>Unknown</source>
         <translation type="unfinished">Tundmatu</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="81"/>
+        <location filename="../src/bomsettingswindow.cpp" line="79"/>
         <source>Go back to the first photo after the last</source>
         <translation type="unfinished">Pärast viimast fotot mine tagasi esimese juurde</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="83"/>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
         <source>Ask before deleting</source>
         <translation type="unfinished">Küsi enne kustutamist</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="86"/>
+        <location filename="../src/bomsettingswindow.cpp" line="84"/>
         <source>Tell me when a new version is out</source>
         <translation type="unfinished">Teata, kui uus versioon ilmub</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="93"/>
+        <location filename="../src/bomsettingswindow.cpp" line="143"/>
         <source>Advanced Settings…</source>
         <translation type="unfinished">Täpsemad seadistused…</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="118"/>
+        <location filename="../src/bomsettingswindow.cpp" line="184"/>
         <source>Appearance</source>
         <translation type="unfinished">Välimus</translation>
     </message>
     <message>
-        <location filename="../src/bomsettingswindow.cpp" line="119"/>
+        <location filename="../src/bomsettingswindow.cpp" line="185"/>
         <source>Photo Order</source>
         <translation type="unfinished">Fotode järjestus</translation>
     </message>
