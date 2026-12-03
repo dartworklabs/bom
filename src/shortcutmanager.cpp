@@ -4,11 +4,93 @@
 
 #include <QSettings>
 
+const char *const ShortcutManager::defaultsVersionKey = "shortcutdefaults";
+// 2: Bom 1.0's, with fewer keys that change the photo (spec §6.10); before it (none saved), qView's
+const int ShortcutManager::defaultsVersion = 2;
+
+namespace {
+
+ShortcutManager::KeyBindings &keyBindings()
+{
+    static ShortcutManager::KeyBindings bindings;
+    return bindings;
+}
+
+} // namespace
+
 ShortcutManager::ShortcutManager(QObject *parent) : QObject(parent)
 {
     initializeShortcutsList();
+    forgetKeptFormerDefaults();
     updateShortcuts();
     hideShortcuts();
+}
+
+QStringList ShortcutManager::keyBindingsToStringList(QKeySequence::StandardKey sequence)
+{
+    const auto seqList =
+            keyBindings() ? keyBindings()(sequence) : QKeySequence::keyBindings(sequence);
+    QStringList strings;
+    for (const auto &seq : seqList) {
+        strings << seq.toString();
+    }
+    return strings;
+}
+
+ShortcutManager::KeyBindings ShortcutManager::setKeyBindings(const KeyBindings &bindings)
+{
+    KeyBindings previous = keyBindings();
+    keyBindings() = bindings;
+    return previous;
+}
+
+QHash<QString, QList<QStringList>> ShortcutManager::formerDefaults()
+{
+    const auto key = [](auto combination) { return QKeySequence(combination).toString(); };
+    const QStringList refresh = keyBindingsToStringList(QKeySequence::Refresh);
+    // Rename had Ctrl+R too where it wasn't Refresh's (it is on macOS and in GNOME)
+    QStringList rename = { key(Qt::CTRL | Qt::Key_Return), key(Qt::Key_F2) };
+    if (!refresh.contains(key(Qt::CTRL | Qt::Key_R)))
+        rename << key(Qt::CTRL | Qt::Key_R);
+    QStringList fullScreen = keyBindingsToStringList(QKeySequence::FullScreen);
+    QList<QStringList> flip = { { key(Qt::CTRL | Qt::Key_F) } };
+#ifdef Q_OS_WIN
+    fullScreen << key(Qt::ALT | Qt::Key_Return);
+    // While Full Screen was missing from the list (qView from April 2026), its Alt+Return went to
+    // Flip Vertical
+    flip << QStringList({ key(Qt::CTRL | Qt::Key_F), key(Qt::ALT | Qt::Key_Return) });
+#elif defined Q_OS_UNIX && !defined Q_OS_MACOS
+    if (fullScreen.contains(key(Qt::CTRL | Qt::Key_F11)) && !fullScreen.contains(key(Qt::Key_F11)))
+        fullScreen << key(Qt::Key_F11);
+#endif
+
+    QHash<QString, QList<QStringList>> defaults;
+    defaults.insert("reloadfile", { refresh });
+    defaults.insert("rename", { rename });
+    defaults.insert("randomfile", { { key(Qt::Key_R) } });
+    defaults.insert("rotateright", { { key(Qt::Key_Up) } });
+    defaults.insert("rotateleft", { { key(Qt::Key_Down) } });
+    defaults.insert("mirror", { { key(Qt::Key_F) } });
+    defaults.insert("flip", flip);
+    defaults.insert("fullscreen", { fullScreen });
+    return defaults;
+}
+
+void ShortcutManager::forgetKeptFormerDefaults()
+{
+    QSettings settings;
+    if (settings.value(defaultsVersionKey).toInt() >= defaultsVersion)
+        return;
+
+    const auto defaults = formerDefaults();
+    settings.beginGroup("shortcuts");
+    for (auto it = defaults.cbegin(); it != defaults.cend(); ++it) {
+        if (settings.contains(it.key())
+            && it.value().contains(settings.value(it.key()).toStringList()))
+            settings.remove(it.key());
+    }
+    settings.endGroup();
+    settings.setValue(defaultsVersionKey, defaultsVersion);
 }
 
 void ShortcutManager::updateShortcuts()
@@ -18,23 +100,39 @@ void ShortcutManager::updateShortcuts()
 
     // Set all shortcuts to the user-set shortcut or the default
     QStringList fixedShortcuts;
+    QStringList userShortcuts;
+    QList<bool> followsDefault;
     for (auto &shortcut : shortcutsList) {
+        const bool saved = settings.contains(shortcut.name);
         shortcut.savedShortcuts =
                 settings.value(shortcut.name, shortcut.defaultShortcuts).toStringList();
         if (shortcut.editable) {
             shortcut.shortcuts = shortcut.savedShortcuts;
+            if (saved)
+                userShortcuts << shortcut.savedShortcuts;
         } else {
             shortcut.shortcuts = shortcut.defaultShortcuts;
             fixedShortcuts << shortcut.shortcuts;
         }
+        followsDefault << (shortcut.editable && !saved);
     }
     // A key the platform fixes for one item isn't another's while the app runs, even if saved for
-    // it before it was fixed; the saved choice itself is left as it is
+    // it before it was fixed; the saved choice itself is left as it is. Nor does an item that
+    // follows its default get a key the user saved for another (a new default can be a key the
+    // user took before), so the user's choice keeps working.
     const QStringList &takenShortcuts = fixedShortcuts;
-    for (auto &shortcut : shortcutsList) {
+    const QStringList &chosenShortcuts = userShortcuts;
+    for (int i = 0; i < shortcutsList.size(); ++i) {
+        auto &shortcut = shortcutsList[i];
         if (shortcut.editable) {
             for (const QString &takenShortcut : takenShortcuts)
                 shortcut.shortcuts.removeAll(takenShortcut);
+        }
+        if (followsDefault.at(i)) {
+            for (const QString &chosenShortcut : chosenShortcuts) {
+                if (!chosenShortcut.isEmpty())
+                    shortcut.shortcuts.removeAll(chosenShortcut);
+            }
         }
     }
 
@@ -65,6 +163,9 @@ void ShortcutManager::initializeShortcutsList()
                            "reloadfile",
                            keyBindingsToStringList(QKeySequence::Refresh),
                            {} });
+    // Ctrl+R (⌘R) rotates right, as in Preview, so Reload keeps the platform's other keys: none on
+    // macOS, F5 in GNOME
+    shortcutsList.last().defaultShortcuts.removeAll(QKeySequence(Qt::CTRL | Qt::Key_R).toString());
     shortcutsList.append({ tr("Open Containing Folder"), "opencontainingfolder", {}, {} });
     // Sets open containing folder action name to platform-appropriate alternative
 #ifdef Q_OS_WIN
@@ -76,6 +177,8 @@ void ShortcutManager::initializeShortcutsList()
                            "showfileinfo",
                            QStringList(QKeySequence(Qt::Key_I).toString()),
                            {} });
+    // On the bar and in the context menu; no key unless the user gives it one
+    shortcutsList.append({ tr("Share"), "share", {}, {} });
     shortcutsList.append(
             { tr("Restore from Trash"), "undo", keyBindingsToStringList(QKeySequence::Undo), {} });
 #ifdef Q_OS_WIN
@@ -84,15 +187,12 @@ void ShortcutManager::initializeShortcutsList()
     shortcutsList.append({ tr("Copy"), "copy", keyBindingsToStringList(QKeySequence::Copy), {} });
     shortcutsList.append(
             { tr("Paste"), "paste", keyBindingsToStringList(QKeySequence::Paste), {} });
-    shortcutsList.append(
-            { tr("Rename"), "rename", QStringList(QKeySequence(Qt::Key_F2).toString()), {} });
-    // ctrl+r for renaming, unless it conflicts with refresh (i.e. reload file)
-    if (!QKeySequence::keyBindings(QKeySequence::Refresh)
-                 .contains(QKeySequence(Qt::CTRL | Qt::Key_R)))
-        shortcutsList.last().defaultShortcuts << QKeySequence(Qt::CTRL | Qt::Key_R).toString();
-    // cmd+enter for renaming, mac-style
-    shortcutsList.last().defaultShortcuts.prepend(
-            QKeySequence(Qt::CTRL | Qt::Key_Return).toString());
+    // cmd+enter for renaming, mac-style, and F2 (Ctrl+R rotates right)
+    shortcutsList.append({ tr("Rename"),
+                           "rename",
+                           { QKeySequence(Qt::CTRL | Qt::Key_Return).toString(),
+                             QKeySequence(Qt::Key_F2).toString() },
+                           {} });
 
     shortcutsList.append(
             { tr("Move to Trash"), "delete", keyBindingsToStringList(QKeySequence::Delete), {} });
@@ -125,10 +225,8 @@ void ShortcutManager::initializeShortcutsList()
                            {} });
     shortcutsList.append(
             { tr("Last File"), "lastfile", QStringList(QKeySequence(Qt::Key_End).toString()), {} });
-    shortcutsList.append({ tr("Random File"),
-                           "randomfile",
-                           QStringList(QKeySequence(Qt::Key_R).toString()),
-                           {} });
+    // In the Go menu only by default: a stray key shouldn't jump to another photo
+    shortcutsList.append({ tr("Random File"), "randomfile", {}, {} });
     shortcutsList.append(
             { tr("Zoom In"), "zoomin", keyBindingsToStringList(QKeySequence::ZoomIn), {} });
     // Allow zooming with Ctrl + plus like a regular person (without holding shift)
@@ -146,23 +244,24 @@ void ShortcutManager::initializeShortcutsList()
                            "originalsize",
                            QStringList(QKeySequence(Qt::Key_O).toString()),
                            {} });
+    // Rotating as in Preview, Cmd+R and Cmd+L (Ctrl elsewhere): the keys that change the photo all
+    // have a modifier, and the flips have none by default, only the View menu (spec §6.10)
     shortcutsList.append({ tr("Rotate Right"),
                            "rotateright",
-                           QStringList(QKeySequence(Qt::Key_Up).toString()),
+                           QStringList(QKeySequence(Qt::CTRL | Qt::Key_R).toString()),
                            {} });
     shortcutsList.append({ tr("Rotate Left"),
                            "rotateleft",
-                           QStringList(QKeySequence(Qt::Key_Down).toString()),
+                           QStringList(QKeySequence(Qt::CTRL | Qt::Key_L).toString()),
                            {} });
-    shortcutsList.append({ tr("Flip Horizontal"),
-                           "mirror",
-                           QStringList(QKeySequence(Qt::Key_F).toString()),
+    shortcutsList.append({ tr("Flip Horizontal"), "mirror", {}, {} });
+    shortcutsList.append({ tr("Flip Vertical"), "flip", {}, {} });
+    // F, and the platform's full screen keys (Ctrl+Cmd+F on macOS)
+    shortcutsList.append({ tr("Full Screen"),
+                           "fullscreen",
+                           QStringList(QKeySequence(Qt::Key_F).toString())
+                                   + keyBindingsToStringList(QKeySequence::FullScreen),
                            {} });
-    shortcutsList.append({ tr("Flip Vertical"),
-                           "flip",
-                           QStringList(QKeySequence(Qt::CTRL | Qt::Key_F).toString()),
-                           {} });
-
     // Fixes alt+enter only working with numpad enter when using qt's standard keybinds
 #ifdef Q_OS_WIN
     shortcutsList.last().defaultShortcuts << QKeySequence(Qt::ALT | Qt::Key_Return).toString();

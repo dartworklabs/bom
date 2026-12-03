@@ -2,7 +2,10 @@
 #define SHORTCUTMANAGER_H
 
 #include <QObject>
+#include <QHash>
 #include <QKeySequence>
+
+#include <functional>
 
 class ShortcutManager : public QObject
 {
@@ -21,15 +24,19 @@ public:
         QStringList savedShortcuts;
     };
 
-    static QStringList keyBindingsToStringList(QKeySequence::StandardKey sequence)
-    {
-        const auto seqList = QKeySequence::keyBindings(sequence);
-        QStringList strings;
-        for (const auto &seq : seqList) {
-            strings << seq.toString();
-        }
-        return strings;
-    }
+    // The platform's keys for a standard key, which many defaults come from
+    static QStringList keyBindingsToStringList(QKeySequence::StandardKey sequence);
+
+    // What gives the platform's keys for a standard key (QKeySequence::keyBindings); tests stand
+    // in another platform's. Returns the one it replaces; an empty function puts the platform's
+    // back.
+    using KeyBindings = std::function<QList<QKeySequence>(QKeySequence::StandardKey)>;
+    static KeyBindings setKeyBindings(const KeyBindings &bindings);
+
+    // The settings key that records which defaults the saved shortcuts were last checked against
+    // (see forgetKeptFormerDefaults), and the version of the defaults now
+    static const char *const defaultsVersionKey;
+    static const int defaultsVersion;
 
     static QList<QKeySequence> stringListToKeySequenceList(const QStringList &stringList)
     {
@@ -55,6 +62,12 @@ public:
 
     explicit ShortcutManager(QObject *parent = nullptr);
 
+    // Older versions saved every shortcut whenever their settings were confirmed, so a saved
+    // shortcut that is what an older version had as its default is one the user kept. Once for each
+    // change of the defaults (spec §6.10), such a saved shortcut is removed and follows the new
+    // default; anything else saved, an empty one too, is the user's and stays.
+    void forgetKeptFormerDefaults();
+
     void updateShortcuts();
 
     void hideShortcuts();
@@ -70,6 +83,10 @@ signals:
 
 protected:
     void initializeShortcutsList();
+
+    // The defaults older versions had for the shortcuts whose defaults have changed since, by name:
+    // each list is one older version's default on this platform
+    static QHash<QString, QList<QStringList>> formerDefaults();
 
 private:
     QList<SShortcut> shortcutsList;

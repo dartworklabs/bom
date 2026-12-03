@@ -122,9 +122,9 @@ public:
 
     void toggleFullScreen();
 
-    // Share: macOS's share menu pointing at anchor (the bar's Share button by default), elsewhere
-    // the Open With menu above it
-    void sharePhoto(QWidget *anchor = nullptr);
+    // Share: macOS's share menu pointing at anchorRect in anchor (the whole of the bar's Share
+    // button by default), elsewhere the Open With menu above it
+    void sharePhoto(QWidget *anchor = nullptr, const QRect &anchorRect = QRect());
 
     // A note over the photo, 10 above the bar (or in its place while it is hidden), with an action
     // such as "Undo" after it. A new note replaces the one showing.
@@ -237,7 +237,13 @@ private:
 
     bool layingOutOverlays = false;
 
+    // The right-click menus (spec §6.12): on a photo, and on the empty window
     QMenu *contextMenu;
+    QMenu *emptyContextMenu;
+    // The photo menu's items for animated images, and the separator above them
+    QList<QAction *> animationContextActions;
+    // Where the last right-click menu opened, for Share from it
+    QPoint contextMenuPoint;
     QMenu *virtualMenu;
 
     QTimer *slideshowTimer;
