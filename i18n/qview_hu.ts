@@ -189,14 +189,14 @@
         <translation>Elforgatás &amp;balra</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="755"/>
-        <source>&amp;Mirror</source>
-        <translation>Tü&amp;krözött nézet</translation>
+        <location filename="../src/actionmanager.cpp" line="886"/>
+        <source>Flip &amp;Horizontal</source>
+        <translation type="unfinished">&amp;Vízszintes tükrözés</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="759"/>
-        <source>&amp;Flip</source>
-        <translation>Fe&amp;jjel lefelé nézet</translation>
+        <location filename="../src/actionmanager.cpp" line="890"/>
+        <source>Flip &amp;Vertical</source>
+        <translation type="unfinished">&amp;Függőleges tükrözés</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="763"/>
@@ -295,6 +295,11 @@
         <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
         <translation>&amp;A Bom névjegye</translation>
+    </message>
+    <message>
+        <location filename="../src/actionmanager.cpp" line="979"/>
+        <source>Bom on &amp;GitHub</source>
+        <translation type="unfinished">A Bom a &amp;GitHubon</translation>
     </message>
     <message>
         <source>&amp;Welcome</source>
@@ -1440,14 +1445,14 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
         <translation>Forgatás balra</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="94"/>
-        <source>Mirror</source>
-        <translation>Tükrözés</translation>
+        <location filename="../src/shortcutmanager.cpp" line="157"/>
+        <source>Flip Horizontal</source>
+        <translation type="unfinished">Vízszintes tükrözés</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="95"/>
-        <source>Flip</source>
-        <translation>Beforgatás fejjel lefelé</translation>
+        <location filename="../src/shortcutmanager.cpp" line="161"/>
+        <source>Flip Vertical</source>
+        <translation type="unfinished">Függőleges tükrözés</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="96"/>

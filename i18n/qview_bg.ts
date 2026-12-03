@@ -189,14 +189,14 @@
         <translation>Завърти на&amp;ляво</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="755"/>
-        <source>&amp;Mirror</source>
-        <translation>Обърни огледално</translation>
+        <location filename="../src/actionmanager.cpp" line="886"/>
+        <source>Flip &amp;Horizontal</source>
+        <translation type="unfinished">Обърни &amp;хоризонтално</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="759"/>
-        <source>&amp;Flip</source>
-        <translation>Обърни вертикално</translation>
+        <location filename="../src/actionmanager.cpp" line="890"/>
+        <source>Flip &amp;Vertical</source>
+        <translation type="unfinished">Обърни &amp;вертикално</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="763"/>
@@ -295,6 +295,11 @@
         <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
         <translation>З&amp;а Bom</translation>
+    </message>
+    <message>
+        <location filename="../src/actionmanager.cpp" line="979"/>
+        <source>Bom on &amp;GitHub</source>
+        <translation type="unfinished">Bom в &amp;GitHub</translation>
     </message>
     <message>
         <source>&amp;Welcome</source>
@@ -1451,14 +1456,14 @@ No write permission or file is read-only.</source>
         <translation>Завърти наляво</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="94"/>
-        <source>Mirror</source>
-        <translation>Обърни огледално</translation>
+        <location filename="../src/shortcutmanager.cpp" line="157"/>
+        <source>Flip Horizontal</source>
+        <translation type="unfinished">Обърни хоризонтално</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="95"/>
-        <source>Flip</source>
-        <translation>Обърни вертикално</translation>
+        <location filename="../src/shortcutmanager.cpp" line="161"/>
+        <source>Flip Vertical</source>
+        <translation type="unfinished">Обърни вертикално</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="96"/>

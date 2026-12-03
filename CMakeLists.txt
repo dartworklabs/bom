@@ -64,6 +64,7 @@ set(PROJECT_SOURCES
     src/imageformats.cpp
     src/qvshortcutdialog.cpp
     src/actionmanager.cpp
+    src/menusymbols.cpp
     src/settingsmanager.cpp
     src/shortcutmanager.cpp
     src/legacysettings.cpp
@@ -91,6 +92,7 @@ set(PROJECT_HEADERS
     src/imageformats.h
     src/qvshortcutdialog.h
     src/actionmanager.h
+    src/menusymbols.h
     src/settingsmanager.h
     src/shortcutmanager.h
     src/legacysettings.h

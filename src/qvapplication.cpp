@@ -77,12 +77,13 @@ QVApplication::QVApplication(int &argc, char **argv) : QApplication(argc, argv)
 
     defineFilterLists();
 
-    // Block any erroneous icons from showing up on mac and windows
-    // (this is overridden in some cases)
-#if defined Q_OS_MACOS || defined Q_OS_WIN
+    // No Qt icons in macOS menus, which get SF Symbols natively instead (recent files keep theirs);
+    // Windows and Linux show Bom's line icons
+#ifdef Q_OS_MACOS
     setAttribute(Qt::AA_DontShowIconsInMenus);
 #endif
-    // Adwaita Qt styles should hide icons for a more consistent look
+    // Adwaita's styles show no icons in menus, GNOME's own convention, so Bom's glyphs stay out of
+    // them there too
     if (style()->objectName() == "adwaita-dark" || style()->objectName() == "adwaita")
         setAttribute(Qt::AA_DontShowIconsInMenus);
 

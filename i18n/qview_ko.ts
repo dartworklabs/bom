@@ -41,7 +41,7 @@
     <message>
         <location filename="../src/actionmanager.cpp" line="312"/>
         <source>Open &amp;Recent</source>
-        <translation>마지막으로 연 파일(&amp;R)</translation>
+        <translation>최근 항목(&amp;R)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="322"/>
@@ -73,17 +73,17 @@
     <message>
         <location filename="../src/actionmanager.cpp" line="670"/>
         <source>&amp;Open...</source>
-        <translation>열기(&amp;O)...</translation>
+        <translation>열기(&amp;O)…</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="673"/>
         <source>Open &amp;URL...</source>
-        <translation>&amp;URL로 열기...</translation>
+        <translation>URL 열기(&amp;U)…</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="676"/>
         <source>Re&amp;load File</source>
-        <translation>파일 다시 불러오기(&amp;L)</translation>
+        <translation>다시 불러오기(&amp;L)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="680"/>
@@ -116,7 +116,7 @@
     <message>
         <location filename="../src/actionmanager.cpp" line="698"/>
         <source>Show File &amp;Info</source>
-        <translation>파일 정보 보기(&amp;I)</translation>
+        <translation>정보 보기(&amp;I)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="702"/>
@@ -156,17 +156,17 @@
     <message>
         <location filename="../src/actionmanager.cpp" line="727"/>
         <source>R&amp;ename...</source>
-        <translation>이름 변경(&amp;E)...</translation>
+        <translation>이름 바꾸기(&amp;E)…</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="731"/>
         <source>Zoom &amp;In</source>
-        <translation>크게 보기(&amp;I)</translation>
+        <translation>확대(&amp;I)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="735"/>
         <source>Zoom &amp;Out</source>
-        <translation>작게 보기(&amp;O)</translation>
+        <translation>축소(&amp;O)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="739"/>
@@ -176,67 +176,67 @@
     <message>
         <location filename="../src/actionmanager.cpp" line="743"/>
         <source>Ori&amp;ginal Size</source>
-        <translation>원본 크기로 보기(&amp;G)</translation>
+        <translation>실제 크기(&amp;G)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="747"/>
         <source>Rotate &amp;Right</source>
-        <translation>오른쪽으로 회전(&amp;R)</translation>
+        <translation>오른쪽으로 돌리기(&amp;R)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="751"/>
         <source>Rotate &amp;Left</source>
-        <translation>왼쪽으로 회전(&amp;L)</translation>
+        <translation>왼쪽으로 돌리기(&amp;L)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="755"/>
-        <source>&amp;Mirror</source>
-        <translation>좌우반전(&amp;M)</translation>
+        <location filename="../src/actionmanager.cpp" line="886"/>
+        <source>Flip &amp;Horizontal</source>
+        <translation>가로로 뒤집기(&amp;H)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="759"/>
-        <source>&amp;Flip</source>
-        <translation>상하반전(&amp;F)</translation>
+        <location filename="../src/actionmanager.cpp" line="890"/>
+        <source>Flip &amp;Vertical</source>
+        <translation>세로로 뒤집기(&amp;V)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="763"/>
         <source>Enter F&amp;ull Screen</source>
-        <translation>전체 화면(&amp;U)</translation>
+        <translation>전체 화면 시작(&amp;U)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="767"/>
         <source>&amp;First File</source>
-        <translation>처음 파일(&amp;F)</translation>
+        <translation>처음 사진(&amp;F)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="771"/>
         <source>Previous Fi&amp;le</source>
-        <translation>이전 파일(&amp;L)</translation>
+        <translation>이전 사진(&amp;L)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="775"/>
         <source>&amp;Next File</source>
-        <translation>다음 파일(&amp;N)</translation>
+        <translation>다음 사진(&amp;N)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="779"/>
         <source>Las&amp;t File</source>
-        <translation>마지막 파일(&amp;T)</translation>
+        <translation>마지막 사진(&amp;T)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="781"/>
         <source>Rando&amp;m File</source>
-        <translation>무작위 파일(&amp;M)</translation>
+        <translation>무작위 사진(&amp;M)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="783"/>
         <source>Save Frame &amp;As...</source>
-        <translation>프레임을 다른 이름으로 저장(&amp;A)...</translation>
+        <translation>프레임 저장(&amp;A)…</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="787"/>
         <source>Pa&amp;use</source>
-        <translation>일시중지(&amp;U)</translation>
+        <translation>일시 정지(&amp;U)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="791"/>
@@ -246,17 +246,17 @@
     <message>
         <location filename="../src/actionmanager.cpp" line="795"/>
         <source>&amp;Decrease Speed</source>
-        <translation>속도 감소(&amp;D)</translation>
+        <translation>느리게(&amp;D)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="799"/>
         <source>&amp;Reset Speed</source>
-        <translation>속도 초기화(&amp;R)</translation>
+        <translation>보통 속도(&amp;R)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="803"/>
         <source>&amp;Increase Speed</source>
-        <translation>속도 증가(&amp;I)</translation>
+        <translation>빠르게(&amp;I)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="807"/>
@@ -283,7 +283,7 @@
         <location filename="../src/actionmanager.cpp" line="816"/>
         <source>Preference&amp;s...</source>
         <extracomment>This is for the options dialog on older mac versions</extracomment>
-        <translation>환경설정(&amp;S)...</translation>
+        <translation>환경설정(&amp;S)…</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="818"/>
@@ -302,6 +302,11 @@
         <translation>Bom에 대해(&amp;A)</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="979"/>
+        <source>Bom on &amp;GitHub</source>
+        <translation>GitHub에서 Bom 보기(&amp;G)</translation>
+    </message>
+    <message>
         <source>&amp;Welcome</source>
         <translation type="vanished">환영문구(&amp;W)</translation>
     </message>
@@ -309,13 +314,13 @@
         <location filename="../src/actionmanager.cpp" line="834"/>
         <source>Clear &amp;Menu</source>
         <extracomment>This is for clearing the recents menu</extracomment>
-        <translation>목록 제거( &amp;M)</translation>
+        <translation>목록 지우기(&amp;M)</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="838"/>
         <source>Other Application...</source>
         <extracomment>Open with other program for unix non-mac</extracomment>
-        <translation>다른 응용프로그램...</translation>
+        <translation>다른 응용 프로그램…</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="841"/>
@@ -327,7 +332,7 @@
         <location filename="../src/actionmanager.cpp" line="844"/>
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
-        <translation>그 외...</translation>
+        <translation>기타…</translation>
     </message>
 </context>
 <context>
@@ -368,12 +373,12 @@
     <message>
         <location filename="../src/mainwindow.cpp" line="242"/>
         <source>Exit F&amp;ull Screen</source>
-        <translation>전체화면 종료(&amp;U)</translation>
+        <translation>전체 화면 종료(&amp;U)</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Enter F&amp;ull Screen</source>
-        <translation>전체화면 시작(&amp;U)</translation>
+        <translation>전체 화면 시작(&amp;U)</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -398,7 +403,7 @@
     <message>
         <location filename="../src/mainwindow.cpp" line="664"/>
         <source>Downloading image...</source>
-        <translation>이미지를 내려받는 중...</translation>
+        <translation>이미지를 내려받는 중…</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="686"/>
@@ -410,7 +415,7 @@
         <location filename="../src/mainwindow.cpp" line="668"/>
         <location filename="../src/mainwindow.cpp" line="724"/>
         <source>Open URL...</source>
-        <translation>URL 열기...</translation>
+        <translation>URL 열기…</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="685"/>
@@ -554,17 +559,17 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/mainwindow.cpp" line="1068"/>
         <source>Save Frame As...</source>
-        <translation>프레임을 다른 이름으로 저장...</translation>
+        <translation>프레임 저장…</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="1097"/>
         <source>Res&amp;ume</source>
-        <translation>재시작(&amp;U)</translation>
+        <translation>다시 재생(&amp;U)</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="1106"/>
         <source>Pause</source>
-        <translation>일시중지</translation>
+        <translation>일시 정지</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="1129"/>
@@ -574,7 +579,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/mainwindow.cpp" line="1138"/>
         <source>Stop S&amp;lideshow</source>
-        <translation>슬라이드 쇼 중지(&amp;L)</translation>
+        <translation>슬라이드쇼 중지(&amp;L)</translation>
     </message>
 </context>
 <context>
@@ -1453,7 +1458,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="47"/>
         <source>Reload File</source>
-        <translation>파일 다시 불러오기</translation>
+        <translation>다시 불러오기</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="48"/>
@@ -1473,7 +1478,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="55"/>
         <source>Show File Info</source>
-        <translation>파일 정보 보기</translation>
+        <translation>정보 보기</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="56"/>
@@ -1498,7 +1503,7 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="62"/>
         <source>Rename</source>
-        <translation>이름변경</translation>
+        <translation>이름 바꾸기</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="69"/>
@@ -1518,27 +1523,27 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="80"/>
         <source>First File</source>
-        <translation>처음 파일</translation>
+        <translation>처음 사진</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="81"/>
         <source>Previous File</source>
-        <translation>이전 파일</translation>
+        <translation>이전 사진</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="82"/>
         <source>Next File</source>
-        <translation>다음 파일</translation>
+        <translation>다음 사진</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="83"/>
         <source>Last File</source>
-        <translation>마지막 파일</translation>
+        <translation>마지막 사진</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="112"/>
         <source>Random File</source>
-        <translation>무작위 파일</translation>
+        <translation>무작위 사진</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="84"/>
@@ -1553,47 +1558,47 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="90"/>
         <source>Reset Zoom</source>
-        <translation>줌 초기화</translation>
+        <translation>화면에 맞추기</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="91"/>
         <source>Original Size</source>
-        <translation>원본 크기</translation>
+        <translation>실제 크기</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="92"/>
         <source>Rotate Right</source>
-        <translation>오른쪽으로 회전</translation>
+        <translation>오른쪽으로 돌리기</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="93"/>
         <source>Rotate Left</source>
-        <translation>왼쪽으로 회전</translation>
+        <translation>왼쪽으로 돌리기</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="94"/>
-        <source>Mirror</source>
-        <translation>좌우반전</translation>
+        <location filename="../src/shortcutmanager.cpp" line="157"/>
+        <source>Flip Horizontal</source>
+        <translation>가로로 뒤집기</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="95"/>
-        <source>Flip</source>
-        <translation>상하반전</translation>
+        <location filename="../src/shortcutmanager.cpp" line="161"/>
+        <source>Flip Vertical</source>
+        <translation>세로로 뒤집기</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="96"/>
         <source>Full Screen</source>
-        <translation>전체화면</translation>
+        <translation>전체 화면</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="108"/>
         <source>Save Frame As</source>
-        <translation>프레임을 다른 이름으로 저장</translation>
+        <translation>프레임 저장</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="109"/>
         <source>Pause</source>
-        <translation>일시중지</translation>
+        <translation>일시 정지</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="110"/>
@@ -1603,22 +1608,22 @@ No write permission or file is read-only.</source>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="111"/>
         <source>Decrease Speed</source>
-        <translation>속도 감소</translation>
+        <translation>느리게</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="112"/>
         <source>Reset Speed</source>
-        <translation>속도 초기화</translation>
+        <translation>보통 속도</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="113"/>
         <source>Increase Speed</source>
-        <translation>속도 증가</translation>
+        <translation>빠르게</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="114"/>
         <source>Toggle Slideshow</source>
-        <translation>슬라이드쇼 토글</translation>
+        <translation>슬라이드쇼 시작/중지</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="115"/>
