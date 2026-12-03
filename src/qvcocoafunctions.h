@@ -42,6 +42,18 @@ public:
 
     static void setAlternate(QMenu *menu, int index);
 
+    // Puts each item's SF Symbol (ActionManager::nativeMenuSymbols) on the menu's native items, and
+    // on its submenus' too if recursive. Qt clears an item's image whenever it updates the item, so
+    // ActionManager::keepMenuSymbols calls it again. Needs macOS 11; nothing before.
+    static void setMenuSymbols(QMenu *menu, bool recursive = false);
+
+    // SF Symbols for the items AppKit and Qt put in the application and Window menus (About,
+    // Settings, Hide, Quit, Minimize…), now and each time the menu bar is used
+    static void watchStandardMenuSymbols();
+
+    // Whether this macOS has an SF Symbol of that name
+    static bool hasSystemSymbol(const QString &name);
+
     static void setDockRecents(const QStringList &recentPathsList);
 
     static QList<OpenWith::OpenWithItem> getOpenWithItems(const QString &filePath);

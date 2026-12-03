@@ -189,14 +189,14 @@
         <translation>Pööra vasaku&amp;le</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="755"/>
-        <source>&amp;Mirror</source>
-        <translation>&amp;Peegelda</translation>
+        <location filename="../src/actionmanager.cpp" line="886"/>
+        <source>Flip &amp;Horizontal</source>
+        <translation type="unfinished">Peegelda &amp;horisontaalselt</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="759"/>
-        <source>&amp;Flip</source>
-        <translation>Pööra ü&amp;mber</translation>
+        <location filename="../src/actionmanager.cpp" line="890"/>
+        <source>Flip &amp;Vertical</source>
+        <translation type="unfinished">Peegelda &amp;vertikaalselt</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="763"/>
@@ -285,6 +285,11 @@
         <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
         <translation>Te&amp;ave Bom kohta</translation>
+    </message>
+    <message>
+        <location filename="../src/actionmanager.cpp" line="979"/>
+        <source>Bom on &amp;GitHub</source>
+        <translation type="unfinished">Bom &amp;GitHubis</translation>
     </message>
     <message>
         <source>&amp;Welcome</source>
@@ -797,92 +802,92 @@ Puuduvad kirjutamise õigused või fail on vaid lugemisõigustega.</translation>
         <translation>Aken</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="39"/>
-        <source>Back&amp;ground color:</source>
-        <translation>Taust&amp;avärv:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="166"/>
+        <source>Background color</source>
+        <translation>Taustavärv</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="56"/>
+        <location filename="../src/qvoptionsdialog.ui" line="221"/>
         <source>Changes the amount of information displayed in the titlebar</source>
         <translation>Muudab tiitliribal kuvatavat teavet</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="59"/>
-        <source>Titlebar text:</source>
-        <translation>Tiitliriba tekst:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="224"/>
+        <source>Titlebar text</source>
+        <translation>Tiitliriba tekst</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="66"/>
-        <source>&amp;Basic</source>
-        <translation>&amp;Väga napp</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="268"/>
+        <source>Basic</source>
+        <translation>Väga napp</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="73"/>
-        <source>&amp;Minimal</source>
-        <translation>&amp;Napp</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="275"/>
+        <source>Minimal</source>
+        <translation>Napp</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="83"/>
-        <source>&amp;Practical</source>
-        <translation>&amp;Praktiline</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="285"/>
+        <source>Practical</source>
+        <translation>Praktiline</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="90"/>
-        <source>&amp;Verbose</source>
-        <translation>&amp;Inforikas</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="292"/>
+        <source>Verbose</source>
+        <translation>Inforikas</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="110"/>
+        <location filename="../src/qvoptionsdialog.ui" line="354"/>
         <location filename="../src/qvoptionsdialog.ui" line="120"/>
         <source>Control when the window should resize to fit the image&apos;s actual size</source>
         <translation>Juhi seda, kuidas akna suurus peaks sobituma pildi tegeliku suurusega</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="113"/>
-        <source>Window matches image size:</source>
-        <translation>Aken sobitub pildi suurusega:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="357"/>
+        <source>Window matches image size</source>
+        <translation>Aken sobitub pildi suurusega</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="127"/>
+        <location filename="../src/qvoptionsdialog.ui" line="387"/>
         <source>Never</source>
         <translation>Ei iialgi</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="132"/>
+        <location filename="../src/qvoptionsdialog.ui" line="392"/>
         <source>When launching</source>
         <translation>Käivitumisel</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="137"/>
+        <location filename="../src/qvoptionsdialog.ui" line="397"/>
         <source>When opening images</source>
         <translation>Piltide avamisel</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="145"/>
-        <source>Minimum size:</source>
-        <translation>Miinimumsuurus:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="426"/>
+        <source>Minimum size</source>
+        <translation>Miinimumsuurus</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="152"/>
+        <location filename="../src/qvoptionsdialog.ui" line="449"/>
         <source>Control the minimum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Halda akna miinimumsuurust pildi tegeliku suurusega sobitumisel</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="155"/>
+        <location filename="../src/qvoptionsdialog.ui" line="452"/>
         <location filename="../src/qvoptionsdialog.ui" line="187"/>
         <source>% of screen size</source>
         <translation>% ekraanimõõdust</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="174"/>
+        <location filename="../src/qvoptionsdialog.ui" line="492"/>
         <location filename="../src/qvoptionsdialog.ui" line="184"/>
         <source>Control the maximum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Halda akna maksimumsuurust pildi tegeliku suurusega sobitumisel</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="177"/>
-        <source>Maximum size:</source>
-        <translation>Maksimumsuurus:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="495"/>
+        <source>Maximum size</source>
+        <translation>Maksimumsuurus</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="219"/>
@@ -895,24 +900,24 @@ Puuduvad kirjutamise õigused või fail on vaid lugemisõigustega.</translation>
         <translation>Pealkirjariba on alati &amp;tume</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="232"/>
+        <location filename="../src/qvoptionsdialog.ui" line="580"/>
         <source>Show menubar</source>
         <translation>Näita menüüriba</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="239"/>
+        <location filename="../src/qvoptionsdialog.ui" line="597"/>
         <source>Choose whether or not to display the titlebar text while in fullscreen</source>
         <translation>Vali, kas soovid täisekraanivaates näha pealkirjariba teksti</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="242"/>
+        <location filename="../src/qvoptionsdialog.ui" line="600"/>
         <source>Show titlebar text in fullscreen</source>
         <translation>Näita pealkirjariba teksti täisekraanivaates</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="249"/>
-        <source>&amp;Quit on last window closed</source>
-        <translation>&amp;Välju viimase akna sulgemisel</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="607"/>
+        <source>Quit on last window closed</source>
+        <translation>Välju viimase akna sulgemisel</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="257"/>
@@ -920,50 +925,50 @@ Puuduvad kirjutamise õigused või fail on vaid lugemisõigustega.</translation>
         <translation>Pilt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="263"/>
-        <source>Scaling:</source>
-        <translation>Skaleerimine:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="696"/>
+        <source>Scaling</source>
+        <translation>Skaleerimine</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="270"/>
+        <location filename="../src/qvoptionsdialog.ui" line="740"/>
         <source>Turn this off to see individual pixels</source>
         <translation>Üksikute pikslite nägemiseks lülita see valik välja</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="273"/>
-        <source>&amp;Bilinear filtering</source>
-        <translation>&amp;Kahesuunaline filtreerimine</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="743"/>
+        <source>Bilinear filtering</source>
+        <translation>Kahesuunaline filtreerimine</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="283"/>
+        <location filename="../src/qvoptionsdialog.ui" line="753"/>
         <source>Images appear aliased (having jagged edges) without this, but it is faster</source>
         <translation>Ilma selleta võib piltidele tekkida diskreetmoonutuse efekt (sakilised ääred), kuid see toimib kiiremini</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="286"/>
-        <source>&amp;Image scaling</source>
-        <translation>P&amp;iltide skaleerimine</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="756"/>
+        <source>Image scaling</source>
+        <translation>Piltide skaleerimine</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="296"/>
+        <location filename="../src/qvoptionsdialog.ui" line="766"/>
         <source>Choose whether or not the image continues to be scaled when zooming above the window size (can be laggier with large images)</source>
         <translation>Saad valida, kas piltide suurendamine jätkub ka suumimisel väljaspoole akna mõõte (suuremate piltide puhul võib toimida uimaselt)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="299"/>
-        <source>&amp;Scaling above window size</source>
-        <translation>&amp;Skaleerimine üle akna mõõdu</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="769"/>
+        <source>Scaling above window size</source>
+        <translation>Skaleerimine üle akna mõõdu</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="309"/>
+        <location filename="../src/qvoptionsdialog.ui" line="834"/>
         <location filename="../src/qvoptionsdialog.ui" line="319"/>
         <source>The amount to zoom every scroll wheel click</source>
         <translation>Iga hiireratta klõpsuga kaasnev suumisamm</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="312"/>
-        <source>Zoom amount:</source>
-        <translation>Suumisamm:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="837"/>
+        <source>Zoom amount</source>
+        <translation>Suumisamm</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="341"/>
@@ -976,68 +981,68 @@ Puuduvad kirjutamise õigused või fail on vaid lugemisõigustega.</translation>
         <translation>Hiireratta kerimine &amp;suumib</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="367"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1083"/>
         <source>Stop the image from going past its actual size when resizing the window - you can still zoom past it though</source>
         <translation>Akna suuruse muutmisel väldi pildi suuruse muutmist üle tegelike mõõtude (suumides saad seda ikka teha)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="370"/>
-        <source>Image resizes &amp;past actual size</source>
-        <translation>&amp;Pilti saab suumida kaugemale tegelikust suurusest</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1086"/>
+        <source>Image resizes past actual size</source>
+        <translation>Pilti saab suumida kaugemale tegelikust suurusest</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="386"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1032"/>
         <location filename="../src/qvoptionsdialog.ui" line="408"/>
         <source>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</source>
         <translation>Eirab pildi valitud külgi aknasse sobitamisel (mõned küljed jäävad akna äärte taha)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="390"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1062"/>
         <source>Fit whole image</source>
         <translation>Sobita kogu pilt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="395"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1067"/>
         <source>Fit height</source>
         <translation>Sobita kõrgusele</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="400"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1072"/>
         <source>Fit width</source>
         <translation>Sobita laiusele</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="411"/>
-        <source>On window resize:</source>
-        <translation>Akna suuruse muutmisel:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1035"/>
+        <source>On window resize</source>
+        <translation>Akna suuruse muutmisel</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="431"/>
+        <location filename="../src/qvoptionsdialog.ui" line="954"/>
         <source>Choose whether or not zooming in and out above 100% zoom will zoom towards the cursor</source>
         <translation>Saad valida, kas sisse/välja suumimisel sajast protsendist suuremas alas suumitakse kursori suunas või mitte</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="434"/>
-        <source>Zoom &amp;towards cursor</source>
-        <translation>Suumi kursori &amp;suunas</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="957"/>
+        <source>Zoom towards cursor</source>
+        <translation>Suumi kursori suunas</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="457"/>
-        <source>Color space conversion:</source>
-        <translation>Värvituumi teisendamine:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1151"/>
+        <source>Color space conversion</source>
+        <translation>Värvituumi teisendamine</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="476"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1180"/>
         <source>Auto-detect</source>
         <translation>Tuvasta automaatselt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="481"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1185"/>
         <source>sRGB</source>
         <translation>sRGB</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="486"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1190"/>
         <source>Display P3</source>
         <translation>Kuvar P3</translation>
     </message>
@@ -1047,187 +1052,187 @@ Puuduvad kirjutamise õigused või fail on vaid lugemisõigustega.</translation>
         <translation>Varia</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="511"/>
-        <source>Sort files by:</source>
-        <translation>Järjesta faile:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1391"/>
+        <source>Sort files by</source>
+        <translation>Järjesta faile</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="519"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1415"/>
         <source>Name</source>
         <translation>Nime alusel</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="534"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1430"/>
         <source>Size</source>
         <translation>Suuruse alusel</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="539"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1435"/>
         <source>Type</source>
         <translation>Tüübi alusel</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="544"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1440"/>
         <source>Random</source>
         <translation>Juhuslikult</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="552"/>
-        <source>A&amp;scending</source>
-        <translation>Ka&amp;svavalt</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1451"/>
+        <source>Ascending</source>
+        <translation>Kasvavalt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="562"/>
-        <source>D&amp;escending</source>
-        <translation>Kahan&amp;evalt</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1461"/>
+        <source>Descending</source>
+        <translation>Kahanevalt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="582"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1523"/>
         <location filename="../src/qvoptionsdialog.ui" line="592"/>
         <source>Controls the amount of images preloaded</source>
         <translation>Eellaaditavate piltide arv</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="585"/>
-        <source>Preloading:</source>
-        <translation>Eellaadimine:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1526"/>
+        <source>Preloading</source>
+        <translation>Eellaadimine</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="471"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1175"/>
         <location filename="../src/qvoptionsdialog.ui" line="599"/>
         <source>Disabled</source>
         <translation>Pole kasutusel</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="17"/>
-        <source>Settings</source>
-        <translation>Seadistused</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="20"/>
+        <source>Advanced Settings</source>
+        <translation type="unfinished">Täpsemad seadistused</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="524"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1420"/>
         <source>Date Modified</source>
         <translation>Muutmise kuupäev</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="529"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1425"/>
         <source>Date Created</source>
         <translation>Loomiskuupäev</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="604"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1561"/>
         <source>Adjacent</source>
         <translation>Külgnevalt</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="609"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1566"/>
         <source>Extended</source>
         <translation>Laiendatult</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="617"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1577"/>
         <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
         <translation>Selle eelistusega saad määrata, kas Bom läheb kausta lõppu jõudes tagasi esimese faili juurde</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="620"/>
-        <source>&amp;Loop through folders</source>
-        <translation>&amp;Lappa läbi kaustade</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1580"/>
+        <source>Loop through folders</source>
+        <translation>Lappa läbi kaustade</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="643"/>
-        <source>Slideshow direction:</source>
-        <translation>Slaidiesitluse suund:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1645"/>
+        <source>Slideshow direction</source>
+        <translation>Slaidiesitluse suund</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="651"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1669"/>
         <source>Forward</source>
         <translation>Edasi</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="656"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1674"/>
         <source>Backward</source>
         <translation>Tagasi</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="664"/>
-        <source>Slideshow timer:</source>
-        <translation>Slaidiesitluse taimer:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1703"/>
+        <source>Slideshow timer</source>
+        <translation>Slaidiesitluse taimer</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="671"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1726"/>
         <source> sec</source>
         <translation> sek</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="703"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1895"/>
         <source>Detect supported files in folder even if extension isn&apos;t recognized (may be slow with larger/network folders)</source>
         <translation>Tuvasta kaustas asuvad failid ka siis, kui faililaiend on tundmatu (suurte ja võrgukaustade puhul aeglustab tööd)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="706"/>
-        <source>Allow &amp;MIME content detection</source>
-        <translation>Kasuta failide &amp;MIME-tüübi tuvastamist</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1898"/>
+        <source>Allow MIME content detection</source>
+        <translation>Kasuta failide MIME-tüübi tuvastamist</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="713"/>
-        <source>Save &amp;recent files</source>
-        <translation>Salvesta &amp;hiljutised failid</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1905"/>
+        <source>Save recent files</source>
+        <translation>Salvesta hiljutised failid</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="720"/>
-        <source>&amp;Update notifications on startup</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1912"/>
+        <source>Update notifications on startup</source>
         <extracomment>The notifications are for new Bom releases</extracomment>
-        <translation>&amp;Uuenduste teavitused käivitamisel</translation>
+        <translation>Uuenduste teavitused käivitamisel</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="501"/>
-        <source>Language:</source>
-        <translation>Keel:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1306"/>
+        <source>Language</source>
+        <translation>Keel</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="727"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1919"/>
         <source>Skip hidden files when browsing to the next/previous file</source>
         <translation>Eelmise/järgmise faili suunas liikumisel jäta peidetud failid vahele</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="730"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1922"/>
         <source>Skip hidden files</source>
         <extracomment>Don&apos;t view files with &apos;hidden&apos; attribute</extracomment>
         <translation>Jäta peidetud failid vahele</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="741"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1830"/>
         <source>Move Back</source>
         <translation>Liigu tagasi</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="746"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1835"/>
         <source>Do Nothing</source>
         <translation>Ära tee midagi</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="751"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1840"/>
         <source>Move Forward</source>
         <translation>Liigu edasi</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="759"/>
-        <source>After deletion:</source>
-        <translation>Peale kustutamist:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1803"/>
+        <source>After deletion</source>
+        <translation>Peale kustutamist</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="766"/>
-        <source>&amp;Ask before deleting files</source>
-        <translation>Küsi enne f&amp;ailide kustutamist</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1851"/>
+        <source>Ask before deleting files</source>
+        <translation>Küsi enne failide kustutamist</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="787"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2060"/>
         <location filename="../src/qvoptionsdialog.ui" line="835"/>
         <source>Shortcuts</source>
         <translation>Kiirklahvid</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="830"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2055"/>
         <source>Action</source>
         <translation>Tegevus</translation>
     </message>
@@ -1445,14 +1450,14 @@ Kas pole kirjutusõigust või fail on vaid lugemisõigustes.</translation>
         <translation>Pööra vasakule</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="94"/>
-        <source>Mirror</source>
-        <translation>Peegelda</translation>
+        <location filename="../src/shortcutmanager.cpp" line="157"/>
+        <source>Flip Horizontal</source>
+        <translation type="unfinished">Peegelda horisontaalselt</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="95"/>
-        <source>Flip</source>
-        <translation>Pööra ümber</translation>
+        <location filename="../src/shortcutmanager.cpp" line="161"/>
+        <source>Flip Vertical</source>
+        <translation type="unfinished">Peegelda vertikaalselt</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="96"/>
@@ -1563,6 +1568,90 @@ Kas pole kirjutusõigust või fail on vaid lugemisõigustes.</translation>
 You can reenable them in the options dialog.</source>
         <translation>Uuenduste olemasolu kontrollimine käivitamisel on lülitatud välja.
 Seadistuste vaatest saad selle jälle sisse lülitada.</translation>
+    </message>
+</context>
+<context>
+    <name>BomSettingsWindow</name>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="38"/>
+        <location filename="../src/bomsettingswindow.cpp" line="40"/>
+        <source>Settings</source>
+        <translation type="unfinished">Seadistused</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="45"/>
+        <source>Changes apply right away. Everything else is in Advanced Settings.</source>
+        <translation type="unfinished">Muudatused rakenduvad kohe. Kõik muu on täpsemates seadistustes.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="52"/>
+        <source>Match System</source>
+        <translation type="unfinished">Nagu süsteemis</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="53"/>
+        <source>Light</source>
+        <translation type="unfinished">Hele</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="54"/>
+        <source>Dark</source>
+        <translation type="unfinished">Tume</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <source>Name</source>
+        <translation type="unfinished">Nimi</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="63"/>
+        <source>Date Modified</source>
+        <translation type="unfinished">Muutmise kuupäev</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <source>Date Created</source>
+        <translation type="unfinished">Loomise kuupäev</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="65"/>
+        <source>Size</source>
+        <translation type="unfinished">Suurus</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Tundmatu</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
+        <source>Go back to the first photo after the last</source>
+        <translation type="unfinished">Pärast viimast fotot mine tagasi esimese juurde</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="83"/>
+        <source>Ask before deleting</source>
+        <translation type="unfinished">Küsi enne kustutamist</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="86"/>
+        <source>Tell me when a new version is out</source>
+        <translation type="unfinished">Teata, kui uus versioon ilmub</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="93"/>
+        <source>Advanced Settings…</source>
+        <translation type="unfinished">Täpsemad seadistused…</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="118"/>
+        <source>Appearance</source>
+        <translation type="unfinished">Välimus</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="119"/>
+        <source>Photo Order</source>
+        <translation type="unfinished">Fotode järjestus</translation>
     </message>
 </context>
 </TS>

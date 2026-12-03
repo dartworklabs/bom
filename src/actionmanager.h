@@ -1,10 +1,15 @@
 #ifndef MENUBUILDER_H
 #define MENUBUILDER_H
 
+#include "bomglyphs.h"
 #include "mainwindow.h"
+#include "menusymbols.h"
 
 #include <QMenuBar>
 #include <QMultiHash>
+#include <QUrl>
+
+#include <functional>
 
 class ActionManager : public QObject
 {
@@ -129,6 +134,36 @@ public:
 
     static QIcon getCacheableMenuIcon(const QString &cacheKey, const QIcon &icon);
 
+    // An action's key, the first string of its data ("open"); a submenu's own action has the
+    // submenu's key ("recents")
+    static QString actionKey(const QAction *action);
+
+    // What a menu item of an action or submenu shows beside its words: an SF Symbol on macOS (as
+    // macOS 26's own apps; the first of the names this macOS has), a Bom glyph on Windows and
+    // Linux. Empty, or false, for keys that have none (the recent files and the apps under Open
+    // With show their own icons).
+    static QStringList menuSymbolNames(const QString &key);
+    static bool menuGlyph(const QString &key, BomGlyph &glyph);
+
+    // The SF Symbols for a menu's native items, given the menu's actions: for each item, the
+    // names its action has, or none for an item no action of the menu made or whose action can't
+    // be told (see MenuSymbols::match)
+    static QVector<QStringList> nativeMenuSymbols(const QList<QAction *> &actions,
+                                                  const QVector<MenuSymbols::Entry> &items);
+
+    // Keeps the SF Symbols on a menu's native items and its submenus': puts them on now unless
+    // applyNow is false (a context menu puts them on as it pops up), as the menus open, and after
+    // their actions change. Each menu is set up once. Nothing outside macOS.
+    static void keepMenuSymbols(QMenu *menu, bool applyNow = true);
+
+    // What keepMenuSymbols calls to put them on (tests watch it; an empty function turns it off).
+    // Returns the one it replaces.
+    static std::function<void(QMenu *)>
+    setMenuSymbolApplier(const std::function<void(QMenu *)> &applier);
+
+    // The repository the Help menu's "Bom on GitHub" opens, the one the About window links to
+    static QUrl repositoryUrl();
+
     const QList<SRecent> &getRecentsList() const { return recentsList; }
 
     const QHash<QString, QAction *> &getActionLibrary() const { return actionLibrary; }
@@ -141,6 +176,9 @@ signals:
 
 protected:
     void initializeActionLibrary();
+
+    // A submenu's icon in a context menu: Bom's line icon, or the theme's on macOS
+    static QIcon submenuIcon(const QString &key, const QIcon &themeIcon);
 
     static bool hasAncestor(QObject *object, QObject *ancestor);
 

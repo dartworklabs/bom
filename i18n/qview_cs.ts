@@ -189,14 +189,14 @@
         <translation>Otočit do&amp;leva</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="755"/>
-        <source>&amp;Mirror</source>
-        <translation>&amp;Zrcadlit</translation>
+        <location filename="../src/actionmanager.cpp" line="886"/>
+        <source>Flip &amp;Horizontal</source>
+        <translation type="unfinished">Převrátit &amp;vodorovně</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="759"/>
-        <source>&amp;Flip</source>
-        <translation>&amp;Převrátit</translation>
+        <location filename="../src/actionmanager.cpp" line="890"/>
+        <source>Flip &amp;Vertical</source>
+        <translation type="unfinished">Převrátit &amp;svisle</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="763"/>
@@ -295,6 +295,11 @@
         <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
         <translation>&amp;O aplikaci Bom</translation>
+    </message>
+    <message>
+        <location filename="../src/actionmanager.cpp" line="979"/>
+        <source>Bom on &amp;GitHub</source>
+        <translation type="unfinished">Bom na &amp;GitHubu</translation>
     </message>
     <message>
         <source>&amp;Welcome</source>
@@ -826,92 +831,92 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
         <translation>Okno</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="39"/>
-        <source>Back&amp;ground color:</source>
-        <translation>Ba&amp;rva pozadí:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="166"/>
+        <source>Background color</source>
+        <translation>Barva pozadí</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="56"/>
+        <location filename="../src/qvoptionsdialog.ui" line="221"/>
         <source>Changes the amount of information displayed in the titlebar</source>
         <translation>Změní množství informací zobrazených v titulním řádku</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="59"/>
-        <source>Titlebar text:</source>
-        <translation>Text v titulním řádku:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="224"/>
+        <source>Titlebar text</source>
+        <translation>Text v titulním řádku</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="66"/>
-        <source>&amp;Basic</source>
-        <translation>&amp;Základní</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="268"/>
+        <source>Basic</source>
+        <translation>Základní</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="73"/>
-        <source>&amp;Minimal</source>
-        <translation>&amp;Minimální</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="275"/>
+        <source>Minimal</source>
+        <translation>Minimální</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="83"/>
-        <source>&amp;Practical</source>
-        <translation>&amp;Praktický</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="285"/>
+        <source>Practical</source>
+        <translation>Praktický</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="90"/>
-        <source>&amp;Verbose</source>
-        <translation>&amp;Podrobný</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="292"/>
+        <source>Verbose</source>
+        <translation>Podrobný</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="110"/>
+        <location filename="../src/qvoptionsdialog.ui" line="354"/>
         <location filename="../src/qvoptionsdialog.ui" line="120"/>
         <source>Control when the window should resize to fit the image&apos;s actual size</source>
         <translation>Určuje, kdy má okno změnit velikost tak, aby odpovídalo skutečné velikosti obrázku</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="113"/>
-        <source>Window matches image size:</source>
-        <translation>Okno odpovídá velikosti obrázku:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="357"/>
+        <source>Window matches image size</source>
+        <translation>Okno odpovídá velikosti obrázku</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="127"/>
+        <location filename="../src/qvoptionsdialog.ui" line="387"/>
         <source>Never</source>
         <translation>Nikdy</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="132"/>
+        <location filename="../src/qvoptionsdialog.ui" line="392"/>
         <source>When launching</source>
         <translation>Při spuštění</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="137"/>
+        <location filename="../src/qvoptionsdialog.ui" line="397"/>
         <source>When opening images</source>
         <translation>Při otevírání obrázků</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="145"/>
-        <source>Minimum size:</source>
-        <translation>Minimální velikost:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="426"/>
+        <source>Minimum size</source>
+        <translation>Minimální velikost</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="152"/>
+        <location filename="../src/qvoptionsdialog.ui" line="449"/>
         <source>Control the minimum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Určuje minimální velikost, které by okno mělo dosáhnout, když odpovídá skutečné velikosti obrázku</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="155"/>
+        <location filename="../src/qvoptionsdialog.ui" line="452"/>
         <location filename="../src/qvoptionsdialog.ui" line="187"/>
         <source>% of screen size</source>
         <translation>% velikosti obrazovky</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="174"/>
+        <location filename="../src/qvoptionsdialog.ui" line="492"/>
         <location filename="../src/qvoptionsdialog.ui" line="184"/>
         <source>Control the maximum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Určuje maximální velikost, které by okno mělo dosáhnout, když odpovídá skutečné velikosti obrázku</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="177"/>
-        <source>Maximum size:</source>
-        <translation>Maximální velikost:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="495"/>
+        <source>Maximum size</source>
+        <translation>Maximální velikost</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="219"/>
@@ -924,24 +929,24 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
         <translation>&amp;Titulní řádek vždy tmavý</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="232"/>
+        <location filename="../src/qvoptionsdialog.ui" line="580"/>
         <source>Show menubar</source>
         <translation>Zobrazit řádek nabídek</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="239"/>
+        <location filename="../src/qvoptionsdialog.ui" line="597"/>
         <source>Choose whether or not to display the titlebar text while in fullscreen</source>
         <translation>Vyberte, zda se má nebo nemá zobrazovat text titulního řádku na celé obrazovce</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="242"/>
+        <location filename="../src/qvoptionsdialog.ui" line="600"/>
         <source>Show titlebar text in fullscreen</source>
         <translation>Zobrazit text titulního řádku na celé obrazovce</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="249"/>
-        <source>&amp;Quit on last window closed</source>
-        <translation>&amp;Ukončit při zavření posledního okna</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="607"/>
+        <source>Quit on last window closed</source>
+        <translation>Ukončit při zavření posledního okna</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="257"/>
@@ -949,50 +954,50 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
         <translation>Obrázek</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="263"/>
-        <source>Scaling:</source>
-        <translation>Změna velikosti:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="696"/>
+        <source>Scaling</source>
+        <translation>Změna velikosti</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="270"/>
+        <location filename="../src/qvoptionsdialog.ui" line="740"/>
         <source>Turn this off to see individual pixels</source>
         <translation>Chcete-li zobrazit jednotlivé pixely, vypněte tuto funkci</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="273"/>
-        <source>&amp;Bilinear filtering</source>
-        <translation>&amp;Bilineární filtrování</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="743"/>
+        <source>Bilinear filtering</source>
+        <translation>Bilineární filtrování</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="283"/>
+        <location filename="../src/qvoptionsdialog.ui" line="753"/>
         <source>Images appear aliased (having jagged edges) without this, but it is faster</source>
         <translation>Bez toho se obrázky zobrazují jako roztřepené (se zubatými okraji), je to ale rychlejší</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="286"/>
-        <source>&amp;Image scaling</source>
-        <translation>&amp;Změnit velikost obrázku</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="756"/>
+        <source>Image scaling</source>
+        <translation>Změnit velikost obrázku</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="296"/>
+        <location filename="../src/qvoptionsdialog.ui" line="766"/>
         <source>Choose whether or not the image continues to be scaled when zooming above the window size (can be laggier with large images)</source>
         <translation>Vyberte, zda se má obrázek při zvětšení nad velikost okna nadále měnit (u velkých obrázků může být pomalejší)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="299"/>
-        <source>&amp;Scaling above window size</source>
-        <translation>&amp;Změnit velikost nad velikost okna</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="769"/>
+        <source>Scaling above window size</source>
+        <translation>Změnit velikost nad velikost okna</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="309"/>
+        <location filename="../src/qvoptionsdialog.ui" line="834"/>
         <location filename="../src/qvoptionsdialog.ui" line="319"/>
         <source>The amount to zoom every scroll wheel click</source>
         <translation>Velikost zvětšení při jednom kroku kolečka myši</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="312"/>
-        <source>Zoom amount:</source>
-        <translation>Míra zvětšení:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="837"/>
+        <source>Zoom amount</source>
+        <translation>Míra zvětšení</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="341"/>
@@ -1005,68 +1010,68 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
         <translation>Zvětšení &amp;posouváním</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="367"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1083"/>
         <source>Stop the image from going past its actual size when resizing the window - you can still zoom past it though</source>
         <translation>Při změně velikosti okna zabránit obrázku překročit svou skutečnou velikost – stále ho však můžete přiblížit</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="370"/>
-        <source>Image resizes &amp;past actual size</source>
-        <translation>Změnit velikost &amp;obrázku nad rámec skutečné velikosti</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1086"/>
+        <source>Image resizes past actual size</source>
+        <translation>Změnit velikost obrázku nad rámec skutečné velikosti</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="386"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1032"/>
         <location filename="../src/qvoptionsdialog.ui" line="408"/>
         <source>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</source>
         <translation>Ignoruje vybrané strany obrázku při přizpůsobení oknu (některé strany budou přesahovat hranice okna)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="390"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1062"/>
         <source>Fit whole image</source>
         <translation>Přizpůsobit celý obrázek</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="395"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1067"/>
         <source>Fit height</source>
         <translation>Přizpůsobit výšku</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="400"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1072"/>
         <source>Fit width</source>
         <translation>Přizpůsobit šířku</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="411"/>
-        <source>On window resize:</source>
-        <translation>Při změně velikosti okna:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1035"/>
+        <source>On window resize</source>
+        <translation>Při změně velikosti okna</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="431"/>
+        <location filename="../src/qvoptionsdialog.ui" line="954"/>
         <source>Choose whether or not zooming in and out above 100% zoom will zoom towards the cursor</source>
         <translation>Vyberte, zda se zvětšování a zmenšování nad 100 % přiblíží směrem ke kurzoru</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="434"/>
-        <source>Zoom &amp;towards cursor</source>
-        <translation>Zvětšení &amp;směrem ke kurzoru</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="957"/>
+        <source>Zoom towards cursor</source>
+        <translation>Zvětšení směrem ke kurzoru</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="457"/>
-        <source>Color space conversion:</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1151"/>
+        <source>Color space conversion</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="476"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1180"/>
         <source>Auto-detect</source>
         <translation>Automatická detekce</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="481"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1185"/>
         <source>sRGB</source>
         <translation>sRGB</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="486"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1190"/>
         <source>Display P3</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1076,12 +1081,12 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
         <translation>Různé</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="511"/>
-        <source>Sort files by:</source>
-        <translation>Seřadit soubory podle:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1391"/>
+        <source>Sort files by</source>
+        <translation>Seřadit soubory podle</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="519"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1415"/>
         <source>Name</source>
         <translation>Názvu</translation>
     </message>
@@ -1090,177 +1095,177 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
         <translation type="vanished">Poslední změny</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="534"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1430"/>
         <source>Size</source>
         <translation>Velikosti</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="539"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1435"/>
         <source>Type</source>
         <translation>Typu</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="544"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1440"/>
         <source>Random</source>
         <translation>Náhodně</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="552"/>
-        <source>A&amp;scending</source>
-        <translation>V&amp;zestupně</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1451"/>
+        <source>Ascending</source>
+        <translation>Vzestupně</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="562"/>
-        <source>D&amp;escending</source>
-        <translation>S&amp;estupně</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1461"/>
+        <source>Descending</source>
+        <translation>Sestupně</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="582"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1523"/>
         <location filename="../src/qvoptionsdialog.ui" line="592"/>
         <source>Controls the amount of images preloaded</source>
         <translation>Určuje množství předem načtených obrázků</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="585"/>
-        <source>Preloading:</source>
-        <translation>Předběžné načítání:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1526"/>
+        <source>Preloading</source>
+        <translation>Předběžné načítání</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="471"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1175"/>
         <location filename="../src/qvoptionsdialog.ui" line="599"/>
         <source>Disabled</source>
         <translation>Vypnuto</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="17"/>
-        <source>Settings</source>
-        <translation type="unfinished">Nastavení</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="20"/>
+        <source>Advanced Settings</source>
+        <translation type="unfinished">Pokročilé nastavení</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="524"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1420"/>
         <source>Date Modified</source>
         <translation>Datum změny</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="529"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1425"/>
         <source>Date Created</source>
         <translation>Datum vytvoření</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="604"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1561"/>
         <source>Adjacent</source>
         <translation>Sousední</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="609"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1566"/>
         <source>Extended</source>
         <translation>Rozšířené</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="617"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1577"/>
         <source>Controls whether or not Bom should go back to the first item after reaching the end of a folder</source>
         <translation>Určuje, zda se má Bom po dosažení konce složky vrátit na první položku</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="620"/>
-        <source>&amp;Loop through folders</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1580"/>
+        <source>Loop through folders</source>
         <translation>Procházet složky ve smyčce</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="643"/>
-        <source>Slideshow direction:</source>
-        <translation>Směr prezentace:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1645"/>
+        <source>Slideshow direction</source>
+        <translation>Směr prezentace</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="651"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1669"/>
         <source>Forward</source>
         <translation>Vpřed</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="656"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1674"/>
         <source>Backward</source>
         <translation>Zpět</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="664"/>
-        <source>Slideshow timer:</source>
-        <translation>Časovač prezentace:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1703"/>
+        <source>Slideshow timer</source>
+        <translation>Časovač prezentace</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="671"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1726"/>
         <source> sec</source>
         <translation> sek</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="703"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1895"/>
         <source>Detect supported files in folder even if extension isn&apos;t recognized (may be slow with larger/network folders)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="706"/>
-        <source>Allow &amp;MIME content detection</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1898"/>
+        <source>Allow MIME content detection</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="713"/>
-        <source>Save &amp;recent files</source>
-        <translation>Uložit &amp;poslední soubory</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1905"/>
+        <source>Save recent files</source>
+        <translation>Uložit poslední soubory</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="720"/>
-        <source>&amp;Update notifications on startup</source>
+        <location filename="../src/qvoptionsdialog.ui" line="1912"/>
+        <source>Update notifications on startup</source>
         <extracomment>The notifications are for new Bom releases</extracomment>
-        <translation>&amp;Aktualizovat oznámení při spuštění</translation>
+        <translation>Aktualizovat oznámení při spuštění</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="501"/>
-        <source>Language:</source>
-        <translation>Jazyky:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1306"/>
+        <source>Language</source>
+        <translation>Jazyky</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="727"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1919"/>
         <source>Skip hidden files when browsing to the next/previous file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="730"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1922"/>
         <source>Skip hidden files</source>
         <extracomment>Don&apos;t view files with &apos;hidden&apos; attribute</extracomment>
         <translation>Přeskočit skryté soubory</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="741"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1830"/>
         <source>Move Back</source>
         <translation>Posunout zpět</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="746"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1835"/>
         <source>Do Nothing</source>
         <translation>Nedělat nic</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="751"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1840"/>
         <source>Move Forward</source>
         <translation>Posunout vpřed</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="759"/>
-        <source>After deletion:</source>
-        <translation>Po smazání:</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1803"/>
+        <source>After deletion</source>
+        <translation>Po smazání</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="766"/>
-        <source>&amp;Ask before deleting files</source>
-        <translation>&amp;Zeptat se před smazáním souborů</translation>
+        <location filename="../src/qvoptionsdialog.ui" line="1851"/>
+        <source>Ask before deleting files</source>
+        <translation>Zeptat se před smazáním souborů</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="787"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2060"/>
         <location filename="../src/qvoptionsdialog.ui" line="835"/>
         <source>Shortcuts</source>
         <translation>Zkratky</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="830"/>
+        <location filename="../src/qvoptionsdialog.ui" line="2055"/>
         <source>Action</source>
         <translation>Akce</translation>
     </message>
@@ -1478,14 +1483,14 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
         <translation>Otočit doleva</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="94"/>
-        <source>Mirror</source>
-        <translation>Zrcadlit</translation>
+        <location filename="../src/shortcutmanager.cpp" line="157"/>
+        <source>Flip Horizontal</source>
+        <translation type="unfinished">Převrátit vodorovně</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="95"/>
-        <source>Flip</source>
-        <translation>Převrátit</translation>
+        <location filename="../src/shortcutmanager.cpp" line="161"/>
+        <source>Flip Vertical</source>
+        <translation type="unfinished">Převrátit svisle</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="96"/>
@@ -1600,6 +1605,90 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
 You can reenable them in the options dialog.</source>
         <translation>Oznámení o aktualizacích při spuštění byla vypnuta.
 Můžete je znovu povolit v dialogovém okně možností.</translation>
+    </message>
+</context>
+<context>
+    <name>BomSettingsWindow</name>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="38"/>
+        <location filename="../src/bomsettingswindow.cpp" line="40"/>
+        <source>Settings</source>
+        <translation type="unfinished">Nastavení</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="45"/>
+        <source>Changes apply right away. Everything else is in Advanced Settings.</source>
+        <translation type="unfinished">Změny se projeví hned. Vše ostatní najdete v Pokročilém nastavení.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="52"/>
+        <source>Match System</source>
+        <translation type="unfinished">Podle systému</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="53"/>
+        <source>Light</source>
+        <translation type="unfinished">Světlý</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="54"/>
+        <source>Dark</source>
+        <translation type="unfinished">Tmavý</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="62"/>
+        <source>Name</source>
+        <translation type="unfinished">Název</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="63"/>
+        <source>Date Modified</source>
+        <translation type="unfinished">Datum změny</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="64"/>
+        <source>Date Created</source>
+        <translation type="unfinished">Datum vytvoření</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="65"/>
+        <source>Size</source>
+        <translation type="unfinished">Velikost</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="211"/>
+        <source>Unknown</source>
+        <translation type="unfinished">Neznámé</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="81"/>
+        <source>Go back to the first photo after the last</source>
+        <translation type="unfinished">Po poslední fotce přejít zpět na první</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="83"/>
+        <source>Ask before deleting</source>
+        <translation type="unfinished">Ptát se před smazáním</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="86"/>
+        <source>Tell me when a new version is out</source>
+        <translation type="unfinished">Upozornit na novou verzi</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="93"/>
+        <source>Advanced Settings…</source>
+        <translation type="unfinished">Pokročilé nastavení…</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="118"/>
+        <source>Appearance</source>
+        <translation type="unfinished">Vzhled</translation>
+    </message>
+    <message>
+        <location filename="../src/bomsettingswindow.cpp" line="119"/>
+        <source>Photo Order</source>
+        <translation type="unfinished">Pořadí fotek</translation>
     </message>
 </context>
 </TS>

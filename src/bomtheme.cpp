@@ -92,7 +92,8 @@ BomTheme::Palette BomTheme::palette()
 
 BomTheme::Palette BomTheme::paletteFor(bool dark)
 {
-    // Spec §6.1. Percentages there are alpha: 5% = 13, 8% = 20, 10% = 26, 96% = 245, 97% = 247.
+    // Spec §6.1. Percentages there are alpha: 5% = 13, 6% = 15, 8% = 20, 10% = 26, 14% = 36,
+    // 18% = 46, 25% = 64, 28% = 72, 96% = 245, 97% = 247.
     Palette p;
     if (dark) {
         p.canvas = QColor(0x16, 0x16, 0x16);
@@ -104,6 +105,11 @@ BomTheme::Palette BomTheme::paletteFor(bool dark)
         p.hover = QColor(255, 255, 255, 26);
         p.hairline = QColor(255, 255, 255, 26);
         p.bar = QColor(0x22, 0x22, 0x22, 245);
+        p.well = QColor(0x1E, 0x1E, 0x1E);
+        p.wellEdge = QColor(255, 255, 255, 15);
+        p.track = QColor(255, 255, 255, 46);
+        p.edge = QColor(255, 255, 255, 72);
+        p.chip = QColor(0x3A, 0x3A, 0x3A);
     } else {
         p.canvas = QColor(0xFF, 0xFF, 0xFF);
         p.ink = QColor(0x15, 0x15, 0x15);
@@ -114,6 +120,11 @@ BomTheme::Palette BomTheme::paletteFor(bool dark)
         p.hover = QColor(0, 0, 0, 13);
         p.hairline = QColor(0, 0, 0, 20);
         p.bar = QColor(255, 255, 255, 247);
+        p.well = QColor(0xF7, 0xF7, 0xF6);
+        p.wellEdge = QColor(0, 0, 0, 13);
+        p.track = QColor(0, 0, 0, 36);
+        p.edge = QColor(0, 0, 0, 64);
+        p.chip = QColor(0xFF, 0xFF, 0xFF);
     }
     // Only for the logo's petals, never for controls
     p.accent = QColor(0xEC, 0x6E, 0x5A);

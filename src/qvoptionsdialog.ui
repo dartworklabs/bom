@@ -2,1057 +2,2164 @@
 <ui version="4.0">
  <class>QVOptionsDialog</class>
  <widget class="QDialog" name="QVOptionsDialog">
-  <property name="windowModality">
-   <enum>Qt::NonModal</enum>
-  </property>
   <property name="geometry">
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>660</width>
-    <height>620</height>
+    <width>780</width>
+    <height>640</height>
    </rect>
   </property>
   <property name="minimumSize">
    <size>
-    <width>600</width>
-    <height>400</height>
+    <width>640</width>
+    <height>480</height>
    </size>
   </property>
   <property name="windowTitle">
-   <string>Settings</string>
+   <string>Advanced Settings</string>
   </property>
-  <layout class="QVBoxLayout" name="verticalLayout">
+  <layout class="QVBoxLayout" name="dialogLayout">
    <property name="spacing">
-    <number>10</number>
+    <number>0</number>
    </property>
    <property name="leftMargin">
-    <number>12</number>
+    <number>0</number>
    </property>
    <property name="topMargin">
-    <number>12</number>
+    <number>0</number>
    </property>
    <property name="rightMargin">
-    <number>12</number>
+    <number>0</number>
    </property>
    <property name="bottomMargin">
-    <number>12</number>
+    <number>0</number>
    </property>
    <item>
-    <layout class="QHBoxLayout" name="horizontalLayout">
+    <layout class="QHBoxLayout" name="bodyLayout">
      <property name="spacing">
       <number>0</number>
      </property>
+     <property name="leftMargin">
+      <number>0</number>
+     </property>
+     <property name="topMargin">
+      <number>0</number>
+     </property>
+     <property name="rightMargin">
+      <number>0</number>
+     </property>
+     <property name="bottomMargin">
+      <number>0</number>
+     </property>
      <item>
-      <widget class="QListWidget" name="categoryList">
-       <property name="maximumSize">
+      <widget class="BomSidebar" name="categoryList">
+      </widget>
+     </item>
+     <item>
+      <widget class="BomHairline" name="sidebarHairline">
+       <property name="minimumSize">
         <size>
-         <width>150</width>
-         <height>16777215</height>
+         <width>1</width>
+         <height>0</height>
         </size>
        </property>
-       <property name="horizontalScrollBarPolicy">
-        <enum>Qt::ScrollBarAlwaysOff</enum>
+       <property name="maximumSize">
+        <size>
+         <width>1</width>
+         <height>16777215</height>
+        </size>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="QStackedWidget" name="stackedWidget">
-       <property name="currentIndex">
-        <number>0</number>
-       </property>
-       <widget class="QScrollArea" name="windowScrollArea">
-        <property name="widgetResizable">
-         <bool>true</bool>
+       <widget class="QStackedWidget" name="stackedWidget">
+        <property name="currentIndex">
+         <number>0</number>
         </property>
-        <widget class="QWidget" name="window">
-         <property name="geometry">
-          <rect>
-           <x>0</x>
-           <y>0</y>
-           <width>482</width>
-           <height>360</height>
-          </rect>
+        <widget class="QScrollArea" name="windowScrollArea">
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
          </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
+         <property name="horizontalScrollBarPolicy">
+          <enum>Qt::ScrollBarAlwaysOff</enum>
          </property>
-         <layout class="QFormLayout" name="windowLayout">
-          <property name="fieldGrowthPolicy">
-           <enum>QFormLayout::FieldsStayAtSizeHint</enum>
-          </property>
-          <property name="labelAlignment">
-           <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-          </property>
-          <property name="formAlignment">
-           <set>Qt::AlignHCenter|Qt::AlignTop</set>
-          </property>
-          <property name="leftMargin">
-           <number>10</number>
-          </property>
-          <property name="topMargin">
-           <number>10</number>
-          </property>
-          <property name="rightMargin">
-           <number>10</number>
-          </property>
-          <property name="bottomMargin">
-           <number>10</number>
-          </property>
-          <item row="0" column="0">
-           <widget class="QCheckBox" name="bgColorCheckbox">
-            <property name="text">
-             <string>Back&amp;ground color:</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item row="0" column="1">
-           <widget class="QPushButton" name="bgColorButton">
-            <property name="focusPolicy">
-             <enum>Qt::NoFocus</enum>
-            </property>
-           </widget>
-          </item>
-          <item row="1" column="0">
-           <widget class="QLabel" name="label">
-            <property name="toolTip">
-             <string>Changes the amount of information displayed in the titlebar</string>
-            </property>
-            <property name="text">
-             <string>Titlebar text:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="1" column="1">
-           <widget class="QRadioButton" name="titlebarRadioButton0">
-            <property name="text">
-             <string>&amp;Basic</string>
-            </property>
-           </widget>
-          </item>
-          <item row="2" column="1">
-           <widget class="QRadioButton" name="titlebarRadioButton1">
-            <property name="text">
-             <string>&amp;Minimal</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item row="3" column="1">
-           <widget class="QRadioButton" name="titlebarRadioButton2">
-            <property name="text">
-             <string>&amp;Practical</string>
-            </property>
-           </widget>
-          </item>
-          <item row="4" column="1">
-           <widget class="QRadioButton" name="titlebarRadioButton3">
-            <property name="text">
-             <string>&amp;Verbose</string>
-            </property>
-           </widget>
-          </item>
-          <item row="5" column="1">
-           <spacer name="horizontalSpacer_4">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>5</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item row="6" column="0">
-           <widget class="QLabel" name="label_6">
-            <property name="toolTip">
-             <string>Control when the window should resize to fit the image's actual size</string>
-            </property>
-            <property name="text">
-             <string>Window matches image size:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="6" column="1">
-           <widget class="QComboBox" name="windowResizeComboBox">
-            <property name="toolTip">
-             <string>Control when the window should resize to fit the image's actual size</string>
-            </property>
-            <property name="currentIndex">
-             <number>0</number>
-            </property>
-            <item>
-             <property name="text">
-              <string>Never</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>When launching</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>When opening images</string>
-             </property>
-            </item>
-           </widget>
-          </item>
-          <item row="7" column="0">
-           <widget class="QLabel" name="minWindowResizeLabel">
-            <property name="text">
-             <string>Minimum size:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="7" column="1">
-           <widget class="QSpinBox" name="minWindowResizeSpinBox">
-            <property name="toolTip">
-             <string>Control the minimum size that the window should reach when matching the image's actual size</string>
-            </property>
-            <property name="suffix">
-             <string>% of screen size</string>
-            </property>
-            <property name="minimum">
-             <number>0</number>
-            </property>
-            <property name="maximum">
-             <number>100</number>
-            </property>
-            <property name="singleStep">
-             <number>5</number>
-            </property>
-            <property name="value">
-             <number>20</number>
-            </property>
-           </widget>
-          </item>
-          <item row="8" column="0">
-           <widget class="QLabel" name="maxWindowResizeLabel">
-            <property name="toolTip">
-             <string>Control the maximum size that the window should reach when matching the image's actual size</string>
-            </property>
-            <property name="text">
-             <string>Maximum size:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="8" column="1">
-           <widget class="QSpinBox" name="maxWindowResizeSpinBox">
-            <property name="toolTip">
-             <string>Control the maximum size that the window should reach when matching the image's actual size</string>
-            </property>
-            <property name="suffix">
-             <string>% of screen size</string>
-            </property>
-            <property name="minimum">
-             <number>0</number>
-            </property>
-            <property name="maximum">
-             <number>100</number>
-            </property>
-            <property name="singleStep">
-             <number>5</number>
-            </property>
-            <property name="value">
-             <number>70</number>
-            </property>
-           </widget>
-          </item>
-          <item row="9" column="1">
-           <spacer name="horizontalSpacer_3">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>5</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item row="10" column="1">
-           <widget class="QCheckBox" name="menubarCheckbox">
-            <property name="text">
-             <string>Show menubar</string>
-            </property>
-           </widget>
-          </item>
-          <item row="11" column="1">
-           <widget class="QCheckBox" name="hideTitlebarCheckbox">
-            <property name="toolTip">
-             <string extracomment="Hide the titlebar and only show the window controls"/>
-            </property>
-            <property name="text">
-             <string>Hide titlebar</string>
-            </property>
-           </widget>
-          </item>
-          <item row="13" column="1">
-           <widget class="QCheckBox" name="detailsInFullscreen">
-            <property name="toolTip">
-             <string>Choose whether or not to display the titlebar text while in fullscreen</string>
-            </property>
-            <property name="text">
-             <string>Show titlebar text in fullscreen</string>
-            </property>
-           </widget>
-          </item>
-          <item row="14" column="1">
-           <widget class="QCheckBox" name="quitOnLastWindowCheckbox">
-            <property name="text">
-             <string>&amp;Quit on last window closed</string>
-            </property>
-           </widget>
-          </item>
-          <item row="15" column="1">
-           <widget class="QCheckBox" name="ctrlDragCheckbox">
-            <property name="toolTip">
-             <string>Enable %1 + drag to move the window</string>
-            </property>
-            <property name="text">
-             <string>%1 + drag to move window</string>
-            </property>
-            <property name="checked">
-             <bool>false</bool>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </widget>
-       <widget class="QScrollArea" name="imageScrollArea">
-        <property name="widgetResizable">
-         <bool>true</bool>
-        </property>
-        <widget class="QWidget" name="image">
-         <property name="geometry">
-          <rect>
-           <x>0</x>
-           <y>0</y>
-           <width>482</width>
-           <height>297</height>
-          </rect>
+         <property name="widgetResizable">
+          <bool>true</bool>
          </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <layout class="QFormLayout" name="imageLayout">
-          <property name="fieldGrowthPolicy">
-           <enum>QFormLayout::FieldsStayAtSizeHint</enum>
-          </property>
-          <property name="labelAlignment">
-           <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-          </property>
-          <property name="formAlignment">
-           <set>Qt::AlignHCenter|Qt::AlignTop</set>
-          </property>
-          <property name="leftMargin">
-           <number>10</number>
-          </property>
-          <property name="topMargin">
-           <number>10</number>
-          </property>
-          <property name="rightMargin">
-           <number>10</number>
-          </property>
-          <property name="bottomMargin">
-           <number>10</number>
-          </property>
-          <item row="0" column="0">
-           <widget class="QLabel" name="label_2">
-            <property name="text">
-             <string>Scaling:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="0" column="1">
-           <widget class="QCheckBox" name="filteringCheckbox">
-            <property name="toolTip">
-             <string>Turn this off to see individual pixels</string>
-            </property>
-            <property name="text">
-             <string>&amp;Bilinear filtering</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item row="1" column="1">
-           <widget class="QCheckBox" name="scalingCheckbox">
-            <property name="toolTip">
-             <string>Images appear aliased (having jagged edges) without this, but it is faster</string>
-            </property>
-            <property name="text">
-             <string>&amp;Image scaling</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item row="2" column="1">
-           <widget class="QCheckBox" name="scalingTwoCheckbox">
-            <property name="toolTip">
-             <string>Choose whether or not the image continues to be scaled when zooming above the window size (can be laggier with large images)</string>
-            </property>
-            <property name="text">
-             <string>&amp;Scaling above window size</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item row="3" column="1">
-           <spacer name="horizontalSpacer_2">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>5</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item row="4" column="0">
-           <widget class="QLabel" name="label_3">
-            <property name="toolTip">
-             <string>The amount to zoom every scroll wheel click</string>
-            </property>
-            <property name="text">
-             <string>Zoom amount:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="4" column="1">
-           <widget class="QSpinBox" name="scaleFactorSpinBox">
-            <property name="toolTip">
-             <string>The amount to zoom every scroll wheel click</string>
-            </property>
-            <property name="suffix">
-             <string notr="true">%</string>
-            </property>
-            <property name="minimum">
-             <number>1</number>
-            </property>
-            <property name="maximum">
-             <number>200</number>
-            </property>
-            <property name="singleStep">
-             <number>5</number>
-            </property>
-            <property name="value">
-             <number>25</number>
-            </property>
-           </widget>
-          </item>
-          <item row="5" column="0">
-           <widget class="QLabel" name="label_9">
-            <property name="toolTip">
-             <string>When enabled, the scrolling action zooms the image</string>
-            </property>
-            <property name="text">
-             <string>Scrolling behavior:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="5" column="1">
-           <widget class="QComboBox" name="scrollZoomsComboBox">
-            <property name="currentText">
-             <string>Auto</string>
-            </property>
-            <property name="currentIndex">
-             <number>1</number>
-            </property>
-            <item>
-             <property name="text">
-              <string>Zoom</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Auto</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Scroll</string>
-             </property>
-            </item>
-           </widget>
-          </item>
-          <item row="6" column="1">
-           <widget class="QCheckBox" name="cursorZoomCheckbox">
-            <property name="toolTip">
-             <string>Choose whether or not zooming in and out above 100% zoom will zoom towards the cursor</string>
-            </property>
-            <property name="text">
-             <string>Zoom &amp;towards cursor</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item row="7" column="1">
-           <widget class="QCheckBox" name="fractionalZoomCheckbox">
-            <property name="toolTip">
-             <string>Use hardware fractional scroll wheel steps when zooming, or always zoom with distinct steps</string>
-            </property>
-            <property name="text">
-             <string>Fractional zooming</string>
-            </property>
-           </widget>
-          </item>
-          <item row="8" column="1">
-           <spacer name="horizontalSpacer">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>5</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item row="9" column="0">
-           <widget class="QLabel" name="cropModeLabel">
-            <property name="toolTip">
-             <string>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</string>
-            </property>
-            <property name="text">
-             <string>On window resize:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="9" column="1">
-           <widget class="QComboBox" name="cropModeComboBox">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="toolTip">
-             <string>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</string>
-            </property>
-            <item>
-             <property name="text">
-              <string>Fit whole image</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Fit height</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Fit width</string>
-             </property>
-            </item>
-           </widget>
-          </item>
-          <item row="10" column="1">
-           <widget class="QCheckBox" name="pastActualSizeCheckbox">
-            <property name="toolTip">
-             <string>Stop the image from going past its actual size when resizing the window - you can still zoom past it though</string>
-            </property>
-            <property name="text">
-             <string>Image resizes &amp;past actual size</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item row="11" column="1">
-           <spacer name="horizontalSpacer_9">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>5</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item row="12" column="0">
-           <widget class="QLabel" name="colorSpaceConversionLabel">
-            <property name="text">
-             <string>Color space conversion:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="12" column="1">
-           <widget class="QComboBox" name="colorSpaceConversionComboBox">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <item>
-             <property name="text">
-              <string>Disabled</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Auto-detect</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>sRGB</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Display P3</string>
-             </property>
-            </item>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </widget>
-       <widget class="QScrollArea" name="miscScrollArea">
-        <property name="widgetResizable">
-         <bool>true</bool>
-        </property>
-        <widget class="QWidget" name="misc">
-         <property name="geometry">
-          <rect>
-           <x>0</x>
-           <y>0</y>
-           <width>482</width>
-           <height>467</height>
-          </rect>
-         </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <layout class="QFormLayout" name="miscLayout">
-          <property name="fieldGrowthPolicy">
-           <enum>QFormLayout::FieldsStayAtSizeHint</enum>
-          </property>
-          <property name="labelAlignment">
-           <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-          </property>
-          <property name="formAlignment">
-           <set>Qt::AlignHCenter|Qt::AlignTop</set>
-          </property>
-          <property name="leftMargin">
-           <number>10</number>
-          </property>
-          <property name="topMargin">
-           <number>10</number>
-          </property>
-          <property name="rightMargin">
-           <number>10</number>
-          </property>
-          <property name="bottomMargin">
-           <number>10</number>
-          </property>
-          <item row="0" column="0">
-           <widget class="QLabel" name="langComboLabel">
-            <property name="text">
-             <string>Language:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="0" column="1">
-           <widget class="QComboBox" name="langComboBox"/>
-          </item>
-          <item row="1" column="0">
-           <widget class="QLabel" name="label_8">
-            <property name="text">
-             <string>Sort files by:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="1" column="1">
-           <widget class="QComboBox" name="sortComboBox">
-            <item>
-             <property name="text">
-              <string>Name</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Date Modified</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Date Created</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Size</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Type</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Random</string>
-             </property>
-            </item>
-           </widget>
-          </item>
-          <item row="2" column="1">
-           <widget class="QRadioButton" name="descendingRadioButton0">
-            <property name="text">
-             <string>A&amp;scending</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item row="3" column="1">
-           <widget class="QRadioButton" name="descendingRadioButton1">
-            <property name="text">
-             <string>D&amp;escending</string>
-            </property>
-           </widget>
-          </item>
-          <item row="4" column="1">
-           <spacer name="horizontalSpacer_6">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>5</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item row="5" column="0">
-           <widget class="QLabel" name="label_7">
-            <property name="toolTip">
-             <string>Controls the amount of images preloaded</string>
-            </property>
-            <property name="text">
-             <string>Preloading:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="5" column="1">
-           <widget class="QComboBox" name="preloadingComboBox">
-            <property name="toolTip">
-             <string>Controls the amount of images preloaded</string>
-            </property>
-            <property name="currentIndex">
-             <number>0</number>
-            </property>
-            <item>
-             <property name="text">
-              <string>Disabled</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Adjacent</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Extended</string>
-             </property>
-            </item>
-           </widget>
-          </item>
-          <item row="6" column="1">
-           <widget class="QCheckBox" name="loopFoldersCheckbox">
-            <property name="toolTip">
-             <string>Controls whether or not Bom should go back to the first item after reaching the end of a folder</string>
-            </property>
-            <property name="text">
-             <string>&amp;Loop through folders</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item row="7" column="1">
-           <spacer name="horizontalSpacer_5">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>5</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item row="8" column="0">
-           <widget class="QLabel" name="label_4">
-            <property name="text">
-             <string>Slideshow direction:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="8" column="1">
-           <widget class="QComboBox" name="slideshowDirectionComboBox">
-            <item>
-             <property name="text">
-              <string>Forward</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Backward</string>
-             </property>
-            </item>
-           </widget>
-          </item>
-          <item row="9" column="0">
-           <widget class="QLabel" name="label_5">
-            <property name="text">
-             <string>Slideshow timer:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="9" column="1">
-           <widget class="QDoubleSpinBox" name="slideshowTimerSpinBox">
-            <property name="suffix">
-             <string> sec</string>
-            </property>
-            <property name="decimals">
-             <number>1</number>
-            </property>
-            <property name="minimum">
-             <double>0.100000000000000</double>
-            </property>
-            <property name="maximum">
-             <double>999.899999999999977</double>
-            </property>
-            <property name="singleStep">
-             <double>0.100000000000000</double>
-            </property>
-           </widget>
-          </item>
-          <item row="10" column="1">
-           <spacer name="horizontalSpacer_7">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>5</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item row="11" column="0">
-           <widget class="QLabel" name="label_10">
-            <property name="text">
-             <string>After deletion:</string>
-            </property>
-           </widget>
-          </item>
-          <item row="11" column="1">
-           <widget class="QComboBox" name="afterDeletionComboBox">
-            <property name="currentIndex">
-             <number>1</number>
-            </property>
-            <item>
-             <property name="text">
-              <string>Move Back</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Do Nothing</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>Move Forward</string>
-             </property>
-            </item>
-           </widget>
-          </item>
-          <item row="12" column="1">
-           <widget class="QCheckBox" name="askDeleteCheckbox">
-            <property name="text">
-             <string>&amp;Ask before deleting files</string>
-            </property>
-           </widget>
-          </item>
-          <item row="13" column="1">
-           <spacer name="horizontalSpacer_8">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>5</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item row="14" column="1">
-           <widget class="QCheckBox" name="mimeContentDetectionCheckbox">
-            <property name="toolTip">
-             <string>Detect supported files in folder even if extension isn't recognized (may be slow with larger/network folders)</string>
-            </property>
-            <property name="text">
-             <string>Allow &amp;MIME content detection</string>
-            </property>
-           </widget>
-          </item>
-          <item row="15" column="1">
-           <widget class="QCheckBox" name="saveRecentsCheckbox">
-            <property name="text">
-             <string>Save &amp;recent files</string>
-            </property>
-           </widget>
-          </item>
-          <item row="16" column="1">
-           <widget class="QCheckBox" name="updateCheckbox">
-            <property name="text">
-             <string extracomment="The notifications are for new Bom releases">&amp;Update notifications on startup</string>
-            </property>
-           </widget>
-          </item>
-          <item row="17" column="1">
-           <widget class="QCheckBox" name="skipHiddenCheckbox">
-            <property name="toolTip">
-             <string>Skip hidden files when browsing to the next/previous file</string>
-            </property>
-            <property name="text">
-             <string extracomment="Don't view files with 'hidden' attribute">Skip hidden files</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </widget>
-       <widget class="QWidget" name="shortcuts">
-        <layout class="QVBoxLayout" name="verticalLayout_2">
-         <property name="leftMargin">
-          <number>10</number>
-         </property>
-         <property name="topMargin">
-          <number>0</number>
-         </property>
-         <property name="rightMargin">
-          <number>0</number>
-         </property>
-         <property name="bottomMargin">
-          <number>0</number>
-         </property>
-         <item>
-          <widget class="QTableWidget" name="shortcutsTable">
-           <property name="editTriggers">
-            <set>QAbstractItemView::NoEditTriggers</set>
-           </property>
-           <property name="alternatingRowColors">
-            <bool>true</bool>
-           </property>
-           <property name="selectionMode">
-            <enum>QAbstractItemView::SingleSelection</enum>
-           </property>
-           <property name="selectionBehavior">
-            <enum>QAbstractItemView::SelectRows</enum>
-           </property>
-           <property name="showGrid">
-            <bool>false</bool>
-           </property>
-           <property name="rowCount">
+         <widget class="QWidget" name="window">
+          <layout class="QVBoxLayout" name="windowLayout">
+           <property name="spacing">
             <number>0</number>
            </property>
-           <property name="columnCount">
-            <number>2</number>
+           <property name="leftMargin">
+            <number>24</number>
            </property>
-           <attribute name="horizontalHeaderCascadingSectionResizes">
-            <bool>true</bool>
-           </attribute>
-           <attribute name="horizontalHeaderDefaultSectionSize">
-            <number>150</number>
-           </attribute>
-           <attribute name="horizontalHeaderHighlightSections">
-            <bool>false</bool>
-           </attribute>
-           <attribute name="horizontalHeaderStretchLastSection">
-            <bool>true</bool>
-           </attribute>
-           <attribute name="verticalHeaderVisible">
-            <bool>false</bool>
-           </attribute>
-           <column>
-            <property name="text">
-             <string>Action</string>
+           <property name="topMargin">
+            <number>18</number>
+           </property>
+           <property name="rightMargin">
+            <number>24</number>
+           </property>
+           <property name="bottomMargin">
+            <number>24</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="windowPageTitle">
+            </widget>
+           </item>
+           <item>
+            <spacer name="windowPageTitleGap">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>14</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="backgroundCard">
+             <layout class="QVBoxLayout" name="backgroundCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomRow" name="bgColorRow">
+                <layout class="QHBoxLayout" name="bgColorRowLayout">
+                 <property name="spacing">
+                  <number>8</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>11</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="bgColorLabel">
+                   <property name="text">
+                    <string>Background color</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>bgColorCheckbox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="bgColorRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="bgColorButton"/>
+                 </item>
+                 <item>
+                  <widget class="BomSwitch" name="bgColorCheckbox">
+                   <property name="checked">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="windowSectionGap1">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>18</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="QLabel" name="titlebarHeading">
+             <property name="toolTip">
+              <string>Changes the amount of information displayed in the titlebar</string>
+             </property>
+             <property name="text">
+              <string>Titlebar text</string>
+             </property>
+             <property name="bomMuted" stdset="0">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <spacer name="titlebarHeadingGap">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>6</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="titlebarCard">
+             <layout class="QVBoxLayout" name="titlebarCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomChoiceRow" name="titlebarRadioButton0">
+                <property name="text">
+                 <string>Basic</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomChoiceRow" name="titlebarRadioButton1">
+                <property name="text">
+                 <string>Minimal</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomChoiceRow" name="titlebarRadioButton2">
+                <property name="text">
+                 <string>Practical</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomChoiceRow" name="titlebarRadioButton3">
+                <property name="text">
+                 <string>Verbose</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="windowSectionGap2">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>18</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="windowResizeCard">
+             <layout class="QVBoxLayout" name="windowResizeCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomRow" name="windowResizeRow">
+                <layout class="QHBoxLayout" name="windowResizeRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>5</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="windowResizeLabel">
+                   <property name="toolTip">
+                    <string>Control when the window should resize to fit the image's actual size</string>
+                   </property>
+                   <property name="text">
+                    <string>Window matches image size</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>windowResizeComboBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="windowResizeRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="BomPopup" name="windowResizeComboBox">
+                   <property name="toolTip">
+                    <string>Control when the window should resize to fit the image's actual size</string>
+                   </property>
+                   <property name="currentIndex">
+                    <number>0</number>
+                   </property>
+                   <item>
+                    <property name="text">
+                     <string>Never</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>When launching</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>When opening images</string>
+                    </property>
+                   </item>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomRow" name="minWindowResizeRow">
+                <layout class="QHBoxLayout" name="minWindowResizeRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="minWindowResizeLabel">
+                   <property name="text">
+                    <string>Minimum size</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>minWindowResizeSpinBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="minWindowResizeRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="QSpinBox" name="minWindowResizeSpinBox">
+                   <property name="toolTip">
+                    <string>Control the minimum size that the window should reach when matching the image's actual size</string>
+                   </property>
+                   <property name="suffix">
+                    <string>% of screen size</string>
+                   </property>
+                   <property name="minimum">
+                    <number>0</number>
+                   </property>
+                   <property name="maximum">
+                    <number>100</number>
+                   </property>
+                   <property name="singleStep">
+                    <number>5</number>
+                   </property>
+                   <property name="value">
+                    <number>20</number>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomRow" name="maxWindowResizeRow">
+                <layout class="QHBoxLayout" name="maxWindowResizeRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="maxWindowResizeLabel">
+                   <property name="toolTip">
+                    <string>Control the maximum size that the window should reach when matching the image's actual size</string>
+                   </property>
+                   <property name="text">
+                    <string>Maximum size</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>maxWindowResizeSpinBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="maxWindowResizeRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="QSpinBox" name="maxWindowResizeSpinBox">
+                   <property name="toolTip">
+                    <string>Control the maximum size that the window should reach when matching the image's actual size</string>
+                   </property>
+                   <property name="suffix">
+                    <string>% of screen size</string>
+                   </property>
+                   <property name="minimum">
+                    <number>0</number>
+                   </property>
+                   <property name="maximum">
+                    <number>100</number>
+                   </property>
+                   <property name="singleStep">
+                    <number>5</number>
+                   </property>
+                   <property name="value">
+                    <number>70</number>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="windowSectionGap3">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>18</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="windowChromeCard">
+             <layout class="QVBoxLayout" name="windowChromeCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomSwitch" name="menubarCheckbox">
+                <property name="text">
+                 <string>Show menubar</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="hideTitlebarCheckbox">
+                <property name="toolTip">
+                 <string extracomment="Hide the titlebar and only show the window controls" />
+                </property>
+                <property name="text">
+                 <string>Hide titlebar</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="detailsInFullscreen">
+                <property name="toolTip">
+                 <string>Choose whether or not to display the titlebar text while in fullscreen</string>
+                </property>
+                <property name="text">
+                 <string>Show titlebar text in fullscreen</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="quitOnLastWindowCheckbox">
+                <property name="text">
+                 <string>Quit on last window closed</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="ctrlDragCheckbox">
+                <property name="toolTip">
+                 <string>Enable %1 + drag to move the window</string>
+                </property>
+                <property name="text">
+                 <string>%1 + drag to move window</string>
+                </property>
+                <property name="checked">
+                 <bool>false</bool>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="windowStretch">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Expanding</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>0</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
+        </widget>
+        <widget class="QScrollArea" name="imageScrollArea">
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
+         </property>
+         <property name="horizontalScrollBarPolicy">
+          <enum>Qt::ScrollBarAlwaysOff</enum>
+         </property>
+         <property name="widgetResizable">
+          <bool>true</bool>
+         </property>
+         <widget class="QWidget" name="image">
+          <layout class="QVBoxLayout" name="imageLayout">
+           <property name="spacing">
+            <number>0</number>
+           </property>
+           <property name="leftMargin">
+            <number>24</number>
+           </property>
+           <property name="topMargin">
+            <number>18</number>
+           </property>
+           <property name="rightMargin">
+            <number>24</number>
+           </property>
+           <property name="bottomMargin">
+            <number>24</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="imagePageTitle">
+            </widget>
+           </item>
+           <item>
+            <spacer name="imagePageTitleGap">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>14</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="QLabel" name="scalingHeading">
+             <property name="text">
+              <string>Scaling</string>
+             </property>
+             <property name="bomMuted" stdset="0">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <spacer name="scalingHeadingGap">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>6</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="scalingCard">
+             <layout class="QVBoxLayout" name="scalingCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomSwitch" name="filteringCheckbox">
+                <property name="toolTip">
+                 <string>Turn this off to see individual pixels</string>
+                </property>
+                <property name="text">
+                 <string>Bilinear filtering</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="scalingCheckbox">
+                <property name="toolTip">
+                 <string>Images appear aliased (having jagged edges) without this, but it is faster</string>
+                </property>
+                <property name="text">
+                 <string>Image scaling</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="scalingTwoCheckbox">
+                <property name="toolTip">
+                 <string>Choose whether or not the image continues to be scaled when zooming above the window size (can be laggier with large images)</string>
+                </property>
+                <property name="text">
+                 <string>Scaling above window size</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="imageSectionGap1">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>18</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="zoomCard">
+             <layout class="QVBoxLayout" name="zoomCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomRow" name="scaleFactorRow">
+                <layout class="QHBoxLayout" name="scaleFactorRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="scaleFactorLabel">
+                   <property name="toolTip">
+                    <string>The amount to zoom every scroll wheel click</string>
+                   </property>
+                   <property name="text">
+                    <string>Zoom amount</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>scaleFactorSpinBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="scaleFactorRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="QSpinBox" name="scaleFactorSpinBox">
+                   <property name="toolTip">
+                    <string>The amount to zoom every scroll wheel click</string>
+                   </property>
+                   <property name="suffix">
+                    <string notr="true">%</string>
+                   </property>
+                   <property name="minimum">
+                    <number>1</number>
+                   </property>
+                   <property name="maximum">
+                    <number>200</number>
+                   </property>
+                   <property name="singleStep">
+                    <number>5</number>
+                   </property>
+                   <property name="value">
+                    <number>25</number>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomRow" name="scrollZoomsRow">
+                <layout class="QHBoxLayout" name="scrollZoomsRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>5</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="scrollZoomsLabel">
+                   <property name="toolTip">
+                    <string>When enabled, the scrolling action zooms the image</string>
+                   </property>
+                   <property name="text">
+                    <string>Scrolling behavior</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>scrollZoomsComboBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="scrollZoomsRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="BomPopup" name="scrollZoomsComboBox">
+                   <property name="currentIndex">
+                    <number>1</number>
+                   </property>
+                   <item>
+                    <property name="text">
+                     <string>Zoom</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Auto</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Scroll</string>
+                    </property>
+                   </item>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="cursorZoomCheckbox">
+                <property name="toolTip">
+                 <string>Choose whether or not zooming in and out above 100% zoom will zoom towards the cursor</string>
+                </property>
+                <property name="text">
+                 <string>Zoom towards cursor</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="fractionalZoomCheckbox">
+                <property name="toolTip">
+                 <string>Use hardware fractional scroll wheel steps when zooming, or always zoom with distinct steps</string>
+                </property>
+                <property name="text">
+                 <string>Fractional zooming</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="imageSectionGap2">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>18</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="fitCard">
+             <layout class="QVBoxLayout" name="fitCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomRow" name="cropModeRow">
+                <layout class="QHBoxLayout" name="cropModeRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>5</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="cropModeLabel">
+                   <property name="toolTip">
+                    <string>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</string>
+                   </property>
+                   <property name="text">
+                    <string>On window resize</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>cropModeComboBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="cropModeRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="BomPopup" name="cropModeComboBox">
+                   <property name="toolTip">
+                    <string>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</string>
+                   </property>
+                   <item>
+                    <property name="text">
+                     <string>Fit whole image</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Fit height</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Fit width</string>
+                    </property>
+                   </item>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="pastActualSizeCheckbox">
+                <property name="toolTip">
+                 <string>Stop the image from going past its actual size when resizing the window - you can still zoom past it though</string>
+                </property>
+                <property name="text">
+                 <string>Image resizes past actual size</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="imageSectionGap3">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>18</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="colorCard">
+             <layout class="QVBoxLayout" name="colorCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomRow" name="colorSpaceConversionRow">
+                <layout class="QHBoxLayout" name="colorSpaceConversionRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>5</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="colorSpaceConversionLabel">
+                   <property name="text">
+                    <string>Color space conversion</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>colorSpaceConversionComboBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="colorSpaceConversionRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="BomPopup" name="colorSpaceConversionComboBox">
+                   <item>
+                    <property name="text">
+                     <string>Disabled</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Auto-detect</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>sRGB</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Display P3</string>
+                    </property>
+                   </item>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="imageStretch">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Expanding</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>0</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
+        </widget>
+        <widget class="QScrollArea" name="miscScrollArea">
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
+         </property>
+         <property name="horizontalScrollBarPolicy">
+          <enum>Qt::ScrollBarAlwaysOff</enum>
+         </property>
+         <property name="widgetResizable">
+          <bool>true</bool>
+         </property>
+         <widget class="QWidget" name="misc">
+          <layout class="QVBoxLayout" name="miscLayout">
+           <property name="spacing">
+            <number>0</number>
+           </property>
+           <property name="leftMargin">
+            <number>24</number>
+           </property>
+           <property name="topMargin">
+            <number>18</number>
+           </property>
+           <property name="rightMargin">
+            <number>24</number>
+           </property>
+           <property name="bottomMargin">
+            <number>24</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="miscPageTitle">
+            </widget>
+           </item>
+           <item>
+            <spacer name="miscPageTitleGap">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>14</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="languageCard">
+             <layout class="QVBoxLayout" name="languageCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomRow" name="langComboRow">
+                <layout class="QHBoxLayout" name="langComboRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>5</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="langComboLabel">
+                   <property name="text">
+                    <string>Language</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>langComboBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="langComboRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="BomPopup" name="langComboBox">
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="miscSectionGap1">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>18</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="sortCard">
+             <layout class="QVBoxLayout" name="sortCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomRow" name="sortRow">
+                <layout class="QHBoxLayout" name="sortRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>5</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="sortLabel">
+                   <property name="text">
+                    <string>Sort files by</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>sortComboBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="sortRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="BomPopup" name="sortComboBox">
+                   <item>
+                    <property name="text">
+                     <string>Name</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Date Modified</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Date Created</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Size</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Type</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Random</string>
+                    </property>
+                   </item>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomChoiceRow" name="descendingRadioButton0">
+                <property name="text">
+                 <string>Ascending</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomChoiceRow" name="descendingRadioButton1">
+                <property name="text">
+                 <string>Descending</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="miscSectionGap2">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>18</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="preloadCard">
+             <layout class="QVBoxLayout" name="preloadCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomRow" name="preloadingRow">
+                <layout class="QHBoxLayout" name="preloadingRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>5</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="preloadingLabel">
+                   <property name="toolTip">
+                    <string>Controls the amount of images preloaded</string>
+                   </property>
+                   <property name="text">
+                    <string>Preloading</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>preloadingComboBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="preloadingRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="BomPopup" name="preloadingComboBox">
+                   <property name="toolTip">
+                    <string>Controls the amount of images preloaded</string>
+                   </property>
+                   <property name="currentIndex">
+                    <number>0</number>
+                   </property>
+                   <item>
+                    <property name="text">
+                     <string>Disabled</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Adjacent</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Extended</string>
+                    </property>
+                   </item>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="loopFoldersCheckbox">
+                <property name="toolTip">
+                 <string>Controls whether or not Bom should go back to the first item after reaching the end of a folder</string>
+                </property>
+                <property name="text">
+                 <string>Loop through folders</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="miscSectionGap3">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>18</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="slideshowCard">
+             <layout class="QVBoxLayout" name="slideshowCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomRow" name="slideshowDirectionRow">
+                <layout class="QHBoxLayout" name="slideshowDirectionRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>5</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="slideshowDirectionLabel">
+                   <property name="text">
+                    <string>Slideshow direction</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>slideshowDirectionComboBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="slideshowDirectionRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="BomPopup" name="slideshowDirectionComboBox">
+                   <item>
+                    <property name="text">
+                     <string>Forward</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Backward</string>
+                    </property>
+                   </item>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomRow" name="slideshowTimerRow">
+                <layout class="QHBoxLayout" name="slideshowTimerRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="slideshowTimerLabel">
+                   <property name="text">
+                    <string>Slideshow timer</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>slideshowTimerSpinBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="slideshowTimerRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="QDoubleSpinBox" name="slideshowTimerSpinBox">
+                   <property name="suffix">
+                    <string> sec</string>
+                   </property>
+                   <property name="decimals">
+                    <number>1</number>
+                   </property>
+                   <property name="minimum">
+                    <double>0.100000000000000</double>
+                   </property>
+                   <property name="maximum">
+                    <double>999.899999999999977</double>
+                   </property>
+                   <property name="singleStep">
+                    <double>0.100000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="miscSectionGap4">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>18</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="deletionCard">
+             <layout class="QVBoxLayout" name="deletionCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomRow" name="afterDeletionRow">
+                <layout class="QHBoxLayout" name="afterDeletionRowLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>5</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="afterDeletionLabel">
+                   <property name="text">
+                    <string>After deletion</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>afterDeletionComboBox</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="afterDeletionRowSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>0</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="BomPopup" name="afterDeletionComboBox">
+                   <property name="currentIndex">
+                    <number>1</number>
+                   </property>
+                   <item>
+                    <property name="text">
+                     <string>Move Back</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Do Nothing</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Move Forward</string>
+                    </property>
+                   </item>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="askDeleteCheckbox">
+                <property name="text">
+                 <string>Ask before deleting files</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="miscSectionGap5">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Fixed</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>18</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="BomCard" name="filesCard">
+             <layout class="QVBoxLayout" name="filesCardLayout">
+              <property name="spacing">
+               <number>1</number>
+              </property>
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="BomSwitch" name="mimeContentDetectionCheckbox">
+                <property name="toolTip">
+                 <string>Detect supported files in folder even if extension isn't recognized (may be slow with larger/network folders)</string>
+                </property>
+                <property name="text">
+                 <string>Allow MIME content detection</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="saveRecentsCheckbox">
+                <property name="text">
+                 <string>Save recent files</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="updateCheckbox">
+                <property name="text">
+                 <string>Update notifications on startup</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="BomSwitch" name="skipHiddenCheckbox">
+                <property name="toolTip">
+                 <string>Skip hidden files when browsing to the next/previous file</string>
+                </property>
+                <property name="text">
+                 <string>Skip hidden files</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="miscStretch">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeType">
+              <enum>QSizePolicy::Expanding</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>0</width>
+               <height>0</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
+        </widget>
+        <widget class="QWidget" name="shortcuts">
+         <layout class="QVBoxLayout" name="shortcutsLayout">
+          <property name="spacing">
+           <number>0</number>
+          </property>
+          <property name="leftMargin">
+           <number>24</number>
+          </property>
+          <property name="topMargin">
+           <number>18</number>
+          </property>
+          <property name="rightMargin">
+           <number>24</number>
+          </property>
+          <property name="bottomMargin">
+           <number>20</number>
+          </property>
+          <item>
+           <widget class="QLabel" name="shortcutsPageTitle">
+           </widget>
+          </item>
+          <item>
+           <spacer name="shortcutsPageTitleGap">
+            <property name="orientation">
+             <enum>Qt::Vertical</enum>
             </property>
-           </column>
-           <column>
-            <property name="text">
-             <string>Shortcuts</string>
+            <property name="sizeType">
+             <enum>QSizePolicy::Fixed</enum>
             </property>
-           </column>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>0</width>
+              <height>14</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+          <item>
+          <widget class="BomCard" name="shortcutsCard">
+           <layout class="QVBoxLayout" name="shortcutsCardLayout">
+            <property name="spacing">
+             <number>0</number>
+            </property>
+            <property name="leftMargin">
+             <number>0</number>
+            </property>
+            <property name="topMargin">
+             <number>3</number>
+            </property>
+            <property name="rightMargin">
+             <number>0</number>
+            </property>
+            <property name="bottomMargin">
+             <number>3</number>
+            </property>
+            <item>
+           <widget class="QTableWidget" name="shortcutsTable">
+            <property name="frameShape">
+             <enum>QFrame::NoFrame</enum>
+            </property>
+            <property name="horizontalScrollBarPolicy">
+             <enum>Qt::ScrollBarAlwaysOff</enum>
+            </property>
+            <property name="editTriggers">
+             <set>QAbstractItemView::NoEditTriggers</set>
+            </property>
+            <property name="alternatingRowColors">
+             <bool>false</bool>
+            </property>
+            <property name="selectionMode">
+             <enum>QAbstractItemView::SingleSelection</enum>
+            </property>
+            <property name="selectionBehavior">
+             <enum>QAbstractItemView::SelectRows</enum>
+            </property>
+            <property name="verticalScrollMode">
+             <enum>QAbstractItemView::ScrollPerPixel</enum>
+            </property>
+            <property name="showGrid">
+             <bool>false</bool>
+            </property>
+            <property name="wordWrap">
+             <bool>false</bool>
+            </property>
+            <property name="rowCount">
+             <number>0</number>
+            </property>
+            <property name="columnCount">
+             <number>2</number>
+            </property>
+            <property name="bomOnCard" stdset="0">
+             <bool>true</bool>
+            </property>
+            <attribute name="horizontalHeaderVisible">
+             <bool>false</bool>
+            </attribute>
+            <attribute name="verticalHeaderVisible">
+             <bool>false</bool>
+            </attribute>
+            <attribute name="verticalHeaderDefaultSectionSize">
+             <number>38</number>
+            </attribute>
+            <attribute name="verticalHeaderMinimumSectionSize">
+             <number>38</number>
+            </attribute>
+            <column>
+             <property name="text">
+              <string>Action</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
+              <string>Shortcuts</string>
+             </property>
+            </column>
+           </widget>
+            </item>
+           </layout>
           </widget>
-         </item>
-        </layout>
+          </item>
+         </layout>
+        </widget>
        </widget>
-      </widget>
      </item>
     </layout>
    </item>
    <item>
-    <widget class="QDialogButtonBox" name="buttonBox">
-     <property name="focusPolicy">
-      <enum>Qt::NoFocus</enum>
+    <widget class="BomHairline" name="footerHairline">
+     <property name="minimumSize">
+      <size>
+       <width>0</width>
+       <height>1</height>
+      </size>
      </property>
-     <property name="orientation">
-      <enum>Qt::Horizontal</enum>
-     </property>
-     <property name="standardButtons">
-      <set>QDialogButtonBox::Apply|QDialogButtonBox::Cancel|QDialogButtonBox::Ok|QDialogButtonBox::RestoreDefaults</set>
+     <property name="maximumSize">
+      <size>
+       <width>16777215</width>
+       <height>1</height>
+      </size>
      </property>
     </widget>
    </item>
+   <item>
+    <layout class="QHBoxLayout" name="footerLayout">
+     <property name="spacing">
+      <number>0</number>
+     </property>
+     <property name="leftMargin">
+      <number>20</number>
+     </property>
+     <property name="topMargin">
+      <number>12</number>
+     </property>
+     <property name="rightMargin">
+      <number>20</number>
+     </property>
+     <property name="bottomMargin">
+      <number>12</number>
+     </property>
+     <item>
+      <widget class="QDialogButtonBox" name="buttonBox">
+      <property name="focusPolicy">
+       <enum>Qt::NoFocus</enum>
+      </property>
+      <property name="orientation">
+       <enum>Qt::Horizontal</enum>
+      </property>
+      <property name="standardButtons">
+       <set>QDialogButtonBox::Apply|QDialogButtonBox::Cancel|QDialogButtonBox::Ok|QDialogButtonBox::RestoreDefaults</set>
+      </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>BomCard</class>
+   <extends>QWidget</extends>
+   <header>bomcontrols.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>BomHairline</class>
+   <extends>QWidget</extends>
+   <header>bomcontrols.h</header>
+  </customwidget>
+  <customwidget>
+   <class>BomRow</class>
+   <extends>QWidget</extends>
+   <header>bomcontrols.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>BomSwitch</class>
+   <extends>QCheckBox</extends>
+   <header>bomcontrols.h</header>
+  </customwidget>
+  <customwidget>
+   <class>BomChoiceRow</class>
+   <extends>QRadioButton</extends>
+   <header>bomcontrols.h</header>
+  </customwidget>
+  <customwidget>
+   <class>BomPopup</class>
+   <extends>QComboBox</extends>
+   <header>bomcontrols.h</header>
+  </customwidget>
+  <customwidget>
+   <class>BomSidebar</class>
+   <extends>QListWidget</extends>
+   <header>bomcontrols.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections>
   <connection>

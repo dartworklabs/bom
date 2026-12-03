@@ -10,6 +10,53 @@
 #include <QTimer>
 #include <QFileDialog>
 #include <QFontDatabase>
+#include <QTranslator>
+
+#ifdef Q_OS_MACOS
+namespace {
+
+// Qt titles the settings item of the macOS application menu with its own "Preferences...",
+// whatever the action says, and only Qt's translations (which the app doesn't ship) translate it.
+// This answers with the settings action's words instead: "Settings…" from macOS 13 ("Preferences…"
+// before), in the app's language.
+class AppMenuTranslator : public QTranslator
+{
+public:
+    AppMenuTranslator(const QString &settingsTitle, QObject *parent)
+        : QTranslator(parent), settingsTitle(settingsTitle)
+    {
+    }
+
+    bool isEmpty() const override { return false; }
+
+    QString translate(const char *context, const char *sourceText, const char *disambiguation,
+                      int n) const override
+    {
+        Q_UNUSED(disambiguation)
+        Q_UNUSED(n)
+        // Qt asks for QMenuBar's translation first, then MAC_APPLICATION_MENU's
+        if (qstrcmp(sourceText, "Preferences...") == 0
+            && (qstrcmp(context, "MAC_APPLICATION_MENU") == 0 || qstrcmp(context, "QMenuBar") == 0))
+            return settingsTitle;
+        return QString();
+    }
+
+private:
+    QString settingsTitle;
+};
+
+// A menu item's words as macOS shows them: without the mnemonic ("Setting&s...", "설정(&S)...")
+// and with an ellipsis character
+QString menuTitle(QString text)
+{
+    text.remove(QRegularExpression(QStringLiteral("\\s*\\(&[^&]\\)")));
+    text.replace(QRegularExpression(QStringLiteral("&(.)")), QStringLiteral("\\1"));
+    text.replace(QLatin1String("..."), QString(QChar(0x2026)));
+    return text;
+}
+
+} // namespace
+#endif
 
 QVApplication::QVApplication(int &argc, char **argv) : QApplication(argc, argv)
 {
@@ -30,12 +77,13 @@ QVApplication::QVApplication(int &argc, char **argv) : QApplication(argc, argv)
 
     defineFilterLists();
 
-    // Block any erroneous icons from showing up on mac and windows
-    // (this is overridden in some cases)
-#if defined Q_OS_MACOS || defined Q_OS_WIN
+    // No Qt icons in macOS menus, which get SF Symbols natively instead (recent files keep theirs);
+    // Windows and Linux show Bom's line icons
+#ifdef Q_OS_MACOS
     setAttribute(Qt::AA_DontShowIconsInMenus);
 #endif
-    // Adwaita Qt styles should hide icons for a more consistent look
+    // Adwaita's styles show no icons in menus, GNOME's own convention, so Bom's glyphs stay out of
+    // them there too
     if (style()->objectName() == "adwaita-dark" || style()->objectName() == "adwaita")
         setAttribute(Qt::AA_DontShowIconsInMenus);
 
@@ -50,6 +98,12 @@ QVApplication::QVApplication(int &argc, char **argv) : QApplication(argc, argv)
     actionManager.addCloneOfAction(dockMenu, "newwindow");
     actionManager.addCloneOfAction(dockMenu, "open");
     dockMenu->setAsDockMenu();
+#endif
+
+#ifdef Q_OS_MACOS
+    // Before the menu bar exists, so its application menu reads the settings item's words from here
+    if (QAction *settingsAction = actionManager.getAction("options"))
+        installTranslator(new AppMenuTranslator(menuTitle(settingsAction->text()), this));
 #endif
 
     // Build menu bar. The first one is made while Qt's plugin paths are empty on macOS (see
@@ -246,6 +300,21 @@ void QVApplication::deleteFromLastActiveWindows(MainWindow *window)
         return;
 
     lastActiveWindows.removeAll(window);
+}
+
+void QVApplication::openSettingsWindow(QWidget *parent)
+{
+#ifdef Q_OS_MACOS
+    // On macOS, the window should not be dependent on any window
+    parent = nullptr;
+#endif
+
+    if (!settingsWindow)
+        settingsWindow = new BomSettingsWindow(parent);
+
+    settingsWindow->show();
+    settingsWindow->raise();
+    settingsWindow->activateWindow();
 }
 
 void QVApplication::openOptionsDialog(QWidget *parent)

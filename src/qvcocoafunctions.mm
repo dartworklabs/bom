@@ -5,9 +5,11 @@
 #include <QDebug>
 #include <QFileIconProvider>
 #include <QCollator>
+#include <QHash>
 #include <QWidget>
 
 #import <Cocoa/Cocoa.h>
+#import <objc/runtime.h>
 
 static void fixNativeMenuEccentricities(QMenu *menu, NSMenu *nativeMenu)
 {
@@ -32,12 +34,159 @@ static void fixNativeMenuEccentricities(QMenu *menu, NSMenu *nativeMenu)
     }
 }
 
+static NSImage *systemSymbol(NSString *name) API_AVAILABLE(macos(11.0))
+{
+    return [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil];
+}
+
+static char menuImageOwnerKey;
+
+static void setImageOwner(NSMenuItem *item, MenuSymbols::ImageOwner owner)
+{
+    objc_setAssociatedObject(item, &menuImageOwnerKey, @(int(owner)),
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+// Puts the first of these SF Symbols that this macOS has on a native item, unless the item had an
+// image before Bom's first write (MenuSymbols::writesSymbol: such an item, AppKit's default image
+// for a standard command included, is never written to). What Bom found is remembered on the item,
+// and that Bom wrote only once it has. True if it wrote.
+static bool writeSymbol(NSMenuItem *item, const QStringList &names) API_AVAILABLE(macos(11.0))
+{
+    NSNumber *recorded = objc_getAssociatedObject(item, &menuImageOwnerKey);
+    auto owner = recorded ? MenuSymbols::ImageOwner(recorded.intValue)
+                          : MenuSymbols::ImageOwner::Unknown;
+    if (!MenuSymbols::writesSymbol(item.image != nil, owner)) {
+        setImageOwner(item, owner);
+        return false;
+    }
+    for (const QString &name : names) {
+        if (NSImage *image = systemSymbol(name.toNSString())) {
+            item.image = image;
+            setImageOwner(item, MenuSymbols::ImageOwner::Bom);
+            return true;
+        }
+    }
+    return false;
+}
+
+// The items AppKit and Qt add to the menu bar by themselves: by their action, or in the
+// application menu (whose About, Settings and Quit Qt can take over) by place and key.
+// Services gets none: macOS 26's own apps (Finder, Preview) show none there, and AppKit's own table
+// of images for standard actions has none for it. The Window menu's rows for open windows are left
+// exactly as AppKit draws them (a check for the key window, a diamond for a minimized one): they
+// are the window list, not commands, and their marks carry state. Where AppKit gives these
+// commands an image of its own (macOS 26), it stays (writeSymbol); these symbols fill the rows that
+// have none, Qt's About, Settings and Quit among them.
+static void setStandardMenuSymbols(NSMenu *mainMenu) API_AVAILABLE(macos(11.0))
+{
+    if (!mainMenu || mainMenu.numberOfItems == 0)
+        return;
+    NSDictionary<NSString *, NSString *> *bySelector = @{
+        @"orderFrontStandardAboutPanel:" : @"info.circle",
+        @"hide:" : @"eye.slash",
+        @"hideOtherApplications:" : @"rectangle.stack",
+        @"unhideAllApplications:" : @"macwindow.on.rectangle",
+        @"terminate:" : @"power",
+        @"performMiniaturize:" : @"minus.rectangle",
+        @"performZoom:" : @"plus.rectangle",
+        @"arrangeInFront:" : @"macwindow.on.rectangle",
+    };
+    NSMenu *appMenu = [mainMenu itemAtIndex:0].submenu;
+    for (NSMenuItem *topItem in mainMenu.itemArray) {
+        NSMenu *submenu = topItem.submenu;
+        for (NSMenuItem *item in submenu.itemArray) {
+            if (item.separatorItem)
+                continue;
+            NSString *symbol = item.action ? bySelector[NSStringFromSelector(item.action)] : nil;
+            if (!symbol && submenu == appMenu) {
+                const bool command = item.keyEquivalentModifierMask & NSEventModifierFlagCommand;
+                if (command && [item.keyEquivalent isEqualToString:@","])
+                    symbol = @"gearshape";
+                else if (command && [item.keyEquivalent isEqualToString:@"q"])
+                    symbol = @"power";
+                else if (item == [appMenu itemAtIndex:0])
+                    symbol = @"info.circle";
+            }
+            if (symbol)
+                writeSymbol(item, { QString::fromNSString(symbol) });
+        }
+    }
+}
+
+void QVCocoaFunctions::setMenuSymbols(QMenu *menu, bool recursive)
+{
+    if (@available(macOS 11.0, *)) {
+        NSMenu *nativeMenu = menu->toNSMenu();
+        if (!nativeMenu)
+            return;
+        // Which item is which action's is told by order, kind, visibility and title together
+        // (MenuSymbols::match), never by title alone
+        NSArray<NSMenuItem *> *nativeItems = nativeMenu.itemArray;
+        QVector<MenuSymbols::Entry> items;
+        items.reserve(int(nativeItems.count));
+        for (NSMenuItem *item in nativeItems) {
+            MenuSymbols::Entry entry;
+            entry.separator = item.separatorItem;
+            entry.visible = !item.hidden;
+            if (!entry.separator)
+                entry.title = QString::fromNSString(item.title);
+            items << entry;
+        }
+        const QList<QAction *> actions = menu->actions();
+        const QVector<QStringList> symbols = ActionManager::nativeMenuSymbols(actions, items);
+        for (int i = 0; i < items.size(); ++i) {
+            // An item with none keeps its image (a recent file's, an app's)
+            if (!symbols.at(i).isEmpty())
+                writeSymbol([nativeItems objectAtIndex:NSUInteger(i)], symbols.at(i));
+        }
+        if (recursive) {
+            for (const QAction *action : actions) {
+                if (action->menu())
+                    setMenuSymbols(action->menu(), true);
+            }
+        }
+    }
+}
+
+void QVCocoaFunctions::watchStandardMenuSymbols()
+{
+    if (@available(macOS 11.0, *)) {
+        static bool watching = false;
+        if (!watching) {
+            watching = true;
+            // Qt may update its items in the application menu at any time, and the menu bar
+            // changes with the active window, so whenever the menu bar is used. Not before: Bom
+            // looks at an item first when it is about to show, by when Qt has taken over the
+            // application menu's About, Settings and Quit (until then Quit is AppKit's terminate:
+            // row, whose default image on macOS 26 would have Bom leave the row alone for good).
+            [[NSNotificationCenter defaultCenter]
+                    addObserverForName:NSMenuDidBeginTrackingNotification
+                                object:nil
+                                 queue:nil
+                            usingBlock:^(NSNotification *notification) {
+                                NSMenu *mainMenu = NSApp.mainMenu;
+                                if (notification.object == mainMenu)
+                                    setStandardMenuSymbols(mainMenu);
+                            }];
+        }
+    }
+}
+
+bool QVCocoaFunctions::hasSystemSymbol(const QString &name)
+{
+    if (@available(macOS 11.0, *))
+        return systemSymbol(name.toNSString()) != nil;
+    return false;
+}
+
 void QVCocoaFunctions::showMenu(QMenu *menu, const QPoint &point, QWindow *window)
 {
     auto *view = reinterpret_cast<NSView *>(window->winId());
 
     NSMenu *nativeMenu = menu->toNSMenu();
     fixNativeMenuEccentricities(menu, nativeMenu);
+    setMenuSymbols(menu, true);
 
     NSPoint transposedPoint =
             QPoint(point.x(), static_cast<int>(view.frame.size.height) - point.y()).toCGPoint();
@@ -235,11 +384,17 @@ void QVCocoaFunctions::closeWindow(QWindow *window)
 void QVCocoaFunctions::setWindowMenu(QMenu *menu)
 {
     NSMenu *nativeMenu = menu->toNSMenu();
-    [nativeMenu addItemWithTitle:@"Minimize"
-                          action:@selector(performMiniaturize:)
-                   keyEquivalent:@"m"];
+    NSMenuItem *minimizeItem = [nativeMenu addItemWithTitle:@"Minimize"
+                                                     action:@selector(performMiniaturize:)
+                                              keyEquivalent:@"m"];
 
-    [nativeMenu addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
+    NSMenuItem *zoomItem = [nativeMenu addItemWithTitle:@"Zoom"
+                                                 action:@selector(performZoom:)
+                                          keyEquivalent:@""];
+    if (@available(macOS 11.0, *)) {
+        writeSymbol(minimizeItem, { QStringLiteral("minus.rectangle") });
+        writeSymbol(zoomItem, { QStringLiteral("plus.rectangle") });
+    }
     [[NSApplication sharedApplication] setWindowsMenu:nativeMenu];
 }
 
