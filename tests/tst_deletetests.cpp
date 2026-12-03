@@ -965,6 +965,10 @@ void DeleteTests::renderPreviews()
                 QTRY_VERIFY(bar->isRevealed());
                 QCoreApplication::processEvents();
                 QVERIFY(save(window, stem + QStringLiteral("-bar.png")));
+                // The note when Undo can't find the photo in the Trash any more
+                window->showToast(MainWindow::notInTrashText(), QString(), {}, 0);
+                QCoreApplication::processEvents();
+                QVERIFY(save(window, stem + QStringLiteral("-notfound.png")));
                 closeWindow(window);
             }
         }
