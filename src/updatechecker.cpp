@@ -18,14 +18,20 @@ UpdateChecker::UpdateChecker(QObject *parent) : QObject(parent)
 {
     latestVersion = errorVersion();
 
-    // What the last successful check found, while the startup check wouldn't ask again: the About
-    // window says it, and the empty windows, as if the answer had just come
+    // What the last successful check found. A release this app has caught up with (it was updated)
+    // says nothing any more and goes. A newer one, while the startup check wouldn't ask again, is
+    // what the About window shows at first (it still asks, see isFromEarlierLaunch()), and the
+    // empty windows tell of it.
     QDateTime found;
     const QVersionNumber saved = savedRelease(&found);
-    if (!saved.isNull() && found.isValid()
-        && QDateTime::currentDateTimeUtc() < found.addSecs(STARTUP_CHECK_INTERVAL_HOURS * 3600)) {
+    if (!saved.isNull() && !isNewerThanCurrent(saved)) {
+        QSettings settings;
+        settings.remove(ReleaseKey);
+        settings.remove(ReleaseFoundKey);
+    } else if (!saved.isNull() && isWithinInterval(found)) {
         state = State::Checked;
         latestVersion = saved;
+        fromEarlierLaunch = true;
     }
 
     connect(&netAccessManager, &QNetworkAccessManager::finished, this, &UpdateChecker::readReply);
@@ -48,6 +54,7 @@ void UpdateChecker::check(bool isStartupCheck)
                 checking = false;
                 state = State::Checked;
                 latestVersion = version;
+                fromEarlierLaunch = false;
                 emit checkedUpdates();
             });
             return;
@@ -55,13 +62,8 @@ void UpdateChecker::check(bool isStartupCheck)
     }
 #endif
 
-    if (isStartupCheck) {
-        QDateTime lastCheckTime = getLastCheckTime();
-        if (lastCheckTime.isValid()
-            && QDateTime::currentDateTimeUtc()
-                    < lastCheckTime.addSecs(STARTUP_CHECK_INTERVAL_HOURS * 3600))
-            return;
-    }
+    if (isStartupCheck && isWithinInterval(getLastCheckTime()))
+        return;
 
     sendRequest(UPDATE_URL + "/latest");
 }
@@ -83,6 +85,7 @@ void UpdateChecker::fail(const char *reason)
     qWarning() << "Error checking for updates:" << reason;
     state = State::Failed;
     latestVersion = errorVersion();
+    fromEarlierLaunch = false;
     emit checkedUpdates();
 }
 
@@ -112,6 +115,7 @@ void UpdateChecker::readReply(QNetworkReply *reply)
     }
     state = State::Checked;
     latestVersion = version;
+    fromEarlierLaunch = false;
 
     // Kept for the next launch, which may not ask again for a while
     QSettings settings;
@@ -131,6 +135,15 @@ QVersionNumber UpdateChecker::savedRelease(QDateTime *found)
                                      : QDateTime::fromSecsSinceEpoch(secsSinceEpoch, Qt::UTC);
     }
     return version;
+}
+
+bool UpdateChecker::isWithinInterval(const QDateTime &time) const
+{
+    if (!time.isValid())
+        return false;
+    // A time ahead of now (the clock was set back) is no help: as if long ago
+    const qint64 age = time.secsTo(QDateTime::currentDateTimeUtc());
+    return age >= 0 && age < qint64(STARTUP_CHECK_INTERVAL_HOURS) * 3600;
 }
 
 QDateTime UpdateChecker::getLastCheckTime() const

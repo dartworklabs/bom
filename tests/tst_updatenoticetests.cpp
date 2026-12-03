@@ -131,10 +131,14 @@ private slots:
     void init();
     void cleanup();
 
+    // First, while the app's checker is as main() left it
+    void aboutAsksEvenWhenAnEarlierLaunchFound();
     void notificationsOnOnlyForMissingKey();
     void startupCheckKeepsItsInterval();
     void failedStartupCheckWaitsItsInterval();
     void newerReleaseSurvivesARestart();
+    void releaseNoNewerThanTheAppIsForgotten();
+    void clockSetBackCountsAsLongAgo();
     void newerVersionShowsNoDialog();
     void aboutShowsWhatTheCheckFound();
     void offerHoldsTheRowFirst();
@@ -317,6 +321,88 @@ void UpdateNoticeTests::cleanup()
     QSettings().remove(DefaultAppController::dismissedKey());
     controller()->refresh();
     QVERIFY(waitForAnswer());
+}
+
+void UpdateNoticeTests::aboutAsksEvenWhenAnEarlierLaunchFound()
+{
+    // main() kept 99.0 as found by an earlier launch a moment ago: the app starts knowing it, and
+    // the startup check wouldn't ask again yet
+    const UpdateChecker &checker = qvApp->getUpdateChecker();
+    QCOMPARE(checker.getState(), UpdateChecker::State::Checked);
+    QCOMPARE(checker.getLatestVersion(), QVersionNumber(99, 0));
+    QVERIFY(checker.isFromEarlierLaunch());
+    QVERIFY(!checker.isChecking());
+
+    // The About window shows it at once, and asks now all the same
+    qvApp->openAboutDialog();
+    QPointer<QVAboutDialog> about;
+    const auto widgets = QApplication::topLevelWidgets();
+    for (QWidget *widget : widgets) {
+        if (auto *dialog = qobject_cast<QVAboutDialog *>(widget))
+            about = dialog;
+    }
+    QVERIFY(about);
+    const QString version = QStringLiteral("Version " QV_VERSION_STRING);
+    QCOMPARE(about->versionText(), version + QStringLiteral(" · Version 99.0 is available"));
+    QVERIFY(checker.isChecking());
+
+    // That request fails (the closed port), and the window says so, as for any failed check
+    QTRY_VERIFY_WITH_TIMEOUT(!checker.isChecking(), 20000);
+    QCOMPARE(checker.getState(), UpdateChecker::State::Failed);
+    QVERIFY(!checker.isFromEarlierLaunch());
+    QCOMPARE(about->versionText(), version + QStringLiteral(" · Couldn't check for updates"));
+    delete about.data();
+}
+
+void UpdateNoticeTests::releaseNoNewerThanTheAppIsForgotten()
+{
+    // Kept from before this app was updated: an older release, or this very one, says nothing. It
+    // goes from the settings, the About window has no answer yet (so it asks), and the empty window
+    // tells nothing.
+    const qint64 now = QDateTime::currentDateTimeUtc().toSecsSinceEpoch();
+    for (const QString &release : { QStringLiteral("0.9"), QStringLiteral(QV_VERSION_STRING) }) {
+        {
+            QSettings settings;
+            settings.setValue("lastupdaterelease", release);
+            settings.setValue("lastupdatereleasefound", now);
+        }
+        UpdateChecker launch;
+        QCOMPARE(launch.getState(), UpdateChecker::State::NotChecked);
+        QVERIFY(!launch.isFromEarlierLaunch());
+        QVERIFY(!QSettings().contains("lastupdaterelease"));
+        QVERIFY(!QSettings().contains("lastupdatereleasefound"));
+        UpdateNotice::instance()->reset();
+        QVERIFY(UpdateNotice::instance()->availableVersion().isNull());
+    }
+}
+
+void UpdateNoticeTests::clockSetBackCountsAsLongAgo()
+{
+    // The clock set back a day: a request "sent" a day from now doesn't hold the startup check back
+    const qint64 now = QDateTime::currentDateTimeUtc().toSecsSinceEpoch();
+    const qint64 ahead = now + 24 * 3600;
+    QSettings().setValue("lastupdatecheck", ahead);
+    {
+        UpdateChecker launch;
+        launch.check(true);
+        QVERIFY(launch.isChecking());
+        // and the time it records is now's
+        const qint64 recorded = QSettings().value("lastupdatecheck").toLongLong();
+        QVERIFY(recorded >= now && recorded <= now + 5);
+        QTRY_VERIFY_WITH_TIMEOUT(!launch.isChecking(), 20000);
+    }
+
+    // Nor is a release "found" a day from now taken as just found: the next launch's About asks
+    {
+        QSettings settings;
+        settings.setValue("lastupdaterelease", "99.0");
+        settings.setValue("lastupdatereleasefound", ahead);
+    }
+    UpdateChecker launch;
+    QCOMPARE(launch.getState(), UpdateChecker::State::NotChecked);
+    // (The empty window still tells of 99.0: a release found stays newer than this app)
+    UpdateNotice::instance()->reset();
+    QVERIFY(UpdateNotice::instance()->offersNotice());
 }
 
 void UpdateNoticeTests::notificationsOnOnlyForMissingKey()
@@ -825,6 +911,17 @@ int main(int argc, char *argv[])
     QNetworkProxy::setApplicationProxy(
             QNetworkProxy(QNetworkProxy::HttpProxy, QStringLiteral("127.0.0.1"), 9));
     qunsetenv("BOM_TEST_UPDATE");
+    // An earlier launch found 99.0 a moment ago, and asked then: the app's checker starts from that
+    // (aboutAsksEvenWhenAnEarlierLaunchFound). Named, so the settings are the app's from the start.
+    QCoreApplication::setOrganizationName(QStringLiteral("dartworklabs-test"));
+    QCoreApplication::setApplicationName(QStringLiteral("BomUpdateNoticeTests"));
+    {
+        QSettings settings;
+        const qint64 now = QDateTime::currentDateTimeUtc().toSecsSinceEpoch();
+        settings.setValue("lastupdatecheck", now);
+        settings.setValue("lastupdaterelease", "99.0");
+        settings.setValue("lastupdatereleasefound", now);
+    }
 
     QVApplication app(argc, argv);
     UpdateNoticeTests updateNoticeTests;

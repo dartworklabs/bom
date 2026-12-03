@@ -28,10 +28,11 @@ namespace {
 // The Trash as the tests make it: a folder of their own that files move into, or a location
 // without one (a Synology Drive folder, say), where nothing moves. Every request is recorded. Files
 // get a name of their own there, or (KeepName) keep theirs, so that once the Trash lets one go
-// another file of that name takes its path.
+// another file of that name takes its path. Elsewhere moves the file but answers with a place where
+// nothing is, as a Trash whose item can't be looked at.
 struct FakeTrash
 {
-    enum class Mode { Move, KeepName, Unsupported };
+    enum class Mode { Move, KeepName, Elsewhere, Unsupported };
 
     QString folder;
     Mode mode = Mode::Move;
@@ -56,7 +57,8 @@ struct FakeTrash
         const QString target = QDir(folder).filePath(name);
         result.success = QFile::rename(path, target);
         if (result.success) {
-            result.pathInTrash = target;
+            result.pathInTrash =
+                    mode == Mode::Elsewhere ? target + QStringLiteral(".unseen") : target;
             moved.append(target);
         }
         return result;
@@ -89,6 +91,8 @@ private slots:
     void menuUndoOwnsWhatItRestores();
     void otherFileAtTheTrashPathStays();
     void goneFromTheTrashSaysSo();
+    void unknownItemHasNoUndo();
+    void gioTrashItemIdentity();
     void everyWayToDeleteIsTheSame();
     void folderWithoutTrashAsksAndHasNoNote();
     void permanentDeleteHasNoNote();
@@ -614,7 +618,8 @@ void DeleteTests::menuUndoOwnsWhatItRestores()
 void DeleteTests::otherFileAtTheTrashPathStays()
 {
     // Folder A's photo.png goes to the Trash; the Trash is emptied; folder B's photo.png, deleted
-    // in another window, lands at the same Trash path. A's Undo must not bring B's file into A.
+    // in another window, lands at the same Trash path. A's Undo must not bring B's file into A,
+    // even though B's has the same name, size and modification time: only which file it is differs.
     trash.mode = FakeTrash::Mode::KeepName;
     const QString folderA = dataDir.filePath("same-name-a");
     const QString folderB = dataDir.filePath("same-name-b");
@@ -629,8 +634,16 @@ void DeleteTests::otherFileAtTheTrashPathStays()
     const QString photoB = QDir(folderB).filePath("photo.png");
     QVERIFY(makePhoto(photoA, QSize(64, 48), Qt::darkCyan));
     QVERIFY(makePhoto(QDir(folderA).filePath("zzz.png"), QSize(64, 48), Qt::gray));
-    QVERIFY(makePhoto(photoB, QSize(96, 80), Qt::darkRed));
+    QVERIFY(QFile::copy(photoA, photoB));
     QVERIFY(makePhoto(QDir(folderB).filePath("zzz.png"), QSize(64, 48), Qt::gray));
+    const QDateTime sameTime = QDateTime::currentDateTimeUtc().addSecs(-3600);
+    for (const QString &path : { photoA, photoB }) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        QVERIFY(file.setFileTime(sameTime, QFileDevice::FileModificationTime));
+    }
+    QCOMPARE(QFileInfo(photoA).size(), QFileInfo(photoB).size());
+    QCOMPARE(QFileInfo(photoA).lastModified(), QFileInfo(photoB).lastModified());
     const QString trashPath = QDir(trash.folder).filePath("photo.png");
 
     MainWindow *windowA = showWindow(QSize(780, 560));
@@ -667,7 +680,6 @@ void DeleteTests::otherFileAtTheTrashPathStays()
     triggerUndo(windowB);
     QVERIFY(QFile::exists(photoB));
     QVERIFY(!QFile::exists(trashPath));
-    QCOMPARE(QImage(photoB).size(), QSize(96, 80));
     QVERIFY(waitForPhoto(windowB, photoB));
 
     closeWindow(windowB);
@@ -701,6 +713,63 @@ void DeleteTests::goneFromTheTrashSaysSo()
     QVERIFY(waitForPhoto(window, photos.at(0)));
 
     closeWindow(window);
+}
+
+void DeleteTests::unknownItemHasNoUndo()
+{
+    // Moved, but which item it is in the Trash can't be told: no Undo that could bring back
+    // another file, just "Moved to Trash"
+    trash.mode = FakeTrash::Mode::Elsewhere;
+    const QStringList photos = makeFolder("unseen", 2);
+    MainWindow *window = showWindow(QSize(780, 560));
+    QVERIFY(window);
+    QVERIFY(openPhoto(window, photos.at(0)));
+    auto *toast = window->findChild<BomToast *>();
+    window->askDeleteFile(false);
+    QVERIFY(!QFile::exists(photos.at(0)));
+    QVERIFY(toast->isShowing());
+    QCOMPARE(toast->text(), QStringLiteral("Moved to Trash"));
+    QVERIFY(toast->actionText().isEmpty());
+    QVERIFY(toast->actionButton()->isHidden());
+    QVERIFY(window->getDeletedFiles().isEmpty());
+    QVERIFY(!undoEnabled(window));
+    QVERIFY(waitForPhoto(window, photos.at(1)));
+
+    closeWindow(window);
+}
+
+void DeleteTests::gioTrashItemIdentity()
+{
+    // What "gio info -a standard::size,time::modified,time::modified-usec,unix::device,unix::inode
+    // trash:///photo.png" prints (Linux with a Qt older than 5.15 deletes through gio)
+    const QString listing =
+            QStringLiteral("uri: trash:///photo.png\n"
+                           "local path: /home/u/.local/share/Trash/files/photo.png\n"
+                           "attributes:\n"
+                           "  standard::size: 1234\n"
+                           "  time::modified: 1700000000\n"
+                           "  time::modified-usec: 250\n"
+                           "  unix::device: 2049\n"
+                           "  unix::inode: 777\n");
+    QCOMPARE(MainWindow::identityFromGioInfo(listing),
+             QStringLiteral("2049:777:1234:1700000000.250"));
+
+    // Another file of the same name, size and time at that place: told apart by its inode
+    QString other = listing;
+    other.replace(QStringLiteral("unix::inode: 777"), QStringLiteral("unix::inode: 778"));
+    QVERIFY(MainWindow::identityFromGioInfo(other) != MainWindow::identityFromGioInfo(listing));
+
+    // A backend without device and inode: size and time (the name is the item asked about)
+    QString bare = listing;
+    bare.remove(QStringLiteral("  unix::device: 2049\n"));
+    bare.remove(QStringLiteral("  unix::inode: 777\n"));
+    QCOMPARE(MainWindow::identityFromGioInfo(bare), QStringLiteral("1234:1700000000.250"));
+
+    // Nothing to go by (gone, or not a listing): no identity, so no Undo and no restore
+    QString sizeless = listing;
+    sizeless.remove(QStringLiteral("  standard::size: 1234\n"));
+    QVERIFY(MainWindow::identityFromGioInfo(sizeless).isEmpty());
+    QVERIFY(MainWindow::identityFromGioInfo(QString()).isEmpty());
 }
 
 void DeleteTests::everyWayToDeleteIsTheSame()

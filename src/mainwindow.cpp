@@ -38,6 +38,8 @@
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QTemporaryFile>
+#include <QDir>
+#include <QHash>
 
 #ifdef QV_TEST_IDENTITY
 #  include <QToolTip>
@@ -95,12 +97,28 @@ const TestPose &testPose()
 
 #ifdef Q_OS_UNIX
 #  include <sys/stat.h>
+#elif defined Q_OS_WIN
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  include <windows.h>
 #endif
 
-// Changes when the entry at this path is replaced or rewritten, e.g. by a sync client, or when
-// another file takes its place; empty when nothing is there. Uses lstat because deleting removes
-// the directory entry itself, even if it is a symbolic link. Where there is no lstat (Windows),
-// the entry's size and modification time.
+// Linux with a Qt older than 5.15 (no QFile::moveToTrash) deletes through gio, whose Trash items
+// are trash:/// URIs, not paths
+#if QT_VERSION < QT_VERSION_CHECK(5, 15, 0) && defined Q_OS_UNIX && !defined Q_OS_MACOS
+#  define BOM_GIO_TRASH
+#endif
+
+// Which file is at this path: changes when the entry is replaced or rewritten, e.g. by a sync
+// client, or when another file takes its place, even one of the same size and modification time;
+// empty when nothing is there or it can't be told. On macOS and Linux the device and inode from
+// lstat (which sees the directory entry itself, even a symbolic link, as deleting does), on
+// Windows the volume's serial number and the file's index on it, each with the size and the
+// modification time.
 static QString fileIdentity(const QString &path)
 {
 #ifdef Q_OS_UNIX
@@ -118,12 +136,87 @@ static QString fileIdentity(const QString &path)
             .arg(st.st_size)
             .arg(modified.tv_sec)
             .arg(modified.tv_nsec);
+#elif defined Q_OS_WIN
+    // The entry itself, not what a link there points to; attributes only, sharing everything
+    const std::wstring nativePath = QDir::toNativeSeparators(path).toStdWString();
+    const HANDLE handle = CreateFileW(
+            nativePath.c_str(), FILE_READ_ATTRIBUTES,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    if (handle == INVALID_HANDLE_VALUE)
+        return {};
+    BY_HANDLE_FILE_INFORMATION information;
+    const bool read = GetFileInformationByHandle(handle, &information) != 0;
+    CloseHandle(handle);
+    if (!read)
+        return {};
+    const quint64 index =
+            (quint64(information.nFileIndexHigh) << 32) | quint64(information.nFileIndexLow);
+    const quint64 size =
+            (quint64(information.nFileSizeHigh) << 32) | quint64(information.nFileSizeLow);
+    const quint64 modified = (quint64(information.ftLastWriteTime.dwHighDateTime) << 32)
+            | quint64(information.ftLastWriteTime.dwLowDateTime);
+    return QStringLiteral("%1:%2:%3:%4")
+            .arg(quint64(information.dwVolumeSerialNumber))
+            .arg(index)
+            .arg(size)
+            .arg(modified);
 #else
+    // No file identity to ask for: the name (the path itself), size and modification time, which
+    // another file of that name could share
     const QFileInfo info(path);
     if (!info.exists() && !info.isSymLink())
         return {};
     return QStringLiteral("%1:%2").arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch());
 #endif
+}
+
+QString MainWindow::identityFromGioInfo(const QString &output)
+{
+    // "  standard::size: 1234" and so on, under "attributes:"
+    QHash<QString, QString> values;
+    const auto lines = output.split(QLatin1Char('\n'));
+    for (const QString &line : lines) {
+        const QString trimmed = line.trimmed();
+        const auto separator = trimmed.indexOf(QLatin1String(": "));
+        if (separator > 0)
+            values.insert(trimmed.left(separator), trimmed.mid(separator + 2));
+    }
+    const QString size = values.value(QStringLiteral("standard::size"));
+    const QString modified = values.value(QStringLiteral("time::modified"));
+    if (size.isEmpty() || modified.isEmpty())
+        return {};
+    const QString time = modified + QLatin1Char('.')
+            + values.value(QStringLiteral("time::modified-usec"), QStringLiteral("0"));
+    const QString device = values.value(QStringLiteral("unix::device"));
+    const QString inode = values.value(QStringLiteral("unix::inode"));
+    if (device.isEmpty() || inode.isEmpty()) {
+        // A Trash backend that doesn't say which file it is: the name (the URI asked about), size
+        // and modification time, which another file of that name could share
+        return QStringLiteral("%1:%2").arg(size, time);
+    }
+    return QStringLiteral("%1:%2:%3:%4").arg(device, inode, size, time);
+}
+
+// Which item is at this place in the Trash (see fileIdentity), or empty if there is none or it
+// can't be told. gio's trash:/// items are asked of gio.
+static QString trashItemIdentity(const QString &pathInTrash)
+{
+#ifdef BOM_GIO_TRASH
+    if (pathInTrash.startsWith(QLatin1String("trash:"))) {
+        QProcess process;
+        process.start(QStringLiteral("gio"),
+                      { QStringLiteral("info"), QStringLiteral("-a"),
+                        QStringLiteral("standard::size,time::modified,time::modified-usec,"
+                                       "unix::device,unix::inode"),
+                        pathInTrash });
+        if (!process.waitForFinished() || process.exitStatus() != QProcess::NormalExit
+            || process.exitCode() != 0)
+            return {};
+        return MainWindow::identityFromGioInfo(QString::fromUtf8(process.readAllStandardOutput()));
+    }
+#endif
+    return fileIdentity(pathInTrash);
 }
 
 #if defined COCOA_LOADED || defined QV_BUILDING_TESTS
@@ -1359,10 +1452,16 @@ void MainWindow::finishDelete(const QString &filePath, const QString &trashFileP
         }
         // Which item it is there, so that only this one ever comes back: the Trash may be emptied
         // and another file moved to the same path
-        const DeletedPaths deletion = { trashFilePath, filePath, fileIdentity(trashFilePath) };
-        lastDeletedFiles.push(deletion);
-        // In the Trash, so it can come back: the note offers to (spec §6.8)
-        showDeletionNote(deletion);
+        const DeletedPaths deletion = { trashFilePath, filePath, trashItemIdentity(trashFilePath) };
+        if (deletion.identity.isEmpty()) {
+            // Moved, but where it is can't be told from what may come there later: no Undo, which
+            // could put back another file
+            showToast(movedToTrashText(), QString(), {});
+        } else {
+            lastDeletedFiles.push(deletion);
+            // In the Trash, so it can come back: the note offers to (spec §6.8)
+            showDeletionNote(deletion);
+        }
     }
 
     disableActions();
@@ -1501,18 +1600,19 @@ void MainWindow::undoDeletion(DeletedPaths deletion)
         return;
     }
 
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)) || (defined Q_OS_MACOS && COCOA_LOADED)
-    const QString fileName = QFileInfo(deletion.previousPath).fileName();
-    // Only the item this deletion put in the Trash comes back. Gone from the Trash, or another file
-    // at its path now (the Trash emptied, then another folder's file of that name deleted), it can
-    // never be restored: nothing moves, and Undo goes on to the older ones. (fileIdentity also
-    // sees a relative symbolic link, which dangles while it is in the Trash.)
-    const QString identityNow = fileIdentity(deletion.pathInTrash);
+    // Only the item this deletion put in the Trash comes back, whichever way it went there. Gone
+    // from the Trash, or another file at its place now (the Trash emptied, then another folder's
+    // file of that name deleted), it can never be restored: nothing moves, and Undo goes on to the
+    // older ones. (fileIdentity also sees a relative symbolic link, which dangles in the Trash.)
+    const QString identityNow = trashItemIdentity(deletion.pathInTrash);
     if (identityNow.isEmpty() || identityNow != deletion.identity) {
         forget();
         showToast(notInTrashText(), QString(), {});
         return;
     }
+
+#if (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)) || (defined Q_OS_MACOS && COCOA_LOADED)
+    const QString fileName = QFileInfo(deletion.previousPath).fileName();
 
     const QFileInfo destinationInfo(deletion.previousPath);
     // isSymLink: QFile::rename doesn't see a dangling link there and would write through it.

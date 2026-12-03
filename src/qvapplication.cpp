@@ -353,10 +353,12 @@ void QVApplication::openAboutDialog(QWidget *parent)
 
     aboutDialog = new QVAboutDialog(parent);
 #ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    // The window shows what the last check found, at once. When none has answered yet, or the
-    // last one failed, it asks again; a failure stays shown until a check succeeds.
+    // The window shows what the last check found, at once. Unless a check this run answered, it
+    // asks again now: when none has answered yet, when the last one failed, and when what it
+    // shows was kept from an earlier launch. A failure stays shown until a check succeeds.
     aboutDialog->setUpdateState(updateChecker.getState(), updateChecker.getLatestVersion());
-    if (updateChecker.getState() != UpdateChecker::State::Checked)
+    if (updateChecker.getState() != UpdateChecker::State::Checked
+        || updateChecker.isFromEarlierLaunch())
         checkUpdates(false);
 #endif // QV_DISABLE_ONLINE_VERSION_CHECK
     aboutDialog->show();

@@ -34,8 +34,8 @@ public:
     {
         QString pathInTrash;
         QString previousPath;
-        // The item at pathInTrash just after it went there (see fileIdentity in the .cpp): only
-        // that item is put back
+        // Which item is at pathInTrash just after it went there (see trashItemIdentity in the
+        // .cpp): only that item is put back. Never empty: without it there is no Undo.
         QString identity;
 
         bool operator==(const DeletedPaths &other) const
@@ -158,6 +158,12 @@ public:
     static QString undoText();
     // The note when Undo finds another item, or none, where the photo went in the Trash
     static QString notInTrashText();
+
+    // Which item a "gio info" listing of a trash:/// item describes (Linux with a Qt older than
+    // 5.15, which deletes through gio): its device and inode with its size and modification time,
+    // or where the backend gives no device and inode, its size and modification time alone (the
+    // name being the item asked about); empty without a size and time. Public for tests.
+    static QString identityFromGioInfo(const QString &output);
 
 #ifdef QV_BUILDING_TESTS
     // For tests: what moving a file to the Trash does instead, so no test reaches the real Trash
