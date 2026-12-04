@@ -877,11 +877,11 @@ void MainWindow::fileChanged()
     populateOpenWithTimer->start();
     disableActions();
 
-    // Turns of the photo that showed before are written now, without their pause; and Bom's own
-    // turned copies left in this folder by a crash or a failed save go
+    // Turns of the photo that showed before are written now, without their pause; and turned
+    // copies this run couldn't remove when their save failed get another try (nothing else of a
+    // folder is ever removed)
     rotationSaver->flushOthers(getCurrentFileDetails().fileInfo.absoluteFilePath());
-    if (!getCurrentFileDetails().fileInfo.filePath().isEmpty())
-        rotationSaver->folderShown(getCurrentFileDetails().fileInfo.absolutePath());
+    rotationSaver->retryCopyRemovals();
 
     updateInfoPanel();
     // The share menu was for the photo that was showing

@@ -112,18 +112,20 @@ public:
     static QByteArray reorientImageData(const QByteArray &data, int quarterTurns, int orientation,
                                         int *previous, int *now, QString *error, bool *unsupported);
 
-    // Turns the file at path so, if it is still the version expected and the person may change it:
-    // the turned copy goes to a new file beside it, is read back and checked, and then takes the
-    // file's place in one step if the file is still the version read (NSFileManager's replace,
-    // which keeps its permissions, creation date, Finder tags and other extended attributes). Its
-    // modification date is the new one, so sync clients see the change (owner, 2026-12-04). A path
-    // that is a symbolic link turns the file it leads to, and only while it still leads there. The
-    // version returned is that of the file this save put there (unknown if something else took its
-    // place right after), which is what an Undo may write to. On any failure the new file goes (or
-    // later, when it can't be removed now) and the file stays as it was. It can wait on a cloud or
-    // network volume, so it is for a worker thread.
+    // Turns the file at path so, if it is still the file expected (its version, and its change time
+    // too unless expected doesn't ask: an Undo asks) and the person may change it: the turned copy
+    // goes to a new file beside it, is read back and checked, and then takes the file's place in
+    // one step if the file is still the version read (NSFileManager's replace, which keeps its
+    // permissions, creation date, Finder tags and other extended attributes). Its modification
+    // date is the new one, so sync clients see the change (owner, 2026-12-04). A path that is a
+    // symbolic link turns the file it leads to, and only while it still leads there. The version
+    // and change time returned are those of the file this save put there, checked to be the copy
+    // itself with exactly the bytes checked: what an Undo may write to (unknown, matching nothing,
+    // when the file there right after isn't that). On any failure the new file goes (or later,
+    // when it can't be removed now) and the file stays as it was. It can wait on a cloud or network
+    // volume, so it is for a worker thread.
     static PhotoRotation::SaveResult saveOrientation(const QString &path,
-                                                     const QVImageCore::FileVersion &expected,
+                                                     const PhotoRotation::FileIdentity &expected,
                                                      int quarterTurns, int orientation);
 
 #ifdef QV_BUILDING_TESTS

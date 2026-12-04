@@ -149,34 +149,43 @@ QString errorText(int error)
     return QString::fromLocal8Bit(std::strerror(error));
 }
 
-// The version of the regular file at path, never through a link there (unknown for a link)
+// The version of the regular file at path, never through a link there, by its status alone (no
+// open, which a named pipe there would hold up): unknown for anything but a regular file
 QVImageCore::FileVersion versionNotFollowing(const QString &path)
 {
-    const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
-    if (fd < 0)
-        return {};
-    const QVImageCore::FileVersion version = QVImageCore::getOpenFileVersion(fd);
-    ::close(fd);
-    return version;
-}
-
-// Whether a regular file is at path, which one, and whether it is (inode, device)
-bool fileAt(const QString &path, quint64 inode, quint64 device)
-{
     struct stat st;
-    return ::lstat(QFile::encodeName(path).constData(), &st) == 0 && S_ISREG(st.st_mode)
-            && quint64(st.st_ino) == inode && quint64(st.st_dev) == device;
+    if (::lstat(QFile::encodeName(path).constData(), &st) != 0 || !S_ISREG(st.st_mode))
+        return {};
+    return QVImageCore::versionOfStatus(st);
 }
 
-// Removes Bom's staged copy at path if it is still that file; when it can't (its folder no longer
-// writable, say), it is removed later (PhotoRotation::retryRemovingCopies)
-void removeStagedCopy(const QByteArray &path, quint64 inode, quint64 device)
+// Opens path for reading without following a link there or waiting on a named pipe; -1 for
+// anything but a regular file
+int openRegularFile(const QByteArray &path)
 {
-    const QString name = QFile::decodeName(path);
-    if (!fileAt(name, inode, device))
-        return;
-    if (::unlink(path.constData()) != 0)
-        PhotoRotation::rememberCopyToRemove(name, inode, device);
+    const int fd = ::open(path.constData(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0)
+        return -1;
+    struct stat st;
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+        ::close(fd);
+        errno = EINVAL;
+        return -1;
+    }
+    return fd;
+}
+
+qint64 nanoseconds(const struct timespec &time)
+{
+    return qint64(time.tv_sec) * 1000000000 + time.tv_nsec;
+}
+
+// The same file, unchanged in between: device, inode, size, modification and change times
+bool sameStatus(const struct stat &a, const struct stat &b)
+{
+    return a.st_dev == b.st_dev && a.st_ino == b.st_ino && a.st_size == b.st_size
+            && nanoseconds(a.st_mtimespec) == nanoseconds(b.st_mtimespec)
+            && nanoseconds(a.st_ctimespec) == nanoseconds(b.st_ctimespec);
 }
 
 #ifdef QV_BUILDING_TESTS
@@ -297,7 +306,7 @@ QByteArray QVCocoaFunctions::reorientImageData(const QByteArray &data, int quart
 
 PhotoRotation::SaveResult
 QVCocoaFunctions::saveOrientation(const QString &shownPath,
-                                  const QVImageCore::FileVersion &expected, int quarterTurns,
+                                  const PhotoRotation::FileIdentity &expected, int quarterTurns,
                                   int orientation)
 {
     SaveResult result;
@@ -316,11 +325,12 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
         return result;
     }
     const QByteArray nativePath = QFile::encodeName(path);
-    // The file itself, never through a link at its place
-    const int fd = ::open(nativePath.constData(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    // The file itself, never through a link at its place, nor anything but a regular file
+    const int fd = openRegularFile(nativePath);
     if (fd < 0) {
         const int openError = errno;
-        if (openError == ENOENT || openError == ENOTDIR || openError == ELOOP)
+        if (openError == ENOENT || openError == ENOTDIR || openError == ELOOP
+            || openError == EINVAL)
             result.status = SaveResult::Status::Changed;
         result.detail = errorText(openError);
         return result;
@@ -332,11 +342,14 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
         result.detail = errorText(errno);
         return result;
     }
-    // The file shown, as it was when its pixels were read or this saver last wrote it
-    const QVImageCore::FileVersion version = QVImageCore::getOpenFileVersion(fd);
-    if (version != expected) {
+    // The file shown, as it was when its pixels were read; for an Undo, exactly the file this
+    // saver's last write left (with its change time, which moves even when another program
+    // rewrites it in place and puts its modification time back)
+    const QVImageCore::FileVersion version = QVImageCore::versionOfStatus(before);
+    if (version != expected.version
+        || (expected.changeTime >= 0 && nanoseconds(before.st_ctimespec) != expected.changeTime)) {
         result.status = SaveResult::Status::Changed;
-        result.detail = QStringLiteral("Not the version shown any more");
+        result.detail = QStringLiteral("Not the file shown, or saved, any more");
         return result;
     }
     // Only a file the person may change: not one that is read-only, locked in Finder, or on a
@@ -379,6 +392,7 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
         result.status = SaveResult::Status::Saved;
         result.orientation = now;
         result.version = version;
+        result.changeTime = nanoseconds(before.st_ctimespec);
         return result;
     }
     // Bom itself must show it turned, or the next time the photo shows it would look as before
@@ -406,18 +420,20 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
     struct stat staged;
     if (::fstat(copyFd, &staged) != 0) {
         ::close(copyFd);
+        // Made by mkstemp a moment ago, exclusively: nothing else can be at this name yet
         ::unlink(copyPath.constData());
         result.detail = QStringLiteral("Couldn't look at the copy");
         return result;
     }
     const quint64 stagedInode = quint64(staged.st_ino);
     const quint64 stagedDevice = quint64(staged.st_dev);
-    // Removed on every way out while it is still the copy, unless a failed replace might have left
-    // the original where it was; removed later when it can't be now
+    // Removed on every way out while it is still the copy (by its path and which file it was when
+    // made), unless a failed replace might have left the original where it was; removed later when
+    // that can't be done or told now
     bool keepCopy = false;
     const auto removeCopy = qScopeGuard([&]() {
         if (!keepCopy)
-            removeStagedCopy(copyPath, stagedInode, stagedDevice);
+            PhotoRotation::removeOwnCopy(QFile::decodeName(copyPath), stagedInode, stagedDevice);
     });
     const bool written =
             writeAll(copyFd, changed.constData(), changed.size()) && ::fsync(copyFd) == 0;
@@ -503,34 +519,27 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
 
     result.status = SaveResult::Status::Saved;
     result.orientation = now;
-    // The file now there, if it is the one this save put there: the copy itself, or (where the
-    // replace keeps the file and swaps its contents) the bytes checked. Only that file gets the
-    // creation date back and gives the version an Undo may write to; another file that took its
-    // place meanwhile is left alone, and no Undo can touch it (an unknown version matches none).
-    const int savedFd = ::open(nativePath.constData(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
-    if (savedFd < 0) {
-        result.detail = QStringLiteral("Something else took its place");
+    // The file now there, if it is the one this save put there: the copy itself (its device and
+    // inode), holding exactly the bytes checked, and unchanged while that is read. Only that file
+    // gets the creation date back and gives the identity (device, inode, size, modification and
+    // change times) an Undo may write to. Anything else there now (another file, even with the same
+    // bytes; this one rewritten since; or, where a replace swaps contents instead of files, the
+    // original) is left alone and no Undo can touch it: an unknown identity matches none.
+    const auto notOurs = [&result]() {
+        result.detail = QStringLiteral("Something else is in its place now");
         return result;
-    }
+    };
+    const int savedFd = openRegularFile(nativePath);
+    if (savedFd < 0)
+        return notOurs();
     const auto closeSaved = qScopeGuard([savedFd]() { ::close(savedFd); });
-    struct stat savedStat;
-    bool isSaved = ::fstat(savedFd, &savedStat) == 0 && S_ISREG(savedStat.st_mode);
-    if (isSaved
-        && (quint64(savedStat.st_ino) != stagedInode
-            || quint64(savedStat.st_dev) != stagedDevice)) {
-        isSaved = savedStat.st_size == changed.size();
-        if (isSaved) {
-            QByteArray there(changed.size(), Qt::Uninitialized);
-            isSaved = readAll(savedFd, there.data(), there.size()) && there == changed;
-        }
-    }
-    if (!isSaved) {
-        result.detail = QStringLiteral("Something else took its place");
-        return result;
-    }
+    struct stat installed;
+    if (::fstat(savedFd, &installed) != 0 || quint64(installed.st_ino) != stagedInode
+        || quint64(installed.st_dev) != stagedDevice)
+        return notOurs();
 
     // Its creation date to the nanosecond (the replace keeps whole seconds), so sorting by it
-    // leaves it where it was
+    // leaves it where it was. This moves its change time, so the identity is read after it.
     struct attrlist attributes = {};
     attributes.bitmapcount = ATTR_BIT_MAP_COUNT;
     attributes.commonattr = ATTR_CMN_CRTIME;
@@ -538,6 +547,15 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
     if (::fsetattrlist(savedFd, &attributes, &created, sizeof(created), 0) != 0)
         result.detail =
                 QStringLiteral("Its creation date couldn't be put back: %1").arg(errorText(errno));
-    result.version = QVImageCore::getOpenFileVersion(savedFd);
+
+    struct stat first;
+    struct stat last;
+    QByteArray there(changed.size(), Qt::Uninitialized);
+    if (::fstat(savedFd, &first) != 0 || first.st_size != changed.size()
+        || !readAll(savedFd, there.data(), there.size()) || there != changed
+        || ::fstat(savedFd, &last) != 0 || !sameStatus(first, last))
+        return notOurs();
+    result.version = QVImageCore::versionOfStatus(last);
+    result.changeTime = nanoseconds(last.st_ctimespec);
     return result;
 }

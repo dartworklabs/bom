@@ -38,24 +38,43 @@ QImageIOHandler::Transformations transformation(int orientation);
 bool readerShows(const QByteArray &data, const QByteArray &original, int orientation,
                  int originalOrientation);
 
+// Which file is at a path, closely enough for an Undo to write only to the file a save left: its
+// version (device, inode, size, modification time) and its status change time (ns since 1970),
+// which also moves when the file is rewritten in place with its modification time put back. A
+// change time below 0 means "not asked": then only the version must match.
+struct FileIdentity
+{
+    FileIdentity() = default;
+    // A version alone doesn't ask for the change time
+    FileIdentity(const QVImageCore::FileVersion &version, qint64 changeTime = -1)
+        : version(version), changeTime(changeTime)
+    {
+    }
+
+    QVImageCore::FileVersion version;
+    qint64 changeTime = -1;
+
+    // Whether actual (as identityOf reads it) is this file: the same version, and the same change
+    // time unless this one doesn't ask. An unknown version matches nothing.
+    bool matches(const FileIdentity &actual) const;
+};
+// The file at path, following links as QVImageCore::getFileVersion does
+FileIdentity identityOf(const QString &path);
+
 // Bom's own turned copies, which wait beside a photo while it is saved turned:
-// ".<the photo's name, at most 40 characters>.bom-rotate-XXXXXX" (6 letters or digits)
+// ".<the photo's name, at most 40 characters>.bom-rotate-XXXXXX" (6 letters or digits). Bom only
+// ever removes a copy it made in this run, by its path and which file it was when made; a copy
+// left by a crash stays (hidden, and harmless).
 QString copyNamePrefix(const QString &photoFileName);
-// Whether a file name is exactly a copy's, and the start of the photo's name it holds
-bool isCopyName(const QString &fileName, QString *photoNameStart = nullptr);
 
-// Removes in folder Bom's turned copies left behind (a crash, a failed save) that are older than
-// maxAgeSeconds, and only while a photo they were made for is still there (a copy could otherwise
-// be the only one): regular files named exactly as copies are, nothing else. Returns the names
-// removed.
-QStringList removeStaleCopies(const QString &folder, qint64 maxAgeSeconds = 3600);
-
-// A copy a failed save couldn't remove (its folder no longer writable, say): it is tried again by
-// retryRemovingCopies, and only while that path is still the same file (inode and device), so a
-// file that later took its name stays. Any thread.
-void rememberCopyToRemove(const QString &path, quint64 inode, quint64 device);
+// Removes the copy this run made at path (inode and device as it was made), if it is still that
+// file. When that can't be done or told now (its folder no longer writable or searchable, say), it
+// is tried again by retryRemovingCopies until it is gone or is positively another file, or the app
+// quits. Any thread.
+void removeOwnCopy(const QString &path, quint64 inode, quint64 device);
 // Tries again; returns how many are still left to remove
 int retryRemovingCopies();
+bool hasCopiesToRemove();
 
 // What saving a turn did
 struct SaveResult
@@ -79,12 +98,17 @@ struct SaveResult
     // The orientation the file had, and has now (1–8; 0 when unknown)
     int previousOrientation = 0;
     int orientation = 0;
-    // The file's version now (the one it had when nothing was written)
+    // The file's version now (the one it had when nothing was written), and its change time: the
+    // file this save left, which an Undo may write to. Unknown (matching nothing) when the file at
+    // the path right after the save wasn't exactly what the save put there.
     QVImageCore::FileVersion version;
+    qint64 changeTime = -1;
     // What went wrong, for the log
     QString detail;
 
     bool isSaved() const { return status == Status::Saved; }
+    // The file this save left, as an Undo must find it
+    FileIdentity identity() const { return FileIdentity(version, changeTime); }
     // The quarter turns clockwise the file now shows turned from before: 0 unless saved
     int turns() const;
 };

@@ -104,8 +104,10 @@ void BomRotationSaver::turned(const QString &path, const QVImageCore::FileVersio
     Photo &photo = photos[path];
     const bool busy = photo.hasPending || photo.inFlight;
     // What shows is the file as it is, unless a write of it is still on its way
-    if (!busy)
-        photo.version = version;
+    if (!busy) {
+        photo.identity.version = version;
+        photo.identity.changeTime = -1;
+    }
 
     // A group goes on while its note is up, or while its turns are still on their way
     const bool goesOn = photo.group != 0 && !photo.undone && (continuing || busy);
@@ -153,11 +155,14 @@ int BomRotationSaver::undo(const QString &path, quint64 group, bool *photoChange
 
     Photo &photo = *it;
     photo.undone = true;
-    // Only the file its last write left there: not one another program wrote or put there since
-    // (an unknown version, when the save couldn't tell its file afterwards, matches none). With a
-    // write on its way the file can't be told yet; the Undo's own write checks it.
+    // Only the file its last write left there, exactly: device, inode, size, modification and
+    // change times. Not one another program wrote since, even in place with its modification time
+    // put back, nor another file put there, even one with the same bytes; an unknown file (the save
+    // couldn't tell its file afterwards) matches none. With a write on its way the file can't be
+    // told yet; the Undo's own write checks it.
     if (!photo.hasPending && !photo.inFlight
-        && QVImageCore::getFileVersion(path) != photo.version) {
+        && (photo.identity.changeTime < 0
+            || !photo.identity.matches(PhotoRotation::identityOf(path)))) {
         if (photoChanged)
             *photoChanged = true;
         return -1;
@@ -233,11 +238,15 @@ bool BomRotationSaver::takeJob(const QString &path, Job *job)
 
     Photo &photo = *it;
     job->path = path;
-    job->expected = photo.version;
+    job->expected = photo.identity;
     job->quarterTurns = photo.pendingTurns;
     job->orientation = photo.pendingOrientation;
     job->group = photo.group;
     job->isUndo = photo.pendingIsUndo;
+    // An Undo writes only to the very file the last write left; turns, to the version shown (its
+    // change time also moves with things that don't change the photo, such as a Finder tag)
+    if (!job->isUndo)
+        job->expected.changeTime = -1;
     photo.hasPending = false;
     photo.pendingTurns = 0;
     photo.pendingOrientation = 0;
@@ -265,7 +274,8 @@ void BomRotationSaver::finish(const Job &job, const SaveResult &result)
     QVImageCore::endFileWrite(job.path);
 
     if (result.isSaved()) {
-        photo.version = result.version;
+        photo.identity.version = result.version;
+        photo.identity.changeTime = result.changeTime;
         // The orientation before the group: the one its first write found
         if (!job.isUndo && job.group == photo.group && photo.groupOrigin == 0)
             photo.groupOrigin = result.previousOrientation;
@@ -280,7 +290,7 @@ void BomRotationSaver::finish(const Job &job, const SaveResult &result)
     if (result.isSaved())
         emit fileWritten(job.path, result.turns(), result.version);
     else if (result.status != SaveResult::Status::Changed)
-        emit fileWritten(job.path, 0, job.expected); // as it was
+        emit fileWritten(job.path, 0, job.expected.version); // as it was
     if (!speaks)
         return;
     if (job.isUndo)
@@ -344,18 +354,13 @@ void BomRotationSaver::forget(const QString &path)
     }
 }
 
-void BomRotationSaver::folderShown(const QString &folder)
+void BomRotationSaver::retryCopyRemovals()
 {
-    // Bom's copies only ever exist where it saves turns
-    if (!writer || folder.isEmpty() || folder == lastSweptFolder)
+    if (!PhotoRotation::hasCopiesToRemove())
         return;
-    lastSweptFolder = folder;
     // On the writes' own thread, after any write under way
-    const QFuture<void> sweep = QtConcurrent::run(&pool, [folder]() {
-        PhotoRotation::retryRemovingCopies();
-        PhotoRotation::removeStaleCopies(folder);
-    });
-    Q_UNUSED(sweep)
+    const QFuture<int> retry = QtConcurrent::run(&pool, &PhotoRotation::retryRemovingCopies);
+    Q_UNUSED(retry)
 }
 
 bool BomRotationSaver::isBusy(const QString &path) const

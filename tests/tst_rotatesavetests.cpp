@@ -108,13 +108,13 @@ struct FakeWriter
     QSemaphore *gate = nullptr;
     QAtomicInt held;
 
-    SaveResult write(const QString &path, const QVImageCore::FileVersion &expected, int turns,
+    SaveResult write(const QString &path, const PhotoRotation::FileIdentity &expected, int turns,
                      int orientation)
     {
         QSemaphore *holdingGate = nullptr;
         {
             QMutexLocker locker(&mutex);
-            calls.append({ path, expected, turns, orientation,
+            calls.append({ path, expected.version, turns, orientation,
                            QThread::currentThread() == qApp->thread() });
             holdingGate = gate;
         }
@@ -132,7 +132,7 @@ struct FakeWriter
             result.status = answer;
             return result;
         }
-        if (QVImageCore::getFileVersion(path) != expected) {
+        if (!expected.matches(PhotoRotation::identityOf(path))) {
             result.status = Status::Changed;
             return result;
         }
@@ -151,7 +151,9 @@ struct FakeWriter
         orientations.insert(path, after);
         result.status = Status::Saved;
         result.orientation = after;
-        result.version = QVImageCore::getFileVersion(path);
+        const PhotoRotation::FileIdentity now = PhotoRotation::identityOf(path);
+        result.version = now.version;
+        result.changeTime = now.changeTime;
         return result;
     }
 
@@ -302,7 +304,7 @@ private slots:
     void undoAfterRotateThenDelete();
     void koreanWords();
     void undoLeavesAChangedPhoto();
-    void staleCopiesGoWhenTheFolderShows();
+    void filesBomDidntMakeStay();
     void renderPreviews();
 
 private:
@@ -372,7 +374,7 @@ BomRotationSaver *RotateSaveTests::useFake(MainWindow *window, int coalesceMsec)
     if (!saver)
         return nullptr;
     saver->setWriter(
-            [this](const QString &path, const QVImageCore::FileVersion &expected, int turns,
+            [this](const QString &path, const PhotoRotation::FileIdentity &expected, int turns,
                    int orientation) { return fake.write(path, expected, turns, orientation); });
     saver->setCoalesceMsec(coalesceMsec);
     return saver;
@@ -1145,45 +1147,85 @@ void RotateSaveTests::undoLeavesAChangedPhoto()
     QCOMPARE(fake.callCount(), 3);
     QCOMPARE(fake.call(2).orientation, 1);
 
+#ifdef BOM_TEST_IMAGEIO
+    // With ImageIO itself: the saved JPEG rewritten in place by another program, the same bytes,
+    // its modification time put back (only its change time moved): Undo leaves it. Untouched, the
+    // next one's Undo puts it back.
+    const QString folder = dataDir.filePath("undochangedimageio");
+    QVERIFY(QDir().mkpath(folder));
+    QStringList jpegs;
+    for (int i = 0; i < 2; ++i) {
+        jpegs << QDir(folder).filePath(QStringLiteral("IMG_%1.jpg").arg(i + 1));
+        QVERIFY(writeImageIOJpeg(jpegs.last()));
+    }
+    auto *saver = window->findChild<BomRotationSaver *>();
+    saver->setWriter(&QVCocoaFunctions::saveOrientation);
+    QVERIFY(openPhoto(window, jpegs.at(0)));
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    const QByteArray saved = readFile(jpegs.at(0));
+    const QVImageCore::FileVersion savedVersion = QVImageCore::getFileVersion(jpegs.at(0));
+    {
+        const QByteArray nativePath = QFile::encodeName(jpegs.at(0));
+        struct stat st;
+        QCOMPARE(::stat(nativePath.constData(), &st), 0);
+        const int fd = ::open(nativePath.constData(), O_WRONLY);
+        QVERIFY(fd >= 0);
+        QCOMPARE(::pwrite(fd, saved.constData(), size_t(saved.size()), 0), ssize_t(saved.size()));
+        ::close(fd);
+        const struct timespec times[2] = { st.st_atimespec, st.st_mtimespec };
+        QCOMPARE(::utimensat(AT_FDCWD, nativePath.constData(), times, 0), 0);
+    }
+    QCOMPARE(QVImageCore::getFileVersion(jpegs.at(0)), savedVersion);
+    toast->actionButton()->click();
+    QVERIFY(noteIs(window, MainWindow::notUndoneText()));
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    QTest::qWait(200);
+    QCOMPARE(imageIOOrientation(jpegs.at(0)), 6);
+    QCOMPARE(readFile(jpegs.at(0)), saved);
+
+    QVERIFY(openPhoto(window, jpegs.at(1)));
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QCOMPARE(imageIOOrientation(jpegs.at(1)), 6);
+    toast->actionButton()->click();
+    QCOMPARE(shownCorner(window), QStringLiteral("red"));
+    QTRY_COMPARE(imageIOOrientation(jpegs.at(1)), 1);
+    QVERIFY(!noteIs(window, MainWindow::notUndoneText()));
+#endif
+
     closeWindow(window);
 }
 
-void RotateSaveTests::staleCopiesGoWhenTheFolderShows()
+void RotateSaveTests::filesBomDidntMakeStay()
 {
-    // Bom's turned copies left by a crash or a failed save: removed when an hour old and their
-    // photo is still there, by exactly their name; nothing else
-    const QString folder = dataDir.filePath("stale");
+    // Bom removes only the turned copies it made in this run; files that look like them stay,
+    // however old, whatever their neighbours, as photos show and turns are saved there: the
+    // review's three (an exact name beside its photo, one ending in a newline, one beside a file
+    // that only shares the start of its name), and exact names beside their photos
+    const QString folder = dataDir.filePath("lookalikes");
     QVERIFY(QDir().mkpath(folder));
-    QVERIFY(quarters().save(QDir(folder).filePath("photo.jpg"), "JPG"));
+    QVERIFY(quarters().save(QDir(folder).filePath("photo.png")));
     QVERIFY(quarters().save(QDir(folder).filePath("other.png")));
+    const QString longName = QString(40, QLatin1Char('a'));
     const QDateTime twoHoursAgo = QDateTime::currentDateTime().addSecs(-2 * 3600);
-    const auto make = [&](const QString &name, bool old) {
+    const auto make = [&](const QString &name) {
         QFile file(QDir(folder).filePath(name));
-        if (!file.open(QIODevice::WriteOnly) || file.write("staged") != 6 || !file.flush())
+        if (!file.open(QIODevice::WriteOnly) || file.write("the person's own") != 16
+            || !file.flush())
             return false;
-        return !old || file.setFileTime(twoHoursAgo, QFileDevice::FileModificationTime);
+        return file.setFileTime(twoHoursAgo, QFileDevice::FileModificationTime);
     };
-    const QStringList removable = { ".photo.jpg.bom-rotate-AbC123",
-                                    ".photo.jpg.bom-rotate-zz9ZZ0" };
-    const QStringList kept = {
-        ".photo.jpg.bom-rotate-new123", // less than an hour old (made below as new)
-        ".gone.jpg.bom-rotate-AbC123", // its photo isn't there: maybe the only copy
-        ".photo.jpg.bom-rotate-AbC12", // five characters, not six
-        ".photo.jpg.bom-rotate-AbC1234", // seven
-        "photo.jpg.bom-rotate-AbC123", // not hidden
-        ".photo.jpg.bom-rotate-AbC123.jpg", // something after
-        ".photo.jpg.bom-rotated-AbC123", // another word
-        ".photo.jpg.bom-rotate-Ab-123", // not letters and digits
+    const QStringList lookalikes = {
+        QStringLiteral(".photo.png.bom-rotate-user01"),
+        QStringLiteral(".photo.png.bom-rotate-user02\n"),
+        QLatin1Char('.') + longName + QStringLiteral(".bom-rotate-Ab12Cd"),
+        QStringLiteral(".other.png.bom-rotate-AbC123"),
+        QStringLiteral(".photo.png.bom-rotate-zz9ZZ0"),
+        longName + QStringLiteral("-unrelated.txt"),
     };
-    for (const QString &name : removable)
-        QVERIFY(make(name, true));
-    QVERIFY(make(kept.first(), false));
-    for (int i = 1; i < kept.size(); ++i)
-        QVERIFY(make(kept.at(i), true));
-    // A folder of that name, and a link of that name to an old file
-    QVERIFY(QDir(folder).mkdir(".photo.jpg.bom-rotate-Dir123"));
-    QVERIFY(QFile::link(QDir(folder).filePath(".photo.jpg.bom-rotate-AbC12"),
-                        QDir(folder).filePath(".photo.jpg.bom-rotate-Lnk123")));
+    for (const QString &name : lookalikes)
+        QVERIFY(make(name));
     const auto names = [&folder]() {
         QStringList all = QDir(folder).entryList(QDir::AllEntries | QDir::Hidden | QDir::System
                                                  | QDir::NoDotAndDotDot);
@@ -1191,31 +1233,38 @@ void RotateSaveTests::staleCopiesGoWhenTheFolderShows()
         return all;
     };
     QStringList expected = names();
-    for (const QString &name : removable)
-        expected.removeAll(name);
 
-    // Where nothing is ever saved (no writer), they stay
     MainWindow *window = showWindow();
     QVERIFY(window);
-    window->findChild<BomRotationSaver *>()->folderShown(folder);
-    QVERIFY(openPhoto(window, QDir(folder).filePath("photo.jpg")));
-    QTest::qWait(300);
-    QCOMPARE(names().size(), expected.size() + removable.size());
-    closeWindow(window);
-
-    // Where turns are saved, a photo there showing removes the old copies of its photos
-    window = showWindow();
-    QVERIFY(window);
     QVERIFY(useFake(window));
-    QVERIFY(openPhoto(window, QDir(folder).filePath("other.png")));
-    QTRY_COMPARE(names(), expected);
-    QVERIFY(QFileInfo(QDir(folder).filePath("photo.jpg")).isFile());
+    QVERIFY(openPhoto(window, QDir(folder).filePath("photo.png")));
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    window->nextFile();
+    QVERIFY(waitForPhoto(window, QDir(folder).filePath("other.png")));
+    PhotoRotation::retryRemovingCopies();
+    QTest::qWait(300);
+#ifdef BOM_TEST_IMAGEIO
+    // And a save by ImageIO itself in that folder
+    const QString jpeg = QDir(folder).filePath("IMG_1.jpg");
+    QVERIFY(writeImageIOJpeg(jpeg));
+    expected.append(QStringLiteral("IMG_1.jpg"));
+    expected.sort();
+    auto *saver = window->findChild<BomRotationSaver *>();
+    saver->setWriter(&QVCocoaFunctions::saveOrientation);
+    QVERIFY(openPhoto(window, jpeg));
+    auto *toast = window->findChild<BomToast *>();
+    toast->dismiss();
+    QTRY_VERIFY(!toast->isShowing());
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QCOMPARE(imageIOOrientation(jpeg), 6);
+#endif
+    QCOMPARE(names(), expected);
+    for (const QString &name : lookalikes)
+        QCOMPARE(readFile(QDir(folder).filePath(name)), QByteArray("the person's own"));
     closeWindow(window);
 
-    // The names alone
-    QString photoNameStart;
-    QVERIFY(PhotoRotation::isCopyName(".IMG_0001.HEIC.bom-rotate-q1W2e3", &photoNameStart));
-    QCOMPARE(photoNameStart, QStringLiteral("IMG_0001.HEIC"));
     QCOMPARE(PhotoRotation::copyNamePrefix(QString(50, QLatin1Char('a'))),
              QLatin1Char('.') + QString(40, QLatin1Char('a')));
 }

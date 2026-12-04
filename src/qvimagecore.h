@@ -14,6 +14,9 @@
 #include <QSet>
 
 #include <functional>
+#ifdef Q_OS_UNIX
+#  include <sys/stat.h>
+#endif
 #ifdef QV_BUILDING_TESTS
 #  include <QMutex>
 #endif
@@ -203,8 +206,9 @@ public:
                                      const QColorSpace &targetColorSpace);
     static FileVersion getFileVersion(const QString &filePath);
 #ifdef Q_OS_UNIX
-    // The version of a file open at that descriptor
+    // The version of a file open at that descriptor, and of a file by its status (stat)
     static FileVersion getOpenFileVersion(int fileDescriptor);
+    static FileVersion versionOfStatus(const struct stat &status);
 #endif
     // Whether nothing is at the path any more (on Unix: not when only the way to it is barred)
     static bool isFileGone(const QString &filePath);

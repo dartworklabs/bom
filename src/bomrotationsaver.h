@@ -29,10 +29,11 @@ class BomRotationSaver : public QObject
 
 public:
     // Turns the file at path by quarterTurns clockwise, or to orientation when that is 1–8, if it
-    // is still the version expected. On the saver's thread, or the GUI thread while it waits.
-    using Writer = std::function<PhotoRotation::SaveResult(const QString &path,
-                                                           const QVImageCore::FileVersion &expected,
-                                                           int quarterTurns, int orientation)>;
+    // is still the file expected (its version, and for an Undo its change time too). On the
+    // saver's thread, or the GUI thread while it waits.
+    using Writer = std::function<PhotoRotation::SaveResult(
+            const QString &path, const PhotoRotation::FileIdentity &expected, int quarterTurns,
+            int orientation)>;
 
     explicit BomRotationSaver(QObject *parent = nullptr);
     ~BomRotationSaver() override;
@@ -64,9 +65,11 @@ public:
     // Takes back the turns of that group: the file gets the orientation it had before them back.
     // Returns how many quarter turns clockwise (0–3) the group turned the photo, for the screen to
     // take back, or -1 when that group can't be undone any more. Undo only ever writes to the file
-    // its group's last write left: when the file at path is no longer that one (another program
-    // wrote it, or put another file there), nothing is written, -1 is returned and photoChanged
-    // set; the group is over. (A write still on its way is checked when the Undo is written.)
+    // its group's last write left (its device, inode, size, modification and change times): when
+    // the file at path is no longer exactly that one (another program wrote it, even in place, or
+    // put another file there, even one with the same bytes), nothing is written, -1 is returned
+    // and photoChanged set; the group is over. (A write still on its way is checked when the Undo
+    // is written.)
     int undo(const QString &path, quint64 group, bool *photoChanged = nullptr);
 
     // Starts writing what waits for files other than path, without waiting for it
@@ -85,11 +88,10 @@ public:
     // Turns of path are waiting, or being written
     bool isBusy(const QString &path) const;
 
-    // A photo in folder shows: Bom's own turned copies left there by a crash or a failed save,
-    // older than an hour and with their photo still there, are removed
-    // (PhotoRotation::removeStaleCopies), and copies that couldn't be removed earlier are tried
-    // again. Off the GUI thread, once per folder in a row; not where nothing is ever saved.
-    void folderShown(const QString &folder);
+    // Tries again to remove the turned copies this run made that couldn't be removed when their
+    // save failed (PhotoRotation::retryRemovingCopies), off the GUI thread; nothing else is ever
+    // removed. Called as photos show.
+    void retryCopyRemovals();
 
     enum : int { DefaultCoalesceMsec = 400 };
 
@@ -110,8 +112,9 @@ signals:
 private:
     struct Photo
     {
-        // The file's version as the saver knows it: as shown, then as its last write left it
-        QVImageCore::FileVersion version;
+        // The file as the saver knows it: as shown (its version), then as its last write left it
+        // (with its change time, which an Undo must find)
+        PhotoRotation::FileIdentity identity;
         // Turned on screen and not written yet (0–3), or an orientation to write (an Undo, or the
         // turns given after one); then turns is 0
         int pendingTurns = 0;
@@ -132,7 +135,7 @@ private:
     struct Job
     {
         QString path;
-        QVImageCore::FileVersion expected;
+        PhotoRotation::FileIdentity expected;
         int quarterTurns = 0;
         int orientation = 0;
         quint64 group = 0;
@@ -157,7 +160,6 @@ private:
     QTimer coalesceTimer;
     QString coalescingPath;
     quint64 lastGroup = 0;
-    QString lastSweptFolder;
 
     // The write under way, on pool's one thread
     QThreadPool pool;

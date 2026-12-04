@@ -1662,6 +1662,11 @@ QVImageCore::FileVersion QVImageCore::getOpenFileVersion(int fileDescriptor)
         return {};
     return versionFromStat(st);
 }
+
+QVImageCore::FileVersion QVImageCore::versionOfStatus(const struct stat &status)
+{
+    return versionFromStat(status);
+}
 #endif
 
 bool QVImageCore::isFileGone(const QString &filePath)
