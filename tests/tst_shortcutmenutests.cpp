@@ -7,8 +7,8 @@
 #include "mainwindow.h"
 #include "qvapplication.h"
 #include "qvgraphicsview.h"
+#include "bomrenamewindow.h"
 #include "qvoptionsdialog.h"
-#include "qvrenamedialog.h"
 #include "shortcutmanager.h"
 
 #include <QAbstractButton>
@@ -987,13 +987,15 @@ void ShortcutMenuTests::photoMenuItemsDoTheirActions()
     actionIn(menu, "rotateright")->trigger();
     QTRY_COMPARE(graphicsView->getLoadedPixmap().size(), QSize(64, 48));
 
-    // Rename: the rename dialog for the photo
+    // Rename: the Rename… window for the photo
     actionIn(menu, "rename")->trigger();
-    QVRenameDialog *rename = nullptr;
-    QTRY_VERIFY((rename = window->findChild<QVRenameDialog *>()) != nullptr);
+    BomRenameWindow *rename = nullptr;
+    QTRY_VERIFY((rename = window->findChild<BomRenameWindow *>()) != nullptr);
     QTRY_VERIFY(rename->isVisible());
-    QCOMPARE(rename->textValue(), QStringLiteral("actions.png"));
+    QCOMPARE(rename->preview().rows.size(), 1);
+    QCOMPARE(rename->preview().rows.first().oldName, QStringLiteral("actions.png"));
     rename->reject();
+    QTRY_VERIFY(!window->findChild<BomRenameWindow *>());
 
     // Info: the info panel, open and closed again
     actionIn(menu, "showfileinfo")->trigger();

@@ -4,258 +4,259 @@
 <context>
     <name>ActionManager</name>
     <message>
-        <location filename="../src/actionmanager.cpp" line="25"/>
+        <location filename="../src/actionmanager.cpp" line="160"/>
         <source>Window</source>
         <translation>Çarçove</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="183"/>
+        <location filename="../src/actionmanager.cpp" line="314"/>
         <source>&amp;File</source>
         <translation>&amp;Pel</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="211"/>
+        <location filename="../src/actionmanager.cpp" line="344"/>
         <source>&amp;Edit</source>
         <translation>&amp;Biguherîne</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="229"/>
+        <location filename="../src/actionmanager.cpp" line="367"/>
         <source>&amp;Go</source>
         <translation>&amp;Biçe</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="258"/>
+        <location filename="../src/actionmanager.cpp" line="407"/>
         <source>&amp;View</source>
         <translation>&amp;Nîşan bide</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="282"/>
+        <location filename="../src/actionmanager.cpp" line="431"/>
         <source>&amp;Tools</source>
         <translation>&amp;Alav</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="304"/>
+        <location filename="../src/actionmanager.cpp" line="463"/>
         <source>&amp;Help</source>
         <translation>&amp;Alîkarî</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="318"/>
+        <location filename="../src/actionmanager.cpp" line="478"/>
         <source>Open &amp;Recent</source>
         <translation>Ên dawî &amp;veke</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="328"/>
-        <location filename="../src/actionmanager.cpp" line="459"/>
-        <location filename="../src/actionmanager.cpp" line="476"/>
+        <location filename="../src/actionmanager.cpp" line="485"/>
+        <location filename="../src/actionmanager.cpp" line="630"/>
         <source>Empty</source>
         <translation>Vala</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="468"/>
+        <location filename="../src/actionmanager.cpp" line="623"/>
         <source>Open With</source>
         <translation>Veke ligel</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="650"/>
+        <location filename="../src/actionmanager.cpp" line="814"/>
         <source>&amp;Quit</source>
         <translation>&amp;Biqedîne</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="654"/>
+        <location filename="../src/actionmanager.cpp" line="818"/>
         <source>Exit</source>
         <extracomment>The quit action is called &quot;Exit&quot; on windows</extracomment>
         <translation>Derkeve</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="657"/>
+        <location filename="../src/actionmanager.cpp" line="821"/>
         <source>New Window</source>
         <translation>Çarçoveyeke nû</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="660"/>
+        <location filename="../src/actionmanager.cpp" line="824"/>
         <source>&amp;Open...</source>
         <translation>&amp;Veke...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="663"/>
+        <location filename="../src/actionmanager.cpp" line="829"/>
         <source>Open &amp;URL...</source>
         <translation>&amp;Girêdanê veke...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="666"/>
+        <location filename="../src/actionmanager.cpp" line="836"/>
         <source>Close Window</source>
         <translation>Çarçoveyê bigire</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="670"/>
+        <location filename="../src/actionmanager.cpp" line="840"/>
         <source>Close All</source>
         <extracomment>Close all windows, that is</extracomment>
         <translation>Hemûyan bigire</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="673"/>
+        <location filename="../src/actionmanager.cpp" line="844"/>
         <source>Open Containing &amp;Folder</source>
         <translation>Naveroka &amp;Peldankê veke</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="676"/>
+        <location filename="../src/actionmanager.cpp" line="847"/>
         <source>Show in E&amp;xplorer</source>
         <extracomment>Open containing folder on windows</extracomment>
         <translation>Di E&amp;xplorerê de nîşan bide</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="679"/>
+        <location filename="../src/actionmanager.cpp" line="850"/>
+        <location filename="../tests/tst_cantopentests.cpp" line="1708"/>
         <source>Show in &amp;Finder</source>
         <extracomment>Open containing folder on macOS</extracomment>
         <translation>Di &amp;Finderê de nîşan bide</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="684"/>
+        <location filename="../src/actionmanager.cpp" line="856"/>
         <source>Show File &amp;Info</source>
         <translation>Zanyariyên &amp;pelê nîşan bide</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="857"/>
+        <location filename="../src/actionmanager.cpp" line="861"/>
         <source>&amp;Share...</source>
         <translation type="unfinished">&amp;Parve bike...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="688"/>
+        <location filename="../src/actionmanager.cpp" line="865"/>
         <source>&amp;Move to Trash</source>
         <translation>&amp;Bilivîne bo jêberdankê</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="690"/>
+        <location filename="../src/actionmanager.cpp" line="867"/>
         <source>&amp;Delete</source>
         <translation>&amp;Jê bibe</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="695"/>
+        <location filename="../src/actionmanager.cpp" line="877"/>
         <source>&amp;Restore from Trash</source>
         <translation>&amp;Ji jêberdankê vegerîne</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="697"/>
+        <location filename="../src/actionmanager.cpp" line="879"/>
         <source>&amp;Undo Delete</source>
         <translation>&amp;Jêbirinê vegerîne</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="702"/>
+        <location filename="../src/actionmanager.cpp" line="884"/>
         <source>&amp;Copy</source>
         <translation>&amp;Jê bigire</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="706"/>
+        <location filename="../src/actionmanager.cpp" line="888"/>
         <source>&amp;Paste</source>
         <translation>&amp;Pêve bike</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="709"/>
+        <location filename="../src/actionmanager.cpp" line="893"/>
         <source>R&amp;ename...</source>
         <translation>J&amp;i nû bi nav bike...</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="898"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3351"/>
         <source>Re&amp;size...</source>
         <translation type="unfinished">&amp;Mezinahiyê biguherîne…</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="713"/>
+        <location filename="../src/actionmanager.cpp" line="902"/>
         <source>Zoom &amp;In</source>
         <translation>&amp;Nêzîk bike</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="717"/>
+        <location filename="../src/actionmanager.cpp" line="906"/>
         <source>Zoom &amp;Out</source>
         <translation>&amp;Dûr bike</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="721"/>
+        <location filename="../src/actionmanager.cpp" line="910"/>
         <source>Reset &amp;Zoom</source>
         <translation>&amp;Meznahiyê ji nû ve saz bike</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="725"/>
+        <location filename="../src/actionmanager.cpp" line="914"/>
         <source>Ori&amp;ginal Size</source>
         <translation>Mezinahiya &amp;resen</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="729"/>
+        <location filename="../src/actionmanager.cpp" line="919"/>
         <source>Rotate &amp;Right</source>
         <translation>Bizivirîne &amp;rastê</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="733"/>
+        <location filename="../src/actionmanager.cpp" line="924"/>
         <source>Rotate &amp;Left</source>
         <translation>Bizivirîne &amp;çepê</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="886"/>
+        <location filename="../src/actionmanager.cpp" line="929"/>
         <source>Flip &amp;Horizontal</source>
         <translation type="unfinished">Bi &amp;asoyî bizivirîne</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="890"/>
+        <location filename="../src/actionmanager.cpp" line="933"/>
         <source>Flip &amp;Vertical</source>
         <translation type="unfinished">Bi &amp;stûnî bizivirîne</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="745"/>
+        <location filename="../src/actionmanager.cpp" line="942"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>Têkeve &amp;dîmendera tije</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="749"/>
+        <location filename="../src/actionmanager.cpp" line="947"/>
         <source>&amp;First File</source>
         <translation>Pela &amp;yekem</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="753"/>
+        <location filename="../src/actionmanager.cpp" line="951"/>
         <source>Previous Fi&amp;le</source>
         <translation>Pela &amp;paş</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="757"/>
+        <location filename="../src/actionmanager.cpp" line="955"/>
         <source>&amp;Next File</source>
         <translation>Pela &amp;pêş</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="761"/>
+        <location filename="../src/actionmanager.cpp" line="959"/>
         <source>Las&amp;t File</source>
         <translation>Pela &amp;dawî</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="765"/>
+        <location filename="../src/actionmanager.cpp" line="969"/>
         <source>Save Frame &amp;As...</source>
         <translation>Çarçoveyê tomar bike &amp;wekî...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="769"/>
+        <location filename="../src/actionmanager.cpp" line="973"/>
         <source>Pa&amp;use</source>
         <translation>&amp;Rawestîne</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="773"/>
+        <location filename="../src/actionmanager.cpp" line="977"/>
         <source>&amp;Next Frame</source>
         <translation>Çarçoveya &amp;pêş</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="777"/>
+        <location filename="../src/actionmanager.cpp" line="982"/>
         <source>&amp;Decrease Speed</source>
         <translation>Lezê &amp;kêm bike</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="781"/>
+        <location filename="../src/actionmanager.cpp" line="987"/>
         <source>&amp;Reset Speed</source>
         <translation>Lezê &amp;ji nû ve saz bike</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="785"/>
+        <location filename="../src/actionmanager.cpp" line="992"/>
         <source>&amp;Increase Speed</source>
         <translation>Lezê &amp;pir bike</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="789"/>
+        <location filename="../src/actionmanager.cpp" line="997"/>
         <source>Start S&amp;lideshow</source>
         <translation>&amp;Pêşandanê bide destpêkirin</translation>
     </message>
@@ -272,24 +273,24 @@
         <translation>&amp;Vebijêrk</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="800"/>
+        <location filename="../src/actionmanager.cpp" line="1008"/>
         <source>Preference&amp;s...</source>
         <extracomment>This is for the options dialog on mac</extracomment>
         <translation>&amp;Vebijêrk...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="804"/>
+        <location filename="../src/actionmanager.cpp" line="1015"/>
         <source>&amp;About</source>
         <translation>&amp;Derbar</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="807"/>
+        <location filename="../src/actionmanager.cpp" line="1018"/>
         <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
         <translation>&amp;Derbarê Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="979"/>
+        <location filename="../src/actionmanager.cpp" line="1022"/>
         <source>Bom on &amp;GitHub</source>
         <translation type="unfinished">Bom li ser &amp;GitHub</translation>
     </message>
@@ -298,25 +299,25 @@
         <translation type="vanished">&amp;Pêşwazî</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="815"/>
+        <location filename="../src/actionmanager.cpp" line="1026"/>
         <source>Clear &amp;Menu</source>
         <extracomment>This is for clearing the recents menu</extracomment>
         <translation>&amp;Menuyê pak biike</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="819"/>
+        <location filename="../src/actionmanager.cpp" line="1031"/>
         <source>Other Application...</source>
         <extracomment>Open with other program for unix non-mac</extracomment>
         <translation>Sepanên din...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="822"/>
+        <location filename="../src/actionmanager.cpp" line="1034"/>
         <source>Choose another app</source>
         <extracomment>Open with other program for windows</extracomment>
         <translation>Sepaneke din hilbijêre</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="825"/>
+        <location filename="../src/actionmanager.cpp" line="1037"/>
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Ên din...</translation>
@@ -370,38 +371,38 @@
 <context>
     <name>BomControlBar</name>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Previous</source>
         <translation type="unfinished">Berê</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Next</source>
         <translation type="unfinished">Pêş</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Rotate</source>
         <translation type="unfinished">Bizivirîne</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <location filename="../src/bomcontrolbar.cpp" line="711"/>
         <source>Share</source>
         <translation type="unfinished">Parve bike</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <location filename="../src/bomcontrolbar.cpp" line="711"/>
         <source>Delete</source>
         <translation type="unfinished">Jê bibe</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <location filename="../src/bomcontrolbar.cpp" line="711"/>
         <source>Info</source>
         <translation type="unfinished">Agahî</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="725"/>
-        <location filename="../src/bomcontrolbar.cpp" line="751"/>
+        <location filename="../src/bomcontrolbar.cpp" line="726"/>
+        <location filename="../src/bomcontrolbar.cpp" line="752"/>
         <source>%1 / %2</source>
         <extracomment>The photo&apos;s place among the photos in its folder, as in &quot;3 / 9&quot;</extracomment>
         <translation type="unfinished">%1 / %2</translation>
@@ -410,32 +411,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="261"/>
+        <location filename="../src/bomemptyview.cpp" line="234"/>
         <source>No recent photos</source>
         <translation type="unfinished">Wêneyên dawî tune ne</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="785"/>
+        <location filename="../src/bomemptyview.cpp" line="759"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Wêneyekê bikişîne vir.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="786"/>
+        <location filename="../src/bomemptyview.cpp" line="760"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">An jî yekê hilbijêre ku vekî.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="791"/>
+        <location filename="../src/bomemptyview.cpp" line="765"/>
         <source>Open Photo</source>
         <translation type="unfinished">Wêneyê veke</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="795"/>
+        <location filename="../src/bomemptyview.cpp" line="769"/>
         <source>Recent</source>
         <translation type="unfinished">Yên dawî</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="797"/>
+        <location filename="../src/bomemptyview.cpp" line="771"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Wêneyên ku te dawiyê vekirin</translation>
     </message>
@@ -508,6 +509,259 @@
         <source>%1 MP</source>
         <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
         <translation type="unfinished">%1 MP</translation>
+    </message>
+</context>
+<context>
+    <name>BomRenameWindow</name>
+    <message>
+        <location filename="../src/bomrename.cpp" line="522"/>
+        <source>It changed while it was being renamed</source>
+        <extracomment>Why a photo couldn&apos;t be renamed: another app moved or replaced it, or put a file at its new name, while Bom was renaming it</extracomment>
+        <translation type="unfinished">Dema navê wê dihat guhertin hate guhertin</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="48"/>
+        <location filename="../src/bomrenamewindow.cpp" line="53"/>
+        <location filename="../src/bomrenamewindow.cpp" line="578"/>
+        <location filename="../tests/tst_renametests.cpp" line="3212"/>
+        <source>Rename</source>
+        <extracomment>The Rename… window&apos;s title, and its main button when it renames one photo</extracomment>
+        <translation type="unfinished">Nav biguherîne</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="62"/>
+        <location filename="../src/bomrenamewindow.cpp" line="364"/>
+        <source>This Photo</source>
+        <extracomment>The Rename… window&apos;s choice of what to rename: the photo showing</extracomment>
+        <translation type="unfinished">Ev wêne</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="65"/>
+        <location filename="../src/bomrenamewindow.cpp" line="364"/>
+        <location filename="../tests/tst_renametests.cpp" line="3216"/>
+        <source>All %n in Folder</source>
+        <extracomment>The Rename… window&apos;s choice of what to rename: every photo in the photo&apos;s folder</extracomment>
+        <translation type="unfinished">
+            <numerusform>Hemû %n di peldankê de</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="77"/>
+        <source>Date Taken + Number</source>
+        <extracomment>A rule of the Rename… window: the date the photo was taken, then a number</extracomment>
+        <translation type="unfinished">Dîroka kişandinê + hejmar</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="79"/>
+        <source>Date Taken</source>
+        <extracomment>A rule of the Rename… window: the date (and time) the photo was taken</extracomment>
+        <translation type="unfinished">Dîroka kişandinê</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="81"/>
+        <source>Words + Number</source>
+        <extracomment>A rule of the Rename… window: words the user types, then a number</extracomment>
+        <translation type="unfinished">Nivîs + hejmar</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="83"/>
+        <source>Date Taken + Original Name</source>
+        <extracomment>A rule of the Rename… window: the date the photo was taken, then its name now</extracomment>
+        <translation type="unfinished">Dîroka kişandinê + navê eslî</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="129"/>
+        <source>Underscore</source>
+        <extracomment>What the Rename… window puts between the parts of a name: &quot;_&quot;</extracomment>
+        <translation type="unfinished">Binxêz</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="131"/>
+        <source>Hyphen</source>
+        <extracomment>What the Rename… window puts between the parts of a name: &quot;-&quot;</extracomment>
+        <translation type="unfinished">Xêzik</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="133"/>
+        <source>Space</source>
+        <extracomment>What the Rename… window puts between the parts of a name: &quot; &quot;</extracomment>
+        <translation type="unfinished">Valahî</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="135"/>
+        <source>None</source>
+        <extracomment>What the Rename… window puts between the parts of a name: nothing</extracomment>
+        <translation type="unfinished">Tune</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="147"/>
+        <source>Rule</source>
+        <extracomment>The Rename… window&apos;s row that picks the rule</extracomment>
+        <translation type="unfinished">Rêgez</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="149"/>
+        <source>Words</source>
+        <extracomment>The Rename… window&apos;s row for the words that start each name</extracomment>
+        <translation type="unfinished">Nivîs</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="152"/>
+        <source>Date Style</source>
+        <extracomment>The Rename… window&apos;s row for how the date is written, each choice shown with the photo&apos;s own date</extracomment>
+        <translation type="unfinished">Şêweya dîrokê</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="154"/>
+        <source>Start At</source>
+        <extracomment>The Rename… window&apos;s row for the first photo&apos;s number</extracomment>
+        <translation type="unfinished">Destpêk</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="156"/>
+        <source>Digits</source>
+        <extracomment>The Rename… window&apos;s row for how many digits a number has (001)</extracomment>
+        <translation type="unfinished">Reqem</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="158"/>
+        <source>Between</source>
+        <extracomment>The Rename… window&apos;s row for what goes between the parts of a name</extracomment>
+        <translation type="unfinished">Veqetîner</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="167"/>
+        <source>Preview</source>
+        <extracomment>The heading over the Rename… window&apos;s list of names now and after</extracomment>
+        <translation type="unfinished">Pêşdîtin</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="175"/>
+        <location filename="../tests/tst_renametests.cpp" line="3219"/>
+        <source>Same name</source>
+        <extracomment>A tag on a line of the Rename… window&apos;s list whose new name another photo would get too</extracomment>
+        <translation type="unfinished">Heman nav</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="177"/>
+        <source>Unchanged</source>
+        <extracomment>In place of a new name in the Rename… window&apos;s list, when the name stays as it is</extracomment>
+        <translation type="unfinished">Neguherî</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="194"/>
+        <location filename="../tests/tst_renametests.cpp" line="3220"/>
+        <source>Add a Number</source>
+        <extracomment>The fix offered when names would clash in the Rename… window: a number after each name</extracomment>
+        <translation type="unfinished">Hejmarekê lê zêde bike</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="231"/>
+        <location filename="../tests/tst_renametests.cpp" line="3222"/>
+        <source>Copy List</source>
+        <extracomment>Copies the list of photos a failed rename couldn&apos;t put back, and where each one is now</extracomment>
+        <translation type="unfinished">Lîsteyê kopî bike</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="252"/>
+        <location filename="../tests/tst_renametests.cpp" line="3221"/>
+        <source>Cancel</source>
+        <extracomment>The Rename… window&apos;s button that closes it without renaming anything</extracomment>
+        <translation type="unfinished">Betal bike</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="267"/>
+        <source>Name Pattern</source>
+        <extracomment>The heading over the Rename… window&apos;s rule and its fields</extracomment>
+        <translation type="unfinished">Şêweya navî</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="453"/>
+        <source>%n photos in “%1”</source>
+        <extracomment>Under the Rename… window&apos;s title: how many photos, and their folder&apos;s name</extracomment>
+        <translation type="unfinished">
+            <numerusform>%n wêne di “%1” de</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="504"/>
+        <source>Reading photos…</source>
+        <extracomment>Over the Rename… window&apos;s list while the photos&apos; dates are being read</extracomment>
+        <translation type="unfinished">Wêne têne xwendin…</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="507"/>
+        <location filename="../tests/tst_renametests.cpp" line="3218"/>
+        <source>%n will change</source>
+        <extracomment>Over the Rename… window&apos;s list: how many photos get a new name</extracomment>
+        <translation type="unfinished">
+            <numerusform>%n dê biguhere</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="510"/>
+        <source>No change</source>
+        <extracomment>Over the Rename… window&apos;s list when no photo would get a new name</extracomment>
+        <translation type="unfinished">Guhertin tune</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="516"/>
+        <source>Photos without a date taken use the date they were changed.</source>
+        <extracomment>A note under the Rename… window&apos;s list</extracomment>
+        <translation type="unfinished">Wêneyên bê dîroka kişandinê dîroka guhertinê bi kar tînin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="520"/>
+        <source>Numbers follow the photo order.</source>
+        <extracomment>A note under the Rename… window&apos;s list: numbers go in the order the photos show in</extracomment>
+        <translation type="unfinished">Hejmar li gorî rêza wêneyan in.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="530"/>
+        <source>%n photos would get the same name.</source>
+        <extracomment>Under the Rename… window&apos;s list when new names would clash</extracomment>
+        <translation type="unfinished">
+            <numerusform>%n wêne dê heman navî bistînin.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="576"/>
+        <location filename="../tests/tst_renametests.cpp" line="3214"/>
+        <source>Rename %n</source>
+        <extracomment>The Rename… window&apos;s main button for the folder&apos;s photos</extracomment>
+        <translation type="unfinished">
+            <numerusform>Navê %n biguherîne</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="722"/>
+        <source>Some photos changed while this window was open, so nothing was renamed. Check the list and try again.</source>
+        <extracomment>Under the Rename… window&apos;s list when a photo was moved, changed or replaced, or a new name was taken, after the list was made</extracomment>
+        <translation type="unfinished">Dema ku ev pencere vekirî bû hin wêne guherîn, ji ber vê yekê tu nav nehat guhertin. Lîsteyê kontrol bike û dîsa biceribîne.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="726"/>
+        <source>“%1” can&apos;t be a file name here, so nothing was renamed.</source>
+        <extracomment>Under the Rename… window&apos;s list when a new name isn&apos;t a file name in the photo&apos;s folder</extracomment>
+        <translation type="unfinished">“%1” li vir nikare bibe navê pelê, ji ber vê yekê tu nav nehat guhertin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="730"/>
+        <source>Couldn&apos;t rename “%1” (%2), and some photos couldn&apos;t get their names back. Check the folder.</source>
+        <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason. A list of each such photo follows: its own name → where it is now.</extracomment>
+        <translation type="unfinished">Navê “%1” nehat guhertin (%2), û hin wêneyan navê xwe yê berê venegerandin. Peldankê kontrol bike.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="743"/>
+        <source>Couldn&apos;t rename “%1” (%2). Every photo keeps its name.</source>
+        <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
+        <translation type="unfinished">Navê “%1” nehat guhertin (%2). Hemû wêne navê xwe diparêzin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="753"/>
+        <source>Location unknown</source>
+        <extracomment>In the list of photos a failed rename couldn&apos;t put back, in place of where a photo is when that can&apos;t be told</extracomment>
+        <translation type="unfinished">Cih nayê zanîn</translation>
     </message>
 </context>
 <context>
@@ -824,12 +1078,14 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
     </message>
     <message>
         <location filename="../src/bomresizer.cpp" line="357"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3333"/>
         <source>%1: a file Bom couldn&apos;t check is at %2</source>
         <extracomment>A file Resize… found where it expected one of its own (the original or the smaller photo), but that isn&apos;t that file as far as Bom can tell: it is never treated as the photo&apos;s</extracomment>
         <translation type="unfinished">%1: li %2 pelek heye ku Bom nikarîbû kontrol bike</translation>
     </message>
     <message>
         <location filename="../src/bomresizer.cpp" line="363"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3331"/>
         <source>%1: its original&apos;s location is unknown</source>
         <extracomment>Resize… can&apos;t tell where the original of this photo is (another app moved or replaced it)</extracomment>
         <translation type="unfinished">%1: cihê ya eslî nayê zanîn</translation>
@@ -1056,17 +1312,17 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/mainwindow.cpp" line="217"/>
+        <location filename="../src/mainwindow.cpp" line="1002"/>
         <source>Exit F&amp;ull Screen</source>
         <translation>Ji &amp;dîmendera tije derkeve</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="222"/>
+        <location filename="../src/mainwindow.cpp" line="1003"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>Têkeve &amp;dîmendera tije</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="251"/>
+        <location filename="../src/mainwindow.cpp" line="531"/>
         <source>Open &amp;Photo...</source>
         <translation type="unfinished">Wêneyê &amp;veke...</translation>
     </message>
@@ -1076,93 +1332,97 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation>Vala</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="563"/>
-        <location filename="../src/mainwindow.cpp" line="590"/>
-        <location filename="../src/mainwindow.cpp" line="613"/>
-        <location filename="../src/mainwindow.cpp" line="685"/>
-        <location filename="../src/mainwindow.cpp" line="725"/>
-        <location filename="../src/mainwindow.cpp" line="793"/>
-        <location filename="../src/mainwindow.cpp" line="801"/>
+        <location filename="../src/mainwindow.cpp" line="1625"/>
+        <location filename="../src/mainwindow.cpp" line="1649"/>
+        <location filename="../src/mainwindow.cpp" line="1672"/>
+        <location filename="../src/mainwindow.cpp" line="1787"/>
+        <location filename="../src/mainwindow.cpp" line="1888"/>
+        <location filename="../src/mainwindow.cpp" line="1994"/>
+        <location filename="../src/mainwindow.cpp" line="2120"/>
+        <location filename="../src/mainwindow.cpp" line="2258"/>
         <source>Error</source>
         <translation>Şaşetî</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="563"/>
+        <location filename="../src/mainwindow.cpp" line="1625"/>
         <source>Error: URL is invalid</source>
         <translation>Şaşetî: Girêdan ne derbasdar e</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="569"/>
+        <location filename="../src/mainwindow.cpp" line="1631"/>
         <source>Downloading image...</source>
         <translation>Wêne tê daxistin...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="569"/>
+        <location filename="../src/mainwindow.cpp" line="1631"/>
+        <location filename="../src/mainwindow.cpp" line="2016"/>
         <source>Cancel</source>
         <translation>Têk bibe</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="573"/>
-        <location filename="../src/mainwindow.cpp" line="629"/>
+        <location filename="../src/mainwindow.cpp" line="1635"/>
+        <location filename="../src/mainwindow.cpp" line="1688"/>
         <source>Open URL...</source>
         <translation>Girêdanê veke...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="590"/>
+        <location filename="../src/mainwindow.cpp" line="1650"/>
         <source>Error </source>
         <translation>Şaşetî </translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="613"/>
+        <location filename="../src/mainwindow.cpp" line="1672"/>
         <source>Error: Invalid image</source>
         <translation>Şaşetî: Wêneyê nederbasdar</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="630"/>
+        <location filename="../src/mainwindow.cpp" line="1689"/>
         <source>URL of a supported image file:</source>
         <translation>Girêdana pela wêneyê piştgirî:</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="685"/>
+        <location filename="../src/mainwindow.cpp" line="1788"/>
         <source>Can&apos;t delete %1:
 No write permission or file is read-only.</source>
         <translation>Nikare %1 jê bibe:
 Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="689"/>
+        <location filename="../src/mainwindow.cpp" line="1800"/>
         <source>Are you sure you want to move %1 to the Trash?</source>
         <translation>Tu bawer î ku dixwazî %1 bilivînî jêberdankê?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="691"/>
+        <location filename="../src/mainwindow.cpp" line="1798"/>
         <source>Are you sure you want to move %1 to the Recycle Bin?</source>
         <translation>Tu bawer î ku dixwazî %1 bilivînî jêberdankê?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="694"/>
+        <location filename="../src/mainwindow.cpp" line="1804"/>
+        <location filename="../src/mainwindow.cpp" line="2006"/>
         <source>Delete</source>
         <translation>Jê bibe</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="696"/>
+        <location filename="../src/mainwindow.cpp" line="1807"/>
         <source>Do not ask again</source>
         <translation>Careke din nepirse</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="725"/>
+        <location filename="../src/mainwindow.cpp" line="1850"/>
+        <location filename="../src/mainwindow.cpp" line="1888"/>
         <source>Can&apos;t delete %1.</source>
         <translation>%1 nayê jêbirin.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="736"/>
-        <location filename="../src/mainwindow.cpp" line="806"/>
+        <location filename="../src/mainwindow.cpp" line="1877"/>
+        <location filename="../src/mainwindow.cpp" line="2142"/>
         <source>Not Supported</source>
         <translation>Ne piştgirî ye</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="736"/>
-        <location filename="../src/mainwindow.cpp" line="806"/>
+        <location filename="../src/mainwindow.cpp" line="1878"/>
+        <location filename="../src/mainwindow.cpp" line="2143"/>
         <source>This program was compiled with an old version of Qt and this feature is not available.
 If you see this message, please report a bug!</source>
         <translation>Ev bername bi gohertoyeke kevn re hatiye berh berhevkirin û ev taybetî ne guncav e.
@@ -1176,17 +1436,17 @@ No write permission or file is read-only.</source>
 Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="801"/>
+        <location filename="../src/mainwindow.cpp" line="2121"/>
         <source>Failed undoing deletion of %1.</source>
         <translation>Têkbirina jêbirina %1 bi ser neket.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="939"/>
+        <location filename="../src/mainwindow.cpp" line="2492"/>
         <source>Save Frame As...</source>
         <translation>Çarçoveyê tomar bike wekî...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="968"/>
+        <location filename="../src/mainwindow.cpp" line="2531"/>
         <source>Res&amp;ume</source>
         <translation>&amp;Bidomîne</translation>
     </message>
@@ -1196,59 +1456,91 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Rawestîne</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1000"/>
+        <location filename="../src/mainwindow.cpp" line="2554"/>
         <source>Start S&amp;lideshow</source>
         <translation>&amp;Pêşandanê bide destpêkirin</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1009"/>
+        <location filename="../src/mainwindow.cpp" line="2560"/>
         <source>Stop S&amp;lideshow</source>
         <translation>&amp;Pêşandanê rawestîne</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1724"/>
+        <location filename="../src/mainwindow.cpp" line="1966"/>
         <source>Moved to Trash</source>
         <extracomment>The note after deleting a photo on macOS and Linux</extracomment>
         <translation type="unfinished">Bo jêberdankê hate bilivandin</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1731"/>
+        <location filename="../src/mainwindow.cpp" line="1973"/>
         <source>Undo</source>
         <extracomment>The action on the note after moving a photo to the Trash, or rotating one: puts it back as it was</extracomment>
         <translation type="unfinished">Vegerîne</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1747"/>
+        <location filename="../src/mainwindow.cpp" line="1989"/>
         <source>Couldn&apos;t find it in the Trash</source>
         <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
         <translation type="unfinished">Di jêberdankê de nehat dîtin</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1721"/>
+        <location filename="../src/mainwindow.cpp" line="1963"/>
         <source>Moved to Recycle Bin</source>
         <extracomment>The note after deleting a photo on Windows, whose Trash is the Recycle Bin</extracomment>
         <translation type="unfinished">Bo jêberdankê hate bilivandin</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1744"/>
+        <location filename="../src/mainwindow.cpp" line="1986"/>
         <source>Couldn&apos;t find it in the Recycle Bin</source>
         <extracomment>A note on Windows after Undo when the photo it would put back is no longer in the Recycle Bin</extracomment>
         <translation type="unfinished">Di jêberdankê de nehat dîtin</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2045"/>
+        <location filename="../src/mainwindow.cpp" line="2245"/>
+        <source>A photo was changed, moved or renamed again since, so every name stays as it is.</source>
+        <extracomment>Why Undo after renaming photos didn&apos;t put their names back</extracomment>
+        <translation type="unfinished">Ji hingê ve wêneyek hatiye guhertin, livandin an dîsa navê wî hatiye guhertin, ji ber vê yekê hemû nav wekî xwe dimînin.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2253"/>
+        <source>Some photos couldn&apos;t get their names back. Check the folder.</source>
+        <extracomment>After Undo of a rename failed halfway and some names couldn&apos;t be put back either. A list of each such photo follows: the name Undo would give it → where it is now.</extracomment>
+        <translation type="unfinished">Hin wêneyan navê xwe yê berê venegerandin. Peldankê kontrol bike.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2260"/>
+        <source>Couldn&apos;t undo the rename.</source>
+        <extracomment>When Undo after renaming photos couldn&apos;t put their names back</extracomment>
+        <translation type="unfinished">Guhertina navan nehat betalkirin.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2325"/>
+        <source>Renamed</source>
+        <extracomment>The note after renaming one photo</extracomment>
+        <translation type="unfinished">Nav hat guhertin</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/mainwindow.cpp" line="2328"/>
+        <source>Renamed %n Photos</source>
+        <extracomment>The note after renaming several photos at once</extracomment>
+        <translation type="unfinished">
+            <numerusform>Navê %n wêneyî hat guhertin</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2428"/>
         <source>Rotated</source>
         <extracomment>The note after rotating a photo, once it is saved rotated in its file</extracomment>
         <translation type="unfinished">Hate zivirandin</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2052"/>
+        <location filename="../src/mainwindow.cpp" line="2435"/>
         <source>Can&apos;t save this file rotated, so it&apos;s only rotated on screen</source>
         <extracomment>The note after rotating a photo whose file can&apos;t be saved rotated (it is read-only, or a kind of file that can&apos;t keep a rotation): the photo is rotated on screen only</extracomment>
         <translation type="unfinished">Ev pel bi zivirandî nayê tomarkirin, ji ber vê yekê tenê li ser ekranê hate zivirandin</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2059"/>
+        <location filename="../src/mainwindow.cpp" line="2442"/>
         <source>The photo changed, so it can&apos;t be undone</source>
         <extracomment>The note when Undo after rotating a photo can&apos;t put it back, as another app changed the photo (or put another file in its place) since it was saved rotated</extracomment>
         <translation type="unfinished">Wêne hate guhertin, ji ber vê yekê nayê vegerandin</translation>
@@ -1257,17 +1549,17 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
 <context>
     <name>OpenWith</name>
     <message>
-        <location filename="../src/openwith.cpp" line="165"/>
+        <location filename="../src/openwith.cpp" line="173"/>
         <source>All Applications (*.app)</source>
         <translation>Hemû sepan (*.app)</translation>
     </message>
     <message>
-        <location filename="../src/openwith.cpp" line="177"/>
+        <location filename="../src/openwith.cpp" line="185"/>
         <source>Programs (*.exe *.pif *.com *.bat *.cmd)</source>
         <translation>Bername (*.exe *.pif *.com *.bat*.cmd)</translation>
     </message>
     <message>
-        <location filename="../src/openwith.cpp" line="177"/>
+        <location filename="../src/openwith.cpp" line="186"/>
         <source>All Files (*)</source>
         <translation>Hemû pel (*)</translation>
     </message>
@@ -1281,6 +1573,7 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     </message>
     <message>
         <location filename="../src/settingsmanager.cpp" line="170"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3375"/>
         <source>&amp;Step up</source>
         <translation type="unfinished">&amp;Zêde bike</translation>
     </message>
@@ -1324,6 +1617,7 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     </message>
     <message>
         <location filename="../src/settingsmanager.cpp" line="168"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3377"/>
         <source>Select All</source>
         <translation type="unfinished">Hemûyan hilbijêre</translation>
     </message>
@@ -1344,12 +1638,12 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/main.cpp" line="17"/>
+        <location filename="../src/main.cpp" line="33"/>
         <source>file</source>
         <translation>pel</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="17"/>
+        <location filename="../src/main.cpp" line="33"/>
         <source>The file to open.</source>
         <translation>pel bo vekirinê.</translation>
     </message>
@@ -1439,17 +1733,17 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
 <context>
     <name>QVApplication</name>
     <message>
-        <location filename="../src/qvapplication.cpp" line="40"/>
+        <location filename="../src/qvapplication.cpp" line="401"/>
         <source>Supported Images</source>
         <translation>Wêneyên piştgirî</translation>
     </message>
     <message>
-        <location filename="../src/qvapplication.cpp" line="49"/>
+        <location filename="../src/qvapplication.cpp" line="451"/>
         <source>All Files</source>
         <translation>Hemû pel</translation>
     </message>
     <message>
-        <location filename="../src/qvapplication.cpp" line="136"/>
+        <location filename="../src/qvapplication.cpp" line="185"/>
         <source>Open...</source>
         <translation>Veke...</translation>
     </message>
@@ -1457,7 +1751,7 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
 <context>
     <name>QVCocoaFunctions</name>
     <message>
-        <location filename="../src/qvcocoafunctions.mm" line="195"/>
+        <location filename="../src/qvcocoafunctions.mm" line="466"/>
         <source> (default)</source>
         <translation> (berdest)</translation>
     </message>
@@ -1540,62 +1834,62 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Sepanê hilbijêre</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="66"/>
+        <location filename="../src/openwith.h" line="83"/>
         <source>Development</source>
         <translation>Pêşdebirin</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="67"/>
+        <location filename="../src/openwith.h" line="84"/>
         <source>Education</source>
         <translation>Perwerdehî</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="68"/>
+        <location filename="../src/openwith.h" line="85"/>
         <source>Games</source>
         <translation>Lîsk</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="69"/>
+        <location filename="../src/openwith.h" line="86"/>
         <source>Graphics</source>
         <translation>Grafîk</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="70"/>
+        <location filename="../src/openwith.h" line="87"/>
         <source>Internet</source>
         <translation>Înternet</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="71"/>
+        <location filename="../src/openwith.h" line="88"/>
         <source>Multimedia</source>
         <translation>Multîmedya</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="72"/>
+        <location filename="../src/openwith.h" line="89"/>
         <source>Office</source>
         <translation>Office</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="73"/>
+        <location filename="../src/openwith.h" line="90"/>
         <source>Science</source>
         <translation>Zanistî</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="74"/>
+        <location filename="../src/openwith.h" line="91"/>
         <source>Settings</source>
         <translation>Sazkarî</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="75"/>
+        <location filename="../src/openwith.h" line="92"/>
         <source>System</source>
         <translation>Pergal</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="76"/>
+        <location filename="../src/openwith.h" line="93"/>
         <source>Utilities</source>
         <translation>Bikêrhatî</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="77"/>
+        <location filename="../src/openwith.h" line="94"/>
         <source>Other</source>
         <translation>Ên din</translation>
     </message>
@@ -1613,7 +1907,8 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Vebijêrk</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="33"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="195"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="821"/>
         <source>Window</source>
         <translation>Çarçove</translation>
     </message>
@@ -1654,7 +1949,7 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="354"/>
-        <location filename="../src/qvoptionsdialog.ui" line="120"/>
+        <location filename="../src/qvoptionsdialog.ui" line="380"/>
         <source>Control when the window should resize to fit the image&apos;s actual size</source>
         <translation>Kengî divê pîvana çarçoveyê were guhertin da ku li gorî mezinahiya rastîn a wêneyan tevbigere saz bike</translation>
     </message>
@@ -1690,13 +1985,13 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="452"/>
-        <location filename="../src/qvoptionsdialog.ui" line="187"/>
+        <location filename="../src/qvoptionsdialog.ui" line="521"/>
         <source>% of screen size</source>
         <translation>% ji mezinahiya dîmenderê</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="492"/>
-        <location filename="../src/qvoptionsdialog.ui" line="184"/>
+        <location filename="../src/qvoptionsdialog.ui" line="518"/>
         <source>Control the maximum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Dema ku mezinahiya rastîn a wêneyê li hev bike mezinahiya herî pir a ku çarçoveyê divê bigihîje saz bike</translation>
     </message>
@@ -1736,7 +2031,8 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Di çarçoveya dawîn de girtî bimîne</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="257"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="196"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="822"/>
         <source>Image</source>
         <translation>Wêne</translation>
     </message>
@@ -1777,7 +2073,7 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="834"/>
-        <location filename="../src/qvoptionsdialog.ui" line="319"/>
+        <location filename="../src/qvoptionsdialog.ui" line="860"/>
         <source>The amount to zoom every scroll wheel click</source>
         <translation>Çiqasiya nêzîkkirinê di şemitandina tekerê de</translation>
     </message>
@@ -1808,7 +2104,7 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="1032"/>
-        <location filename="../src/qvoptionsdialog.ui" line="408"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1058"/>
         <source>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</source>
         <translation>Aliyên hilbijartî yên wêneyekê paşguh dike dema ku li çarçoveyekê re guncav be (hinek alî wê ji sînorên çarçoveeyê derbas bikin)</translation>
     </message>
@@ -1843,7 +2139,8 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Ber bi nîşankerê ve nêzîk bike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="445"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="197"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="823"/>
         <source>Miscellaneous</source>
         <translation>Giştî</translation>
     </message>
@@ -1868,11 +2165,13 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Mezinahî</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="25"/>
         <location filename="../src/qvoptionsdialog.ui" line="1435"/>
         <source>Type</source>
         <translation>Cure</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="27"/>
         <location filename="../src/qvoptionsdialog.ui" line="1440"/>
         <source>Random</source>
         <translation>Rasthatî</translation>
@@ -1889,7 +2188,7 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="1523"/>
-        <location filename="../src/qvoptionsdialog.ui" line="537"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1549"/>
         <source>Controls the amount of images preloaded</source>
         <translation>Hejmara wêneyên ku ji berê hatine barkirin kontrol dike</translation>
     </message>
@@ -1900,6 +2199,7 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="1175"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1556"/>
         <source>Disabled</source>
         <translation>Neçalak</translation>
     </message>
@@ -1990,8 +2290,9 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Berî jêbirina pelan bipirse</translation>
     </message>
     <message>
+        <location filename="../src/qvoptionsdialog.cpp" line="198"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="824"/>
         <location filename="../src/qvoptionsdialog.ui" line="2060"/>
-        <location filename="../src/qvoptionsdialog.ui" line="760"/>
         <source>Shortcuts</source>
         <translation>Kurtere</translation>
     </message>
@@ -2001,17 +2302,17 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
         <translation>Çalakî</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.cpp" line="452"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="832"/>
         <source>System Language</source>
         <translation>Zimanê pergalê</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.cpp" line="476"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="855"/>
         <source>Restart Required</source>
         <translation>Ji nû ve dest pê bike pêdivî dike</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.cpp" line="476"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="856"/>
         <source>You must restart Bom to change the language.</source>
         <translation>Ji bo guhertina ziman divê tu Bom ji nû ve bidî destpêkirin.</translation>
     </message>
@@ -2019,33 +2320,27 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
 <context>
     <name>QVRenameDialog</name>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="14"/>
         <source>Rename...</source>
-        <translation>Navê biguherîne...</translation>
+        <translation type="vanished">Navê biguherîne...</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="15"/>
         <source>File name:</source>
-        <translation>Navê pelê:</translation>
+        <translation type="vanished">Navê pelê:</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="26"/>
-        <location filename="../src/qvrenamedialog.cpp" line="45"/>
         <source>Error</source>
-        <translation>Şaşetî</translation>
+        <translation type="vanished">Şaşetî</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="26"/>
         <source>Could not rename %1:
 No write permission or file is read-only.</source>
-        <translation>Nikare navê %1 biguherîne:
+        <translation type="vanished">Nikare navê %1 biguherîne:
 Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="45"/>
         <source>Could not rename %1:
 (Check that all characters are valid)</source>
-        <translation>Nikare navê %1 biguherîne:
+        <translation type="vanished">Nikare navê %1 biguherîne:
 (Kontrol bike ka hemû tîp derbasdar in)</translation>
     </message>
 </context>
@@ -2057,12 +2352,12 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
         <translation>Kurtereyan biguherîne</translation>
     </message>
     <message>
-        <location filename="../src/qvshortcutdialog.cpp" line="53"/>
+        <location filename="../src/qvshortcutdialog.cpp" line="54"/>
         <source>Shortcut Already Used</source>
         <translation>Kurtere jixwe tê bikaranîn</translation>
     </message>
     <message>
-        <location filename="../src/qvshortcutdialog.cpp" line="53"/>
+        <location filename="../src/qvshortcutdialog.cpp" line="55"/>
         <source>&quot;%1&quot; is already bound to &quot;%2&quot;</source>
         <translation>&quot;%1&quot; ji xwe bi &quot;%2&quot; re girêdayî ye</translation>
     </message>
@@ -2090,6 +2385,7 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
     <name>QWidgetTextControl</name>
     <message>
         <location filename="../src/settingsmanager.cpp" line="172"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3376"/>
         <source>&amp;Copy</source>
         <translation type="unfinished">&amp;Kopî bike</translation>
     </message>
@@ -2107,177 +2403,179 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
 <context>
     <name>ShortcutManager</name>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="45"/>
+        <location filename="../src/shortcutmanager.cpp" line="163"/>
         <source>Open</source>
         <translation>Veke</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="46"/>
+        <location filename="../src/shortcutmanager.cpp" line="164"/>
         <source>Open URL</source>
         <translation>Girêdanê veke</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="47"/>
+        <location filename="../src/shortcutmanager.cpp" line="179"/>
         <source>Open Containing Folder</source>
         <translation>Naveroka peldankê veke</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="50"/>
+        <location filename="../src/shortcutmanager.cpp" line="182"/>
         <source>Show in Explorer</source>
         <translation>Di Explorerê de nîşan bide</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="52"/>
+        <location filename="../src/shortcutmanager.cpp" line="184"/>
         <source>Show in Finder</source>
         <translation>Di Finderê de nîşan bide</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="54"/>
+        <location filename="../src/shortcutmanager.cpp" line="186"/>
         <source>Show File Info</source>
         <translation>Zanyariyên pelê nîşan bide</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <location filename="../src/shortcutmanager.cpp" line="191"/>
+        <location filename="../tests/tst_menutests.cpp" line="425"/>
         <source>Share</source>
         <translation type="unfinished">Parve bike</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="55"/>
+        <location filename="../src/shortcutmanager.cpp" line="193"/>
         <source>Restore from Trash</source>
         <translation>Ji jêberdankê vegerîne</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="57"/>
+        <location filename="../src/shortcutmanager.cpp" line="195"/>
         <source>Undo Delete</source>
         <translation>Jêbirinê vegerîne</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="59"/>
+        <location filename="../src/shortcutmanager.cpp" line="197"/>
         <source>Copy</source>
         <translation>Ji bigire</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="60"/>
+        <location filename="../src/shortcutmanager.cpp" line="199"/>
         <source>Paste</source>
         <translation>Pêve bike</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="61"/>
+        <location filename="../src/shortcutmanager.cpp" line="201"/>
         <source>Rename</source>
         <translation>Navê biguherîne</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="207"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3352"/>
         <source>Resize</source>
         <translation type="unfinished">Mezinahiyê biguherîne</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="65"/>
+        <location filename="../src/shortcutmanager.cpp" line="210"/>
         <source>Move to Trash</source>
         <translation>Bilivîne bo jêberdankê</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="69"/>
+        <location filename="../src/shortcutmanager.cpp" line="215"/>
         <source>Delete</source>
         <translation>Jê bibe</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="71"/>
+        <location filename="../src/shortcutmanager.cpp" line="226"/>
         <source>First File</source>
         <translation>Pela yekem</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="72"/>
+        <location filename="../src/shortcutmanager.cpp" line="230"/>
         <source>Previous File</source>
         <translation>Pelê paş</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="73"/>
+        <location filename="../src/shortcutmanager.cpp" line="234"/>
         <source>Next File</source>
         <translation>Pela pêş</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="74"/>
+        <location filename="../src/shortcutmanager.cpp" line="239"/>
         <source>Last File</source>
         <translation>Pela dawîn</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="75"/>
+        <location filename="../src/shortcutmanager.cpp" line="243"/>
         <source>Zoom In</source>
         <translation>Nêzîk bike</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="80"/>
+        <location filename="../src/shortcutmanager.cpp" line="250"/>
         <source>Zoom Out</source>
         <translation>Dûr bike</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="81"/>
+        <location filename="../src/shortcutmanager.cpp" line="251"/>
         <source>Reset Zoom</source>
         <translation>Meznahiyê ji nû ve saz bike</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="82"/>
+        <location filename="../src/shortcutmanager.cpp" line="255"/>
         <source>Original Size</source>
         <translation>Mezinahiya resen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="83"/>
+        <location filename="../src/shortcutmanager.cpp" line="261"/>
         <source>Rotate Right</source>
         <translation>Bizivirîne rastê</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="84"/>
+        <location filename="../src/shortcutmanager.cpp" line="265"/>
         <source>Rotate Left</source>
         <translation>Bizivirîne çepê</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="157"/>
+        <location filename="../src/shortcutmanager.cpp" line="269"/>
         <source>Flip Horizontal</source>
         <translation type="unfinished">Bi asoyî bizivirîne</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="161"/>
+        <location filename="../src/shortcutmanager.cpp" line="270"/>
         <source>Flip Vertical</source>
         <translation type="unfinished">Bi stûnî bizivirîne</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="87"/>
+        <location filename="../src/shortcutmanager.cpp" line="272"/>
         <source>Full Screen</source>
         <translation>Dîmender tije</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="99"/>
+        <location filename="../src/shortcutmanager.cpp" line="288"/>
         <source>Save Frame As</source>
         <translation>Çarçoveyê tomar bike wekî</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="100"/>
+        <location filename="../src/shortcutmanager.cpp" line="293"/>
         <source>Pause</source>
         <translation>Rawestîne</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="101"/>
+        <location filename="../src/shortcutmanager.cpp" line="295"/>
         <source>Next Frame</source>
         <translation>Çarçoveya pêş</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="102"/>
+        <location filename="../src/shortcutmanager.cpp" line="296"/>
         <source>Decrease Speed</source>
         <translation>Lezê kêm bike</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="103"/>
+        <location filename="../src/shortcutmanager.cpp" line="300"/>
         <source>Reset Speed</source>
         <translation>Lezê ji nû ve saz bike</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="104"/>
+        <location filename="../src/shortcutmanager.cpp" line="304"/>
         <source>Increase Speed</source>
         <translation>Lezê pir bike</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="105"/>
+        <location filename="../src/shortcutmanager.cpp" line="308"/>
         <source>Toggle Slideshow</source>
         <translation>Nîşandanê biguherîne</translation>
     </message>
@@ -2287,32 +2585,32 @@ Mafdayîna nivîsandinê tune ye yan pel tenê ji bo xwendinê ye.</translation>
         <translation>Sazkarî</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="108"/>
+        <location filename="../src/shortcutmanager.cpp" line="313"/>
         <source>Preferences</source>
         <translation>Vebijêrk</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="112"/>
+        <location filename="../src/shortcutmanager.cpp" line="326"/>
         <source>New Window</source>
         <translation>Çarçoveya nû</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="113"/>
+        <location filename="../src/shortcutmanager.cpp" line="327"/>
         <source>Close Window</source>
         <translation>Çarçoveyê bigire</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="114"/>
+        <location filename="../src/shortcutmanager.cpp" line="331"/>
         <source>Close All</source>
         <translation>Hemûyan bigire</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="116"/>
+        <location filename="../src/shortcutmanager.cpp" line="336"/>
         <source>Quit</source>
         <translation>Biqedîne</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="121"/>
+        <location filename="../src/shortcutmanager.cpp" line="341"/>
         <source>Exit</source>
         <translation>Derkeve</translation>
     </message>
@@ -2415,6 +2713,7 @@ Tu dikarî wan di gotûbêja vebijêrkan da ji nû ve çalak bikî.</translation
         <translation type="unfinished">Mezinahî</translation>
     </message>
     <message>
+        <location filename="../src/qvoptionsdialog.cpp" line="48"/>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
         <location filename="../src/bomsettingswindow.cpp" line="317"/>
         <source>Unknown</source>

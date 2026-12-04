@@ -4,14 +4,22 @@
 #include "bomglyphs.h"
 #include "bomtheme.h"
 
+#include <QAtomicInt>
+#include <QCoreApplication>
 #include <QHBoxLayout>
+#include <QImageReader>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPainterPath>
+#include <QPointer>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QSpinBox>
+#include <QStyledItemDelegate>
+#include <QThreadPool>
 #include <QVBoxLayout>
 #include <QtMath>
 
@@ -435,6 +443,374 @@ QHBoxLayout *footerButtons(QPushButton **cancel, QPushButton **primary, const QS
     *cancel = cancelButton;
     *primary = mainButton;
     return layout;
+}
+
+// ---- Rename… (PR 17) -------------------------------------------------------------------------
+
+namespace {
+
+QAtomicInt &quitting()
+{
+    static QAtomicInt flag;
+    return flag;
+}
+
+} // namespace
+
+QThreadPool *workerPool()
+{
+    static QThreadPool *const pool = []() {
+        auto *threads = new QThreadPool;
+        threads->setMaxThreadCount(3);
+        return threads;
+    }();
+    return pool;
+}
+
+bool isQuitting()
+{
+    return quitting().loadRelaxed() != 0;
+}
+
+QObject *receiver()
+{
+    static QObject *const object = []() {
+        auto *made = new QObject;
+        if (QCoreApplication *app = QCoreApplication::instance()) {
+            const auto stop = []() { quitting().storeRelaxed(1); };
+            QObject::connect(app, &QCoreApplication::aboutToQuit, made, stop);
+            QObject::connect(app, &QObject::destroyed, made, stop);
+        }
+        return made;
+    }();
+    return object;
+}
+
+// ---- TextField -------------------------------------------------------------------------------
+
+TextField::TextField(QWidget *parent) : QWidget(parent), lineEdit(new QLineEdit(this))
+{
+    setAttribute(Qt::WA_Hover);
+    lineEdit->setFrame(false);
+    lineEdit->setAttribute(Qt::WA_MacShowFocusRect, false);
+    lineEdit->setFont(rowFont());
+    lineEdit->installEventFilter(this);
+    auto *layout = new QHBoxLayout(this);
+    layout->setContentsMargins(10, 0, 10, 0);
+    layout->addWidget(lineEdit);
+    setFocusProxy(lineEdit);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    applyColors();
+    QObject::connect(BomTheme::notifier(), &BomThemeNotifier::changed, this,
+                     [this]() { applyColors(); });
+}
+
+void TextField::applyColors()
+{
+    // The chip is drawn here; the line edit inside stays clear, its words in ink
+    const BomTheme::Palette t = BomTheme::palette();
+    QPalette palette = lineEdit->palette();
+    for (const auto group : { QPalette::Active, QPalette::Inactive, QPalette::Disabled })
+        palette.setColor(group, QPalette::Base, Qt::transparent);
+    palette.setColor(QPalette::Active, QPalette::Text, t.ink);
+    palette.setColor(QPalette::Inactive, QPalette::Text, t.ink);
+    palette.setColor(QPalette::Disabled, QPalette::Text, t.faint);
+    lineEdit->setPalette(palette);
+    update();
+}
+
+QSize TextField::sizeHint() const
+{
+    return { 180, 28 };
+}
+
+bool TextField::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == lineEdit
+        && (event->type() == QEvent::FocusIn || event->type() == QEvent::FocusOut))
+        update();
+    return QWidget::eventFilter(watched, event);
+}
+
+void TextField::paintEvent(QPaintEvent *event)
+{
+    Q_UNUSED(event)
+    const BomTheme::Palette t = BomTheme::palette();
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const bool hover = underMouse() && isEnabled();
+    painter.setPen(QPen(hover ? t.edge : t.wellEdge, 1));
+    painter.setBrush(t.chip);
+    painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 7, 7);
+    if (lineEdit->hasFocus())
+        BomControls::paintFocusRing(&painter, QRectF(rect()), 7);
+}
+
+// ---- PreviewList -----------------------------------------------------------------------------
+
+namespace {
+
+void drawArrow(QPainter &painter, const QPointF &centre, const QColor &color)
+{
+    painter.save();
+    painter.setPen(QPen(color, 1.4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawLine(QPointF(centre.x() - 5, centre.y()), QPointF(centre.x() + 5, centre.y()));
+    QPainterPath head;
+    head.moveTo(centre.x() + 1.5, centre.y() - 3.5);
+    head.lineTo(centre.x() + 5, centre.y());
+    head.lineTo(centre.x() + 1.5, centre.y() + 3.5);
+    painter.drawPath(head);
+    painter.restore();
+}
+
+QFont listFont(const QWidget *list)
+{
+    return BomTheme::font(list, 13, 400, -0.005, true);
+}
+
+QFont tagFont(const QWidget *list)
+{
+    return BomTheme::font(list, 11, 600);
+}
+
+class PreviewDelegate : public QStyledItemDelegate
+{
+public:
+    explicit PreviewDelegate(PreviewList *list) : QStyledItemDelegate(list), list(list) { }
+
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        Q_UNUSED(index)
+        return { option.rect.width(), list->rowHeight() };
+    }
+
+    void paint(QPainter *painter, const QStyleOptionViewItem &option,
+               const QModelIndex &index) const override
+    {
+        if (index.row() < 0 || index.row() >= list->rows().size())
+            return;
+        const BomTheme::Palette t = BomTheme::palette();
+        const QRect row = option.rect;
+        const PreviewList::Row &data = list->rows().at(index.row());
+        const PreviewList::RowLayout layout = list->rowLayout(row, data.state);
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        // Hairlines between lines, inset as on the cards
+        if (index.row() > 0) {
+            painter->fillRect(QRect(row.left() + BomControls::RowInset, row.top(),
+                                    row.width() - 2 * BomControls::RowInset, 1),
+                              t.hairline);
+        }
+        if (list->hasThumbnails()) {
+            const QImage thumb = list->thumbnailFor(data);
+            QPainterPath clip;
+            clip.addRoundedRect(layout.thumbnail, 5, 5);
+            painter->setClipPath(clip);
+            if (!thumb.isNull())
+                painter->drawImage(layout.thumbnail, thumb);
+            else
+                painter->fillRect(layout.thumbnail, t.soft);
+            painter->setClipping(false);
+            painter->setPen(QPen(t.wellEdge, 1));
+            painter->setBrush(Qt::NoBrush);
+            painter->drawRoundedRect(layout.thumbnail.adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
+        }
+        const QFont font = listFont(list);
+        painter->setFont(font);
+        const QFontMetrics metrics(font);
+        painter->setPen(t.muted);
+        painter->drawText(
+                layout.oldText, Qt::AlignLeft | Qt::AlignVCenter,
+                metrics.elidedText(data.oldText, Qt::ElideMiddle, qFloor(layout.oldText.width())));
+        const bool quiet =
+                data.state == PreviewList::State::Same || data.state == PreviewList::State::Pending;
+        drawArrow(*painter, layout.arrow.center(), quiet ? t.faint : t.muted);
+
+        QString newText = data.newText;
+        if (data.state == PreviewList::State::Clashes && !list->clashTag().isEmpty()) {
+            // An ink tag at the end: no warning colour, as nowhere else in Bom
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(t.ink);
+            painter->drawRoundedRect(layout.tag, layout.tag.height() / 2, layout.tag.height() / 2);
+            painter->setPen(t.canvas);
+            painter->setFont(tagFont(list));
+            painter->drawText(layout.tag, Qt::AlignCenter, list->clashTag());
+            painter->setFont(font);
+        }
+        if (data.state == PreviewList::State::Same) {
+            painter->setPen(t.faint);
+            newText = list->sameText().isEmpty() ? data.newText : list->sameText();
+        } else if (data.state == PreviewList::State::Pending) {
+            painter->setPen(t.faint);
+            newText = QStringLiteral("…");
+        } else {
+            painter->setPen(t.ink);
+            if (data.state == PreviewList::State::Clashes) {
+                QFont strong = font;
+                strong.setWeight(QFont::DemiBold);
+                painter->setFont(strong);
+            }
+        }
+        painter->drawText(layout.newText, Qt::AlignLeft | Qt::AlignVCenter,
+                          painter->fontMetrics().elidedText(newText, Qt::ElideMiddle,
+                                                            qFloor(layout.newText.width())));
+        painter->restore();
+    }
+
+private:
+    PreviewList *list;
+};
+
+} // namespace
+
+PreviewList::PreviewList(QWidget *parent) : QListWidget(parent)
+{
+    setFrameShape(QFrame::NoFrame);
+    setProperty("bomOnCard", true);
+    setSelectionMode(QAbstractItemView::NoSelection);
+    setFocusPolicy(Qt::NoFocus);
+    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setUniformItemSizes(true);
+    setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    setItemDelegate(new PreviewDelegate(this));
+    setAttribute(Qt::WA_MacShowFocusRect, false);
+    BomControls::applyStyle(this);
+    // Thumbnails come back through it, made here on the GUI thread
+    receiver();
+}
+
+void PreviewList::setThumbnails(bool shown)
+{
+    if (withThumbnails == shown)
+        return;
+    withThumbnails = shown;
+    const QList<Row> same = listRows;
+    setRows(same);
+}
+
+int PreviewList::rowHeight() const
+{
+    return withThumbnails ? ThumbnailRowHeight : PlainRowHeight;
+}
+
+void PreviewList::setClashTag(const QString &text)
+{
+    tagText = text;
+    viewport()->update();
+}
+
+void PreviewList::setSameText(const QString &text)
+{
+    unchangedText = text;
+    viewport()->update();
+}
+
+PreviewList::RowLayout PreviewList::rowLayout(const QRect &row, State state) const
+{
+    RowLayout layout;
+    qreal left = row.left() + BomControls::RowInset;
+    if (withThumbnails) {
+        layout.thumbnail = QRectF(left, row.top() + (row.height() - ThumbnailSize) / 2.0,
+                                  ThumbnailSize, ThumbnailSize);
+        left += ThumbnailSize + 10;
+    }
+    const qreal right = row.right() + 1 - BomControls::RowInset;
+    // The old names in the first 38%, the arrow just before the new names
+    const qreal middle = left + (right - left) * 0.38;
+    layout.oldText = QRectF(left, row.top(), middle - left - 14, row.height());
+    layout.arrow = QRectF(middle - 12, row.top(), 14, row.height());
+    layout.newText = QRectF(middle + 8, row.top(), right - middle - 8, row.height());
+    if (state == State::Clashes && !tagText.isEmpty()) {
+        const qreal tagWidth =
+                qCeil(QFontMetricsF(tagFont(this)).horizontalAdvance(tagText)) + 12.0;
+        layout.tag = QRectF(right - tagWidth, row.top() + (row.height() - 18) / 2.0, tagWidth, 18);
+        layout.newText.setRight(layout.tag.left() - 8);
+    }
+    return layout;
+}
+
+void PreviewList::setRows(const QList<Row> &rows)
+{
+    const int scroll = verticalScrollBar() ? verticalScrollBar()->value() : 0;
+    listRows = rows;
+    // Items for the view and for screen readers; the delegate draws from listRows
+    while (count() > listRows.size())
+        delete takeItem(count() - 1);
+    while (count() < listRows.size())
+        new QListWidgetItem(this);
+    for (int i = 0; i < listRows.size(); ++i) {
+        const Row &row = listRows.at(i);
+        QListWidgetItem *listItem = item(i);
+        listItem->setData(Qt::AccessibleTextRole,
+                          row.oldText + QStringLiteral(" → ")
+                                  + (row.state == State::Same ? row.oldText : row.newText));
+        listItem->setSizeHint(QSize(0, rowHeight()));
+    }
+    if (verticalScrollBar())
+        verticalScrollBar()->setValue(scroll);
+    viewport()->update();
+}
+
+QImage PreviewList::thumbnailFor(const Row &row)
+{
+    const QString key = row.thumbnailKey;
+    const auto found = thumbnails.constFind(key);
+    if (found != thumbnails.constEnd())
+        return found.value();
+    if (key.isEmpty() || row.path.isEmpty() || requested.contains(key))
+        return {};
+    requested.insert(key);
+    const qreal ratio = qBound<qreal>(1, devicePixelRatioF(), 3);
+    const int side = qCeil(ThumbnailSize * ratio);
+    const QPointer<PreviewList> guard(this);
+    const QString path = row.path;
+    workerPool()->start([guard, key, path, side]() {
+        if (isQuitting())
+            return;
+        const QImage image = thumbnail(path, QSize(side, side), true);
+        if (isQuitting())
+            return;
+        QMetaObject::invokeMethod(
+                receiver(),
+                [guard, key, image]() {
+                    if (guard)
+                        guard->thumbnailRead(key, image);
+                },
+                Qt::QueuedConnection);
+    });
+    return {};
+}
+
+void PreviewList::thumbnailRead(const QString &key, const QImage &image)
+{
+    thumbnails.insert(key, image);
+    viewport()->update();
+}
+
+QImage thumbnail(const QString &path, const QSize &box, bool fill)
+{
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const bool swaps = reader.transformation() & QImageIOHandler::TransformationRotate90;
+    QSize shown = reader.size();
+    if (swaps)
+        shown.transpose();
+    if (shown.isEmpty() || box.isEmpty())
+        return {};
+    const QSize scaled =
+            shown.scaled(box, fill ? Qt::KeepAspectRatioByExpanding : Qt::KeepAspectRatio);
+    // The reader scales before it turns the photo
+    reader.setScaledSize(swaps ? scaled.transposed() : scaled);
+    QImage image = reader.read();
+    if (image.isNull())
+        return {};
+    if (fill && image.size() != box) {
+        const QRect crop((image.width() - box.width()) / 2, (image.height() - box.height()) / 2,
+                         box.width(), box.height());
+        image = image.copy(crop);
+    }
+    return image;
 }
 
 } // namespace BomEdit

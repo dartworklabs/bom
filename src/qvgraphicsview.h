@@ -29,6 +29,9 @@ public:
 
     void reloadFile();
 
+    // Lists the folder's files again (after some were renamed), in the order the settings say
+    void refreshFolder() { imageCore.updateFolderInfo(); }
+
     void zoomIn(const QPoint &pos = QPoint(-1, -1));
 
     void zoomOut(const QPoint &pos = QPoint(-1, -1));

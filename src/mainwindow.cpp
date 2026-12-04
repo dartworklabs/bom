@@ -4,6 +4,7 @@
 #include "bomcontrolbar.h"
 #include "bomemptyview.h"
 #include "bominfopanel.h"
+#include "bomrenamewindow.h"
 #include "bomrotationsaver.h"
 #include "bomtheme.h"
 #include "bomtoast.h"
@@ -11,7 +12,6 @@
 #include "bomresizewindow.h"
 #include "qvapplication.h"
 #include "qvcocoafunctions.h"
-#include "qvrenamedialog.h"
 
 #include <QFileDialog>
 #include <QMessageBox>
@@ -48,7 +48,11 @@
 #include <QLocale>
 
 #ifdef QV_TEST_IDENTITY
+#  include "bomeditcontrols.h"
+#  include <QLineEdit>
+#  include <QTimer>
 #  include <QToolTip>
+#  include <cerrno>
 #  include <limits>
 #  include <memory>
 
@@ -71,6 +75,18 @@ namespace {
 //                                 the first photo shows
 //   BOM_TEST_CONTEXT_MENU=empty   the empty window's right-click menu there, a second after the
 //                                 window opens, if it is still empty
+//   BOM_TEST_OPEN=rename          the Rename… window on the photo the app opened with, half a
+//                                 second after that photo shows, and in it:
+//   BOM_TEST_RENAME_SCOPE=folder  the folder's photos
+//   BOM_TEST_RENAME_RULE=<n>      the rule popup at item n, from 0: date taken and number, date
+//                                 taken, words and number, date taken and original name
+//   BOM_TEST_RENAME_TEXT=<text>   the words, where the rule has them
+//   BOM_TEST_RENAME_ACCEPT=1      its main button pressed a second and a half after the window has
+//                                 read its photos: real renames, so only on copies
+//   BOM_TEST_RENAME_RESULT=recovery  instead, once it has read its photos, what the window shows
+//                                 after a rename that couldn't put every photo back, from made-up
+//                                 lines (one of them Location unknown, more than the list shows at
+//                                 once); nothing is renamed. It opens the window by itself.
 //   BOM_TEST_OPEN=resize          the Resize… sheet on the photo the app opened with, half a second
 //                                 after it shows
 //   BOM_TEST_RESIZE_SCOPE=folder  the sheet on "All N in Folder"
@@ -92,6 +108,12 @@ struct TestPose
     bool loading = false;
     bool panelOpen = false;
     QString contextMenu;
+    bool rename = false;
+    bool renameFolder = false;
+    int renameRule = -1;
+    QString renameText;
+    bool renameAccept = false;
+    bool renameRecovery = false;
     bool openResize = false;
     bool resizeFolder = false;
     bool resizeReplace = false;
@@ -123,6 +145,18 @@ const TestPose &testPose()
         read.loading = qEnvironmentVariable("BOM_TEST_LOADING") == QLatin1String("1");
         read.panelOpen = qEnvironmentVariable("BOM_TEST_PANEL") == QLatin1String("open");
         read.contextMenu = qEnvironmentVariable("BOM_TEST_CONTEXT_MENU");
+        read.renameRecovery =
+                qEnvironmentVariable("BOM_TEST_RENAME_RESULT") == QLatin1String("recovery");
+        read.rename = qEnvironmentVariable("BOM_TEST_OPEN") == QLatin1String("rename")
+                || read.renameRecovery;
+        read.renameFolder =
+                qEnvironmentVariable("BOM_TEST_RENAME_SCOPE") == QLatin1String("folder");
+        bool isNumber = false;
+        const int rule = qEnvironmentVariable("BOM_TEST_RENAME_RULE").toInt(&isNumber);
+        read.renameRule =
+                isNumber && rule >= 0 && rule <= int(BomRename::Preset::DateName) ? rule : -1;
+        read.renameText = qEnvironmentVariable("BOM_TEST_RENAME_TEXT");
+        read.renameAccept = qEnvironmentVariable("BOM_TEST_RENAME_ACCEPT") == QLatin1String("1");
         read.openResize = qEnvironmentVariable("BOM_TEST_OPEN") == QLatin1String("resize");
         read.resizeFolder =
                 qEnvironmentVariable("BOM_TEST_RESIZE_SCOPE") == QLatin1String("folder");
@@ -629,6 +663,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
         }
     }
 
+    // Rename… on the photo the app opened with (see testPose), in the first window
+    static bool renamePosed = false;
+    if (!renamePosed && testPose().rename) {
+        renamePosed = true;
+        const auto opened = std::make_shared<bool>(false);
+        connect(graphicsView, &QVGraphicsView::fileChanged, this, [this, opened]() {
+            if (*opened || !getCurrentFileDetails().isPixmapLoaded)
+                return;
+            *opened = true;
+            QTimer::singleShot(500, this, [this]() { poseRename(); });
+        });
+    }
+
     // Resize… (see testPose), in the first window, half a second after its first photo shows: the
     // sheet as chosen, or instead what an Undo that couldn't put everything back shows
     static bool resizePosed = false;
@@ -676,6 +723,101 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     }
 #endif
 }
+
+#ifdef QV_TEST_IDENTITY
+void MainWindow::poseRename()
+{
+    const TestPose &pose = testPose();
+    rename();
+    QPointer<BomRenameWindow> window = findChild<BomRenameWindow *>();
+    if (!window)
+        return;
+    if (pose.renameFolder)
+        window->setFolderScope(true);
+    if (pose.renameRule >= 0)
+        window->choosePreset(static_cast<BomRename::Preset>(pose.renameRule));
+    if (!pose.renameText.isEmpty() && window->rule().usesWords()) {
+        if (auto *field = window->findChild<BomEdit::TextField *>(QStringLiteral("words")))
+            field->edit()->setText(pose.renameText);
+    }
+    if (!pose.renameAccept && !pose.renameRecovery)
+        return;
+    // Once the window has read its photos (their dates, which file each is)
+    auto *waiting = new QTimer(window);
+    waiting->setInterval(100);
+    connect(waiting, &QTimer::timeout, window, [this, window, waiting]() {
+        if (!window || window->isReading() || window->preview().pending)
+            return;
+        waiting->stop();
+        waiting->deleteLater();
+        if (testPose().renameRecovery) {
+            window->showFailureForTests(posedRecovery());
+            return;
+        }
+        QTimer::singleShot(1500, window, [window]() {
+            if (auto *button = window->findChild<QPushButton *>(QStringLiteral("renameButton")))
+                button->click();
+        });
+    });
+    waiting->start();
+}
+
+BomRename::Result MainWindow::posedRecovery() const
+{
+    // A rename that failed and couldn't put twelve photos back (more than the list shows at
+    // once): the folder's other photos, as the photos they'd be, each left where a real failure
+    // can leave one — under its new name, "name 2", a hidden temporary name, or nowhere that can
+    // be told. Made-up names fill in where the folder has fewer.
+    const QString shown = getCurrentFileDetails().fileInfo.absoluteFilePath();
+    const QDir folder = getCurrentFileDetails().fileInfo.absoluteDir();
+    QStringList originals;
+    const auto &files = getCurrentFileDetails().folderFileInfoList;
+    for (const auto &file : files) {
+        if (originals.size() < 12 && !QVImageCore::isSameFilePath(file.absoluteFilePath, shown))
+            originals << file.absoluteFilePath;
+    }
+    for (int i = int(originals.size()); i < 12; ++i)
+        originals << folder.filePath(QStringLiteral("IMG_%1.jpg").arg(4301 + i));
+    BomRename::Result result;
+    result.incomplete = true;
+    result.path = originals.first();
+    result.error = qt_error_string(EIO);
+    for (int i = 0; i < int(originals.size()); ++i) {
+        const QFileInfo original(originals.at(i));
+        const QString suffix =
+                original.suffix().isEmpty() ? QString() : QLatin1Char('.') + original.suffix();
+        BomRename::Result::Left left;
+        left.original = original.absoluteFilePath();
+        switch (i % 4) {
+        case 0:
+            left.now = folder.filePath(
+                    QStringLiteral("2026-11-28_%1").arg(i + 1, 3, 10, QLatin1Char('0')) + suffix);
+            left.error = qt_error_string(EIO);
+            break;
+        case 1:
+            left.now = folder.filePath(original.completeBaseName() + QStringLiteral(" 2") + suffix);
+            left.error = qt_error_string(EEXIST);
+            break;
+        case 2:
+            left.now = folder.filePath(QStringLiteral(".bom-rename-3f9a12c4-%1").arg(i) + suffix);
+            left.error = qt_error_string(EPERM);
+            break;
+        default:
+            // Once: where it is can't be told
+            if (i == 3)
+                left.error = BomRename::changedWhileRenamingText();
+            else {
+                left.now = folder.filePath(original.completeBaseName() + QStringLiteral(" 3")
+                                           + suffix);
+                left.error = qt_error_string(EEXIST);
+            }
+            break;
+        }
+        result.left << left;
+    }
+    return result;
+}
+#endif
 
 MainWindow::~MainWindow()
 {
@@ -2043,26 +2185,147 @@ void MainWindow::rename()
 {
     if (!getCurrentFileDetails().isPixmapLoaded)
         return;
+    // One at a time: a menu or a key may still ask while the sheet is open
+    if (renameWindow) {
+        renameWindow->raise();
+        return;
+    }
 
-    auto *renameDialog = new QVRenameDialog(this, getCurrentFileDetails().fileInfo);
-    const QString oldPath = getCurrentFileDetails().fileInfo.absoluteFilePath();
-    // Turns kept on screen (they couldn't be saved) stay on the photo under its new name: first,
-    // before it opens under that name
-    connect(renameDialog, &QVRenameDialog::newFileToOpen, this,
-            [this, oldPath](const QString &newPath) {
-                graphicsView->keptTurnsRenamed(oldPath, newPath);
-            });
-    connect(renameDialog, &QVRenameDialog::newFileToOpen, this, &MainWindow::openFile);
-    connect(renameDialog, &QVRenameDialog::readyToRenameFile, this, [this, oldPath]() {
-        if (auto device = graphicsView->getLoadedMovie().device()) {
+    // Turns still waiting go into their files first, so the window reads each file as they leave
+    // it (a turned HEIC or TIFF changes size: read before, it would seem changed at Rename)
+    rotationSaver->settleAll();
+    // The folder as it is now, not as it was listed when the photo was opened: asked when the
+    // window opens and again after a rename that didn't happen, its turns written first too
+    const auto listFolder = [this]() {
+        rotationSaver->settleAll();
+        graphicsView->refreshFolder();
+        updateBarPosition();
+        QStringList folder;
+        const auto &files = getCurrentFileDetails().folderFileInfoList;
+        for (const auto &file : files)
+            folder << file.absoluteFilePath;
+        return folder;
+    };
+    renameWindow = new BomRenameWindow(this, getCurrentFileDetails().fileInfo.absoluteFilePath(),
+                                       listFolder,
+                                       [this](const QList<BomRename::Change> &changes,
+                                              const QList<BomRename::Change> &unchanged) {
+                                           return renamePhotos(changes, unchanged);
+                                       });
+    renameWindow->open();
+}
+
+BomRename::Result MainWindow::renamePhotos(const QList<BomRename::Change> &changes,
+                                           const QList<BomRename::Change> &unchanged)
+{
+    const BomRename::Result result = renameFiles(changes, unchanged);
+    if (result.success && !changes.isEmpty()) {
+        // One note for the batch, whose Undo puts every name back (spec §6.15): checking each file
+        // as it was seen at its new name, the way the renaming told files apart (by size and time
+        // where the volume gave renamed files other numbers)
+        QList<BomRename::Change> done = changes;
+        for (int i = 0; i < int(done.size()) && i < int(result.renamed.size()); ++i)
+            done[i].version = result.renamed.at(i);
+        const bool bySizeAndTime = result.bySizeAndTime;
+        showToast(renamedText(int(changes.size())), undoText(),
+                  [this, done, bySizeAndTime]() { undoRename(done, bySizeAndTime); });
+    }
+    return result;
+}
+
+void MainWindow::undoRename(const QList<BomRename::Change> &changes, bool bySizeAndTime)
+{
+    const BomRename::Result result = renameFiles(BomRename::reversed(changes), {}, bySizeAndTime);
+    if (result.success)
+        return;
+    QString reason;
+    QStringList recovery;
+    if (result.changedSince) {
+        //: Why Undo after renaming photos didn't put their names back
+        reason = tr("A photo was changed, moved or renamed again since, so every name stays as "
+                    "it is.");
+    } else {
+        reason = QStringLiteral("%1: %2").arg(QFileInfo(result.path).fileName(), result.error);
+        if (result.incomplete) {
+            //: After Undo of a rename failed halfway and some names couldn't be put back either.
+            //: A list of each such photo follows: the name Undo would give it → where it is now.
+            reason += QStringLiteral("\n\n")
+                    + tr("Some photos couldn't get their names back. Check the folder.");
+            for (const BomRename::Result::Left &left : result.left)
+                recovery << BomRenameWindow::recoveryLine(left);
+        }
+    }
+    auto *msgBox = new QMessageBox(QMessageBox::Critical, tr("Error"),
+                                   //: When Undo after renaming photos couldn't put their names back
+                                   tr("Couldn't undo the rename."), QMessageBox::Ok, this);
+    msgBox->setObjectName(QStringLiteral("undoRenameError"));
+    msgBox->setInformativeText(reason);
+    // The list in the box's details, which scroll and can be selected and copied
+    if (!recovery.isEmpty())
+        msgBox->setDetailedText(recovery.join(QLatin1Char('\n')));
+    msgBox->setAttribute(Qt::WA_DeleteOnClose);
+    msgBox->open();
+}
+
+BomRename::Result MainWindow::renameFiles(const QList<BomRename::Change> &changes,
+                                          const QList<BomRename::Change> &unchanged,
+                                          bool bySizeAndTime)
+{
+    // Each file's turns go into it under the name it has before it moves, and the saver lets go
+    // of that name, so nothing is ever written to it afterwards (an Undo of those turns wouldn't
+    // find the file there; another photo may take the name). For Undo, the new names.
+    for (const BomRename::Change &change : changes) {
+        rotationSaver->settle(change.from);
+        rotationSaver->forget(change.from);
+    }
+    // The photo showing goes along with its new name
+    const QString shownPath = getCurrentFileDetails().fileInfo.absoluteFilePath();
+    QString shownTo;
+    for (const BomRename::Change &change : changes) {
+        if (QVImageCore::isSameFilePath(change.from, shownPath))
+            shownTo = change.to;
+    }
+    // An animation reads its file as it plays; let go of it while the file is renamed
+    bool closedMovie = false;
+    if (!shownTo.isEmpty()) {
+        if (QIODevice *device = graphicsView->getLoadedMovie().device()) {
+            closedMovie = device->isOpen();
             device->close();
         }
-        // Its turns go into it under its old name; an Undo after that wouldn't find it
-        rotationSaver->settle(oldPath);
-        rotationSaver->forget(oldPath);
-    });
+    }
 
-    renameDialog->open();
+    const BomRename::Result result = BomRename::apply(changes, unchanged, bySizeAndTime);
+
+    // Where the photo showing is now: its new name, or, when a failure couldn't put it back
+    // under its own, wherever it was left
+    QString followTo = result.success ? shownTo : QString();
+    for (const BomRename::Result::Left &left : result.left) {
+        // Only a place known to be the photo's: never a name another file has taken
+        if (!left.now.isEmpty() && QVImageCore::isSameFilePath(left.original, shownPath))
+            followTo = left.now;
+    }
+    // Turns kept on screen (they couldn't be saved) stay on the photo showing under its new name:
+    // first, before it opens there
+    if (!followTo.isEmpty())
+        graphicsView->keptTurnsRenamed(shownPath, followTo);
+    graphicsView->refreshFolder();
+    if (!followTo.isEmpty())
+        openFile(followTo);
+    else if (closedMovie)
+        graphicsView->reloadFile();
+    updateBarPosition();
+    disableActions();
+    return result;
+}
+
+QString MainWindow::renamedText(int count)
+{
+    if (count == 1) {
+        //: The note after renaming one photo
+        return tr("Renamed");
+    }
+    //: The note after renaming several photos at once
+    return tr("Renamed %n Photos", nullptr, count);
 }
 
 void MainWindow::zoomIn()

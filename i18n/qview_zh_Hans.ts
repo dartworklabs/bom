@@ -4,272 +4,275 @@
 <context>
     <name>ActionManager</name>
     <message>
-        <location filename="../src/actionmanager.cpp" line="30"/>
+        <location filename="../src/actionmanager.cpp" line="160"/>
         <source>Window</source>
         <translation>窗口</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="172"/>
+        <location filename="../src/actionmanager.cpp" line="314"/>
         <source>&amp;File</source>
         <translation>文件(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="201"/>
+        <location filename="../src/actionmanager.cpp" line="344"/>
         <source>&amp;Edit</source>
         <translation>编辑(&amp;E)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="223"/>
+        <location filename="../src/actionmanager.cpp" line="367"/>
         <source>&amp;Go</source>
         <translation>转到(&amp;G)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="252"/>
+        <location filename="../src/actionmanager.cpp" line="407"/>
         <source>&amp;View</source>
         <translation>查看(&amp;V)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="276"/>
+        <location filename="../src/actionmanager.cpp" line="431"/>
         <source>&amp;Tools</source>
         <translation>工具(&amp;T)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="298"/>
+        <location filename="../src/actionmanager.cpp" line="463"/>
         <source>&amp;Help</source>
         <translation>帮助(&amp;H)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="312"/>
+        <location filename="../src/actionmanager.cpp" line="478"/>
         <source>Open &amp;Recent</source>
         <translation>最近打开(&amp;R)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="322"/>
-        <location filename="../src/actionmanager.cpp" line="478"/>
+        <location filename="../src/actionmanager.cpp" line="485"/>
+        <location filename="../src/actionmanager.cpp" line="630"/>
         <source>Empty</source>
         <translation>空</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="470"/>
+        <location filename="../src/actionmanager.cpp" line="623"/>
         <source>Open With</source>
         <translation>打开方式</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="660"/>
+        <location filename="../src/actionmanager.cpp" line="814"/>
         <source>&amp;Quit</source>
         <translation>退出(&amp;Q)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="664"/>
+        <location filename="../src/actionmanager.cpp" line="818"/>
         <source>Exit</source>
         <extracomment>The quit action is called &quot;Exit&quot; on windows</extracomment>
         <translation>退出</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="667"/>
+        <location filename="../src/actionmanager.cpp" line="821"/>
         <source>New Window</source>
         <translation>新窗口</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="670"/>
+        <location filename="../src/actionmanager.cpp" line="824"/>
         <source>&amp;Open...</source>
         <translation>打开(&amp;O)...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="673"/>
+        <location filename="../src/actionmanager.cpp" line="829"/>
         <source>Open &amp;URL...</source>
         <translation>打开URL(&amp;U)...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="676"/>
+        <location filename="../src/actionmanager.cpp" line="832"/>
+        <location filename="../tests/tst_cantopentests.cpp" line="1709"/>
         <source>Re&amp;load File</source>
         <translation>重载文件(&amp;L)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="680"/>
+        <location filename="../src/actionmanager.cpp" line="836"/>
         <source>Close Window</source>
         <translation>关闭窗口</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="684"/>
+        <location filename="../src/actionmanager.cpp" line="840"/>
         <source>Close All</source>
         <extracomment>Close all windows, that is</extracomment>
         <translation>关闭所有窗口</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="687"/>
+        <location filename="../src/actionmanager.cpp" line="844"/>
         <source>Open Containing &amp;Folder</source>
         <translation>打开文件夹(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="690"/>
+        <location filename="../src/actionmanager.cpp" line="847"/>
         <source>Show in E&amp;xplorer</source>
         <extracomment>Open containing folder on windows</extracomment>
         <translation>在文件管理器中查看(&amp;X)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="693"/>
+        <location filename="../src/actionmanager.cpp" line="850"/>
+        <location filename="../tests/tst_cantopentests.cpp" line="1708"/>
         <source>Show in &amp;Finder</source>
         <extracomment>Open containing folder on macOS</extracomment>
         <translation>在访达中查看(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="698"/>
+        <location filename="../src/actionmanager.cpp" line="856"/>
         <source>Show File &amp;Info</source>
         <translation>显示文件信息(&amp;I)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="857"/>
+        <location filename="../src/actionmanager.cpp" line="861"/>
         <source>&amp;Share...</source>
         <translation type="unfinished">共享(&amp;S)...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="702"/>
+        <location filename="../src/actionmanager.cpp" line="865"/>
         <source>&amp;Move to Trash</source>
         <translation>移至废纸篓(&amp;M)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="704"/>
+        <location filename="../src/actionmanager.cpp" line="867"/>
         <source>&amp;Delete</source>
         <translation>删除(&amp;D)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="709"/>
+        <location filename="../src/actionmanager.cpp" line="873"/>
         <source>Delete Permanently</source>
         <translation>永久删除</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="713"/>
+        <location filename="../src/actionmanager.cpp" line="877"/>
         <source>&amp;Restore from Trash</source>
         <translation>移出废纸篓(&amp;R)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="715"/>
+        <location filename="../src/actionmanager.cpp" line="879"/>
         <source>&amp;Undo Delete</source>
         <translation>撤销删除(&amp;U)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="720"/>
+        <location filename="../src/actionmanager.cpp" line="884"/>
         <source>&amp;Copy</source>
         <translation>复制(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="724"/>
+        <location filename="../src/actionmanager.cpp" line="888"/>
         <source>&amp;Paste</source>
         <translation>粘贴(&amp;P)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="727"/>
+        <location filename="../src/actionmanager.cpp" line="893"/>
         <source>R&amp;ename...</source>
         <translation>重命名(&amp;R)...</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="898"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3351"/>
         <source>Re&amp;size...</source>
         <translation type="unfinished">调整大小(&amp;S)…</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="731"/>
+        <location filename="../src/actionmanager.cpp" line="902"/>
         <source>Zoom &amp;In</source>
         <translation>放大(&amp;I)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="735"/>
+        <location filename="../src/actionmanager.cpp" line="906"/>
         <source>Zoom &amp;Out</source>
         <translation>缩小(&amp;O)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="739"/>
+        <location filename="../src/actionmanager.cpp" line="910"/>
         <source>Reset &amp;Zoom</source>
         <translation>重置缩放(&amp;Z)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="743"/>
+        <location filename="../src/actionmanager.cpp" line="914"/>
         <source>Ori&amp;ginal Size</source>
         <translation>原始大小(&amp;G)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="747"/>
+        <location filename="../src/actionmanager.cpp" line="919"/>
         <source>Rotate &amp;Right</source>
         <translation>顺时针旋转(&amp;R)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="751"/>
+        <location filename="../src/actionmanager.cpp" line="924"/>
         <source>Rotate &amp;Left</source>
         <translation>逆时针旋转(&amp;L)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="886"/>
+        <location filename="../src/actionmanager.cpp" line="929"/>
         <source>Flip &amp;Horizontal</source>
         <translation type="unfinished">水平翻转(&amp;H)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="890"/>
+        <location filename="../src/actionmanager.cpp" line="933"/>
         <source>Flip &amp;Vertical</source>
         <translation type="unfinished">垂直翻转(&amp;V)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="763"/>
+        <location filename="../src/actionmanager.cpp" line="942"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>全屏(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="767"/>
+        <location filename="../src/actionmanager.cpp" line="947"/>
         <source>&amp;First File</source>
         <translation>首文件(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="771"/>
+        <location filename="../src/actionmanager.cpp" line="951"/>
         <source>Previous Fi&amp;le</source>
         <translation>上一张图片(&amp;L)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="775"/>
+        <location filename="../src/actionmanager.cpp" line="955"/>
         <source>&amp;Next File</source>
         <translation>下一张图片(&amp;N)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="779"/>
+        <location filename="../src/actionmanager.cpp" line="959"/>
         <source>Las&amp;t File</source>
         <translation>末文件(&amp;T)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="783"/>
+        <location filename="../src/actionmanager.cpp" line="969"/>
         <source>Save Frame &amp;As...</source>
         <translation>保存帧为(&amp;A)...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="787"/>
+        <location filename="../src/actionmanager.cpp" line="973"/>
         <source>Pa&amp;use</source>
         <translation>暂停(&amp;U)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="791"/>
+        <location filename="../src/actionmanager.cpp" line="977"/>
         <source>&amp;Next Frame</source>
         <translation>下一帧(&amp;N)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="795"/>
+        <location filename="../src/actionmanager.cpp" line="982"/>
         <source>&amp;Decrease Speed</source>
         <translation>减速(&amp;D)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="799"/>
+        <location filename="../src/actionmanager.cpp" line="987"/>
         <source>&amp;Reset Speed</source>
         <translation>重置速度(&amp;R)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="803"/>
+        <location filename="../src/actionmanager.cpp" line="992"/>
         <source>&amp;Increase Speed</source>
         <translation>加速(&amp;I)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="807"/>
+        <location filename="../src/actionmanager.cpp" line="997"/>
         <source>Start S&amp;lideshow</source>
         <translation>播放幻灯片(&amp;L)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="812"/>
+        <location filename="../src/actionmanager.cpp" line="1003"/>
         <source>&amp;Settings</source>
         <extracomment>This is for the options dialog on windows</extracomment>
         <translation>设置(&amp;S)</translation>
@@ -285,29 +288,29 @@
         <translation type="vanished">首选项&amp;s</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="816"/>
+        <location filename="../src/actionmanager.cpp" line="1008"/>
         <source>Preference&amp;s...</source>
         <extracomment>This is for the options dialog on older mac versions</extracomment>
         <translation>首选项(&amp;S)...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="818"/>
+        <location filename="../src/actionmanager.cpp" line="1010"/>
         <source>Setting&amp;s...</source>
         <translation>设置(&amp;S)...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="823"/>
+        <location filename="../src/actionmanager.cpp" line="1015"/>
         <source>&amp;About</source>
         <translation>关于(&amp;A)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="826"/>
+        <location filename="../src/actionmanager.cpp" line="1018"/>
         <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
         <translation>关于Bom(&amp;A)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="979"/>
+        <location filename="../src/actionmanager.cpp" line="1022"/>
         <source>Bom on &amp;GitHub</source>
         <translation type="unfinished">在 GitHub 上查看 Bom(&amp;G)</translation>
     </message>
@@ -316,25 +319,25 @@
         <translation type="vanished">欢迎(&amp;W)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="834"/>
+        <location filename="../src/actionmanager.cpp" line="1026"/>
         <source>Clear &amp;Menu</source>
         <extracomment>This is for clearing the recents menu</extracomment>
         <translation>清除菜单(&amp;M)</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="838"/>
+        <location filename="../src/actionmanager.cpp" line="1031"/>
         <source>Other Application...</source>
         <extracomment>Open with other program for unix non-mac</extracomment>
         <translation>其他应用...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="841"/>
+        <location filename="../src/actionmanager.cpp" line="1034"/>
         <source>Choose another app</source>
         <extracomment>Open with other program for windows</extracomment>
         <translation>选择其他应用</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="844"/>
+        <location filename="../src/actionmanager.cpp" line="1037"/>
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>其它…</translation>
@@ -388,38 +391,38 @@
 <context>
     <name>BomControlBar</name>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Previous</source>
         <translation type="unfinished">上一张</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Next</source>
         <translation type="unfinished">下一张</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Rotate</source>
         <translation type="unfinished">旋转</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <location filename="../src/bomcontrolbar.cpp" line="711"/>
         <source>Share</source>
         <translation type="unfinished">共享</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <location filename="../src/bomcontrolbar.cpp" line="711"/>
         <source>Delete</source>
         <translation type="unfinished">删除</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <location filename="../src/bomcontrolbar.cpp" line="711"/>
         <source>Info</source>
         <translation type="unfinished">信息</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="725"/>
-        <location filename="../src/bomcontrolbar.cpp" line="751"/>
+        <location filename="../src/bomcontrolbar.cpp" line="726"/>
+        <location filename="../src/bomcontrolbar.cpp" line="752"/>
         <source>%1 / %2</source>
         <extracomment>The photo&apos;s place among the photos in its folder, as in &quot;3 / 9&quot;</extracomment>
         <translation type="unfinished">%1 / %2</translation>
@@ -428,32 +431,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="261"/>
+        <location filename="../src/bomemptyview.cpp" line="234"/>
         <source>No recent photos</source>
         <translation type="unfinished">没有最近的照片</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="785"/>
+        <location filename="../src/bomemptyview.cpp" line="759"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">将照片拖到这里。</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="786"/>
+        <location filename="../src/bomemptyview.cpp" line="760"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">或者选择一张来打开。</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="791"/>
+        <location filename="../src/bomemptyview.cpp" line="765"/>
         <source>Open Photo</source>
         <translation type="unfinished">打开照片</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="795"/>
+        <location filename="../src/bomemptyview.cpp" line="769"/>
         <source>Recent</source>
         <translation type="unfinished">最近项目</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="797"/>
+        <location filename="../src/bomemptyview.cpp" line="771"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">最近打开的照片</translation>
     </message>
@@ -526,6 +529,259 @@
         <source>%1 MP</source>
         <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
         <translation type="unfinished">%1万像素</translation>
+    </message>
+</context>
+<context>
+    <name>BomRenameWindow</name>
+    <message>
+        <location filename="../src/bomrename.cpp" line="522"/>
+        <source>It changed while it was being renamed</source>
+        <extracomment>Why a photo couldn&apos;t be renamed: another app moved or replaced it, or put a file at its new name, while Bom was renaming it</extracomment>
+        <translation type="unfinished">重命名期间发生了变化</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="48"/>
+        <location filename="../src/bomrenamewindow.cpp" line="53"/>
+        <location filename="../src/bomrenamewindow.cpp" line="578"/>
+        <location filename="../tests/tst_renametests.cpp" line="3212"/>
+        <source>Rename</source>
+        <extracomment>The Rename… window&apos;s title, and its main button when it renames one photo</extracomment>
+        <translation type="unfinished">重命名</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="62"/>
+        <location filename="../src/bomrenamewindow.cpp" line="364"/>
+        <source>This Photo</source>
+        <extracomment>The Rename… window&apos;s choice of what to rename: the photo showing</extracomment>
+        <translation type="unfinished">这张照片</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="65"/>
+        <location filename="../src/bomrenamewindow.cpp" line="364"/>
+        <location filename="../tests/tst_renametests.cpp" line="3216"/>
+        <source>All %n in Folder</source>
+        <extracomment>The Rename… window&apos;s choice of what to rename: every photo in the photo&apos;s folder</extracomment>
+        <translation type="unfinished">
+            <numerusform>文件夹中的全部 %n 张</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="77"/>
+        <source>Date Taken + Number</source>
+        <extracomment>A rule of the Rename… window: the date the photo was taken, then a number</extracomment>
+        <translation type="unfinished">拍摄日期 + 编号</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="79"/>
+        <source>Date Taken</source>
+        <extracomment>A rule of the Rename… window: the date (and time) the photo was taken</extracomment>
+        <translation type="unfinished">拍摄日期</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="81"/>
+        <source>Words + Number</source>
+        <extracomment>A rule of the Rename… window: words the user types, then a number</extracomment>
+        <translation type="unfinished">文字 + 编号</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="83"/>
+        <source>Date Taken + Original Name</source>
+        <extracomment>A rule of the Rename… window: the date the photo was taken, then its name now</extracomment>
+        <translation type="unfinished">拍摄日期 + 原名称</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="129"/>
+        <source>Underscore</source>
+        <extracomment>What the Rename… window puts between the parts of a name: &quot;_&quot;</extracomment>
+        <translation type="unfinished">下划线</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="131"/>
+        <source>Hyphen</source>
+        <extracomment>What the Rename… window puts between the parts of a name: &quot;-&quot;</extracomment>
+        <translation type="unfinished">连字符</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="133"/>
+        <source>Space</source>
+        <extracomment>What the Rename… window puts between the parts of a name: &quot; &quot;</extracomment>
+        <translation type="unfinished">空格</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="135"/>
+        <source>None</source>
+        <extracomment>What the Rename… window puts between the parts of a name: nothing</extracomment>
+        <translation type="unfinished">无</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="147"/>
+        <source>Rule</source>
+        <extracomment>The Rename… window&apos;s row that picks the rule</extracomment>
+        <translation type="unfinished">规则</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="149"/>
+        <source>Words</source>
+        <extracomment>The Rename… window&apos;s row for the words that start each name</extracomment>
+        <translation type="unfinished">文字</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="152"/>
+        <source>Date Style</source>
+        <extracomment>The Rename… window&apos;s row for how the date is written, each choice shown with the photo&apos;s own date</extracomment>
+        <translation type="unfinished">日期格式</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="154"/>
+        <source>Start At</source>
+        <extracomment>The Rename… window&apos;s row for the first photo&apos;s number</extracomment>
+        <translation type="unfinished">起始编号</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="156"/>
+        <source>Digits</source>
+        <extracomment>The Rename… window&apos;s row for how many digits a number has (001)</extracomment>
+        <translation type="unfinished">位数</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="158"/>
+        <source>Between</source>
+        <extracomment>The Rename… window&apos;s row for what goes between the parts of a name</extracomment>
+        <translation type="unfinished">分隔符</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="167"/>
+        <source>Preview</source>
+        <extracomment>The heading over the Rename… window&apos;s list of names now and after</extracomment>
+        <translation type="unfinished">预览</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="175"/>
+        <location filename="../tests/tst_renametests.cpp" line="3219"/>
+        <source>Same name</source>
+        <extracomment>A tag on a line of the Rename… window&apos;s list whose new name another photo would get too</extracomment>
+        <translation type="unfinished">名称相同</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="177"/>
+        <source>Unchanged</source>
+        <extracomment>In place of a new name in the Rename… window&apos;s list, when the name stays as it is</extracomment>
+        <translation type="unfinished">不变</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="194"/>
+        <location filename="../tests/tst_renametests.cpp" line="3220"/>
+        <source>Add a Number</source>
+        <extracomment>The fix offered when names would clash in the Rename… window: a number after each name</extracomment>
+        <translation type="unfinished">添加编号</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="231"/>
+        <location filename="../tests/tst_renametests.cpp" line="3222"/>
+        <source>Copy List</source>
+        <extracomment>Copies the list of photos a failed rename couldn&apos;t put back, and where each one is now</extracomment>
+        <translation type="unfinished">复制列表</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="252"/>
+        <location filename="../tests/tst_renametests.cpp" line="3221"/>
+        <source>Cancel</source>
+        <extracomment>The Rename… window&apos;s button that closes it without renaming anything</extracomment>
+        <translation type="unfinished">取消</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="267"/>
+        <source>Name Pattern</source>
+        <extracomment>The heading over the Rename… window&apos;s rule and its fields</extracomment>
+        <translation type="unfinished">名称规则</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="453"/>
+        <source>%n photos in “%1”</source>
+        <extracomment>Under the Rename… window&apos;s title: how many photos, and their folder&apos;s name</extracomment>
+        <translation type="unfinished">
+            <numerusform>“%1”中的 %n 张照片</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="504"/>
+        <source>Reading photos…</source>
+        <extracomment>Over the Rename… window&apos;s list while the photos&apos; dates are being read</extracomment>
+        <translation type="unfinished">正在读取照片…</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="507"/>
+        <location filename="../tests/tst_renametests.cpp" line="3218"/>
+        <source>%n will change</source>
+        <extracomment>Over the Rename… window&apos;s list: how many photos get a new name</extracomment>
+        <translation type="unfinished">
+            <numerusform>%n 张将更改</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="510"/>
+        <source>No change</source>
+        <extracomment>Over the Rename… window&apos;s list when no photo would get a new name</extracomment>
+        <translation type="unfinished">没有名称更改</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="516"/>
+        <source>Photos without a date taken use the date they were changed.</source>
+        <extracomment>A note under the Rename… window&apos;s list</extracomment>
+        <translation type="unfinished">没有拍摄日期的照片使用修改日期。</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="520"/>
+        <source>Numbers follow the photo order.</source>
+        <extracomment>A note under the Rename… window&apos;s list: numbers go in the order the photos show in</extracomment>
+        <translation type="unfinished">编号按当前照片顺序排列。</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="530"/>
+        <source>%n photos would get the same name.</source>
+        <extracomment>Under the Rename… window&apos;s list when new names would clash</extracomment>
+        <translation type="unfinished">
+            <numerusform>有 %n 张照片的名称会重复。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="576"/>
+        <location filename="../tests/tst_renametests.cpp" line="3214"/>
+        <source>Rename %n</source>
+        <extracomment>The Rename… window&apos;s main button for the folder&apos;s photos</extracomment>
+        <translation type="unfinished">
+            <numerusform>重命名 %n 张</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="722"/>
+        <source>Some photos changed while this window was open, so nothing was renamed. Check the list and try again.</source>
+        <extracomment>Under the Rename… window&apos;s list when a photo was moved, changed or replaced, or a new name was taken, after the list was made</extracomment>
+        <translation type="unfinished">此窗口打开期间有照片发生了变化，因此没有重命名任何照片。请检查列表后重试。</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="726"/>
+        <source>“%1” can&apos;t be a file name here, so nothing was renamed.</source>
+        <extracomment>Under the Rename… window&apos;s list when a new name isn&apos;t a file name in the photo&apos;s folder</extracomment>
+        <translation type="unfinished">“%1”不能作为此处的文件名，因此没有重命名任何照片。</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="730"/>
+        <source>Couldn&apos;t rename “%1” (%2), and some photos couldn&apos;t get their names back. Check the folder.</source>
+        <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason. A list of each such photo follows: its own name → where it is now.</extracomment>
+        <translation type="unfinished">无法重命名“%1”（%2），且部分照片无法恢复原名称。请检查文件夹。</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="743"/>
+        <source>Couldn&apos;t rename “%1” (%2). Every photo keeps its name.</source>
+        <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
+        <translation type="unfinished">无法重命名“%1”（%2）。所有照片均保留原名称。</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="753"/>
+        <source>Location unknown</source>
+        <extracomment>In the list of photos a failed rename couldn&apos;t put back, in place of where a photo is when that can&apos;t be told</extracomment>
+        <translation type="unfinished">位置未知</translation>
     </message>
 </context>
 <context>
@@ -842,12 +1098,14 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
     </message>
     <message>
         <location filename="../src/bomresizer.cpp" line="357"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3333"/>
         <source>%1: a file Bom couldn&apos;t check is at %2</source>
         <extracomment>A file Resize… found where it expected one of its own (the original or the smaller photo), but that isn&apos;t that file as far as Bom can tell: it is never treated as the photo&apos;s</extracomment>
         <translation type="unfinished">%1：Bom 无法核实的文件位于 %2</translation>
     </message>
     <message>
         <location filename="../src/bomresizer.cpp" line="363"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3331"/>
         <source>%1: its original&apos;s location is unknown</source>
         <extracomment>Resize… can&apos;t tell where the original of this photo is (another app moved or replaced it)</extracomment>
         <translation type="unfinished">%1：原件位置未知</translation>
@@ -1074,17 +1332,17 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/mainwindow.cpp" line="242"/>
+        <location filename="../src/mainwindow.cpp" line="1002"/>
         <source>Exit F&amp;ull Screen</source>
         <translation>退出全屏(&amp;U)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="247"/>
+        <location filename="../src/mainwindow.cpp" line="1003"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>进入全屏(&amp;U)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="251"/>
+        <location filename="../src/mainwindow.cpp" line="531"/>
         <source>Open &amp;Photo...</source>
         <translation type="unfinished">打开照片(&amp;P)...</translation>
     </message>
@@ -1093,71 +1351,73 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="vanished">空</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="658"/>
-        <location filename="../src/mainwindow.cpp" line="685"/>
-        <location filename="../src/mainwindow.cpp" line="708"/>
-        <location filename="../src/mainwindow.cpp" line="785"/>
-        <location filename="../src/mainwindow.cpp" line="865"/>
-        <location filename="../src/mainwindow.cpp" line="922"/>
-        <location filename="../src/mainwindow.cpp" line="930"/>
+        <location filename="../src/mainwindow.cpp" line="1625"/>
+        <location filename="../src/mainwindow.cpp" line="1649"/>
+        <location filename="../src/mainwindow.cpp" line="1672"/>
+        <location filename="../src/mainwindow.cpp" line="1787"/>
+        <location filename="../src/mainwindow.cpp" line="1888"/>
+        <location filename="../src/mainwindow.cpp" line="1994"/>
+        <location filename="../src/mainwindow.cpp" line="2120"/>
+        <location filename="../src/mainwindow.cpp" line="2258"/>
         <source>Error</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="658"/>
+        <location filename="../src/mainwindow.cpp" line="1625"/>
         <source>Error: URL is invalid</source>
         <translation>错误：URL无效</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="664"/>
+        <location filename="../src/mainwindow.cpp" line="1631"/>
         <source>Downloading image...</source>
         <translation>下载图像...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="664"/>
+        <location filename="../src/mainwindow.cpp" line="1631"/>
+        <location filename="../src/mainwindow.cpp" line="2016"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="668"/>
-        <location filename="../src/mainwindow.cpp" line="724"/>
+        <location filename="../src/mainwindow.cpp" line="1635"/>
+        <location filename="../src/mainwindow.cpp" line="1688"/>
         <source>Open URL...</source>
         <translation>打开URL...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="685"/>
+        <location filename="../src/mainwindow.cpp" line="1650"/>
         <source>Error </source>
         <translation>错误 </translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="708"/>
+        <location filename="../src/mainwindow.cpp" line="1672"/>
         <source>Error: Invalid image</source>
         <translation>错误:无效的文件</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="725"/>
+        <location filename="../src/mainwindow.cpp" line="1689"/>
         <source>URL of a supported image file:</source>
         <translation>受支持的图像文件URL:</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="785"/>
+        <location filename="../src/mainwindow.cpp" line="1788"/>
         <source>Can&apos;t delete %1:
 No write permission or file is read-only.</source>
         <translation>无法删除：
 没有权限更改或文件只读。</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="792"/>
+        <location filename="../src/mainwindow.cpp" line="1794"/>
         <source>Are you sure you want to delete %1 permanently? This can&apos;t be undone.</source>
         <translation>您确定要永久删除 %1 吗？此操作无法撤消。</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="799"/>
+        <location filename="../src/mainwindow.cpp" line="1800"/>
         <source>Are you sure you want to move %1 to the Trash?</source>
         <translation>确定移至废纸篓？</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="797"/>
+        <location filename="../src/mainwindow.cpp" line="1798"/>
         <source>Are you sure you want to move %1 to the Recycle Bin?</source>
         <translation>确定移至回收站？</translation>
     </message>
@@ -1171,29 +1431,31 @@ No write permission or file is read-only.</source>
 %2 (错误代码 %1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="803"/>
+        <location filename="../src/mainwindow.cpp" line="1804"/>
+        <location filename="../src/mainwindow.cpp" line="2006"/>
         <source>Delete</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="806"/>
+        <location filename="../src/mainwindow.cpp" line="1807"/>
         <source>Do not ask again</source>
         <translation>不再提醒</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="865"/>
+        <location filename="../src/mainwindow.cpp" line="1850"/>
+        <location filename="../src/mainwindow.cpp" line="1888"/>
         <source>Can&apos;t delete %1.</source>
         <translation>无法删除。</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="855"/>
-        <location filename="../src/mainwindow.cpp" line="935"/>
+        <location filename="../src/mainwindow.cpp" line="1877"/>
+        <location filename="../src/mainwindow.cpp" line="2142"/>
         <source>Not Supported</source>
         <translation>不支持</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="855"/>
-        <location filename="../src/mainwindow.cpp" line="935"/>
+        <location filename="../src/mainwindow.cpp" line="1878"/>
+        <location filename="../src/mainwindow.cpp" line="2143"/>
         <source>This program was compiled with an old version of Qt and this feature is not available.
 If you see this message, please report a bug!</source>
         <translation>不支持旧版本Qt编译的程序。
@@ -1207,7 +1469,7 @@ No write permission or file is read-only.</source>
 没有写入权限或文件只读。</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="930"/>
+        <location filename="../src/mainwindow.cpp" line="2121"/>
         <source>Failed undoing deletion of %1.</source>
         <translation>撤销删除失败。</translation>
     </message>
@@ -1226,12 +1488,12 @@ No write permission or file is read-only.</source>
 (检查你是否有写权限)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1068"/>
+        <location filename="../src/mainwindow.cpp" line="2492"/>
         <source>Save Frame As...</source>
         <translation>保存帧为...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1097"/>
+        <location filename="../src/mainwindow.cpp" line="2531"/>
         <source>Res&amp;ume</source>
         <translation>播放(&amp;U)</translation>
     </message>
@@ -1241,59 +1503,91 @@ No write permission or file is read-only.</source>
         <translation>暂停</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1129"/>
+        <location filename="../src/mainwindow.cpp" line="2554"/>
         <source>Start S&amp;lideshow</source>
         <translation>开始幻灯片放映(&amp;L)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1138"/>
+        <location filename="../src/mainwindow.cpp" line="2560"/>
         <source>Stop S&amp;lideshow</source>
         <translation>停止幻灯片放映(&amp;L)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1724"/>
+        <location filename="../src/mainwindow.cpp" line="1966"/>
         <source>Moved to Trash</source>
         <extracomment>The note after deleting a photo on macOS and Linux</extracomment>
         <translation type="unfinished">已移至回收站</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1731"/>
+        <location filename="../src/mainwindow.cpp" line="1973"/>
         <source>Undo</source>
         <extracomment>The action on the note after moving a photo to the Trash, or rotating one: puts it back as it was</extracomment>
         <translation type="unfinished">撤销</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1747"/>
+        <location filename="../src/mainwindow.cpp" line="1989"/>
         <source>Couldn&apos;t find it in the Trash</source>
         <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
         <translation type="unfinished">在回收站中找不到</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1721"/>
+        <location filename="../src/mainwindow.cpp" line="1963"/>
         <source>Moved to Recycle Bin</source>
         <extracomment>The note after deleting a photo on Windows, whose Trash is the Recycle Bin</extracomment>
         <translation type="unfinished">已移至回收站</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1744"/>
+        <location filename="../src/mainwindow.cpp" line="1986"/>
         <source>Couldn&apos;t find it in the Recycle Bin</source>
         <extracomment>A note on Windows after Undo when the photo it would put back is no longer in the Recycle Bin</extracomment>
         <translation type="unfinished">在回收站中找不到</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2045"/>
+        <location filename="../src/mainwindow.cpp" line="2245"/>
+        <source>A photo was changed, moved or renamed again since, so every name stays as it is.</source>
+        <extracomment>Why Undo after renaming photos didn&apos;t put their names back</extracomment>
+        <translation type="unfinished">此后有照片被修改、移动或再次重命名，因此所有名称保持不变。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2253"/>
+        <source>Some photos couldn&apos;t get their names back. Check the folder.</source>
+        <extracomment>After Undo of a rename failed halfway and some names couldn&apos;t be put back either. A list of each such photo follows: the name Undo would give it → where it is now.</extracomment>
+        <translation type="unfinished">部分照片无法恢复原名称。请检查文件夹。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2260"/>
+        <source>Couldn&apos;t undo the rename.</source>
+        <extracomment>When Undo after renaming photos couldn&apos;t put their names back</extracomment>
+        <translation type="unfinished">无法撤销重命名。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2325"/>
+        <source>Renamed</source>
+        <extracomment>The note after renaming one photo</extracomment>
+        <translation type="unfinished">已重命名</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/mainwindow.cpp" line="2328"/>
+        <source>Renamed %n Photos</source>
+        <extracomment>The note after renaming several photos at once</extracomment>
+        <translation type="unfinished">
+            <numerusform>已重命名 %n 张照片</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2428"/>
         <source>Rotated</source>
         <extracomment>The note after rotating a photo, once it is saved rotated in its file</extracomment>
         <translation type="unfinished">已旋转</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2052"/>
+        <location filename="../src/mainwindow.cpp" line="2435"/>
         <source>Can&apos;t save this file rotated, so it&apos;s only rotated on screen</source>
         <extracomment>The note after rotating a photo whose file can&apos;t be saved rotated (it is read-only, or a kind of file that can&apos;t keep a rotation): the photo is rotated on screen only</extracomment>
         <translation type="unfinished">无法以旋转后的方向保存此文件，因此仅在屏幕上旋转</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2059"/>
+        <location filename="../src/mainwindow.cpp" line="2442"/>
         <source>The photo changed, so it can&apos;t be undone</source>
         <extracomment>The note when Undo after rotating a photo can&apos;t put it back, as another app changed the photo (or put another file in its place) since it was saved rotated</extracomment>
         <translation type="unfinished">照片已更改，因此无法撤销</translation>
@@ -1302,17 +1596,17 @@ No write permission or file is read-only.</source>
 <context>
     <name>OpenWith</name>
     <message>
-        <location filename="../src/openwith.cpp" line="163"/>
+        <location filename="../src/openwith.cpp" line="173"/>
         <source>All Applications (*.app)</source>
         <translation>所有应用(*.app)</translation>
     </message>
     <message>
-        <location filename="../src/openwith.cpp" line="175"/>
+        <location filename="../src/openwith.cpp" line="185"/>
         <source>Programs (*.exe *.pif *.com *.bat *.cmd)</source>
         <translation>程序(*.exe *.pif *.com *.bat *.cmd)</translation>
     </message>
     <message>
-        <location filename="../src/openwith.cpp" line="175"/>
+        <location filename="../src/openwith.cpp" line="186"/>
         <source>All Files (*)</source>
         <translation>所有文件(*)</translation>
     </message>
@@ -1326,6 +1620,7 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/settingsmanager.cpp" line="170"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3375"/>
         <source>&amp;Step up</source>
         <translation type="unfinished">增加(&amp;S)</translation>
     </message>
@@ -1369,6 +1664,7 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/settingsmanager.cpp" line="168"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3377"/>
         <source>Select All</source>
         <translation type="unfinished">全选</translation>
     </message>
@@ -1389,12 +1685,12 @@ No write permission or file is read-only.</source>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/main.cpp" line="18"/>
+        <location filename="../src/main.cpp" line="33"/>
         <source>file</source>
         <translation>文件</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="18"/>
+        <location filename="../src/main.cpp" line="33"/>
         <source>The file to open.</source>
         <translation>打开文件.</translation>
     </message>
@@ -1492,17 +1788,17 @@ No write permission or file is read-only.</source>
         <translation type="vanished">支持的文件类型</translation>
     </message>
     <message>
-        <location filename="../src/qvapplication.cpp" line="349"/>
+        <location filename="../src/qvapplication.cpp" line="401"/>
         <source>Supported Images</source>
         <translation>已支持的图像格式</translation>
     </message>
     <message>
-        <location filename="../src/qvapplication.cpp" line="404"/>
+        <location filename="../src/qvapplication.cpp" line="451"/>
         <source>All Files</source>
         <translation>所有文件</translation>
     </message>
     <message>
-        <location filename="../src/qvapplication.cpp" line="115"/>
+        <location filename="../src/qvapplication.cpp" line="185"/>
         <source>Open...</source>
         <translation>打开...</translation>
     </message>
@@ -1510,7 +1806,7 @@ No write permission or file is read-only.</source>
 <context>
     <name>QVCocoaFunctions</name>
     <message>
-        <location filename="../src/qvcocoafunctions.mm" line="217"/>
+        <location filename="../src/qvcocoafunctions.mm" line="466"/>
         <source> (default)</source>
         <translation> (默认)</translation>
     </message>
@@ -1591,62 +1887,62 @@ No write permission or file is read-only.</source>
         <translation>选择应用</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="67"/>
+        <location filename="../src/openwith.h" line="83"/>
         <source>Development</source>
         <translation>开发</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="68"/>
+        <location filename="../src/openwith.h" line="84"/>
         <source>Education</source>
         <translation>教育</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="69"/>
+        <location filename="../src/openwith.h" line="85"/>
         <source>Games</source>
         <translation>游戏</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="70"/>
+        <location filename="../src/openwith.h" line="86"/>
         <source>Graphics</source>
         <translation>图形</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="71"/>
+        <location filename="../src/openwith.h" line="87"/>
         <source>Internet</source>
         <translation>互联网</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="72"/>
+        <location filename="../src/openwith.h" line="88"/>
         <source>Multimedia</source>
         <translation>多媒体</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="73"/>
+        <location filename="../src/openwith.h" line="89"/>
         <source>Office</source>
         <translation>办公</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="74"/>
+        <location filename="../src/openwith.h" line="90"/>
         <source>Science</source>
         <translation>科学</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="75"/>
+        <location filename="../src/openwith.h" line="91"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="76"/>
+        <location filename="../src/openwith.h" line="92"/>
         <source>System</source>
         <translation>系统</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="77"/>
+        <location filename="../src/openwith.h" line="93"/>
         <source>Utilities</source>
         <translation>组件</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="78"/>
+        <location filename="../src/openwith.h" line="94"/>
         <source>Other</source>
         <translation>其他</translation>
     </message>
@@ -1658,7 +1954,8 @@ No write permission or file is read-only.</source>
         <translation type="vanished">选项</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="33"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="195"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="821"/>
         <source>Window</source>
         <translation>窗口</translation>
     </message>
@@ -1699,7 +1996,7 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="354"/>
-        <location filename="../src/qvoptionsdialog.ui" line="120"/>
+        <location filename="../src/qvoptionsdialog.ui" line="380"/>
         <source>Control when the window should resize to fit the image&apos;s actual size</source>
         <translation>控制窗口适应图像尺寸的时机</translation>
     </message>
@@ -1735,13 +2032,13 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="452"/>
-        <location filename="../src/qvoptionsdialog.ui" line="187"/>
+        <location filename="../src/qvoptionsdialog.ui" line="521"/>
         <source>% of screen size</source>
         <translation>% 屏幕大小</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="492"/>
-        <location filename="../src/qvoptionsdialog.ui" line="184"/>
+        <location filename="../src/qvoptionsdialog.ui" line="518"/>
         <source>Control the maximum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>窗口适应图像的最大尺寸</translation>
     </message>
@@ -1781,7 +2078,8 @@ No write permission or file is read-only.</source>
         <translation>最后一个窗口关闭时退出</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="257"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="196"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="822"/>
         <source>Image</source>
         <translation>图像</translation>
     </message>
@@ -1822,7 +2120,7 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="834"/>
-        <location filename="../src/qvoptionsdialog.ui" line="319"/>
+        <location filename="../src/qvoptionsdialog.ui" line="860"/>
         <source>The amount to zoom every scroll wheel click</source>
         <translation>每次滚轮点击的缩放量</translation>
     </message>
@@ -1853,7 +2151,7 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="1032"/>
-        <location filename="../src/qvoptionsdialog.ui" line="408"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1058"/>
         <source>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</source>
         <translation>拟合到窗口时忽略图像的选定边(某些边将超出窗口边界)</translation>
     </message>
@@ -1908,7 +2206,8 @@ No write permission or file is read-only.</source>
         <translation>显示P3</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="495"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="197"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="823"/>
         <source>Miscellaneous</source>
         <translation>其他</translation>
     </message>
@@ -1932,11 +2231,13 @@ No write permission or file is read-only.</source>
         <translation>大小</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="25"/>
         <location filename="../src/qvoptionsdialog.ui" line="1435"/>
         <source>Type</source>
         <translation>类型</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="27"/>
         <location filename="../src/qvoptionsdialog.ui" line="1440"/>
         <source>Random</source>
         <translation>随机</translation>
@@ -1953,7 +2254,7 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="1523"/>
-        <location filename="../src/qvoptionsdialog.ui" line="592"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1549"/>
         <source>Controls the amount of images preloaded</source>
         <translation>控制预加载的图像数量</translation>
     </message>
@@ -1964,7 +2265,7 @@ No write permission or file is read-only.</source>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="1175"/>
-        <location filename="../src/qvoptionsdialog.ui" line="599"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1556"/>
         <source>Disabled</source>
         <translation>禁用</translation>
     </message>
@@ -2091,8 +2392,9 @@ No write permission or file is read-only.</source>
         <translation>删除文件前询问</translation>
     </message>
     <message>
+        <location filename="../src/qvoptionsdialog.cpp" line="198"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="824"/>
         <location filename="../src/qvoptionsdialog.ui" line="2060"/>
-        <location filename="../src/qvoptionsdialog.ui" line="835"/>
         <source>Shortcuts</source>
         <translation>快捷键</translation>
     </message>
@@ -2102,17 +2404,17 @@ No write permission or file is read-only.</source>
         <translation>动作</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.cpp" line="459"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="832"/>
         <source>System Language</source>
         <translation>系统语言</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.cpp" line="483"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="855"/>
         <source>Restart Required</source>
         <translation>需要重新启动</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.cpp" line="483"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="856"/>
         <source>You must restart Bom to change the language.</source>
         <translation>必须重新启动Bom才能更改语言.</translation>
     </message>
@@ -2120,33 +2422,27 @@ No write permission or file is read-only.</source>
 <context>
     <name>QVRenameDialog</name>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="14"/>
         <source>Rename...</source>
-        <translation>重命名...</translation>
+        <translation type="vanished">重命名...</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="15"/>
         <source>File name:</source>
-        <translation>文件名:</translation>
+        <translation type="vanished">文件名:</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="26"/>
-        <location filename="../src/qvrenamedialog.cpp" line="45"/>
         <source>Error</source>
-        <translation>错误</translation>
+        <translation type="vanished">错误</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="26"/>
         <source>Could not rename %1:
 No write permission or file is read-only.</source>
-        <translation>无法重命名%1：
+        <translation type="vanished">无法重命名%1：
 没有写入权限或文件只读。</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="45"/>
         <source>Could not rename %1:
 (Check that all characters are valid)</source>
-        <translation>无法重命名%1：
+        <translation type="vanished">无法重命名%1：
 （无效字符）</translation>
     </message>
 </context>
@@ -2158,12 +2454,12 @@ No write permission or file is read-only.</source>
         <translation>修改快捷键</translation>
     </message>
     <message>
-        <location filename="../src/qvshortcutdialog.cpp" line="57"/>
+        <location filename="../src/qvshortcutdialog.cpp" line="54"/>
         <source>Shortcut Already Used</source>
         <translation>快捷键已经被占用</translation>
     </message>
     <message>
-        <location filename="../src/qvshortcutdialog.cpp" line="57"/>
+        <location filename="../src/qvshortcutdialog.cpp" line="55"/>
         <source>&quot;%1&quot; is already bound to &quot;%2&quot;</source>
         <translation>&quot;%1&quot; 已绑定到 &quot;%2&quot;</translation>
     </message>
@@ -2191,6 +2487,7 @@ No write permission or file is read-only.</source>
     <name>QWidgetTextControl</name>
     <message>
         <location filename="../src/settingsmanager.cpp" line="172"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3376"/>
         <source>&amp;Copy</source>
         <translation type="unfinished">拷贝(&amp;C)</translation>
     </message>
@@ -2208,192 +2505,194 @@ No write permission or file is read-only.</source>
 <context>
     <name>ShortcutManager</name>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="45"/>
+        <location filename="../src/shortcutmanager.cpp" line="163"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="46"/>
+        <location filename="../src/shortcutmanager.cpp" line="164"/>
         <source>Open URL</source>
         <translation>打开 URL</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="47"/>
+        <location filename="../src/shortcutmanager.cpp" line="168"/>
         <source>Reload File</source>
         <translation>重载文件</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="48"/>
+        <location filename="../src/shortcutmanager.cpp" line="179"/>
         <source>Open Containing Folder</source>
         <translation>打开包含文件夹</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="51"/>
+        <location filename="../src/shortcutmanager.cpp" line="182"/>
         <source>Show in Explorer</source>
         <translation>在资源管理器中查看</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="53"/>
+        <location filename="../src/shortcutmanager.cpp" line="184"/>
         <source>Show in Finder</source>
         <translation>在 Finder 中显示</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="55"/>
+        <location filename="../src/shortcutmanager.cpp" line="186"/>
         <source>Show File Info</source>
         <translation>查看文件信息</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <location filename="../src/shortcutmanager.cpp" line="191"/>
+        <location filename="../tests/tst_menutests.cpp" line="425"/>
         <source>Share</source>
         <translation type="unfinished">共享</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="56"/>
+        <location filename="../src/shortcutmanager.cpp" line="193"/>
         <source>Restore from Trash</source>
         <translation>从回收站恢复</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="58"/>
+        <location filename="../src/shortcutmanager.cpp" line="195"/>
         <source>Undo Delete</source>
         <translation>撤销删除</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="60"/>
+        <location filename="../src/shortcutmanager.cpp" line="197"/>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="61"/>
+        <location filename="../src/shortcutmanager.cpp" line="199"/>
         <source>Paste</source>
         <translation>粘贴</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="62"/>
+        <location filename="../src/shortcutmanager.cpp" line="201"/>
         <source>Rename</source>
         <translation>重命名</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="207"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3352"/>
         <source>Resize</source>
         <translation type="unfinished">调整大小</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="69"/>
+        <location filename="../src/shortcutmanager.cpp" line="210"/>
         <source>Move to Trash</source>
         <translation>移至回收站</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="73"/>
+        <location filename="../src/shortcutmanager.cpp" line="215"/>
         <source>Delete</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="75"/>
+        <location filename="../src/shortcutmanager.cpp" line="217"/>
         <source>Delete Permanently</source>
         <translation>永久删除</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="80"/>
+        <location filename="../src/shortcutmanager.cpp" line="226"/>
         <source>First File</source>
         <translation>首张图片</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="81"/>
+        <location filename="../src/shortcutmanager.cpp" line="230"/>
         <source>Previous File</source>
         <translation>上一张图片</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="82"/>
+        <location filename="../src/shortcutmanager.cpp" line="234"/>
         <source>Next File</source>
         <translation>下一张图片</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="83"/>
+        <location filename="../src/shortcutmanager.cpp" line="239"/>
         <source>Last File</source>
         <translation>末尾图片</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="84"/>
+        <location filename="../src/shortcutmanager.cpp" line="243"/>
         <source>Zoom In</source>
         <translation>放大</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="89"/>
+        <location filename="../src/shortcutmanager.cpp" line="250"/>
         <source>Zoom Out</source>
         <translation>缩小</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="90"/>
+        <location filename="../src/shortcutmanager.cpp" line="251"/>
         <source>Reset Zoom</source>
         <translation>重置缩放</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="91"/>
+        <location filename="../src/shortcutmanager.cpp" line="255"/>
         <source>Original Size</source>
         <translation>原始大小</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="92"/>
+        <location filename="../src/shortcutmanager.cpp" line="261"/>
         <source>Rotate Right</source>
         <translation>向右旋转</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="93"/>
+        <location filename="../src/shortcutmanager.cpp" line="265"/>
         <source>Rotate Left</source>
         <translation>向左旋转</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="157"/>
+        <location filename="../src/shortcutmanager.cpp" line="269"/>
         <source>Flip Horizontal</source>
         <translation type="unfinished">水平翻转</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="161"/>
+        <location filename="../src/shortcutmanager.cpp" line="270"/>
         <source>Flip Vertical</source>
         <translation type="unfinished">垂直翻转</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="96"/>
+        <location filename="../src/shortcutmanager.cpp" line="272"/>
         <source>Full Screen</source>
         <translation>全屏</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="108"/>
+        <location filename="../src/shortcutmanager.cpp" line="288"/>
         <source>Save Frame As</source>
         <translation>保存帧为</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="109"/>
+        <location filename="../src/shortcutmanager.cpp" line="293"/>
         <source>Pause</source>
         <translation>暂停</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="110"/>
+        <location filename="../src/shortcutmanager.cpp" line="295"/>
         <source>Next Frame</source>
         <translation>下一帧</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="111"/>
+        <location filename="../src/shortcutmanager.cpp" line="296"/>
         <source>Decrease Speed</source>
         <translation>减速</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="112"/>
+        <location filename="../src/shortcutmanager.cpp" line="300"/>
         <source>Reset Speed</source>
         <translation>重置速度</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="113"/>
+        <location filename="../src/shortcutmanager.cpp" line="304"/>
         <source>Increase Speed</source>
         <translation>加速</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="114"/>
+        <location filename="../src/shortcutmanager.cpp" line="308"/>
         <source>Toggle Slideshow</source>
         <translation>切换幻灯片放映</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="115"/>
+        <location filename="../src/shortcutmanager.cpp" line="310"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
@@ -2402,32 +2701,32 @@ No write permission or file is read-only.</source>
         <translation type="vanished">选项</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="117"/>
+        <location filename="../src/shortcutmanager.cpp" line="313"/>
         <source>Preferences</source>
         <translation>偏好</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="121"/>
+        <location filename="../src/shortcutmanager.cpp" line="326"/>
         <source>New Window</source>
         <translation>新窗口</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="122"/>
+        <location filename="../src/shortcutmanager.cpp" line="327"/>
         <source>Close Window</source>
         <translation>关闭窗口</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="123"/>
+        <location filename="../src/shortcutmanager.cpp" line="331"/>
         <source>Close All</source>
         <translation>关闭所有</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="125"/>
+        <location filename="../src/shortcutmanager.cpp" line="336"/>
         <source>Quit</source>
         <translation>退出</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="130"/>
+        <location filename="../src/shortcutmanager.cpp" line="341"/>
         <source>Exit</source>
         <translation>退出</translation>
     </message>
@@ -2530,6 +2829,7 @@ You can reenable them in the options dialog.</source>
         <translation type="unfinished">大小</translation>
     </message>
     <message>
+        <location filename="../src/qvoptionsdialog.cpp" line="48"/>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
         <location filename="../src/bomsettingswindow.cpp" line="317"/>
         <source>Unknown</source>

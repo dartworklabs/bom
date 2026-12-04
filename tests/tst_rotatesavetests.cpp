@@ -1,21 +1,25 @@
 #include <QtTest>
 
 #include "bomcontrolbar.h"
+#include "bomeditcontrols.h"
+#include "bomrenamewindow.h"
 #include "bomrotationsaver.h"
 #include "bomtoast.h"
 #include "mainwindow.h"
 #include "photorotation.h"
 #include "qvapplication.h"
 #include "qvgraphicsview.h"
-#include "qvrenamedialog.h"
 
 #include <QAbstractButton>
 #include <QDir>
 #include <QImageReader>
+#include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMutex>
 #include <QPainter>
 #include <QPointer>
+#include <QPushButton>
 #include <QScopeGuard>
 #include <QSemaphore>
 #include <QSettings>
@@ -352,6 +356,7 @@ private slots:
     void aRefusedTurnEndsItsGroup();
     void aTurnWhileThePhotoIsReadAgainShowsAsSaved();
     void turnsKeptOnScreenStayWhereTheNoteSaysSo();
+    void renamingWritesTurnsFirst();
     void filesBomDidntMakeStay();
     void renderPreviews();
 
@@ -1786,12 +1791,16 @@ void RotateSaveTests::turnsKeptOnScreenStayWhereTheNoteSaysSo()
     QCOMPARE(graphicsView->getCurrentRotation(), 90);
     QCOMPARE(shownCorner(window), QStringLiteral("blue"));
 
-    // Renamed: the same photo under a new name, still turned on screen
+    // Renamed (Rename…, this photo, the words "renamed"): the same photo under a new name, still
+    // turned on screen
     window->rename();
-    QVRenameDialog *rename = nullptr;
-    QTRY_VERIFY((rename = window->findChild<QVRenameDialog *>()) != nullptr);
-    rename->setTextValue(QStringLiteral("renamed.png"));
-    rename->accept();
+    BomRenameWindow *rename = nullptr;
+    QTRY_VERIFY((rename = window->findChild<BomRenameWindow *>()) != nullptr);
+    rename->choosePreset(BomRename::Preset::WordsNumber);
+    rename->findChild<BomEdit::TextField *>("words")->edit()->setText(QStringLiteral("renamed"));
+    QTRY_VERIFY(!rename->preview().pending);
+    QCOMPARE(rename->preview().rows.first().newName, QStringLiteral("renamed.png"));
+    rename->findChild<QPushButton *>("renameButton")->click();
     const QString renamed =
             QFileInfo(QFileInfo(path).dir(), QStringLiteral("renamed.png")).absoluteFilePath();
     QVERIFY(waitForPhoto(window, renamed));
@@ -1817,6 +1826,72 @@ void RotateSaveTests::turnsKeptOnScreenStayWhereTheNoteSaysSo()
     QCOMPARE(graphicsView->getCurrentRotation(), 0);
     QCOMPARE(shownCorner(window), QStringLiteral("red"));
     QVERIFY(!toast->isShowing());
+
+    closeWindow(window);
+}
+
+void RotateSaveTests::renamingWritesTurnsFirst()
+{
+    // A turn still waiting to be written when Rename… opens goes into the file under its old
+    // name first; once renamed, nothing is ever written under the old name (another photo may
+    // take it). The rename's Undo writes what waits first too, under the name the file has then.
+    const QStringList photos = makeFolder("renameturned", 2);
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    // Turns are written only when something needs them written
+    BomRotationSaver *saver = useFake(window, 60000);
+    QVERIFY(saver);
+    auto *toast = window->findChild<BomToast *>();
+    toast->setClock([]() { return qint64(0); });
+    const QString path = photos.at(0);
+    const QString renamed =
+            QFileInfo(QFileInfo(path).dir(), QStringLiteral("renamed.png")).absoluteFilePath();
+    QVERIFY(openPhoto(window, path));
+    window->rotateRight();
+    QVERIFY(saver->isBusy(path));
+    QCOMPARE(fake.callCount(), 0);
+
+    // Rename… opens: the turn is in the file, under its old name, before the window reads it
+    window->rename();
+    BomRenameWindow *rename = nullptr;
+    QTRY_VERIFY((rename = window->findChild<BomRenameWindow *>()) != nullptr);
+    QCOMPARE(fake.callCount(), 1);
+    QCOMPARE(fake.call(0).path, path);
+    QVERIFY(!saver->isBusy(path));
+    QCOMPARE(fileCorner(path), QStringLiteral("blue"));
+
+    // Renamed (this photo, the words "renamed"): the turned file under its new name, shown there
+    rename->choosePreset(BomRename::Preset::WordsNumber);
+    rename->findChild<BomEdit::TextField *>("words")->edit()->setText(QStringLiteral("renamed"));
+    QTRY_VERIFY(!rename->preview().pending);
+    rename->findChild<QPushButton *>("renameButton")->click();
+    QVERIFY(waitForPhoto(window, renamed));
+    QVERIFY(!QFileInfo::exists(path));
+    QCOMPARE(fileCorner(renamed), QStringLiteral("blue"));
+    QVERIFY(noteIs(window, MainWindow::renamedText(1)));
+
+    // Turned again, not written yet, and the rename undone from its note: the turn goes into the
+    // file under the name it has now, before anything moves. The file is then not the one renamed,
+    // so the names stay (Undo says so), and nothing is written under the old name.
+    window->rotateRight();
+    QVERIFY(saver->isBusy(renamed));
+    QCOMPARE(fake.callCount(), 1);
+    toast->actionButton()->click();
+    QCOMPARE(fake.callCount(), 2);
+    QCOMPARE(fake.call(1).path, renamed);
+    QMessageBox *refused = nullptr;
+    QTRY_VERIFY((refused = window->findChild<QMessageBox *>("undoRenameError")) != nullptr);
+    refused->close();
+    QVERIFY(QFileInfo::exists(renamed));
+    QVERIFY(!QFileInfo::exists(path));
+
+    // Leaving it and coming back writes nothing more anywhere, and never under the old name
+    window->nextFile();
+    QVERIFY(waitForPhoto(window, photos.at(1)));
+    QTest::qWait(100);
+    for (int i = 1; i < fake.callCount(); ++i)
+        QVERIFY2(fake.call(i).path != path, qPrintable(fake.call(i).path));
+    QVERIFY(!QFileInfo::exists(path));
 
     closeWindow(window);
 }

@@ -4,6 +4,7 @@
 #include "qvimagecore.h"
 #include "qvgraphicsview.h"
 #include "openwith.h"
+#include "bomrename.h"
 #include "bomresizer.h"
 #ifdef QV_BUILDING_TESTS
 #  include "qvcocoafunctions.h"
@@ -21,6 +22,7 @@ class BomCantOpenView;
 class BomControlBar;
 class BomEmptyView;
 class BomInfoPanel;
+class BomRenameWindow;
 class BomRotationSaver;
 class BomToast;
 
@@ -110,8 +112,20 @@ public:
 
     void paste();
 
+    // Rename… (spec §6.15): the photo showing, or its folder's photos, renamed by a rule
     void rename();
 
+    // Renames as the changes say (BomRename::apply, which first checks them and the photos the
+    // preview showed keeping their names, unchanged), shows the photo under its new name, and
+    // offers Undo on a note, which puts every name back. What the Rename… window calls.
+    BomRename::Result renamePhotos(const QList<BomRename::Change> &changes,
+                                   const QList<BomRename::Change> &unchanged);
+    // Puts the names back, all of them or none: changes are the renames done, each with the file
+    // as it was seen at its new name, told apart by size and time where the renaming did so
+    void undoRename(const QList<BomRename::Change> &changes, bool bySizeAndTime = false);
+
+    // The note after renaming: "Renamed", or "Renamed %n Photos" for more than one
+    static QString renamedText(int count);
     // Resize… (spec §6.15) for the photo showing, as a sheet on this window
     void openResizeWindow();
 
@@ -261,6 +275,14 @@ protected slots:
     void shortcutsUpdated();
 
 private:
+#ifdef QV_TEST_IDENTITY
+    // Builds for manual testing only: Rename… posed for screenshots (BOM_TEST_OPEN=rename and the
+    // BOM_TEST_RENAME_* variables), and the made-up result of a rename that couldn't put every
+    // photo back
+    void poseRename();
+    BomRename::Result posedRecovery() const;
+#endif
+
     void finishDelete(const QString &filePath, const QString &trashFilePath);
 
     // "Moved to Trash · Undo" for this deletion, in place of any note showing
@@ -314,6 +336,12 @@ private:
 
     void showErrorMessage(const QString &text, const QString &informativeText = {});
 
+    // Renames the files, then lists the folder again and follows the photo showing to its new
+    // name (or, after a failure that couldn't put it back, to wherever it was left)
+    BomRename::Result renameFiles(const QList<BomRename::Change> &changes,
+                                  const QList<BomRename::Change> &unchanged,
+                                  bool bySizeAndTime = false);
+
     // Pause says Resume while the animation showing is paused (by the user), Pause otherwise
     void updatePauseActions();
 
@@ -340,6 +368,8 @@ private:
 
     BomInfoPanel *infoPanel;
 
+    // The Rename… window while it is open
+    QPointer<BomRenameWindow> renameWindow;
     // Writes the turns a photo is given into its file (spec §6.13)
     BomRotationSaver *rotationSaver;
     // The group of turns the note showing offers to undo, if it is one's

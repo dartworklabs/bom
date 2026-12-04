@@ -3,6 +3,10 @@
 
 #include <QAbstractButton>
 #include <QDialog>
+#include <QHash>
+#include <QImage>
+#include <QListWidget>
+#include <QSet>
 #include <QStringList>
 #include <QWidget>
 
@@ -12,8 +16,10 @@ class BomCard;
 class BomPopup;
 class QHBoxLayout;
 class QLabel;
+class QLineEdit;
 class QPushButton;
 class QSpinBox;
+class QThreadPool;
 class QVBoxLayout;
 
 // The editing windows' parts (spec §6.15: Resize… and Rename…), in the Settings windows' look
@@ -143,6 +149,111 @@ QSpinBox *spinBox(int minimum, int maximum, int value);
 // Cancel (soft) and the main button (ink, the default), right-aligned in a row
 QHBoxLayout *footerButtons(QPushButton **cancel, QPushButton **primary, const QString &cancelText,
                            const QString &mainText);
+
+// ---- Rename… (PR 17) -------------------------------------------------------------------------
+
+// A text field on a card: a white chip like the spin boxes there, in the theme's colours
+class TextField : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit TextField(QWidget *parent = nullptr);
+    QLineEdit *edit() const { return lineEdit; }
+    QSize sizeHint() const override;
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+private:
+    void applyColors();
+
+    QLineEdit *lineEdit;
+};
+
+// A list of "now → new" lines on a card: the old name muted, an arrow, the new one in ink. With
+// thumbnails, each line starts with its file's picture (28 square, read off the GUI thread as the
+// line shows) and the lines are 40 high, else 30.
+class PreviewList : public QListWidget
+{
+    Q_OBJECT
+
+public:
+    enum class State { Changes, Same, Clashes, Pending };
+
+    struct Row
+    {
+        QString path;
+        // Which version of the file its thumbnail shows: another key (the file changed) reads it
+        // again; none, no thumbnail yet
+        QString thumbnailKey;
+        QString oldText;
+        QString newText;
+        State state = State::Changes;
+    };
+
+    // Where a line's parts go
+    struct RowLayout
+    {
+        QRectF thumbnail;
+        QRectF oldText;
+        QRectF arrow;
+        QRectF newText;
+        // The tag of a clashing line, at the end
+        QRectF tag;
+    };
+
+    enum : int { ThumbnailSize = 28, ThumbnailRowHeight = 40, PlainRowHeight = 30 };
+
+    explicit PreviewList(QWidget *parent = nullptr);
+
+    void setRows(const QList<Row> &rows);
+    const QList<Row> &rows() const { return listRows; }
+
+    void setThumbnails(bool shown);
+    bool hasThumbnails() const { return withThumbnails; }
+    int rowHeight() const;
+
+    // The tag after a clashing line's new name ("Same name"), the words in place of a new name
+    // that stays the same ("Unchanged")
+    void setClashTag(const QString &text);
+    QString clashTag() const { return tagText; }
+    void setSameText(const QString &text);
+    QString sameText() const { return unchangedText; }
+
+    RowLayout rowLayout(const QRect &row, State state) const;
+
+    // The row's thumbnail once read; null before (and asks for it, if the row has a key) or when
+    // it can't be read
+    QImage thumbnailFor(const Row &row);
+    // Whether the row's thumbnail has been asked for
+    bool isThumbnailRequested(const Row &row) const { return requested.contains(row.thumbnailKey); }
+    // Thumbnails asked for and not yet read
+    int thumbnailsPending() const { return int(requested.size() - thumbnails.size()); }
+
+private:
+    void thumbnailRead(const QString &key, const QImage &image);
+
+    QList<Row> listRows;
+    bool withThumbnails = false;
+    QString tagText;
+    QString unchangedText;
+    QHash<QString, QImage> thumbnails;
+    QSet<QString> requested;
+};
+
+// The photo scaled to fit inside box (fill: to cover it, cut to it), its orientation applied
+QImage thumbnail(const QString &path, const QSize &box, bool fill);
+
+// Threads of their own for what these windows read from files (dates, thumbnails), so a file on a
+// cloud drive holds up neither the GUI nor the image loads. Never deleted: quitting doesn't wait
+// for a read stuck there.
+QThreadPool *workerPool();
+// Whether the app is quitting (or gone): a read that ends after that hands nothing back
+bool isQuitting();
+// Where reads hand back their results, on the GUI thread; made by the first list
+QObject *receiver();
 
 } // namespace BomEdit
 

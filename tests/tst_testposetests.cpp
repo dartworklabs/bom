@@ -1,7 +1,9 @@
 #include <QtTest>
 
 #include "bomcontrolbar.h"
+#include "bomeditcontrols.h"
 #include "bominfopanel.h"
+#include "bomrenamewindow.h"
 #include "bomresizewindow.h"
 #include "bomtoast.h"
 #include "mainwindow.h"
@@ -9,8 +11,13 @@
 #include "qvloadingindicator.h"
 
 #include <QAbstractButton>
+#include <QDir>
+#include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTextEdit>
@@ -22,8 +29,9 @@
 // BOM_TEST_BAR=pinned (BOM_TESTPOSE_CASE=pinned), the right-click menu on a photo or on the
 // empty window (BOM_TESTPOSE_CASE=contextphoto or contextempty), the notes after rotating a photo
 // (rotatesaved, rotateunsaved), the Resize… sheet on the folder with Replace the Original chosen
-// and its main button pressed (resizesheet), or the message after an Undo that couldn't put
-// everything back (resizerecovery).
+// and its main button pressed (resizesheet), the message after an Undo that couldn't put
+// everything back (resizerecovery), or Rename… opened, set and pressed, or showing a made-up
+// failed rename (rename, renamerecovery).
 class TestPoseTests : public QObject
 {
     Q_OBJECT
@@ -34,6 +42,8 @@ private slots:
     void pinnedAlone();
     void contextMenuOnPhoto();
     void contextMenuOnEmptyWindow();
+    void renameOpenedAndPressed();
+    void renameRecoveryShown();
     void rotateNotes();
     void resizeSheet();
     void resizeRecovery();
@@ -46,6 +56,8 @@ private:
     static bool pinnedCase() { return poseCase() == QLatin1String("pinned"); }
     // The popup menu showing, if one is
     static QMenu *visibleMenu();
+    // Three photos in a folder of their own, and a shown window with the first open
+    MainWindow *openFolder(QStringList &paths);
 
     QTemporaryDir dataDir;
 };
@@ -222,6 +234,87 @@ void TestPoseTests::contextMenuOnEmptyWindow()
     closeWindow(window);
 }
 
+MainWindow *TestPoseTests::openFolder(QStringList &paths)
+{
+    const QString folder = dataDir.filePath(QStringLiteral("rename-%1").arg(poseCase()));
+    if (!QDir().mkpath(folder))
+        return nullptr;
+    for (int i = 0; i < 3; ++i) {
+        QImage image(QSize(64 + i, 48), QImage::Format_RGB32);
+        image.fill(QColor::fromHsv(i * 90, 120, 210));
+        paths << QDir(folder).filePath(QStringLiteral("photo-%1.png").arg(i + 1));
+        if (!image.save(paths.last()))
+            return nullptr;
+    }
+    auto *window = new MainWindow;
+    window->resize(900, 640);
+    window->show();
+    if (!QTest::qWaitForWindowExposed(window))
+        return nullptr;
+    window->openFile(paths.first());
+    if (!QTest::qWaitFor([&]() { return window->getIsPixmapLoaded(); }, 5000))
+        return nullptr;
+    return window;
+}
+
+void TestPoseTests::renameOpenedAndPressed()
+{
+    if (poseCase() != QLatin1String("rename"))
+        QSKIP("Run with BOM_TESTPOSE_CASE=rename for BOM_TEST_OPEN=rename and its settings");
+    QStringList paths;
+    MainWindow *window = openFolder(paths);
+    QVERIFY(window);
+    const QDir folder = QFileInfo(paths.first()).absoluteDir();
+
+    // BOM_TEST_OPEN=rename: Rename… on the photo, a moment after it shows, set as the variables
+    // say: the folder, words and a number, the words "Jeju"
+    QPointer<BomRenameWindow> rename;
+    QTRY_VERIFY_WITH_TIMEOUT((rename = window->findChild<BomRenameWindow *>()) != nullptr
+                                     && rename->isVisible(),
+                             3000);
+    QVERIFY(rename->isFolderScope());
+    QCOMPARE(int(rename->rule().preset), int(BomRename::Preset::WordsNumber));
+    QCOMPARE(rename->findChild<BomEdit::TextField *>("words")->edit()->text(),
+             QStringLiteral("Jeju"));
+    QCOMPARE(rename->preview().rows.size(), 3);
+
+    // BOM_TEST_RENAME_ACCEPT=1: its button pressed once it has read the photos: renamed for real
+    QTRY_VERIFY_WITH_TIMEOUT(rename.isNull() || !rename->isVisible(), 5000);
+    QCOMPARE(folder.entryList(QDir::Files | QDir::Hidden, QDir::Name),
+             QStringList({ "Jeju_001.png", "Jeju_002.png", "Jeju_003.png" }));
+    closeWindow(window);
+}
+
+void TestPoseTests::renameRecoveryShown()
+{
+    if (poseCase() != QLatin1String("renamerecovery"))
+        QSKIP("Run with BOM_TESTPOSE_CASE=renamerecovery for BOM_TEST_RENAME_RESULT=recovery");
+    QStringList paths;
+    MainWindow *window = openFolder(paths);
+    QVERIFY(window);
+    const QDir folder = QFileInfo(paths.first()).absoluteDir();
+
+    // BOM_TEST_RENAME_RESULT=recovery: Rename… opens by itself and shows what a rename that
+    // couldn't put every photo back leaves: the reason, and twelve lines that scroll, one of them
+    // Location unknown, with Copy List. Nothing renamed.
+    QPointer<BomRenameWindow> rename;
+    QTRY_VERIFY_WITH_TIMEOUT((rename = window->findChild<BomRenameWindow *>()) != nullptr
+                                     && rename->isVisible(),
+                             3000);
+    auto *recovery = rename->findChild<QPlainTextEdit *>("recovery");
+    QTRY_VERIFY_WITH_TIMEOUT(recovery->isVisibleTo(rename), 3000);
+    const QStringList lines = recovery->toPlainText().split(QLatin1Char('\n'));
+    QCOMPARE(lines.size(), 12);
+    QCOMPARE(lines.filter(BomRenameWindow::locationUnknownText()).size(), 1);
+    QVERIFY(lines.first().startsWith(QStringLiteral("photo-2.png → ")));
+    QVERIFY(rename->findChild<QLabel *>("problem")->text().contains(
+            QStringLiteral("couldn't get their names back")));
+    QVERIFY(rename->findChild<QPushButton *>("copyList")->isVisibleTo(rename));
+    QCOMPARE(folder.entryList(QDir::Files | QDir::Hidden, QDir::Name),
+             QStringList({ "photo-1.png", "photo-2.png", "photo-3.png" }));
+    closeWindow(window);
+}
+
 void TestPoseTests::rotateNotes()
 {
     const bool saved = poseCase() == QLatin1String("rotatesaved");
@@ -342,6 +435,14 @@ int main(int argc, char *argv[])
     const QString poseCase = qEnvironmentVariable("BOM_TESTPOSE_CASE");
     if (poseCase == QLatin1String("contextphoto")) {
         qputenv("BOM_TEST_CONTEXT_MENU", "photo");
+    } else if (poseCase == QLatin1String("rename")) {
+        qputenv("BOM_TEST_OPEN", "rename");
+        qputenv("BOM_TEST_RENAME_SCOPE", "folder");
+        qputenv("BOM_TEST_RENAME_RULE", "2");
+        qputenv("BOM_TEST_RENAME_TEXT", "Jeju");
+        qputenv("BOM_TEST_RENAME_ACCEPT", "1");
+    } else if (poseCase == QLatin1String("renamerecovery")) {
+        qputenv("BOM_TEST_RENAME_RESULT", "recovery");
     } else if (poseCase == QLatin1String("contextempty")) {
         qputenv("BOM_TEST_CONTEXT_MENU", "empty");
     } else if (poseCase == QLatin1String("rotatesaved")) {

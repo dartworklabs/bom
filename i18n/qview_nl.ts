@@ -4,272 +4,275 @@
 <context>
     <name>ActionManager</name>
     <message>
-        <location filename="../src/actionmanager.cpp" line="30"/>
+        <location filename="../src/actionmanager.cpp" line="160"/>
         <source>Window</source>
         <translation>Venster</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="172"/>
+        <location filename="../src/actionmanager.cpp" line="314"/>
         <source>&amp;File</source>
         <translation>&amp;Bestand</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="201"/>
+        <location filename="../src/actionmanager.cpp" line="344"/>
         <source>&amp;Edit</source>
         <translation>B&amp;ewerken</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="223"/>
+        <location filename="../src/actionmanager.cpp" line="367"/>
         <source>&amp;Go</source>
         <translation>&amp;Gaan</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="252"/>
+        <location filename="../src/actionmanager.cpp" line="407"/>
         <source>&amp;View</source>
         <translation>Be&amp;kijken</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="276"/>
+        <location filename="../src/actionmanager.cpp" line="431"/>
         <source>&amp;Tools</source>
         <translation>Ge&amp;reedschappen</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="298"/>
+        <location filename="../src/actionmanager.cpp" line="463"/>
         <source>&amp;Help</source>
         <translation>&amp;Hulp</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="312"/>
+        <location filename="../src/actionmanager.cpp" line="478"/>
         <source>Open &amp;Recent</source>
         <translation>&amp;Pas geopend</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="322"/>
-        <location filename="../src/actionmanager.cpp" line="478"/>
+        <location filename="../src/actionmanager.cpp" line="485"/>
+        <location filename="../src/actionmanager.cpp" line="630"/>
         <source>Empty</source>
         <translation>Leeg</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="470"/>
+        <location filename="../src/actionmanager.cpp" line="623"/>
         <source>Open With</source>
         <translation>Openen met</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="660"/>
+        <location filename="../src/actionmanager.cpp" line="814"/>
         <source>&amp;Quit</source>
         <translation>Af%sluiten</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="664"/>
+        <location filename="../src/actionmanager.cpp" line="818"/>
         <source>Exit</source>
         <extracomment>The quit action is called &quot;Exit&quot; on windows</extracomment>
         <translation>Afsluiten</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="667"/>
+        <location filename="../src/actionmanager.cpp" line="821"/>
         <source>New Window</source>
         <translation>Nieuw venster</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="670"/>
+        <location filename="../src/actionmanager.cpp" line="824"/>
         <source>&amp;Open...</source>
         <translation>&amp;Openen...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="673"/>
+        <location filename="../src/actionmanager.cpp" line="829"/>
         <source>Open &amp;URL...</source>
         <translation>&amp;URL openen...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="676"/>
+        <location filename="../src/actionmanager.cpp" line="832"/>
+        <location filename="../tests/tst_cantopentests.cpp" line="1709"/>
         <source>Re&amp;load File</source>
         <translation>Her&amp;laad Bestand</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="680"/>
+        <location filename="../src/actionmanager.cpp" line="836"/>
         <source>Close Window</source>
         <translation>Venster sluiten</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="684"/>
+        <location filename="../src/actionmanager.cpp" line="840"/>
         <source>Close All</source>
         <extracomment>Close all windows, that is</extracomment>
         <translation>Alles sluiten</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="687"/>
+        <location filename="../src/actionmanager.cpp" line="844"/>
         <source>Open Containing &amp;Folder</source>
         <translation>Open bevattende &amp;map</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="690"/>
+        <location filename="../src/actionmanager.cpp" line="847"/>
         <source>Show in E&amp;xplorer</source>
         <extracomment>Open containing folder on windows</extracomment>
         <translation>Weergeven in &amp;verkenner</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="693"/>
+        <location filename="../src/actionmanager.cpp" line="850"/>
+        <location filename="../tests/tst_cantopentests.cpp" line="1708"/>
         <source>Show in &amp;Finder</source>
         <extracomment>Open containing folder on macOS</extracomment>
         <translation>Weergeven in &amp;Finder</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="698"/>
+        <location filename="../src/actionmanager.cpp" line="856"/>
         <source>Show File &amp;Info</source>
         <translation>Bestands&amp;eigenschappen weergeven</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="857"/>
+        <location filename="../src/actionmanager.cpp" line="861"/>
         <source>&amp;Share...</source>
         <translation type="unfinished">&amp;Delen...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="702"/>
+        <location filename="../src/actionmanager.cpp" line="865"/>
         <source>&amp;Move to Trash</source>
         <translation>Verplaatsen naar %prullenbak</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="704"/>
+        <location filename="../src/actionmanager.cpp" line="867"/>
         <source>&amp;Delete</source>
         <translation>&amp;Verwijderen</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="709"/>
+        <location filename="../src/actionmanager.cpp" line="873"/>
         <source>Delete Permanently</source>
         <translation>Permanent verwijderen</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="713"/>
+        <location filename="../src/actionmanager.cpp" line="877"/>
         <source>&amp;Restore from Trash</source>
         <translation>&amp;Terugzetten uit prullenpak</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="715"/>
+        <location filename="../src/actionmanager.cpp" line="879"/>
         <source>&amp;Undo Delete</source>
         <translation>Verwijderen %ongedaan maken</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="720"/>
+        <location filename="../src/actionmanager.cpp" line="884"/>
         <source>&amp;Copy</source>
         <translation>&amp;Kopiëren</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="724"/>
+        <location filename="../src/actionmanager.cpp" line="888"/>
         <source>&amp;Paste</source>
         <translation>&amp;Plakken</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="727"/>
+        <location filename="../src/actionmanager.cpp" line="893"/>
         <source>R&amp;ename...</source>
         <translation>&amp;Hernoemen...</translation>
     </message>
     <message>
         <location filename="../src/actionmanager.cpp" line="898"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3351"/>
         <source>Re&amp;size...</source>
         <translation type="unfinished">Formaat wij&amp;zigen…</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="731"/>
+        <location filename="../src/actionmanager.cpp" line="902"/>
         <source>Zoom &amp;In</source>
         <translation>&amp;Inzoemen</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="735"/>
+        <location filename="../src/actionmanager.cpp" line="906"/>
         <source>Zoom &amp;Out</source>
         <translation>&amp;Uitzoemen</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="739"/>
+        <location filename="../src/actionmanager.cpp" line="910"/>
         <source>Reset &amp;Zoom</source>
         <translation>&amp;Zoem herstellen</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="743"/>
+        <location filename="../src/actionmanager.cpp" line="914"/>
         <source>Ori&amp;ginal Size</source>
         <translation>%Oorspronkelijke grootte</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="747"/>
+        <location filename="../src/actionmanager.cpp" line="919"/>
         <source>Rotate &amp;Right</source>
         <translation>&amp;Rechtsom draaien</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="751"/>
+        <location filename="../src/actionmanager.cpp" line="924"/>
         <source>Rotate &amp;Left</source>
         <translation>&amp;Linksom draaien</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="886"/>
+        <location filename="../src/actionmanager.cpp" line="929"/>
         <source>Flip &amp;Horizontal</source>
         <translation type="unfinished">&amp;Horizontaal spiegelen</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="890"/>
+        <location filename="../src/actionmanager.cpp" line="933"/>
         <source>Flip &amp;Vertical</source>
         <translation type="unfinished">&amp;Verticaal spiegelen</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="763"/>
+        <location filename="../src/actionmanager.cpp" line="942"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>&amp;Volledig scherm</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="767"/>
+        <location filename="../src/actionmanager.cpp" line="947"/>
         <source>&amp;First File</source>
         <translation>%Eerste bestand</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="771"/>
+        <location filename="../src/actionmanager.cpp" line="951"/>
         <source>Previous Fi&amp;le</source>
         <translation>%Vorig bestand</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="775"/>
+        <location filename="../src/actionmanager.cpp" line="955"/>
         <source>&amp;Next File</source>
         <translation>V&amp;olgend bestand</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="779"/>
+        <location filename="../src/actionmanager.cpp" line="959"/>
         <source>Las&amp;t File</source>
         <translation>&amp;Laatste bestand</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="783"/>
+        <location filename="../src/actionmanager.cpp" line="969"/>
         <source>Save Frame &amp;As...</source>
         <translation>Beeld opslaan &amp;als...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="787"/>
+        <location filename="../src/actionmanager.cpp" line="973"/>
         <source>Pa&amp;use</source>
         <translation>%Pauze</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="791"/>
+        <location filename="../src/actionmanager.cpp" line="977"/>
         <source>&amp;Next Frame</source>
         <translation>&amp;Volgende beeld</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="795"/>
+        <location filename="../src/actionmanager.cpp" line="982"/>
         <source>&amp;Decrease Speed</source>
         <translation>Afspeelsnelheid ver&amp;tragen</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="799"/>
+        <location filename="../src/actionmanager.cpp" line="987"/>
         <source>&amp;Reset Speed</source>
         <translation>Afspeelsnelheid &amp;herstellen</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="803"/>
+        <location filename="../src/actionmanager.cpp" line="992"/>
         <source>&amp;Increase Speed</source>
         <translation>Afspeelsnelheid ver&amp;snellen</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="807"/>
+        <location filename="../src/actionmanager.cpp" line="997"/>
         <source>Start S&amp;lideshow</source>
         <translation>Dia&apos;s %starten</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="812"/>
+        <location filename="../src/actionmanager.cpp" line="1003"/>
         <source>&amp;Settings</source>
         <extracomment>This is for the options dialog on windows</extracomment>
         <translation>&amp;Instellingen</translation>
@@ -285,29 +288,29 @@
         <translation type="vanished">Voorke&amp;uren</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="816"/>
+        <location filename="../src/actionmanager.cpp" line="1008"/>
         <source>Preference&amp;s...</source>
         <extracomment>This is for the options dialog on older mac versions</extracomment>
         <translation>Voorke&amp;uren...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="818"/>
+        <location filename="../src/actionmanager.cpp" line="1010"/>
         <source>Setting&amp;s...</source>
         <translation>Instelling&amp;en...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="823"/>
+        <location filename="../src/actionmanager.cpp" line="1015"/>
         <source>&amp;About</source>
         <translation>&amp;Over</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="826"/>
+        <location filename="../src/actionmanager.cpp" line="1018"/>
         <source>&amp;About Bom</source>
         <extracomment>This is for the about dialog on mac</extracomment>
         <translation>&amp;Over Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="979"/>
+        <location filename="../src/actionmanager.cpp" line="1022"/>
         <source>Bom on &amp;GitHub</source>
         <translation type="unfinished">Bom op &amp;GitHub</translation>
     </message>
@@ -316,25 +319,25 @@
         <translation type="vanished">&amp;Welkom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="834"/>
+        <location filename="../src/actionmanager.cpp" line="1026"/>
         <source>Clear &amp;Menu</source>
         <extracomment>This is for clearing the recents menu</extracomment>
         <translation>&amp;Menu leegmaken</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="838"/>
+        <location filename="../src/actionmanager.cpp" line="1031"/>
         <source>Other Application...</source>
         <extracomment>Open with other program for unix non-mac</extracomment>
         <translation>Ander programma...</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="841"/>
+        <location filename="../src/actionmanager.cpp" line="1034"/>
         <source>Choose another app</source>
         <extracomment>Open with other program for windows</extracomment>
         <translation>Kies een ander programma</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="844"/>
+        <location filename="../src/actionmanager.cpp" line="1037"/>
         <source>Other...</source>
         <extracomment>Open with other program for macos</extracomment>
         <translation>Andere...</translation>
@@ -388,38 +391,38 @@
 <context>
     <name>BomControlBar</name>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Previous</source>
         <translation type="unfinished">Vorige</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Next</source>
         <translation type="unfinished">Volgende</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Rotate</source>
         <translation type="unfinished">Draaien</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <location filename="../src/bomcontrolbar.cpp" line="711"/>
         <source>Share</source>
         <translation type="unfinished">Delen</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <location filename="../src/bomcontrolbar.cpp" line="711"/>
         <source>Delete</source>
         <translation type="unfinished">Verwijderen</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <location filename="../src/bomcontrolbar.cpp" line="711"/>
         <source>Info</source>
         <translation type="unfinished">Info</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="725"/>
-        <location filename="../src/bomcontrolbar.cpp" line="751"/>
+        <location filename="../src/bomcontrolbar.cpp" line="726"/>
+        <location filename="../src/bomcontrolbar.cpp" line="752"/>
         <source>%1 / %2</source>
         <extracomment>The photo&apos;s place among the photos in its folder, as in &quot;3 / 9&quot;</extracomment>
         <translation type="unfinished">%1 / %2</translation>
@@ -428,32 +431,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="261"/>
+        <location filename="../src/bomemptyview.cpp" line="234"/>
         <source>No recent photos</source>
         <translation type="unfinished">Geen recente foto&apos;s</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="785"/>
+        <location filename="../src/bomemptyview.cpp" line="759"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Sleep een foto hierheen.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="786"/>
+        <location filename="../src/bomemptyview.cpp" line="760"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">Of kies er een om te openen.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="791"/>
+        <location filename="../src/bomemptyview.cpp" line="765"/>
         <source>Open Photo</source>
         <translation type="unfinished">Foto openen</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="795"/>
+        <location filename="../src/bomemptyview.cpp" line="769"/>
         <source>Recent</source>
         <translation type="unfinished">Recent</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="797"/>
+        <location filename="../src/bomemptyview.cpp" line="771"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Foto&apos;s die je onlangs hebt geopend</translation>
     </message>
@@ -526,6 +529,264 @@
         <source>%1 MP</source>
         <extracomment>Megapixels, as in &quot;4.8 MP&quot;: %1 is millions of pixels with one decimal. In Korean, Japanese and Chinese %1 is a whole number of ten thousands of pixels instead, as in &quot;476만 화소&quot; for 4,761,600 pixels.</extracomment>
         <translation type="unfinished">%1 MP</translation>
+    </message>
+</context>
+<context>
+    <name>BomRenameWindow</name>
+    <message>
+        <location filename="../src/bomrename.cpp" line="522"/>
+        <source>It changed while it was being renamed</source>
+        <extracomment>Why a photo couldn&apos;t be renamed: another app moved or replaced it, or put a file at its new name, while Bom was renaming it</extracomment>
+        <translation type="unfinished">Het is gewijzigd terwijl de naam werd gewijzigd</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="48"/>
+        <location filename="../src/bomrenamewindow.cpp" line="53"/>
+        <location filename="../src/bomrenamewindow.cpp" line="578"/>
+        <location filename="../tests/tst_renametests.cpp" line="3212"/>
+        <source>Rename</source>
+        <extracomment>The Rename… window&apos;s title, and its main button when it renames one photo</extracomment>
+        <translation type="unfinished">Wijzig naam</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="62"/>
+        <location filename="../src/bomrenamewindow.cpp" line="364"/>
+        <source>This Photo</source>
+        <extracomment>The Rename… window&apos;s choice of what to rename: the photo showing</extracomment>
+        <translation type="unfinished">Deze foto</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="65"/>
+        <location filename="../src/bomrenamewindow.cpp" line="364"/>
+        <location filename="../tests/tst_renametests.cpp" line="3216"/>
+        <source>All %n in Folder</source>
+        <extracomment>The Rename… window&apos;s choice of what to rename: every photo in the photo&apos;s folder</extracomment>
+        <translation type="unfinished">
+            <numerusform>Alle %n in map</numerusform>
+            <numerusform>Alle %n in map</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="77"/>
+        <source>Date Taken + Number</source>
+        <extracomment>A rule of the Rename… window: the date the photo was taken, then a number</extracomment>
+        <translation type="unfinished">Opnamedatum + nummer</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="79"/>
+        <source>Date Taken</source>
+        <extracomment>A rule of the Rename… window: the date (and time) the photo was taken</extracomment>
+        <translation type="unfinished">Opnamedatum</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="81"/>
+        <source>Words + Number</source>
+        <extracomment>A rule of the Rename… window: words the user types, then a number</extracomment>
+        <translation type="unfinished">Tekst + nummer</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="83"/>
+        <source>Date Taken + Original Name</source>
+        <extracomment>A rule of the Rename… window: the date the photo was taken, then its name now</extracomment>
+        <translation type="unfinished">Opnamedatum + oorspronkelijke naam</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="129"/>
+        <source>Underscore</source>
+        <extracomment>What the Rename… window puts between the parts of a name: &quot;_&quot;</extracomment>
+        <translation type="unfinished">Onderstrepingsteken</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="131"/>
+        <source>Hyphen</source>
+        <extracomment>What the Rename… window puts between the parts of a name: &quot;-&quot;</extracomment>
+        <translation type="unfinished">Koppelteken</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="133"/>
+        <source>Space</source>
+        <extracomment>What the Rename… window puts between the parts of a name: &quot; &quot;</extracomment>
+        <translation type="unfinished">Spatie</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="135"/>
+        <source>None</source>
+        <extracomment>What the Rename… window puts between the parts of a name: nothing</extracomment>
+        <translation type="unfinished">Geen</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="147"/>
+        <source>Rule</source>
+        <extracomment>The Rename… window&apos;s row that picks the rule</extracomment>
+        <translation type="unfinished">Regel</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="149"/>
+        <source>Words</source>
+        <extracomment>The Rename… window&apos;s row for the words that start each name</extracomment>
+        <translation type="unfinished">Tekst</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="152"/>
+        <source>Date Style</source>
+        <extracomment>The Rename… window&apos;s row for how the date is written, each choice shown with the photo&apos;s own date</extracomment>
+        <translation type="unfinished">Datumnotatie</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="154"/>
+        <source>Start At</source>
+        <extracomment>The Rename… window&apos;s row for the first photo&apos;s number</extracomment>
+        <translation type="unfinished">Begin bij</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="156"/>
+        <source>Digits</source>
+        <extracomment>The Rename… window&apos;s row for how many digits a number has (001)</extracomment>
+        <translation type="unfinished">Cijfers</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="158"/>
+        <source>Between</source>
+        <extracomment>The Rename… window&apos;s row for what goes between the parts of a name</extracomment>
+        <translation type="unfinished">Scheidingsteken</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="167"/>
+        <source>Preview</source>
+        <extracomment>The heading over the Rename… window&apos;s list of names now and after</extracomment>
+        <translation type="unfinished">Voorvertoning</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="175"/>
+        <location filename="../tests/tst_renametests.cpp" line="3219"/>
+        <source>Same name</source>
+        <extracomment>A tag on a line of the Rename… window&apos;s list whose new name another photo would get too</extracomment>
+        <translation type="unfinished">Zelfde naam</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="177"/>
+        <source>Unchanged</source>
+        <extracomment>In place of a new name in the Rename… window&apos;s list, when the name stays as it is</extracomment>
+        <translation type="unfinished">Ongewijzigd</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="194"/>
+        <location filename="../tests/tst_renametests.cpp" line="3220"/>
+        <source>Add a Number</source>
+        <extracomment>The fix offered when names would clash in the Rename… window: a number after each name</extracomment>
+        <translation type="unfinished">Voeg een nummer toe</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="231"/>
+        <location filename="../tests/tst_renametests.cpp" line="3222"/>
+        <source>Copy List</source>
+        <extracomment>Copies the list of photos a failed rename couldn&apos;t put back, and where each one is now</extracomment>
+        <translation type="unfinished">Kopieer lijst</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="252"/>
+        <location filename="../tests/tst_renametests.cpp" line="3221"/>
+        <source>Cancel</source>
+        <extracomment>The Rename… window&apos;s button that closes it without renaming anything</extracomment>
+        <translation type="unfinished">Annuleer</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="267"/>
+        <source>Name Pattern</source>
+        <extracomment>The heading over the Rename… window&apos;s rule and its fields</extracomment>
+        <translation type="unfinished">Naampatroon</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="453"/>
+        <source>%n photos in “%1”</source>
+        <extracomment>Under the Rename… window&apos;s title: how many photos, and their folder&apos;s name</extracomment>
+        <translation type="unfinished">
+            <numerusform>%n foto in ‘%1’</numerusform>
+            <numerusform>%n foto’s in ‘%1’</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="504"/>
+        <source>Reading photos…</source>
+        <extracomment>Over the Rename… window&apos;s list while the photos&apos; dates are being read</extracomment>
+        <translation type="unfinished">Foto’s lezen…</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="507"/>
+        <location filename="../tests/tst_renametests.cpp" line="3218"/>
+        <source>%n will change</source>
+        <extracomment>Over the Rename… window&apos;s list: how many photos get a new name</extracomment>
+        <translation type="unfinished">
+            <numerusform>%n wordt gewijzigd</numerusform>
+            <numerusform>%n worden gewijzigd</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="510"/>
+        <source>No change</source>
+        <extracomment>Over the Rename… window&apos;s list when no photo would get a new name</extracomment>
+        <translation type="unfinished">Geen wijziging</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="516"/>
+        <source>Photos without a date taken use the date they were changed.</source>
+        <extracomment>A note under the Rename… window&apos;s list</extracomment>
+        <translation type="unfinished">Foto’s zonder opnamedatum gebruiken hun wijzigingsdatum.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="520"/>
+        <source>Numbers follow the photo order.</source>
+        <extracomment>A note under the Rename… window&apos;s list: numbers go in the order the photos show in</extracomment>
+        <translation type="unfinished">De nummers volgen de volgorde van de foto’s.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="530"/>
+        <source>%n photos would get the same name.</source>
+        <extracomment>Under the Rename… window&apos;s list when new names would clash</extracomment>
+        <translation type="unfinished">
+            <numerusform>%n foto zou dezelfde naam krijgen.</numerusform>
+            <numerusform>%n foto’s zouden dezelfde naam krijgen.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/bomrenamewindow.cpp" line="576"/>
+        <location filename="../tests/tst_renametests.cpp" line="3214"/>
+        <source>Rename %n</source>
+        <extracomment>The Rename… window&apos;s main button for the folder&apos;s photos</extracomment>
+        <translation type="unfinished">
+            <numerusform>Wijzig naam van %n</numerusform>
+            <numerusform>Wijzig naam van %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="722"/>
+        <source>Some photos changed while this window was open, so nothing was renamed. Check the list and try again.</source>
+        <extracomment>Under the Rename… window&apos;s list when a photo was moved, changed or replaced, or a new name was taken, after the list was made</extracomment>
+        <translation type="unfinished">Sommige foto’s zijn gewijzigd terwijl dit venster open was, dus er is niets hernoemd. Controleer de lijst en probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="726"/>
+        <source>“%1” can&apos;t be a file name here, so nothing was renamed.</source>
+        <extracomment>Under the Rename… window&apos;s list when a new name isn&apos;t a file name in the photo&apos;s folder</extracomment>
+        <translation type="unfinished">‘%1’ kan hier geen bestandsnaam zijn, dus er is niets hernoemd.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="730"/>
+        <source>Couldn&apos;t rename “%1” (%2), and some photos couldn&apos;t get their names back. Check the folder.</source>
+        <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason. A list of each such photo follows: its own name → where it is now.</extracomment>
+        <translation type="unfinished">Kan de naam van ‘%1’ niet wijzigen (%2) en sommige foto’s konden hun naam niet terugkrijgen. Controleer de map.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="743"/>
+        <source>Couldn&apos;t rename “%1” (%2). Every photo keeps its name.</source>
+        <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
+        <translation type="unfinished">Kan de naam van ‘%1’ niet wijzigen (%2). Alle foto’s houden hun naam.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="753"/>
+        <source>Location unknown</source>
+        <extracomment>In the list of photos a failed rename couldn&apos;t put back, in place of where a photo is when that can&apos;t be told</extracomment>
+        <translation type="unfinished">Locatie onbekend</translation>
     </message>
 </context>
 <context>
@@ -842,12 +1103,14 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
     </message>
     <message>
         <location filename="../src/bomresizer.cpp" line="357"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3333"/>
         <source>%1: a file Bom couldn&apos;t check is at %2</source>
         <extracomment>A file Resize… found where it expected one of its own (the original or the smaller photo), but that isn&apos;t that file as far as Bom can tell: it is never treated as the photo&apos;s</extracomment>
         <translation type="unfinished">%1: in %2 staat een bestand dat Bom niet kon controleren</translation>
     </message>
     <message>
         <location filename="../src/bomresizer.cpp" line="363"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3331"/>
         <source>%1: its original&apos;s location is unknown</source>
         <extracomment>Resize… can&apos;t tell where the original of this photo is (another app moved or replaced it)</extracomment>
         <translation type="unfinished">%1: de locatie van het origineel is onbekend</translation>
@@ -1074,17 +1337,17 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/mainwindow.cpp" line="242"/>
+        <location filename="../src/mainwindow.cpp" line="1002"/>
         <source>Exit F&amp;ull Screen</source>
         <translation>&amp;Volledig scherm verlaten</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="247"/>
+        <location filename="../src/mainwindow.cpp" line="1003"/>
         <source>Enter F&amp;ull Screen</source>
         <translation>&amp;Volledig scherm</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="251"/>
+        <location filename="../src/mainwindow.cpp" line="531"/>
         <source>Open &amp;Photo...</source>
         <translation type="unfinished">&amp;Foto openen...</translation>
     </message>
@@ -1093,92 +1356,96 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="vanished">Leeg</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="658"/>
-        <location filename="../src/mainwindow.cpp" line="685"/>
-        <location filename="../src/mainwindow.cpp" line="708"/>
-        <location filename="../src/mainwindow.cpp" line="785"/>
-        <location filename="../src/mainwindow.cpp" line="865"/>
-        <location filename="../src/mainwindow.cpp" line="922"/>
-        <location filename="../src/mainwindow.cpp" line="930"/>
+        <location filename="../src/mainwindow.cpp" line="1625"/>
+        <location filename="../src/mainwindow.cpp" line="1649"/>
+        <location filename="../src/mainwindow.cpp" line="1672"/>
+        <location filename="../src/mainwindow.cpp" line="1787"/>
+        <location filename="../src/mainwindow.cpp" line="1888"/>
+        <location filename="../src/mainwindow.cpp" line="1994"/>
+        <location filename="../src/mainwindow.cpp" line="2120"/>
+        <location filename="../src/mainwindow.cpp" line="2258"/>
         <source>Error</source>
         <translation>Fout</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="658"/>
+        <location filename="../src/mainwindow.cpp" line="1625"/>
         <source>Error: URL is invalid</source>
         <translation>Fout: URL klopt niet</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="664"/>
+        <location filename="../src/mainwindow.cpp" line="1631"/>
         <source>Downloading image...</source>
         <translation>Afbeelding opslaan...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="664"/>
+        <location filename="../src/mainwindow.cpp" line="1631"/>
+        <location filename="../src/mainwindow.cpp" line="2016"/>
         <source>Cancel</source>
         <translation>Annuleren</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="668"/>
-        <location filename="../src/mainwindow.cpp" line="724"/>
+        <location filename="../src/mainwindow.cpp" line="1635"/>
+        <location filename="../src/mainwindow.cpp" line="1688"/>
         <source>Open URL...</source>
         <translation>URL openen...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="685"/>
+        <location filename="../src/mainwindow.cpp" line="1650"/>
         <source>Error </source>
         <translation>Fout </translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="708"/>
+        <location filename="../src/mainwindow.cpp" line="1672"/>
         <source>Error: Invalid image</source>
         <translation>Fout: ongeldige afbeelding</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="725"/>
+        <location filename="../src/mainwindow.cpp" line="1689"/>
         <source>URL of a supported image file:</source>
         <translation>URL van een ondersteund afbeeldingsbestand:</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="785"/>
+        <location filename="../src/mainwindow.cpp" line="1788"/>
         <source>Can&apos;t delete %1:
 No write permission or file is read-only.</source>
         <translation>Verwijderen niet mogelijk %1:
 Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="792"/>
+        <location filename="../src/mainwindow.cpp" line="1794"/>
         <source>Are you sure you want to delete %1 permanently? This can&apos;t be undone.</source>
         <translation>Weet u zeker dat u %1 definitief wilt verwijderen? Dit kan niet ongedaan worden gemaakt.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="799"/>
+        <location filename="../src/mainwindow.cpp" line="1800"/>
         <source>Are you sure you want to move %1 to the Trash?</source>
         <translation>Weet u zeker dat u %1 naar de prullenpak wilt verplaatsen?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="797"/>
+        <location filename="../src/mainwindow.cpp" line="1798"/>
         <source>Are you sure you want to move %1 to the Recycle Bin?</source>
         <translation>Weet u zeker dat u %1 naar de prullenpak wilt verplaatsen?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="803"/>
+        <location filename="../src/mainwindow.cpp" line="1804"/>
+        <location filename="../src/mainwindow.cpp" line="2006"/>
         <source>Delete</source>
         <translation>Verwijderen</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="806"/>
+        <location filename="../src/mainwindow.cpp" line="1807"/>
         <source>Do not ask again</source>
         <translation>Niet opnieuw vragen</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="865"/>
+        <location filename="../src/mainwindow.cpp" line="1850"/>
+        <location filename="../src/mainwindow.cpp" line="1888"/>
         <source>Can&apos;t delete %1.</source>
         <translation>Kan %1 niet verwijderen.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="855"/>
-        <location filename="../src/mainwindow.cpp" line="935"/>
+        <location filename="../src/mainwindow.cpp" line="1877"/>
+        <location filename="../src/mainwindow.cpp" line="2142"/>
         <source>Not Supported</source>
         <translation>Niet ondersteund</translation>
     </message>
@@ -1192,8 +1459,8 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
 %2 (Fout %1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="855"/>
-        <location filename="../src/mainwindow.cpp" line="935"/>
+        <location filename="../src/mainwindow.cpp" line="1878"/>
+        <location filename="../src/mainwindow.cpp" line="2143"/>
         <source>This program was compiled with an old version of Qt and this feature is not available.
 If you see this message, please report a bug!</source>
         <translation>Dit programma was samengesteld met een oudere versie van Qt en deze toepassing is niet beschikbaar.
@@ -1207,17 +1474,17 @@ No write permission or file is read-only.</source>
 Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="930"/>
+        <location filename="../src/mainwindow.cpp" line="2121"/>
         <source>Failed undoing deletion of %1.</source>
         <translation>Ongedaan maken van verwijderen van %1 niet gelukt.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1068"/>
+        <location filename="../src/mainwindow.cpp" line="2492"/>
         <source>Save Frame As...</source>
         <translation>Beeld opslaan als...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1097"/>
+        <location filename="../src/mainwindow.cpp" line="2531"/>
         <source>Res&amp;ume</source>
         <translation>%Hervatten</translation>
     </message>
@@ -1227,59 +1494,92 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
         <translation>Pauzeren</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1129"/>
+        <location filename="../src/mainwindow.cpp" line="2554"/>
         <source>Start S&amp;lideshow</source>
         <translation>Dia&apos;s %starten</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1138"/>
+        <location filename="../src/mainwindow.cpp" line="2560"/>
         <source>Stop S&amp;lideshow</source>
         <translation>Dia&apos;s sto%ppen</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1724"/>
+        <location filename="../src/mainwindow.cpp" line="1966"/>
         <source>Moved to Trash</source>
         <extracomment>The note after deleting a photo on macOS and Linux</extracomment>
         <translation type="unfinished">Naar prullenmand verplaatst</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1731"/>
+        <location filename="../src/mainwindow.cpp" line="1973"/>
         <source>Undo</source>
         <extracomment>The action on the note after moving a photo to the Trash, or rotating one: puts it back as it was</extracomment>
         <translation type="unfinished">Ongedaan maken</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1747"/>
+        <location filename="../src/mainwindow.cpp" line="1989"/>
         <source>Couldn&apos;t find it in the Trash</source>
         <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
         <translation type="unfinished">Niet gevonden in de prullenmand</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1721"/>
+        <location filename="../src/mainwindow.cpp" line="1963"/>
         <source>Moved to Recycle Bin</source>
         <extracomment>The note after deleting a photo on Windows, whose Trash is the Recycle Bin</extracomment>
         <translation type="unfinished">Naar prullenbak verplaatst</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1744"/>
+        <location filename="../src/mainwindow.cpp" line="1986"/>
         <source>Couldn&apos;t find it in the Recycle Bin</source>
         <extracomment>A note on Windows after Undo when the photo it would put back is no longer in the Recycle Bin</extracomment>
         <translation type="unfinished">Niet gevonden in de prullenbak</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2045"/>
+        <location filename="../src/mainwindow.cpp" line="2245"/>
+        <source>A photo was changed, moved or renamed again since, so every name stays as it is.</source>
+        <extracomment>Why Undo after renaming photos didn&apos;t put their names back</extracomment>
+        <translation type="unfinished">Een foto is sindsdien gewijzigd, verplaatst of opnieuw hernoemd, dus alle namen blijven zoals ze zijn.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2253"/>
+        <source>Some photos couldn&apos;t get their names back. Check the folder.</source>
+        <extracomment>After Undo of a rename failed halfway and some names couldn&apos;t be put back either. A list of each such photo follows: the name Undo would give it → where it is now.</extracomment>
+        <translation type="unfinished">Sommige foto’s konden hun naam niet terugkrijgen. Controleer de map.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2260"/>
+        <source>Couldn&apos;t undo the rename.</source>
+        <extracomment>When Undo after renaming photos couldn&apos;t put their names back</extracomment>
+        <translation type="unfinished">Kan de naamswijziging niet ongedaan maken.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2325"/>
+        <source>Renamed</source>
+        <extracomment>The note after renaming one photo</extracomment>
+        <translation type="unfinished">Naam gewijzigd</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/mainwindow.cpp" line="2328"/>
+        <source>Renamed %n Photos</source>
+        <extracomment>The note after renaming several photos at once</extracomment>
+        <translation type="unfinished">
+            <numerusform>Naam van %n foto gewijzigd</numerusform>
+            <numerusform>Naam van %n foto’s gewijzigd</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2428"/>
         <source>Rotated</source>
         <extracomment>The note after rotating a photo, once it is saved rotated in its file</extracomment>
         <translation type="unfinished">Gedraaid</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2052"/>
+        <location filename="../src/mainwindow.cpp" line="2435"/>
         <source>Can&apos;t save this file rotated, so it&apos;s only rotated on screen</source>
         <extracomment>The note after rotating a photo whose file can&apos;t be saved rotated (it is read-only, or a kind of file that can&apos;t keep a rotation): the photo is rotated on screen only</extracomment>
         <translation type="unfinished">Dit bestand kan niet gedraaid worden bewaard, dus het is alleen op het scherm gedraaid</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2059"/>
+        <location filename="../src/mainwindow.cpp" line="2442"/>
         <source>The photo changed, so it can&apos;t be undone</source>
         <extracomment>The note when Undo after rotating a photo can&apos;t put it back, as another app changed the photo (or put another file in its place) since it was saved rotated</extracomment>
         <translation type="unfinished">De foto is gewijzigd, dus dit kan niet ongedaan worden gemaakt</translation>
@@ -1288,17 +1588,17 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
 <context>
     <name>OpenWith</name>
     <message>
-        <location filename="../src/openwith.cpp" line="163"/>
+        <location filename="../src/openwith.cpp" line="173"/>
         <source>All Applications (*.app)</source>
         <translation>Alle programma&apos;s (*.app)</translation>
     </message>
     <message>
-        <location filename="../src/openwith.cpp" line="175"/>
+        <location filename="../src/openwith.cpp" line="185"/>
         <source>Programs (*.exe *.pif *.com *.bat *.cmd)</source>
         <translation>Programma&apos;s (*.exe *.pif *.com *.bat *.cmd)</translation>
     </message>
     <message>
-        <location filename="../src/openwith.cpp" line="175"/>
+        <location filename="../src/openwith.cpp" line="186"/>
         <source>All Files (*)</source>
         <translation>Alle bestanden (*)</translation>
     </message>
@@ -1312,6 +1612,7 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
     </message>
     <message>
         <location filename="../src/settingsmanager.cpp" line="170"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3375"/>
         <source>&amp;Step up</source>
         <translation type="unfinished">&amp;Verhogen</translation>
     </message>
@@ -1355,6 +1656,7 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
     </message>
     <message>
         <location filename="../src/settingsmanager.cpp" line="168"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3377"/>
         <source>Select All</source>
         <translation type="unfinished">Alles selecteren</translation>
     </message>
@@ -1375,12 +1677,12 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/main.cpp" line="18"/>
+        <location filename="../src/main.cpp" line="33"/>
         <source>file</source>
         <translation>bestand</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="18"/>
+        <location filename="../src/main.cpp" line="33"/>
         <source>The file to open.</source>
         <translation>Het bestand om te openen.</translation>
     </message>
@@ -1470,17 +1772,17 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
 <context>
     <name>QVApplication</name>
     <message>
-        <location filename="../src/qvapplication.cpp" line="349"/>
+        <location filename="../src/qvapplication.cpp" line="401"/>
         <source>Supported Images</source>
         <translation>Ondersteunde afbeeldingen</translation>
     </message>
     <message>
-        <location filename="../src/qvapplication.cpp" line="404"/>
+        <location filename="../src/qvapplication.cpp" line="451"/>
         <source>All Files</source>
         <translation>Alle bestanden</translation>
     </message>
     <message>
-        <location filename="../src/qvapplication.cpp" line="115"/>
+        <location filename="../src/qvapplication.cpp" line="185"/>
         <source>Open...</source>
         <translation>Openen...</translation>
     </message>
@@ -1488,7 +1790,7 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
 <context>
     <name>QVCocoaFunctions</name>
     <message>
-        <location filename="../src/qvcocoafunctions.mm" line="217"/>
+        <location filename="../src/qvcocoafunctions.mm" line="466"/>
         <source> (default)</source>
         <translation> (standaard)</translation>
     </message>
@@ -1569,62 +1871,62 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
         <translation>Kies programma</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="67"/>
+        <location filename="../src/openwith.h" line="83"/>
         <source>Development</source>
         <translation>Ontwikkeling</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="68"/>
+        <location filename="../src/openwith.h" line="84"/>
         <source>Education</source>
         <translation>Onderwijs</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="69"/>
+        <location filename="../src/openwith.h" line="85"/>
         <source>Games</source>
         <translation>Spellen</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="70"/>
+        <location filename="../src/openwith.h" line="86"/>
         <source>Graphics</source>
         <translation>Prentkunst</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="71"/>
+        <location filename="../src/openwith.h" line="87"/>
         <source>Internet</source>
         <translation>Internet</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="72"/>
+        <location filename="../src/openwith.h" line="88"/>
         <source>Multimedia</source>
         <translation>Multimedia</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="73"/>
+        <location filename="../src/openwith.h" line="89"/>
         <source>Office</source>
         <translation>Kantoor</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="74"/>
+        <location filename="../src/openwith.h" line="90"/>
         <source>Science</source>
         <translation>Wetenschap</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="75"/>
+        <location filename="../src/openwith.h" line="91"/>
         <source>Settings</source>
         <translation>Instellingen</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="76"/>
+        <location filename="../src/openwith.h" line="92"/>
         <source>System</source>
         <translation>Systeem</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="77"/>
+        <location filename="../src/openwith.h" line="93"/>
         <source>Utilities</source>
         <translation>Hulpprogramma&apos;s</translation>
     </message>
     <message>
-        <location filename="../src/openwith.h" line="78"/>
+        <location filename="../src/openwith.h" line="94"/>
         <source>Other</source>
         <translation>Anders</translation>
     </message>
@@ -1636,7 +1938,8 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
         <translation type="vanished">Keuzes</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="33"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="195"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="821"/>
         <source>Window</source>
         <translation>Venster</translation>
     </message>
@@ -1677,7 +1980,7 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="354"/>
-        <location filename="../src/qvoptionsdialog.ui" line="120"/>
+        <location filename="../src/qvoptionsdialog.ui" line="380"/>
         <source>Control when the window should resize to fit the image&apos;s actual size</source>
         <translation>Bepaal wanneer het venster zich moet aanpassen aan de werkelijke grootte van de afbeelding</translation>
     </message>
@@ -1713,13 +2016,13 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="452"/>
-        <location filename="../src/qvoptionsdialog.ui" line="187"/>
+        <location filename="../src/qvoptionsdialog.ui" line="521"/>
         <source>% of screen size</source>
         <translation>% van beeldschermgrootte</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="492"/>
-        <location filename="../src/qvoptionsdialog.ui" line="184"/>
+        <location filename="../src/qvoptionsdialog.ui" line="518"/>
         <source>Control the maximum size that the window should reach when matching the image&apos;s actual size</source>
         <translation>Bepaal de grootste afmetingen die een venster moet hebben als het zich aanpast aan de werkelijke grootte van de afbeelding</translation>
     </message>
@@ -1759,7 +2062,8 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
         <translation>Afsluiten in het laatst gesloten venster</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="257"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="196"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="822"/>
         <source>Image</source>
         <translation>Afbeelding</translation>
     </message>
@@ -1800,7 +2104,7 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="834"/>
-        <location filename="../src/qvoptionsdialog.ui" line="319"/>
+        <location filename="../src/qvoptionsdialog.ui" line="860"/>
         <source>The amount to zoom every scroll wheel click</source>
         <translation>Stapgrootte om in te zoemen bij draaien met muiswiel</translation>
     </message>
@@ -1831,7 +2135,7 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="1032"/>
-        <location filename="../src/qvoptionsdialog.ui" line="408"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1058"/>
         <source>Ignores select sides of an image when fitting to window (some sides will extend beyond the window boundaries)</source>
         <translation>Negeer gekozen afbeeldingsranden bij het aanpassen aan venster (sommige randen gaan nl. verder dan de venstergrenzen)</translation>
     </message>
@@ -1886,7 +2190,8 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
         <translation>Display P3</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="495"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="197"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="823"/>
         <source>Miscellaneous</source>
         <translation>Overige</translation>
     </message>
@@ -1910,11 +2215,13 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
         <translation>Grootte</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="25"/>
         <location filename="../src/qvoptionsdialog.ui" line="1435"/>
         <source>Type</source>
         <translation>Bestandstype</translation>
     </message>
     <message>
+        <location filename="../src/bomsettingswindow.cpp" line="27"/>
         <location filename="../src/qvoptionsdialog.ui" line="1440"/>
         <source>Random</source>
         <translation>Willekeurig</translation>
@@ -1931,7 +2238,7 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="1523"/>
-        <location filename="../src/qvoptionsdialog.ui" line="592"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1549"/>
         <source>Controls the amount of images preloaded</source>
         <translation>Bepaalt het aantal afbeeldingen vooraf geladen</translation>
     </message>
@@ -1942,7 +2249,7 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="1175"/>
-        <location filename="../src/qvoptionsdialog.ui" line="599"/>
+        <location filename="../src/qvoptionsdialog.ui" line="1556"/>
         <source>Disabled</source>
         <translation>Uitgeschakeld</translation>
     </message>
@@ -2069,8 +2376,9 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
         <translation>Vragen voor het verwijderen</translation>
     </message>
     <message>
+        <location filename="../src/qvoptionsdialog.cpp" line="198"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="824"/>
         <location filename="../src/qvoptionsdialog.ui" line="2060"/>
-        <location filename="../src/qvoptionsdialog.ui" line="835"/>
         <source>Shortcuts</source>
         <translation>Snelkoppelingen</translation>
     </message>
@@ -2080,17 +2388,17 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
         <translation>Handeling</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.cpp" line="459"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="832"/>
         <source>System Language</source>
         <translation>Systeemtaal</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.cpp" line="483"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="855"/>
         <source>Restart Required</source>
         <translation>Opnieuw opstarten van programma vereist</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.cpp" line="483"/>
+        <location filename="../src/qvoptionsdialog.cpp" line="856"/>
         <source>You must restart Bom to change the language.</source>
         <translation>U moet Bom opnieuw opstarten om de taal te veranderen.</translation>
     </message>
@@ -2098,33 +2406,27 @@ Geen toestemming om te overschrijven of bestand is alleen-lezen.</translation>
 <context>
     <name>QVRenameDialog</name>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="14"/>
         <source>Rename...</source>
-        <translation>Hernoemen...</translation>
+        <translation type="vanished">Hernoemen...</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="15"/>
         <source>File name:</source>
-        <translation>Bestandsnaam:</translation>
+        <translation type="vanished">Bestandsnaam:</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="26"/>
-        <location filename="../src/qvrenamedialog.cpp" line="45"/>
         <source>Error</source>
-        <translation>Fout</translation>
+        <translation type="vanished">Fout</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="26"/>
         <source>Could not rename %1:
 No write permission or file is read-only.</source>
-        <translation>Kon %1 niet hernoemen:
+        <translation type="vanished">Kon %1 niet hernoemen:
 Geen toestemming om te overschrijven of het bestand is alleen-lezen.</translation>
     </message>
     <message>
-        <location filename="../src/qvrenamedialog.cpp" line="45"/>
         <source>Could not rename %1:
 (Check that all characters are valid)</source>
-        <translation>Kon %1 niet hernoemen:
+        <translation type="vanished">Kon %1 niet hernoemen:
 (Zorg ervoor dat u geen ongeldige tekens gebruikt)</translation>
     </message>
 </context>
@@ -2136,12 +2438,12 @@ Geen toestemming om te overschrijven of het bestand is alleen-lezen.</translatio
         <translation>Snelkoppelingen aanpassen</translation>
     </message>
     <message>
-        <location filename="../src/qvshortcutdialog.cpp" line="57"/>
+        <location filename="../src/qvshortcutdialog.cpp" line="54"/>
         <source>Shortcut Already Used</source>
         <translation>Snelkoppeling al in gebruik</translation>
     </message>
     <message>
-        <location filename="../src/qvshortcutdialog.cpp" line="57"/>
+        <location filename="../src/qvshortcutdialog.cpp" line="55"/>
         <source>&quot;%1&quot; is already bound to &quot;%2&quot;</source>
         <translation>&quot;%1&quot; is al in gebruik voor &quot;%2&quot;</translation>
     </message>
@@ -2169,6 +2471,7 @@ Geen toestemming om te overschrijven of het bestand is alleen-lezen.</translatio
     <name>QWidgetTextControl</name>
     <message>
         <location filename="../src/settingsmanager.cpp" line="172"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3376"/>
         <source>&amp;Copy</source>
         <translation type="unfinished">&amp;Kopiëren</translation>
     </message>
@@ -2186,192 +2489,194 @@ Geen toestemming om te overschrijven of het bestand is alleen-lezen.</translatio
 <context>
     <name>ShortcutManager</name>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="45"/>
+        <location filename="../src/shortcutmanager.cpp" line="163"/>
         <source>Open</source>
         <translation>Openen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="46"/>
+        <location filename="../src/shortcutmanager.cpp" line="164"/>
         <source>Open URL</source>
         <translation>URL openen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="47"/>
+        <location filename="../src/shortcutmanager.cpp" line="168"/>
         <source>Reload File</source>
         <translation>Bestand opnieuw laden</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="48"/>
+        <location filename="../src/shortcutmanager.cpp" line="179"/>
         <source>Open Containing Folder</source>
         <translation>Bevattende map openen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="51"/>
+        <location filename="../src/shortcutmanager.cpp" line="182"/>
         <source>Show in Explorer</source>
         <translation>Weergeven in Verkenner</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="53"/>
+        <location filename="../src/shortcutmanager.cpp" line="184"/>
         <source>Show in Finder</source>
         <translation>Weergeven in Zoeken</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="55"/>
+        <location filename="../src/shortcutmanager.cpp" line="186"/>
         <source>Show File Info</source>
         <translation>Bestandseigenschappen weergeven</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <location filename="../src/shortcutmanager.cpp" line="191"/>
+        <location filename="../tests/tst_menutests.cpp" line="425"/>
         <source>Share</source>
         <translation type="unfinished">Delen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="56"/>
+        <location filename="../src/shortcutmanager.cpp" line="193"/>
         <source>Restore from Trash</source>
         <translation>Herstellen uit de prullenpak</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="58"/>
+        <location filename="../src/shortcutmanager.cpp" line="195"/>
         <source>Undo Delete</source>
         <translation>Verwijderen ongedaan maken</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="60"/>
+        <location filename="../src/shortcutmanager.cpp" line="197"/>
         <source>Copy</source>
         <translation>Kopiëren</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="61"/>
+        <location filename="../src/shortcutmanager.cpp" line="199"/>
         <source>Paste</source>
         <translation>Plakken</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="62"/>
+        <location filename="../src/shortcutmanager.cpp" line="201"/>
         <source>Rename</source>
         <translation>Hernoemen</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="207"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3352"/>
         <source>Resize</source>
         <translation type="unfinished">Formaat wijzigen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="69"/>
+        <location filename="../src/shortcutmanager.cpp" line="210"/>
         <source>Move to Trash</source>
         <translation>Naar prullenpak verplaatsen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="73"/>
+        <location filename="../src/shortcutmanager.cpp" line="215"/>
         <source>Delete</source>
         <translation>Verwijderen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="75"/>
+        <location filename="../src/shortcutmanager.cpp" line="217"/>
         <source>Delete Permanently</source>
         <translation>Permanent verwijderen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="80"/>
+        <location filename="../src/shortcutmanager.cpp" line="226"/>
         <source>First File</source>
         <translation>Eerste bestand</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="81"/>
+        <location filename="../src/shortcutmanager.cpp" line="230"/>
         <source>Previous File</source>
         <translation>Vorige bestand</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="82"/>
+        <location filename="../src/shortcutmanager.cpp" line="234"/>
         <source>Next File</source>
         <translation>Volgende bestand</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="83"/>
+        <location filename="../src/shortcutmanager.cpp" line="239"/>
         <source>Last File</source>
         <translation>Laatste bestand</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="84"/>
+        <location filename="../src/shortcutmanager.cpp" line="243"/>
         <source>Zoom In</source>
         <translation>Inzoemen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="89"/>
+        <location filename="../src/shortcutmanager.cpp" line="250"/>
         <source>Zoom Out</source>
         <translation>Uitzoemen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="90"/>
+        <location filename="../src/shortcutmanager.cpp" line="251"/>
         <source>Reset Zoom</source>
         <translation>Schaal herstellen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="91"/>
+        <location filename="../src/shortcutmanager.cpp" line="255"/>
         <source>Original Size</source>
         <translation>Oorspronkelijke grootte</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="92"/>
+        <location filename="../src/shortcutmanager.cpp" line="261"/>
         <source>Rotate Right</source>
         <translation>Rechtsom draaien</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="93"/>
+        <location filename="../src/shortcutmanager.cpp" line="265"/>
         <source>Rotate Left</source>
         <translation>Linksom draaien</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="157"/>
+        <location filename="../src/shortcutmanager.cpp" line="269"/>
         <source>Flip Horizontal</source>
         <translation type="unfinished">Horizontaal spiegelen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="161"/>
+        <location filename="../src/shortcutmanager.cpp" line="270"/>
         <source>Flip Vertical</source>
         <translation type="unfinished">Verticaal spiegelen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="96"/>
+        <location filename="../src/shortcutmanager.cpp" line="272"/>
         <source>Full Screen</source>
         <translation>Volledig scherm</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="108"/>
+        <location filename="../src/shortcutmanager.cpp" line="288"/>
         <source>Save Frame As</source>
         <translation>Beeld opslaan als</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="109"/>
+        <location filename="../src/shortcutmanager.cpp" line="293"/>
         <source>Pause</source>
         <translation>Pauze</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="110"/>
+        <location filename="../src/shortcutmanager.cpp" line="295"/>
         <source>Next Frame</source>
         <translation>Volgende beeld</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="111"/>
+        <location filename="../src/shortcutmanager.cpp" line="296"/>
         <source>Decrease Speed</source>
         <translation>Snelheid vertragen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="112"/>
+        <location filename="../src/shortcutmanager.cpp" line="300"/>
         <source>Reset Speed</source>
         <translation>Snelheid herstellen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="113"/>
+        <location filename="../src/shortcutmanager.cpp" line="304"/>
         <source>Increase Speed</source>
         <translation>Snelheid verhogen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="114"/>
+        <location filename="../src/shortcutmanager.cpp" line="308"/>
         <source>Toggle Slideshow</source>
         <translation>Diavoorstelling in-/uitschakelen</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="115"/>
+        <location filename="../src/shortcutmanager.cpp" line="310"/>
         <source>Settings</source>
         <translation>Instellingen</translation>
     </message>
@@ -2380,32 +2685,32 @@ Geen toestemming om te overschrijven of het bestand is alleen-lezen.</translatio
         <translation type="vanished">Keuzes</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="117"/>
+        <location filename="../src/shortcutmanager.cpp" line="313"/>
         <source>Preferences</source>
         <translation>Voorkeuren</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="121"/>
+        <location filename="../src/shortcutmanager.cpp" line="326"/>
         <source>New Window</source>
         <translation>Nieuw venster</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="122"/>
+        <location filename="../src/shortcutmanager.cpp" line="327"/>
         <source>Close Window</source>
         <translation>Venster sluiten</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="123"/>
+        <location filename="../src/shortcutmanager.cpp" line="331"/>
         <source>Close All</source>
         <translation>Alles sluiten</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="125"/>
+        <location filename="../src/shortcutmanager.cpp" line="336"/>
         <source>Quit</source>
         <translation>Afsluiten</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="130"/>
+        <location filename="../src/shortcutmanager.cpp" line="341"/>
         <source>Exit</source>
         <translation>Afsluiten</translation>
     </message>
@@ -2508,6 +2813,7 @@ U kunt dit opnieuw inschakelen onder de instellingen.</translation>
         <translation type="unfinished">Grootte</translation>
     </message>
     <message>
+        <location filename="../src/qvoptionsdialog.cpp" line="48"/>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
         <location filename="../src/bomsettingswindow.cpp" line="317"/>
         <source>Unknown</source>

@@ -18,7 +18,6 @@ set(TEST_SOURCES
     ../src/bomresizewindow.cpp
     ../src/qvapplication.cpp
     ../src/qvaboutdialog.cpp
-    ../src/qvrenamedialog.cpp
     ../src/qvloadingindicator.cpp
     ../src/qvimagecore.cpp
     ../src/imageformats.cpp
@@ -44,6 +43,8 @@ set(TEST_SOURCES
     ../src/bomnotices.cpp
     ../src/bominfopanel.cpp
     ../src/photometadata.cpp
+    ../src/bomrename.cpp
+    ../src/bomrenamewindow.cpp
     ../src/photorotation.cpp
     ../src/bomrotationsaver.cpp
 )
@@ -224,6 +225,14 @@ set_tests_properties(TestPoseTestsContextPhoto PROPERTIES
 add_test(NAME TestPoseTestsContextEmpty COMMAND testposetests)
 set_tests_properties(TestPoseTestsContextEmpty PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=contextempty")
+# and Rename… (BOM_TEST_OPEN=rename): opened on the photo, set and pressed, renaming copies of its
+# own; and showing a made-up rename that couldn't put every photo back
+add_test(NAME TestPoseTestsRename COMMAND testposetests)
+set_tests_properties(TestPoseTestsRename PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=rename")
+add_test(NAME TestPoseTestsRenameRecovery COMMAND testposetests)
+set_tests_properties(TestPoseTestsRenameRecovery PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=renamerecovery")
 # and BOM_TEST_ROTATE_NOTE, the notes after rotating a photo
 foreach(ROTATE_CASE rotatesaved rotateunsaved)
     add_test(NAME TestPoseTests-${ROTATE_CASE} COMMAND testposetests)
@@ -362,6 +371,19 @@ if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
     set_tests_properties(UpdateNoticeTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 endif()
 
+# Rename… by a rule: the names, clashes, renaming all or nothing and Undo, and the window over a
+# photo window. Only on files it writes itself, with a stand-in for the dates photos say they were
+# taken; offscreen without the Cocoa functions.
+qview_add_test(renametests RenameTests tst_renametests.cpp HEADLESS)
+set_tests_properties(RenameTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+# On a 1440×900 screen (Qt 6's offscreen screens can be set from a file), where the list shows six
+# lines; the default offscreen screen is shorter than a laptop's
+if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+    add_test(NAME RenameTestsTallScreen COMMAND renametests windowGeometry windowReadsThumbnails)
+    set_tests_properties(RenameTestsTallScreen PROPERTIES ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/data/offscreen-1440x900.json;BOM_RENAME_TALL_SCREEN=1")
+endif()
+
 # Rotating: the turn is the photo's, saved to its file on macOS ("Rotated · Undo"), or on screen
 # only, with a note where the file can't keep it. Against a stand-in writer (and ImageIO itself
 # where the Cocoa functions are built), offscreen without the Cocoa window functions.
@@ -376,7 +398,7 @@ if(APPLE AND NOT NO_COCOA)
 endif()
 
 if(TARGET kocatalog)
-    foreach(KO_TEST deletetests updatenoticetests rotatesavetests)
+    foreach(KO_TEST deletetests updatenoticetests rotatesavetests renametests)
         if(TARGET ${KO_TEST})
             add_dependencies(${KO_TEST} kocatalog)
             target_compile_definitions(${KO_TEST} PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")
