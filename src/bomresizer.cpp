@@ -363,6 +363,26 @@ QString originalUnknownText(const QString &name)
     return BomResizer::tr("%1: its original's location is unknown").arg(name);
 }
 
+QString smallerUnknownText(const QString &name)
+{
+    //: Resize… can't tell where the smaller photo it made of this photo is (another app moved or
+    //: removed it)
+    return BomResizer::tr("%1: its smaller photo's location is unknown").arg(name);
+}
+
+// Whether anything is at path (a file, or a link)
+bool somethingAt(const Calls &calls, const QString &path)
+{
+    return !calls.identity(path).isEmpty();
+}
+
+// Where Bom expected its smaller photo and found it isn't: the file there instead, as one Bom
+// couldn't check, or with nothing there, that the smaller photo's place is unknown
+QString smallerNotAtText(const Calls &calls, const QString &name, const QString &path)
+{
+    return somethingAt(calls, path) ? uncheckedAtText(name, path) : smallerUnknownText(name);
+}
+
 QString lookInTrashText()
 {
     return BomResizer::tr("The original went to the Trash, but which item it is there couldn't be "
@@ -677,7 +697,7 @@ bool sayWhereOriginalIs(const BomResizeRecord::Original &original, const Calls &
         recovery << originalAtText(name, original.originalAt);
         return true;
     }
-    if (!calls.identity(original.originalAt).isEmpty())
+    if (somethingAt(calls, original.originalAt))
         recovery << uncheckedAtText(name, original.originalAt);
     recovery << originalUnknownText(name);
     return false;
@@ -685,15 +705,26 @@ bool sayWhereOriginalIs(const BomResizeRecord::Original &original, const Calls &
 
 // What is left of an original: kept to try again, and said where, only while its place is checked
 // right now to hold it; else its place is unknown and nothing is kept for it. The smaller photo,
-// set aside, is said where either way.
-void keepOriginal(const BomResizeRecord::Original &original, const Calls &calls,
+// set aside, is said where the same way (else what is there instead, or that its place is unknown,
+// and it is forgotten).
+void keepOriginal(BomResizeRecord::Original original, const Calls &calls,
                   BomResizer::UndoResult &result, BomResizeRecord &left)
 {
     result.left += 1;
+    const QString name = fileName(original.source);
+    const QString aside = original.outputAt != original.output ? original.outputAt : QString();
+    const bool asideHolds = !aside.isEmpty() && calls.holds(aside, original.outputIdentity);
+    if (!aside.isEmpty() && !asideHolds) {
+        original.output.clear();
+        original.outputIdentity.clear();
+        original.outputAt.clear();
+    }
     if (sayWhereOriginalIs(original, calls, result.recovery))
         left.originals.append(original);
-    if (!original.outputAt.isEmpty() && original.outputAt != original.output)
-        result.recovery << outputAtText(fileName(original.source), original.outputAt);
+    if (asideHolds)
+        result.recovery << outputAtText(name, aside);
+    else if (!aside.isEmpty())
+        result.recovery << smallerNotAtText(calls, name, aside);
 }
 
 // Puts one original back: only the file it left, from where it left it, and only over nothing;
@@ -721,7 +752,8 @@ void undoOriginal(BomResizeRecord::Original original, const Calls &calls,
         }
         if (moved == Moved::Unverified) {
             // It left the photo's name, but what has the hidden one couldn't be checked: not Bom's
-            result.recovery << uncheckedAtText(name, aside);
+            // (or nothing there: its place is unknown)
+            result.recovery << smallerNotAtText(calls, name, aside);
             original.output.clear();
             original.outputIdentity.clear();
             original.outputAt.clear();
@@ -742,8 +774,8 @@ void undoOriginal(BomResizeRecord::Original original, const Calls &calls,
         if (!ownOutput || original.output.isEmpty() || original.outputAt == original.output)
             return;
         if (!calls.holds(original.outputAt, original.outputIdentity)) {
-            // Not Bom's file any more: said so, and never moved
-            result.recovery << uncheckedAtText(name, original.outputAt);
+            // Not Bom's file any more, or gone: said so, and never moved
+            result.recovery << smallerNotAtText(calls, name, original.outputAt);
             forgetSmaller();
             return;
         }
@@ -752,7 +784,7 @@ void undoOriginal(BomResizeRecord::Original original, const Calls &calls,
         if (home == Moved::Yes) {
             original.outputAt = original.output;
         } else if (home == Moved::Unverified) {
-            result.recovery << uncheckedAtText(name, original.output);
+            result.recovery << smallerNotAtText(calls, name, original.output);
             forgetSmaller();
         }
     };
@@ -779,8 +811,10 @@ void undoOriginal(BomResizeRecord::Original original, const Calls &calls,
         return;
     }
     if (back == Moved::Unverified) {
-        // It left, but what has the photo's name couldn't be checked to be it
-        result.recovery << uncheckedAtText(name, original.source);
+        // It left, but what has the photo's name couldn't be checked to be it (said as a file Bom
+        // couldn't check while something is there; its place is unknown either way)
+        if (somethingAt(calls, original.source))
+            result.recovery << uncheckedAtText(name, original.source);
         keepOriginal(original, calls, result, left);
         return;
     }
@@ -869,7 +903,7 @@ struct BomResizer::Run
             return true;
         }
         const QString name = fileName(original.source);
-        if (!calls.identity(original.originalAt).isEmpty())
+        if (somethingAt(calls, original.originalAt))
             result.recovery << uncheckedAtText(name, original.originalAt);
         result.recovery << originalUnknownText(name);
         return false;
@@ -1249,8 +1283,8 @@ bool BomResizer::saveCopy(Run &run, const Item &item, const QString &temp, const
             made = path;
         } else if (moved == Moved::Unverified) {
             // What has the copy's name couldn't be checked to be the smaller photo: never given
-            // as its copy
-            run.result.recovery << uncheckedAtText(name, path);
+            // as its copy (with nothing there, its place is unknown)
+            run.result.recovery << smallerNotAtText(run.calls, name, path);
             run.fail(name, changingText());
             return false;
         } else if (why != FsStatus::Taken) {
@@ -1353,8 +1387,11 @@ void BomResizer::replaceWith(Run &run, const Item &item, QString temp, const QSt
             !trashed.pathInTrash.isEmpty() && calls.holds(trashed.pathInTrash, original);
     if (!inTrash) {
         run.result.notes << failureLine(name, lookInTrashText());
-        if (!trashed.pathInTrash.isEmpty())
+        // What is at the place it gave instead, or with nothing there, that its place is unknown
+        if (somethingAt(calls, trashed.pathInTrash))
             run.result.recovery << uncheckedAtText(name, trashed.pathInTrash);
+        else if (!trashed.pathInTrash.isEmpty())
+            run.result.recovery << originalUnknownText(name);
     }
 
     // 4. The smaller photo takes the final name, never over another file, checked to be the file
@@ -1382,8 +1419,11 @@ void BomResizer::replaceWith(Run &run, const Item &item, QString temp, const QSt
             return;
         }
         if (back == Moved::Unverified) {
-            // It left the Trash, but what has its name couldn't be checked to be it
-            run.result.recovery << uncheckedAtText(name, item.source) << originalUnknownText(name);
+            // It left the Trash, but what has its name couldn't be checked to be it (said as a
+            // file Bom couldn't check while something is there): its place is unknown
+            if (somethingAt(calls, item.source))
+                run.result.recovery << uncheckedAtText(name, item.source);
+            run.result.recovery << originalUnknownText(name);
             saveCopy(run, item, temp, written, CopyReason::Other);
             return;
         }
@@ -1398,7 +1438,7 @@ void BomResizer::replaceWith(Run &run, const Item &item, QString temp, const QSt
     if (placed == Moved::Unverified) {
         // What has the final name couldn't be checked to be the smaller photo: never taken for it
         run.fail(name, changingText());
-        run.result.recovery << uncheckedAtText(name, output);
+        run.result.recovery << smallerNotAtText(calls, name, output);
         return;
     }
     // Another file took the name meanwhile (or no permission): the smaller photo is a copy

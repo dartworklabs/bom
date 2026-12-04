@@ -843,71 +843,77 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="unfinished">%1: originaali asukoht pole teada</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="368"/>
+        <location filename="../src/bomresizer.cpp" line="370"/>
+        <source>%1: its smaller photo&apos;s location is unknown</source>
+        <extracomment>Resize… can&apos;t tell where the smaller photo it made of this photo is (another app moved or removed it)</extracomment>
+        <translation type="unfinished">%1: vähendatud foto asukoht pole teada</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="388"/>
         <source>The original went to the Trash, but which item it is there couldn&apos;t be told; look for it in the Trash.</source>
         <translation type="unfinished">Originaal läks prügikasti, kuid ei saanud teada, milline üksus see on; otsige seda prügikastist.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="375"/>
+        <location filename="../src/bomresizer.cpp" line="395"/>
         <source>Another file has its name now.</source>
         <extracomment>Why Undo couldn&apos;t put an original back: another file has the photo&apos;s name now</extracomment>
         <translation type="unfinished">Selle nimi on nüüd teisel failil.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="382"/>
+        <location filename="../src/bomresizer.cpp" line="402"/>
         <source>Bom can&apos;t move it back from where the Trash keeps it; put it back from the Trash.</source>
         <extracomment>Why Undo couldn&apos;t put an original back: the Trash keeps it on another disk, from where Bom can&apos;t move it back; the Trash&apos;s own Put Back can</extracomment>
         <translation type="unfinished">Bom ei saa seda tagasi tuua sealt, kus prügikast seda hoiab; taasta see prügikastist.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="389"/>
+        <location filename="../src/bomresizer.cpp" line="409"/>
         <source>It couldn&apos;t be moved back.</source>
         <extracomment>Why Undo couldn&apos;t put a photo back (no permission, say)</extracomment>
         <translation type="unfinished">Seda ei saanud tagasi panna.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="395"/>
+        <location filename="../src/bomresizer.cpp" line="415"/>
         <source>It couldn&apos;t be removed.</source>
         <extracomment>Why Undo couldn&apos;t remove a smaller copy it saved (no permission, say)</extracomment>
         <translation type="unfinished">Seda ei saanud eemaldada.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="402"/>
+        <location filename="../src/bomresizer.cpp" line="422"/>
         <source>Files can&apos;t be swapped safely in this folder, so a copy was saved.</source>
         <extracomment>Why Resize… saved a copy instead of replacing the original: this folder&apos;s disk (FAT, exFAT, some network disks) can&apos;t move a file without the risk of replacing another one</extracomment>
         <translation type="unfinished">Selles kaustas ei saa faile ohutult vahetada, seega salvestati koopia.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="409"/>
+        <location filename="../src/bomresizer.cpp" line="429"/>
         <source>It couldn&apos;t take the original&apos;s place, so a copy was saved.</source>
         <extracomment>Why Resize… saved a copy instead of replacing the original: the original couldn&apos;t be moved aside, or the smaller photo couldn&apos;t take its name (no permission, say)</extracomment>
         <translation type="unfinished">See ei saanud originaali asemele asuda, seega salvestati koopia.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="619"/>
+        <location filename="../src/bomresizer.cpp" line="639"/>
         <source>A file couldn&apos;t be moved in its folder.</source>
         <extracomment>Why Resize… couldn&apos;t do a photo: a file couldn&apos;t be moved in the photo&apos;s folder, for a reason the system didn&apos;t give (when it gives one, that is shown instead)</extracomment>
         <translation type="unfinished">Faili ei saanud selle kaustas teisaldada.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1185"/>
+        <location filename="../src/bomresizer.cpp" line="1219"/>
         <source>It isn&apos;t larger than the size chosen, so it was left as it is.</source>
         <translation type="unfinished">See pole valitud suurusest suurem, seega jäeti see nagu oli.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1193"/>
+        <location filename="../src/bomresizer.cpp" line="1227"/>
         <location filename="../src/qvcocoaresize.mm" line="101"/>
         <source>This photo couldn&apos;t be read.</source>
         <translation type="unfinished">Seda fotot ei saanud lugeda.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1218"/>
-        <location filename="../src/bomresizer.cpp" line="1262"/>
+        <location filename="../src/bomresizer.cpp" line="1252"/>
+        <location filename="../src/bomresizer.cpp" line="1296"/>
         <source>The copy couldn&apos;t be saved.</source>
         <translation type="unfinished">Koopiat ei saanud salvestada.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1224"/>
+        <location filename="../src/bomresizer.cpp" line="1258"/>
         <source>Saved without when and where it was taken, or the camera.</source>
         <extracomment>A note after Resize…: this photo was saved without its date, place and camera</extracomment>
         <translation type="unfinished">Salvestatud ilma pildistamise aja, koha ja kaamerata.</translation>
@@ -918,7 +924,7 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="obsolete">Originaal ei saanud oma nime tagasi. Võta tagasi paneb selle tagasi.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1344"/>
+        <location filename="../src/bomresizer.cpp" line="1378"/>
         <source>There is no Trash here.</source>
         <translation type="unfinished">Siin pole prügikasti.</translation>
     </message>
@@ -928,95 +934,95 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="obsolete">Prügikast ei saanud originaali vastu võtta ja originaal ei saanud oma nime tagasi. Võta tagasi paneb selle tagasi.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1471"/>
+        <location filename="../src/bomresizer.cpp" line="1511"/>
         <source>Saved a Copy</source>
         <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
         <translation type="unfinished">Koopia salvestatud</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1474"/>
+        <location filename="../src/bomresizer.cpp" line="1514"/>
         <source>Saved %1 Copies</source>
         <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
         <translation type="unfinished">%1 koopiat salvestatud</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1478"/>
+        <location filename="../src/bomresizer.cpp" line="1518"/>
         <source>Couldn&apos;t resize it</source>
         <extracomment>The note when Resize… couldn&apos;t replace a photo, whose original Undo brings back</extracomment>
         <translation type="unfinished">Suurust ei saanud muuta</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1483"/>
+        <location filename="../src/bomresizer.cpp" line="1523"/>
         <source>Resized</source>
         <extracomment>The note after making a photo smaller in place of the original</extracomment>
         <translation type="unfinished">Suurus muudetud</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1486"/>
+        <location filename="../src/bomresizer.cpp" line="1526"/>
         <source>Resized %1 Photos</source>
         <extracomment>The note after making several photos smaller in place of their originals</extracomment>
         <translation type="unfinished">%1 foto suurus muudetud</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1493"/>
+        <location filename="../src/bomresizer.cpp" line="1533"/>
         <source>Couldn&apos;t use the Trash, so saved a copy</source>
         <extracomment>The note when the Trash couldn&apos;t take the original, so a smaller copy was saved beside it instead (nothing is replaced for good)</extracomment>
         <translation type="unfinished">Prügikasti ei saanud kasutada, seega salvestati koopia</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1496"/>
+        <location filename="../src/bomresizer.cpp" line="1536"/>
         <source>Couldn&apos;t use the Trash, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation type="unfinished">Prügikasti ei saanud kasutada, seega salvestati %1 koopiat</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1501"/>
+        <location filename="../src/bomresizer.cpp" line="1541"/>
         <source>Couldn&apos;t replace it, so saved a copy</source>
         <extracomment>The note when the original couldn&apos;t be replaced for another reason than the Trash (a folder that can&apos;t swap files safely, no permission), so a smaller copy was saved</extracomment>
         <translation type="unfinished">Ei saanud asendada, seega salvestati koopia</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1504"/>
+        <location filename="../src/bomresizer.cpp" line="1544"/>
         <source>Couldn&apos;t replace them, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation type="unfinished">Ei saanud asendada, seega salvestati %1 koopiat</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1508"/>
+        <location filename="../src/bomresizer.cpp" line="1548"/>
         <source>Resized %1, saved %2 as copies</source>
         <extracomment>The note when some photos were made smaller in place of their originals and others, whose originals couldn&apos;t be replaced, were saved as copies</extracomment>
         <translation type="unfinished">%1 vähendatud, %2 salvestatud koopiana</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1515"/>
+        <location filename="../src/bomresizer.cpp" line="1555"/>
         <source>Couldn&apos;t undo it</source>
         <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">Ei saanud tagasi võtta</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1518"/>
+        <location filename="../src/bomresizer.cpp" line="1558"/>
         <source>Couldn&apos;t undo all of it</source>
         <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">Kõike ei saanud tagasi võtta</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1524"/>
+        <location filename="../src/bomresizer.cpp" line="1564"/>
         <source>Try Again</source>
         <extracomment>The action on the note after an Undo that couldn&apos;t put everything back yet</extracomment>
         <translation type="unfinished">Proovi uuesti</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1530"/>
+        <location filename="../src/bomresizer.cpp" line="1570"/>
         <source>Couldn&apos;t resize %1.</source>
         <translation type="unfinished">%1 suurust ei saanud muuta.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1531"/>
+        <location filename="../src/bomresizer.cpp" line="1571"/>
         <source>Couldn&apos;t resize %1 photos.</source>
         <translation type="unfinished">%1 foto suurust ei saanud muuta.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1537"/>
+        <location filename="../src/bomresizer.cpp" line="1577"/>
         <source>Resize</source>
         <extracomment>The title of the message after Resize… with photos it couldn&apos;t do, or put back</extracomment>
         <translation type="unfinished">Muuda suurust</translation>

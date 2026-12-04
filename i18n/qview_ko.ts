@@ -863,71 +863,77 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation>%1: 원본 위치를 알 수 없어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="368"/>
+        <location filename="../src/bomresizer.cpp" line="370"/>
+        <source>%1: its smaller photo&apos;s location is unknown</source>
+        <extracomment>Resize… can&apos;t tell where the smaller photo it made of this photo is (another app moved or removed it)</extracomment>
+        <translation>%1: 작은 사진 위치를 알 수 없어요</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="388"/>
         <source>The original went to the Trash, but which item it is there couldn&apos;t be told; look for it in the Trash.</source>
         <translation>원본은 휴지통으로 갔지만 어느 항목인지 확인할 수 없어요. 휴지통에서 찾아 주세요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="375"/>
+        <location filename="../src/bomresizer.cpp" line="395"/>
         <source>Another file has its name now.</source>
         <extracomment>Why Undo couldn&apos;t put an original back: another file has the photo&apos;s name now</extracomment>
         <translation>지금은 다른 파일이 그 이름을 쓰고 있어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="382"/>
+        <location filename="../src/bomresizer.cpp" line="402"/>
         <source>Bom can&apos;t move it back from where the Trash keeps it; put it back from the Trash.</source>
         <extracomment>Why Undo couldn&apos;t put an original back: the Trash keeps it on another disk, from where Bom can&apos;t move it back; the Trash&apos;s own Put Back can</extracomment>
         <translation>휴지통이 보관한 곳에서 Bom이 되돌릴 수 없어요. 휴지통에서 직접 되돌려 주세요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="389"/>
+        <location filename="../src/bomresizer.cpp" line="409"/>
         <source>It couldn&apos;t be moved back.</source>
         <extracomment>Why Undo couldn&apos;t put a photo back (no permission, say)</extracomment>
         <translation>되돌려 옮기지 못했어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="395"/>
+        <location filename="../src/bomresizer.cpp" line="415"/>
         <source>It couldn&apos;t be removed.</source>
         <extracomment>Why Undo couldn&apos;t remove a smaller copy it saved (no permission, say)</extracomment>
         <translation>지우지 못했어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="402"/>
+        <location filename="../src/bomresizer.cpp" line="422"/>
         <source>Files can&apos;t be swapped safely in this folder, so a copy was saved.</source>
         <extracomment>Why Resize… saved a copy instead of replacing the original: this folder&apos;s disk (FAT, exFAT, some network disks) can&apos;t move a file without the risk of replacing another one</extracomment>
         <translation>이 폴더에서는 파일을 안전하게 바꿔 놓을 수 없어 사본으로 저장했어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="409"/>
+        <location filename="../src/bomresizer.cpp" line="429"/>
         <source>It couldn&apos;t take the original&apos;s place, so a copy was saved.</source>
         <extracomment>Why Resize… saved a copy instead of replacing the original: the original couldn&apos;t be moved aside, or the smaller photo couldn&apos;t take its name (no permission, say)</extracomment>
         <translation>원본 자리에 놓지 못해 사본으로 저장했어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="619"/>
+        <location filename="../src/bomresizer.cpp" line="639"/>
         <source>A file couldn&apos;t be moved in its folder.</source>
         <extracomment>Why Resize… couldn&apos;t do a photo: a file couldn&apos;t be moved in the photo&apos;s folder, for a reason the system didn&apos;t give (when it gives one, that is shown instead)</extracomment>
         <translation>폴더에서 파일을 옮기지 못했어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1185"/>
+        <location filename="../src/bomresizer.cpp" line="1219"/>
         <source>It isn&apos;t larger than the size chosen, so it was left as it is.</source>
         <translation>고른 크기보다 크지 않아 그대로 두었어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1193"/>
+        <location filename="../src/bomresizer.cpp" line="1227"/>
         <location filename="../src/qvcocoaresize.mm" line="101"/>
         <source>This photo couldn&apos;t be read.</source>
         <translation>이 사진을 읽을 수 없어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1218"/>
-        <location filename="../src/bomresizer.cpp" line="1262"/>
+        <location filename="../src/bomresizer.cpp" line="1252"/>
+        <location filename="../src/bomresizer.cpp" line="1296"/>
         <source>The copy couldn&apos;t be saved.</source>
         <translation>사본을 저장할 수 없어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1224"/>
+        <location filename="../src/bomresizer.cpp" line="1258"/>
         <source>Saved without when and where it was taken, or the camera.</source>
         <extracomment>A note after Resize…: this photo was saved without its date, place and camera</extracomment>
         <translation>찍은 날짜·장소·카메라 정보 없이 저장했어요.</translation>
@@ -938,7 +944,7 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="vanished">원본을 원래 이름으로 되돌리지 못했어요. 실행 취소로 되돌릴 수 있어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1344"/>
+        <location filename="../src/bomresizer.cpp" line="1378"/>
         <source>There is no Trash here.</source>
         <translation>여기에는 휴지통이 없어요.</translation>
     </message>
@@ -948,95 +954,95 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="vanished">원본을 휴지통에 넣지 못했고 원래 이름으로도 되돌리지 못했어요. 실행 취소로 되돌릴 수 있어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1471"/>
+        <location filename="../src/bomresizer.cpp" line="1511"/>
         <source>Saved a Copy</source>
         <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
         <translation>사본을 저장했어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1474"/>
+        <location filename="../src/bomresizer.cpp" line="1514"/>
         <source>Saved %1 Copies</source>
         <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
         <translation>사본 %1장을 저장했어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1478"/>
+        <location filename="../src/bomresizer.cpp" line="1518"/>
         <source>Couldn&apos;t resize it</source>
         <extracomment>The note when Resize… couldn&apos;t replace a photo, whose original Undo brings back</extracomment>
         <translation>크기를 줄이지 못했어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1483"/>
+        <location filename="../src/bomresizer.cpp" line="1523"/>
         <source>Resized</source>
         <extracomment>The note after making a photo smaller in place of the original</extracomment>
         <translation>크기를 줄였어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1486"/>
+        <location filename="../src/bomresizer.cpp" line="1526"/>
         <source>Resized %1 Photos</source>
         <extracomment>The note after making several photos smaller in place of their originals</extracomment>
         <translation>사진 %1장의 크기를 줄였어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1493"/>
+        <location filename="../src/bomresizer.cpp" line="1533"/>
         <source>Couldn&apos;t use the Trash, so saved a copy</source>
         <extracomment>The note when the Trash couldn&apos;t take the original, so a smaller copy was saved beside it instead (nothing is replaced for good)</extracomment>
         <translation>휴지통을 쓸 수 없어 사본으로 저장했어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1496"/>
+        <location filename="../src/bomresizer.cpp" line="1536"/>
         <source>Couldn&apos;t use the Trash, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation>휴지통을 쓸 수 없어 사본 %1장으로 저장했어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1501"/>
+        <location filename="../src/bomresizer.cpp" line="1541"/>
         <source>Couldn&apos;t replace it, so saved a copy</source>
         <extracomment>The note when the original couldn&apos;t be replaced for another reason than the Trash (a folder that can&apos;t swap files safely, no permission), so a smaller copy was saved</extracomment>
         <translation>원본을 바꾸지 못해 사본으로 저장했어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1504"/>
+        <location filename="../src/bomresizer.cpp" line="1544"/>
         <source>Couldn&apos;t replace them, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation>원본을 바꾸지 못해 사본 %1장으로 저장했어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1508"/>
+        <location filename="../src/bomresizer.cpp" line="1548"/>
         <source>Resized %1, saved %2 as copies</source>
         <extracomment>The note when some photos were made smaller in place of their originals and others, whose originals couldn&apos;t be replaced, were saved as copies</extracomment>
         <translation>%1장은 줄이고 %2장은 사본으로 저장했어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1515"/>
+        <location filename="../src/bomresizer.cpp" line="1555"/>
         <source>Couldn&apos;t undo it</source>
         <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
         <translation>되돌리지 못했어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1518"/>
+        <location filename="../src/bomresizer.cpp" line="1558"/>
         <source>Couldn&apos;t undo all of it</source>
         <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
         <translation>일부는 되돌리지 못했어요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1524"/>
+        <location filename="../src/bomresizer.cpp" line="1564"/>
         <source>Try Again</source>
         <extracomment>The action on the note after an Undo that couldn&apos;t put everything back yet</extracomment>
         <translation>다시 시도</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1530"/>
+        <location filename="../src/bomresizer.cpp" line="1570"/>
         <source>Couldn&apos;t resize %1.</source>
         <translation>%1의 크기를 줄이지 못했어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1531"/>
+        <location filename="../src/bomresizer.cpp" line="1571"/>
         <source>Couldn&apos;t resize %1 photos.</source>
         <translation>사진 %1장의 크기를 줄이지 못했어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1537"/>
+        <location filename="../src/bomresizer.cpp" line="1577"/>
         <source>Resize</source>
         <extracomment>The title of the message after Resize… with photos it couldn&apos;t do, or put back</extracomment>
         <translation>크기 조절</translation>

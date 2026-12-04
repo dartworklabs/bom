@@ -853,71 +853,77 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="unfinished">%1: de locatie van het origineel is onbekend</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="368"/>
+        <location filename="../src/bomresizer.cpp" line="370"/>
+        <source>%1: its smaller photo&apos;s location is unknown</source>
+        <extracomment>Resize… can&apos;t tell where the smaller photo it made of this photo is (another app moved or removed it)</extracomment>
+        <translation type="unfinished">%1: de locatie van de verkleinde foto is onbekend</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="388"/>
         <source>The original went to the Trash, but which item it is there couldn&apos;t be told; look for it in the Trash.</source>
         <translation type="unfinished">Het origineel is naar de prullenmand gegaan, maar welk onderdeel het daar is, kon niet worden vastgesteld; zoek het in de prullenmand.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="375"/>
+        <location filename="../src/bomresizer.cpp" line="395"/>
         <source>Another file has its name now.</source>
         <extracomment>Why Undo couldn&apos;t put an original back: another file has the photo&apos;s name now</extracomment>
         <translation type="unfinished">Een ander bestand heeft nu die naam.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="382"/>
+        <location filename="../src/bomresizer.cpp" line="402"/>
         <source>Bom can&apos;t move it back from where the Trash keeps it; put it back from the Trash.</source>
         <extracomment>Why Undo couldn&apos;t put an original back: the Trash keeps it on another disk, from where Bom can&apos;t move it back; the Trash&apos;s own Put Back can</extracomment>
         <translation type="unfinished">Bom kan het niet terugzetten vanaf de plek waar de prullenmand het bewaart; zet het terug vanuit de prullenmand.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="389"/>
+        <location filename="../src/bomresizer.cpp" line="409"/>
         <source>It couldn&apos;t be moved back.</source>
         <extracomment>Why Undo couldn&apos;t put a photo back (no permission, say)</extracomment>
         <translation type="unfinished">Het kon niet worden teruggezet.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="395"/>
+        <location filename="../src/bomresizer.cpp" line="415"/>
         <source>It couldn&apos;t be removed.</source>
         <extracomment>Why Undo couldn&apos;t remove a smaller copy it saved (no permission, say)</extracomment>
         <translation type="unfinished">Het kon niet worden verwijderd.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="402"/>
+        <location filename="../src/bomresizer.cpp" line="422"/>
         <source>Files can&apos;t be swapped safely in this folder, so a copy was saved.</source>
         <extracomment>Why Resize… saved a copy instead of replacing the original: this folder&apos;s disk (FAT, exFAT, some network disks) can&apos;t move a file without the risk of replacing another one</extracomment>
         <translation type="unfinished">In deze map kunnen bestanden niet veilig worden verwisseld, daarom is een kopie bewaard.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="409"/>
+        <location filename="../src/bomresizer.cpp" line="429"/>
         <source>It couldn&apos;t take the original&apos;s place, so a copy was saved.</source>
         <extracomment>Why Resize… saved a copy instead of replacing the original: the original couldn&apos;t be moved aside, or the smaller photo couldn&apos;t take its name (no permission, say)</extracomment>
         <translation type="unfinished">Het kon de plaats van het origineel niet innemen, daarom is een kopie bewaard.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="619"/>
+        <location filename="../src/bomresizer.cpp" line="639"/>
         <source>A file couldn&apos;t be moved in its folder.</source>
         <extracomment>Why Resize… couldn&apos;t do a photo: a file couldn&apos;t be moved in the photo&apos;s folder, for a reason the system didn&apos;t give (when it gives one, that is shown instead)</extracomment>
         <translation type="unfinished">Een bestand kon niet worden verplaatst in zijn map.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1185"/>
+        <location filename="../src/bomresizer.cpp" line="1219"/>
         <source>It isn&apos;t larger than the size chosen, so it was left as it is.</source>
         <translation type="unfinished">Hij is niet groter dan de gekozen grootte en is daarom gelaten zoals hij was.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1193"/>
+        <location filename="../src/bomresizer.cpp" line="1227"/>
         <location filename="../src/qvcocoaresize.mm" line="101"/>
         <source>This photo couldn&apos;t be read.</source>
         <translation type="unfinished">Deze foto kon niet worden gelezen.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1218"/>
-        <location filename="../src/bomresizer.cpp" line="1262"/>
+        <location filename="../src/bomresizer.cpp" line="1252"/>
+        <location filename="../src/bomresizer.cpp" line="1296"/>
         <source>The copy couldn&apos;t be saved.</source>
         <translation type="unfinished">De kopie kon niet worden bewaard.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1224"/>
+        <location filename="../src/bomresizer.cpp" line="1258"/>
         <source>Saved without when and where it was taken, or the camera.</source>
         <extracomment>A note after Resize…: this photo was saved without its date, place and camera</extracomment>
         <translation type="unfinished">Bewaard zonder datum, plaats van opname en camera.</translation>
@@ -928,7 +934,7 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="obsolete">Het origineel kon zijn naam niet terugkrijgen. Ongedaan maken zet het terug.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1344"/>
+        <location filename="../src/bomresizer.cpp" line="1378"/>
         <source>There is no Trash here.</source>
         <translation type="unfinished">Hier is geen prullenmand.</translation>
     </message>
@@ -938,95 +944,95 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="obsolete">De prullenmand kon het origineel niet opnemen en het kon zijn naam niet terugkrijgen. Ongedaan maken zet het terug.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1471"/>
+        <location filename="../src/bomresizer.cpp" line="1511"/>
         <source>Saved a Copy</source>
         <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
         <translation type="unfinished">Kopie bewaard</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1474"/>
+        <location filename="../src/bomresizer.cpp" line="1514"/>
         <source>Saved %1 Copies</source>
         <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
         <translation type="unfinished">%1 kopieën bewaard</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1478"/>
+        <location filename="../src/bomresizer.cpp" line="1518"/>
         <source>Couldn&apos;t resize it</source>
         <extracomment>The note when Resize… couldn&apos;t replace a photo, whose original Undo brings back</extracomment>
         <translation type="unfinished">Kon niet worden verkleind</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1483"/>
+        <location filename="../src/bomresizer.cpp" line="1523"/>
         <source>Resized</source>
         <extracomment>The note after making a photo smaller in place of the original</extracomment>
         <translation type="unfinished">Verkleind</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1486"/>
+        <location filename="../src/bomresizer.cpp" line="1526"/>
         <source>Resized %1 Photos</source>
         <extracomment>The note after making several photos smaller in place of their originals</extracomment>
         <translation type="unfinished">%1 foto&apos;s verkleind</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1493"/>
+        <location filename="../src/bomresizer.cpp" line="1533"/>
         <source>Couldn&apos;t use the Trash, so saved a copy</source>
         <extracomment>The note when the Trash couldn&apos;t take the original, so a smaller copy was saved beside it instead (nothing is replaced for good)</extracomment>
         <translation type="unfinished">Prullenmand niet beschikbaar, dus een kopie bewaard</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1496"/>
+        <location filename="../src/bomresizer.cpp" line="1536"/>
         <source>Couldn&apos;t use the Trash, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation type="unfinished">Prullenmand niet beschikbaar, dus %1 kopieën bewaard</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1501"/>
+        <location filename="../src/bomresizer.cpp" line="1541"/>
         <source>Couldn&apos;t replace it, so saved a copy</source>
         <extracomment>The note when the original couldn&apos;t be replaced for another reason than the Trash (a folder that can&apos;t swap files safely, no permission), so a smaller copy was saved</extracomment>
         <translation type="unfinished">Origineel niet vervangen, daarom kopie bewaard</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1504"/>
+        <location filename="../src/bomresizer.cpp" line="1544"/>
         <source>Couldn&apos;t replace them, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation type="unfinished">Originelen niet vervangen, daarom %1 kopieën bewaard</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1508"/>
+        <location filename="../src/bomresizer.cpp" line="1548"/>
         <source>Resized %1, saved %2 as copies</source>
         <extracomment>The note when some photos were made smaller in place of their originals and others, whose originals couldn&apos;t be replaced, were saved as copies</extracomment>
         <translation type="unfinished">%1 verkleind, %2 als kopie bewaard</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1515"/>
+        <location filename="../src/bomresizer.cpp" line="1555"/>
         <source>Couldn&apos;t undo it</source>
         <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">Kon niet ongedaan worden gemaakt</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1518"/>
+        <location filename="../src/bomresizer.cpp" line="1558"/>
         <source>Couldn&apos;t undo all of it</source>
         <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">Kon niet helemaal ongedaan worden gemaakt</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1524"/>
+        <location filename="../src/bomresizer.cpp" line="1564"/>
         <source>Try Again</source>
         <extracomment>The action on the note after an Undo that couldn&apos;t put everything back yet</extracomment>
         <translation type="unfinished">Opnieuw proberen</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1530"/>
+        <location filename="../src/bomresizer.cpp" line="1570"/>
         <source>Couldn&apos;t resize %1.</source>
         <translation type="unfinished">Kon %1 niet verkleinen.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1531"/>
+        <location filename="../src/bomresizer.cpp" line="1571"/>
         <source>Couldn&apos;t resize %1 photos.</source>
         <translation type="unfinished">Kon %1 foto&apos;s niet verkleinen.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1537"/>
+        <location filename="../src/bomresizer.cpp" line="1577"/>
         <source>Resize</source>
         <extracomment>The title of the message after Resize… with photos it couldn&apos;t do, or put back</extracomment>
         <translation type="unfinished">Formaat wijzigen</translation>
