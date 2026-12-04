@@ -1154,6 +1154,7 @@ void BomResizer::cancel()
         run->cancelled.storeRelaxed(1);
 }
 
+#ifdef QV_BUILDING_TESTS
 void BomResizer::stopForQuit()
 {
     {
@@ -1165,6 +1166,7 @@ void BomResizer::stopForQuit()
         run->cancelled.storeRelaxed(1);
     waitAndClean(key);
 }
+#endif
 
 void BomResizer::stopAllForQuit()
 {
