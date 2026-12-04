@@ -107,6 +107,8 @@ struct FakeWriter
     QList<Call> calls;
     QHash<QString, int> orientations;
     Status answer = Status::Saved;
+    // Answers for the next writes, one each, before answer
+    QList<Status> nextAnswers;
     QSemaphore *gate = nullptr;
     QAtomicInt held;
 
@@ -130,8 +132,9 @@ struct FakeWriter
         SaveResult result;
         const int before = orientations.value(path, 1);
         result.previousOrientation = before;
-        if (answer != Status::Saved) {
-            result.status = answer;
+        const Status told = nextAnswers.isEmpty() ? answer : nextAnswers.takeFirst();
+        if (told != Status::Saved) {
+            result.status = told;
             return result;
         }
         if (!expected.matches(PhotoRotation::identityOf(path))) {
@@ -177,6 +180,7 @@ struct FakeWriter
         calls.clear();
         orientations.clear();
         answer = Status::Saved;
+        nextAnswers.clear();
         gate = nullptr;
     }
 };
@@ -309,6 +313,8 @@ private slots:
     void turnsThatCancelOutKeepTheUndo();
     void aPhotoChangedAndReadAgainStartsItsOwnUndo();
     void turnsJoiningAWaitingUndoKeepItsCheck();
+    void aRefusedUndoWithTurnsEndsItsGroup();
+    void aRefusedTurnEndsItsGroup();
     void filesBomDidntMakeStay();
     void renderPreviews();
 
@@ -1483,6 +1489,166 @@ void RotateSaveTests::turnsJoiningAWaitingUndoKeepItsCheck()
     QCOMPARE(fileCorner(path), QStringLiteral("blue"));
 #endif
     QCOMPARE(fake.callCount(), 3);
+
+    closeWindow(window);
+}
+
+void RotateSaveTests::aRefusedUndoWithTurnsEndsItsGroup()
+{
+    const QStringList photos = makeFolder("refusedundo", 2);
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    BomRotationSaver *saver = useFake(window, 10);
+    QVERIFY(saver);
+    auto *toast = window->findChild<BomToast *>();
+    const QString path = photos.at(0);
+    QVERIFY(openPhoto(window, path));
+
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QTRY_VERIFY(!saver->isBusy(path));
+
+    QSemaphore gate;
+    {
+        QMutexLocker locker(&fake.mutex);
+        fake.gate = &gate;
+    }
+    // On every way out, writes held go, and the gate stays until they are done with it
+    const auto open = qScopeGuard([this, &gate, saver, &path]() {
+        {
+            QMutexLocker locker(&fake.mutex);
+            fake.gate = nullptr;
+        }
+        gate.release(4);
+        QTest::qWaitFor([saver, &path]() { return !saver->isBusy(path); }, 5000);
+    });
+
+    // Turned again, its write taking a while; Undo, and a turn that joins it
+    window->rotateRight();
+    QTRY_COMPARE(fake.held.loadAcquire(), 1);
+    toast->actionButton()->click();
+    window->rotateRight();
+    QTest::qWait(50);
+    gate.release();
+    QTRY_COMPARE(fake.callCount(), 3);
+    QTRY_COMPARE(fake.held.loadAcquire(), 1);
+    QCOMPARE(fake.call(2).orientation, 6);
+    QCOMPARE(fileCorner(path), QStringLiteral("white"));
+
+    // While the Undo and its turn are being written, one more turn waits; then they are refused
+    // (the file isn't the one saved). The turn waiting was given on top of them: it isn't
+    // written, and nothing is offered to undo; the screen keeps it, on screen only.
+    window->rotateRight();
+    QCOMPARE(shownCorner(window), QStringLiteral("white"));
+    QTest::qWait(50);
+    const quint64 refusedGroup = saver->group(path);
+    QVERIFY(refusedGroup != 0);
+    {
+        QMutexLocker locker(&fake.mutex);
+        fake.nextAnswers = { Status::Changed };
+        fake.gate = nullptr;
+    }
+    gate.release();
+    QTRY_VERIFY(!saver->isBusy(path));
+    QTest::qWait(100);
+    QCOMPARE(fake.callCount(), 3);
+    QVERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
+    QVERIFY(toast->actionText().isEmpty());
+    QCOMPARE(fileCorner(path), QStringLiteral("white"));
+    QCOMPARE(shownCorner(window), QStringLiteral("white"));
+    // The group is over: no group stands, and its Undo does nothing at all
+    QCOMPARE(saver->group(path), quint64(0));
+    bool photoChanged = true;
+    QCOMPARE(saver->undo(path, refusedGroup, &photoChanged), -1);
+    QVERIFY(!photoChanged);
+    QTest::qWait(50);
+    QCOMPARE(fake.callCount(), 3);
+
+    // The next turn is a first one: its Undo puts back the orientation the file had just before
+    // its own write
+    window->rotateRight();
+    QCOMPARE(shownCorner(window), QStringLiteral("green"));
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QTRY_VERIFY(!saver->isBusy(path));
+    QCOMPARE(fake.callCount(), 4);
+    QCOMPARE(fake.call(3).quarterTurns, 1);
+    QCOMPARE(fake.call(3).orientation, 0);
+    QCOMPARE(fileCorner(path), QStringLiteral("green"));
+    toast->actionButton()->click();
+    QCOMPARE(shownCorner(window), QStringLiteral("white"));
+    QTRY_COMPARE(fake.callCount(), 5);
+    QCOMPARE(fake.call(4).orientation, 3);
+    QTRY_VERIFY(!saver->isBusy(path));
+    QCOMPARE(fileCorner(path), QStringLiteral("white"));
+    QCOMPARE(shownCorner(window), QStringLiteral("white"));
+    QVERIFY(!noteIs(window, MainWindow::notUndoneText()));
+
+    closeWindow(window);
+}
+
+void RotateSaveTests::aRefusedTurnEndsItsGroup()
+{
+    const QStringList photos = makeFolder("refusedturn", 2);
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    BomRotationSaver *saver = useFake(window, 10);
+    QVERIFY(saver);
+    auto *toast = window->findChild<BomToast *>();
+    const QString path = photos.at(0);
+    QVERIFY(openPhoto(window, path));
+
+    QSemaphore gate;
+    {
+        QMutexLocker locker(&fake.mutex);
+        fake.gate = &gate;
+        fake.nextAnswers = { Status::Changed };
+    }
+    const auto open = qScopeGuard([this, &gate, saver, &path]() {
+        {
+            QMutexLocker locker(&fake.mutex);
+            fake.gate = nullptr;
+        }
+        gate.release(4);
+        QTest::qWaitFor([saver, &path]() { return !saver->isBusy(path); }, 5000);
+    });
+
+    // A turn whose write takes a while, and another turn waiting meanwhile; the first is refused.
+    // The one waiting was given on top of it: it isn't written either, and nothing is offered to
+    // undo; both stay on screen only.
+    window->rotateRight();
+    QTRY_COMPARE(fake.held.loadAcquire(), 1);
+    window->rotateRight();
+    QCOMPARE(shownCorner(window), QStringLiteral("white"));
+    QTest::qWait(50);
+    {
+        QMutexLocker locker(&fake.mutex);
+        fake.gate = nullptr;
+    }
+    gate.release();
+    QTRY_VERIFY(!saver->isBusy(path));
+    QTest::qWait(100);
+    QCOMPARE(fake.callCount(), 1);
+    QVERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
+    QVERIFY(toast->actionText().isEmpty());
+    QCOMPARE(fileCorner(path), QStringLiteral("red"));
+    QCOMPARE(shownCorner(window), QStringLiteral("white"));
+
+    // The next turn is a first one: written alone, and its Undo takes back only it
+    window->rotateRight();
+    QCOMPARE(shownCorner(window), QStringLiteral("green"));
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QTRY_VERIFY(!saver->isBusy(path));
+    QCOMPARE(fake.callCount(), 2);
+    QCOMPARE(fake.call(1).quarterTurns, 1);
+    QCOMPARE(fake.call(1).orientation, 0);
+    QCOMPARE(fileCorner(path), QStringLiteral("blue"));
+    toast->actionButton()->click();
+    QCOMPARE(shownCorner(window), QStringLiteral("white"));
+    QTRY_COMPARE(fake.callCount(), 3);
+    QCOMPARE(fake.call(2).orientation, 1);
+    QTRY_VERIFY(!saver->isBusy(path));
+    QCOMPARE(fileCorner(path), QStringLiteral("red"));
+    QCOMPARE(shownCorner(window), QStringLiteral("white"));
 
     closeWindow(window);
 }

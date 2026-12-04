@@ -20,6 +20,8 @@
 //
 // Turns belong to a group, which one Undo takes back: the turns given while the note for the last
 // ones is still up, or before it comes. Undo writes the orientation the file had before the group.
+// A write that can't be made ends its group: what waits after it (turns, an Undo) is not written
+// and stays on screen only, nothing of the group can be undone, and the next turn starts anew.
 //
 // Where there is no way to write (Windows, Linux, builds without Cocoa) nothing is saved and
 // nothing is said: photos turn on screen only, as before.

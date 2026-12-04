@@ -285,6 +285,13 @@ void BomRotationSaver::finish(const Job &job, const SaveResult &result)
     photo.inFlight = false;
     QVImageCore::endFileWrite(job.path);
 
+    // Writes of a group whose Undo was asked for say nothing: the Undo speaks for them. An Undo
+    // that fails says so, as the screen is back as it was and the file isn't.
+    const bool speaks = job.isUndo ? !result.isSaved() : job.group == photo.group && !photo.undone;
+    // What waited after a write that couldn't be made, and whether an Undo was in it
+    bool droppedWaiting = false;
+    bool droppedUndo = false;
+
     if (result.isSaved()) {
         photo.identity.version = result.version;
         photo.identity.changeTime = result.changeTime;
@@ -293,24 +300,50 @@ void BomRotationSaver::finish(const Job &job, const SaveResult &result)
             photo.groupOrigin = result.previousOrientation;
     } else {
         qInfo().noquote() << "Couldn't save the rotation of" << job.path << "-" << result.detail;
+        // A write that couldn't be made ends its photo's group. Whatever waits was given on top of
+        // what it would have left (turns, an Undo, turns joined to one): none of it is written, the
+        // screen keeps it, on screen only, and nothing of the group can be undone. The next turn
+        // starts a group of its own, whose Undo puts back what its own first write finds. The
+        // file's change time isn't known until a write tells it.
+        droppedWaiting = photo.hasPending;
+        droppedUndo = photo.hasPending && photo.pendingNeedsSavedFile;
+        photo.hasPending = false;
+        photo.pendingTurns = 0;
+        photo.pendingOrientation = 0;
+        photo.pendingIsUndo = false;
+        photo.pendingNeedsSavedFile = false;
+        photo.group = 0;
+        photo.groupTurns = 0;
+        photo.groupOrigin = 0;
+        photo.undone = false;
+        photo.identity.changeTime = -1;
+        ready.removeAll(job.path);
+        if (coalescingPath == job.path) {
+            coalesceTimer.stop();
+            coalescingPath.clear();
+        }
     }
-    // Writes of a group whose Undo was asked for say nothing: the Undo speaks for them. An Undo
-    // that fails says so, as the screen is back as it was and the file isn't.
-    const bool speaks = job.isUndo ? !result.isSaved() : job.group == photo.group && !photo.undone;
 
     // Nothing of photo is used below: those told may turn photos again
     if (result.isSaved())
         emit fileWritten(job.path, result.turns(), result.version);
     else if (result.status != SaveResult::Status::Changed)
         emit fileWritten(job.path, 0, job.expected.version); // as it was
-    if (!speaks)
-        return;
-    if (job.isUndo)
-        emit undoNotSaved(job.path, job.group, result.status);
-    else if (result.isSaved())
-        emit rotationSaved(job.path, job.group);
-    else
-        emit rotationNotSaved(job.path, job.group, result.status);
+    if (speaks) {
+        if (job.isUndo)
+            emit undoNotSaved(job.path, job.group, result.status);
+        else if (result.isSaved())
+            emit rotationSaved(job.path, job.group);
+        else
+            emit rotationNotSaved(job.path, job.group, result.status);
+    } else if (droppedWaiting) {
+        // This write was one the Undo or a newer group spoke for, but what waited is not written
+        // either: that is said once, as for the Undo it held, or for turns
+        if (droppedUndo)
+            emit undoNotSaved(job.path, job.group, result.status);
+        else
+            emit rotationNotSaved(job.path, job.group, result.status);
+    }
 }
 
 void BomRotationSaver::settle(const QString &path)
