@@ -1,26 +1,46 @@
 #include "bomresizer.h"
 
+#include "qvimagecore.h"
+
+#include <QAbstractButton>
 #include <QAtomicInt>
 #include <QCoreApplication>
+#include <QDeadlineTimer>
 #include <QDir>
-#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QImageReader>
 #include <QMessageBox>
 #include <QMutex>
 #include <QPointer>
+#include <QSet>
 #include <QTemporaryFile>
-#include <QThread>
 #include <QThreadPool>
 #include <QUuid>
 #include <QVector>
+#include <QWaitCondition>
+
+#include <cerrno>
+#include <cstdio>
+
+#ifdef Q_OS_UNIX
+#  include <fcntl.h>
+#  include <sys/stat.h>
+#  include <unistd.h>
+#endif
+#if defined Q_OS_LINUX
+#  include <sys/syscall.h>
+#endif
+#ifdef Q_OS_WIN
+#  include <windows.h>
+#endif
 
 namespace {
 
 // Resize…'s threads: the window's reads and size estimates, the jobs and Undo. Never deleted: a
 // pool's destructor waits for its work, and quitting must not wait for a read stuck on a cloud
-// drive.
+// drive (stopForQuit waits a bounded time instead).
 QThreadPool *resizePool()
 {
     static QThreadPool *const pool = []() {
@@ -38,36 +58,134 @@ QAtomicInt &quitting()
     return flag;
 }
 
+// What each resizer has under way, for quitting to wait on, and the hidden files this session made
+// that haven't taken their names yet. Never deleted (work may end after everything else).
+struct Activity
+{
+    QMutex mutex;
+    QWaitCondition changed;
+    // Photos (or Undo entries) under way, by resizer
+    QHash<quint64, int> busy;
+    // Resizers whose app is quitting, or all of them: nothing new starts, nothing is written
+    QSet<quint64> quitting;
+    bool allQuitting = false;
+    // Hidden file → the resizer that made it and which file it was then
+    QHash<QString, QPair<quint64, QString>> temps;
+};
+
+Activity &activity()
+{
+    static Activity *const shared = new Activity;
+    return *shared;
+}
+
 // What finished work hands its answer to, on the GUI thread: made there before the first work
-// starts and never deleted, so work that ends late always has somewhere to post to
+// starts and never deleted, so work that ends late always has somewhere to post to. As the app
+// quits, every resizer's work stops (a window closed earlier may have left its job going).
 QObject *guiReceiver()
 {
     static QObject *const receiver = []() {
         auto *object = new QObject;
         if (QCoreApplication *app = QCoreApplication::instance()) {
-            const auto stop = []() { quitting().storeRelaxed(1); };
-            QObject::connect(app, &QCoreApplication::aboutToQuit, object, stop);
-            QObject::connect(app, &QObject::destroyed, object, stop);
+            QObject::connect(app, &QCoreApplication::aboutToQuit, object, []() {
+                quitting().storeRelaxed(1);
+                BomResizer::stopAllForQuit();
+            });
+            QObject::connect(app, &QObject::destroyed, object,
+                             []() { quitting().storeRelaxed(1); });
         }
         return object;
     }();
     return receiver;
 }
 
-// Which file is at a path when no one says how to tell (tests without MainWindow's): its size and
-// modification time
-QString plainIdentity(const QString &path)
+quint64 newKey()
 {
-    const QFileInfo info(path);
-    if (!info.exists())
-        return {};
-    return QStringLiteral("%1:%2").arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch());
+    static QAtomicInt next(1);
+    return quint64(next.fetchAndAddRelaxed(1));
 }
 
-bool plainRename(const QString &from, const QString &to)
+void beginWork(quint64 key)
 {
-    // Never over another file (QFile::rename refuses one that is there)
-    return QFile::rename(from, to);
+    Activity &a = activity();
+    const QMutexLocker lock(&a.mutex);
+    a.busy[key] += 1;
+}
+
+void endWork(quint64 key)
+{
+    Activity &a = activity();
+    const QMutexLocker lock(&a.mutex);
+    a.busy[key] -= 1;
+    a.changed.wakeAll();
+}
+
+bool isQuitting(quint64 key)
+{
+    Activity &a = activity();
+    const QMutexLocker lock(&a.mutex);
+    return a.allQuitting || a.quitting.contains(key);
+}
+
+// Waits, at most msec and without an event loop, for the photos (or Undo entries) under way of the
+// resizers given (all of them for 0) to finish their steps, then removes the hidden files those
+// made and still have, each while it is still the file it made
+void waitAndClean(quint64 key, int msec)
+{
+    Activity &a = activity();
+    const auto isMine = [key](quint64 other) { return key == 0 || other == key; };
+    const QDeadlineTimer deadline(msec);
+    const QMutexLocker lock(&a.mutex);
+    const auto busy = [&a, &isMine]() {
+        for (auto it = a.busy.constBegin(); it != a.busy.constEnd(); ++it) {
+            if (isMine(it.key()) && it.value() > 0)
+                return true;
+        }
+        return false;
+    };
+    while (busy()) {
+        if (!a.changed.wait(&a.mutex, deadline))
+            break;
+    }
+    for (auto it = a.temps.begin(); it != a.temps.end();) {
+        if (!isMine(it.value().first)) {
+            ++it;
+            continue;
+        }
+        if (BomResizer::fileIdentity(it.key()) == it.value().second)
+            QFile::remove(it.key());
+        it = a.temps.erase(it);
+    }
+}
+
+// A hidden file made now, as it is now
+void holdTemp(quint64 key, const QString &path)
+{
+    const QString identity = BomResizer::fileIdentity(path);
+    Activity &a = activity();
+    const QMutexLocker lock(&a.mutex);
+    a.temps.insert(path, qMakePair(key, identity));
+}
+
+// It took its name: nothing to clean
+void releaseTemp(const QString &path)
+{
+    Activity &a = activity();
+    const QMutexLocker lock(&a.mutex);
+    a.temps.remove(path);
+}
+
+// Removes a hidden file this session made, while it is still the file it made
+void dropTemp(const QString &path)
+{
+    Activity &a = activity();
+    const QMutexLocker lock(&a.mutex);
+    const auto held = a.temps.constFind(path);
+    if (held == a.temps.constEnd())
+        return;
+    if (BomResizer::fileIdentity(path) == held.value().second)
+        QFile::remove(path);
+    a.temps.remove(path);
 }
 
 // Something has this name: a file, a folder, or a link to nothing
@@ -88,17 +206,52 @@ QSize shownSize(const QString &path)
     return size;
 }
 
-// A hidden name beside path that nothing has
-QString asideName(const QString &path)
+QString randomTag()
 {
-    const QDir folder = QFileInfo(path).absoluteDir();
-    return folder.filePath(QStringLiteral(".bom-resize-")
-                           + QUuid::createUuid().toString().mid(1, 8));
+    return QUuid::createUuid().toString().mid(1, 8);
+}
+
+// A hidden name beside path, ".IMG_1.jpg.bom-resize-<what>-1a2b3c4d", that nothing has now
+QString hiddenName(const QString &path, const QString &what)
+{
+    const QFileInfo info(path);
+    for (int i = 0; i < 100; ++i) {
+        const QString name = info.absoluteDir().filePath(
+                QStringLiteral(".%1.bom-resize-%2-%3").arg(info.fileName(), what, randomTag()));
+        if (!isTaken(name))
+            return name;
+    }
+    return {};
 }
 
 QString failureLine(const QString &name, const QString &reason)
 {
     return reason.isEmpty() ? name : QStringLiteral("%1: %2").arg(name, reason);
+}
+
+QString native(const QString &path)
+{
+    return QDir::toNativeSeparators(path);
+}
+
+QString changedText()
+{
+    //: Why Resize… left a photo as it was: it changed after the window read it
+    return BomResizer::tr("It changed since Resize… read it, so it was left as it is.");
+}
+
+// Where something is that couldn't go back to its name
+QString originalAtText(const QString &name, const QString &path)
+{
+    //: Where the original of a photo Resize… couldn't put back is now (a hidden name beside it, or
+    //: the Trash)
+    return BomResizer::tr("%1: its original is at %2").arg(name, native(path));
+}
+
+QString outputAtText(const QString &name, const QString &path)
+{
+    //: Where the smaller photo made by Resize… is now, when Undo couldn't put things back
+    return BomResizer::tr("%1: its smaller photo is at %2").arg(name, native(path));
 }
 
 // Runs work inside an autorelease pool on macOS, whose file and Trash calls leave objects to it
@@ -125,12 +278,15 @@ struct BomResizer::Record
     struct Original
     {
         QString source;
-        // The smaller photo in its place (empty when it never took it: Undo only brings the
-        // original back), and which file that is
+        // Where the original is (in the Trash, or under a hidden name beside its photo's), and
+        // which file that is
+        QString originalAt;
+        QString originalIdentity;
+        // The smaller photo put at the photo's name (empty when it never took it), which file it
+        // is, and where it is now (set aside by an Undo that couldn't finish)
         QString output;
         QString outputIdentity;
-        QString pathInTrash;
-        QString trashIdentity;
+        QString outputAt;
     };
     QVector<Copy> copies;
     QVector<Original> originals;
@@ -141,22 +297,16 @@ struct BomResizer::Record
 struct BomResizer::Run
 {
     quint64 id = 0;
+    quint64 key = 0;
     Job job;
     EncodeFunction encoder;
     TrashFunction trash;
-    IdentityFunction fileIdentity;
-    IdentityFunction trashItemIdentity;
+    IdentityFunction identity;
     RenameFunction rename;
     bool metadataExpected = false;
     QPointer<BomResizer> owner;
-    // Stop before the next photo; the app is quitting (no hidden file may be left)
+    // Stop before the next photo
     QAtomicInt cancelled;
-    QAtomicInt quitting;
-    // Putting a photo in place (Trash and renames): quitting waits a moment for it
-    QAtomicInt installing;
-    // The hidden file being made, until it takes its name
-    QMutex tempMutex;
-    QString temp;
 
     // Written by the worker, read on the GUI thread once it is done
     Result result;
@@ -167,43 +317,31 @@ struct BomResizer::Run
         result.failures << failureLine(name, reason);
         result.failedNames << name;
     }
-    void holdTemp(const QString &path)
+    // An original that stays away from its name, for Undo, and where it is
+    void keepAside(const Record::Original &original)
     {
-        const QMutexLocker lock(&tempMutex);
-        temp = path;
-    }
-    // The hidden file took its name: nothing to clean
-    void releaseTemp()
-    {
-        const QMutexLocker lock(&tempMutex);
-        temp.clear();
-    }
-    void removeTemp()
-    {
-        const QMutexLocker lock(&tempMutex);
-        if (!temp.isEmpty())
-            QFile::remove(temp);
-        temp.clear();
+        record->originals.append(original);
+        const QString name = QFileInfo(original.source).fileName();
+        result.recovery << originalAtText(name, original.originalAt);
+        if (!original.outputAt.isEmpty() && original.outputAt != original.output)
+            result.recovery << outputAtText(name, original.outputAt);
     }
 };
 
-BomResizer::BomResizer(QObject *parent) : QObject(parent)
+BomResizer::BomResizer(QObject *parent) : QObject(parent), key(newKey())
 {
     qRegisterMetaType<BomResizer::Result>();
     qRegisterMetaType<BomResizer::UndoResult>();
     // Made here, on the GUI thread, before any work can post to it
     guiReceiver();
     encoder = &PhotoResize::encode;
-    fileIdentity = &plainIdentity;
-    trashItemIdentity = &plainIdentity;
-    rename = &plainRename;
-    if (QCoreApplication *app = QCoreApplication::instance())
-        connect(app, &QCoreApplication::aboutToQuit, this, &BomResizer::stopForQuit);
+    identity = &BomResizer::fileIdentity;
+    rename = &BomResizer::exclusiveRename;
 }
 
 BomResizer::~BomResizer()
 {
-    // The photo under way is finished or dropped by the worker, which stops after it
+    // The photo under way finishes its steps on the worker, which stops after it
     if (run)
         run->cancelled.storeRelaxed(1);
 }
@@ -213,24 +351,111 @@ void BomResizer::setEncoder(EncodeFunction function)
     encoder = function ? std::move(function) : EncodeFunction(&PhotoResize::encode);
 }
 
-void BomResizer::setTrash(TrashFunction trashFunction, IdentityFunction fileIdentityFunction,
-                          IdentityFunction trashItemIdentityFunction)
+void BomResizer::setTrash(TrashFunction function)
 {
-    trash = std::move(trashFunction);
-    fileIdentity = fileIdentityFunction ? std::move(fileIdentityFunction)
-                                        : IdentityFunction(&plainIdentity);
-    trashItemIdentity = trashItemIdentityFunction ? std::move(trashItemIdentityFunction)
-                                                  : IdentityFunction(&plainIdentity);
+    trash = std::move(function);
+}
+
+void BomResizer::setIdentity(IdentityFunction function)
+{
+    identity = function ? std::move(function) : IdentityFunction(&BomResizer::fileIdentity);
 }
 
 void BomResizer::setRename(RenameFunction function)
 {
-    rename = function ? std::move(function) : RenameFunction(&plainRename);
+    rename = function ? std::move(function) : RenameFunction(&BomResizer::exclusiveRename);
 }
 
 void BomResizer::setMetadataExpected(bool expected)
 {
     metadataExpected = expected;
+}
+
+QString BomResizer::fileIdentity(const QString &path)
+{
+#ifdef Q_OS_UNIX
+    struct stat st;
+    if (::lstat(QFile::encodeName(path).constData(), &st) != 0 || S_ISDIR(st.st_mode))
+        return {};
+#  ifdef Q_OS_DARWIN
+    const struct timespec &modified = st.st_mtimespec;
+    const struct timespec &changed = st.st_ctimespec;
+#  else
+    const struct timespec &modified = st.st_mtim;
+    const struct timespec &changed = st.st_ctim;
+#  endif
+    return QStringLiteral("%1:%2:%3:%4.%5|%6.%7")
+            .arg(st.st_dev)
+            .arg(st.st_ino)
+            .arg(st.st_size)
+            .arg(modified.tv_sec)
+            .arg(modified.tv_nsec)
+            .arg(changed.tv_sec)
+            .arg(changed.tv_nsec);
+#elif defined Q_OS_WIN
+    // The volume, the file's ID (128 bits where the system has them), size and last write time,
+    // as the image core reads them; Windows has no status change time to add
+    const QVImageCore::FileVersion version = QVImageCore::getFileVersion(path);
+    if (version.size < 0)
+        return {};
+    return QStringLiteral("%1:%2.%3:%4:%5|")
+            .arg(version.device)
+            .arg(version.inodeHigh)
+            .arg(version.inode)
+            .arg(version.size)
+            .arg(version.modified);
+#else
+    const QFileInfo info(path);
+    if (!info.isFile())
+        return {};
+    return QStringLiteral("%1:%2|").arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch());
+#endif
+}
+
+bool BomResizer::sameFile(const QString &first, const QString &second)
+{
+    if (first.isEmpty() || second.isEmpty())
+        return false;
+    return first.section(QLatin1Char('|'), 0, 0) == second.section(QLatin1Char('|'), 0, 0);
+}
+
+bool BomResizer::exclusiveRename(const QString &from, const QString &to)
+{
+#if defined Q_OS_DARWIN
+    return ::renamex_np(QFile::encodeName(from).constData(), QFile::encodeName(to).constData(),
+                        RENAME_EXCL)
+            == 0;
+#elif defined Q_OS_UNIX
+    const QByteArray source = QFile::encodeName(from);
+    const QByteArray target = QFile::encodeName(to);
+#  if defined Q_OS_LINUX && defined SYS_renameat2
+    if (::syscall(SYS_renameat2, AT_FDCWD, source.constData(), AT_FDCWD, target.constData(),
+                  1 /* RENAME_NOREPLACE */)
+        == 0)
+        return true;
+    if (errno != EINVAL && errno != ENOSYS)
+        return false;
+#  endif
+    // A hard link refuses a name that is taken; then the old name goes
+    if (::link(source.constData(), target.constData()) == 0) {
+        ::unlink(source.constData());
+        return true;
+    }
+    if (errno == EEXIST)
+        return false;
+    // A file system without hard links: checked, then renamed
+    return !isTaken(to) && ::rename(source.constData(), target.constData()) == 0;
+#elif defined Q_OS_WIN
+    // Without MOVEFILE_REPLACE_EXISTING it refuses a name that is taken, and without
+    // MOVEFILE_COPY_ALLOWED it never copies
+    const QString source = native(QFileInfo(from).absoluteFilePath());
+    const QString target = native(QFileInfo(to).absoluteFilePath());
+    return ::MoveFileExW(reinterpret_cast<const wchar_t *>(source.utf16()),
+                         reinterpret_cast<const wchar_t *>(target.utf16()), 0)
+            != 0;
+#else
+    return !isTaken(to) && QFile::rename(from, to);
+#endif
 }
 
 void BomResizer::runInBackground(std::function<void()> work)
@@ -258,11 +483,11 @@ void BomResizer::start(const Job &job)
         return;
     run = std::make_shared<Run>();
     run->id = nextId++;
+    run->key = key;
     run->job = job;
     run->encoder = encoder;
     run->trash = trash;
-    run->fileIdentity = fileIdentity;
-    run->trashItemIdentity = trashItemIdentity;
+    run->identity = identity;
     run->rename = rename;
     run->metadataExpected = metadataExpected;
     run->owner = this;
@@ -278,29 +503,40 @@ void BomResizer::cancel()
         run->cancelled.storeRelaxed(1);
 }
 
-void BomResizer::stopForQuit()
+void BomResizer::stopForQuit(int msec)
 {
-    if (!run)
-        return;
-    run->cancelled.storeRelaxed(1);
-    run->quitting.storeRelaxed(1);
-    // A photo being put in place finishes (its original is never left half moved), for a moment
-    QElapsedTimer waited;
-    waited.start();
-    while (run->installing.loadRelaxed() && waited.elapsed() < 1500)
-        QThread::msleep(10);
-    run->removeTemp();
+    {
+        Activity &a = activity();
+        const QMutexLocker lock(&a.mutex);
+        a.quitting.insert(key);
+    }
+    if (run)
+        run->cancelled.storeRelaxed(1);
+    // The photo (or Undo entry) under way finishes its steps; no event loop runs meanwhile
+    waitAndClean(key, msec);
+}
+
+void BomResizer::stopAllForQuit(int msec)
+{
+    {
+        Activity &a = activity();
+        const QMutexLocker lock(&a.mutex);
+        a.allQuitting = true;
+    }
+    waitAndClean(0, msec);
 }
 
 void BomResizer::work(const std::shared_ptr<Run> &run)
 {
     const int total = int(run->job.items.size());
     for (int i = 0; i < total; ++i) {
-        if (run->cancelled.loadRelaxed()) {
+        if (run->cancelled.loadRelaxed() || isQuitting(run->key)) {
             run->result.stopped = true;
             break;
         }
+        beginWork(run->key);
         inPool([&run, i]() { makeSmaller(*run, run->job.items.at(i)); });
+        endWork(run->key);
         const int done = i + 1;
         const QPointer<BomResizer> owner = run->owner;
         postToGui([owner, run, done, total]() {
@@ -321,11 +557,10 @@ void BomResizer::makeSmaller(Run &run, const Item &item)
 
     // Only the photo the window read, at the size it read: one that changed since may be another
     // photo, or one the choice would make larger
-    const QString identity = run.fileIdentity(item.source);
-    const QSize now = identity.isEmpty() ? QSize() : shownSize(item.source);
-    if (identity.isEmpty() || identity != item.sourceIdentity || now != item.sourceSize) {
-        //: Why Resize… left a photo as it was: it changed after the window read it
-        run.fail(name, tr("It changed since Resize… read it, so it was left as it is."));
+    const QString identityNow = run.identity(item.source);
+    const QSize now = identityNow.isEmpty() ? QSize() : shownSize(item.source);
+    if (identityNow.isEmpty() || identityNow != item.sourceIdentity || now != item.sourceSize) {
+        run.fail(name, changedText());
         return;
     }
     PhotoResize::Output output = item.output;
@@ -342,7 +577,8 @@ void BomResizer::makeSmaller(Run &run, const Item &item)
         run.fail(name, error.isEmpty() ? tr("This photo couldn't be read.") : error);
         return;
     }
-    if (run.quitting.loadRelaxed())
+    // Quitting: nothing has changed, and nothing is written now
+    if (isQuitting(run.key))
         return;
 
     // Hidden, beside the photo, so taking its name is a rename on the same disk
@@ -356,30 +592,34 @@ void BomResizer::makeSmaller(Run &run, const Item &item)
         run.fail(name, file.errorString());
         return;
     }
-    run.holdTemp(file.fileName());
+    const QString temp = file.fileName();
     const bool written = file.write(data) == data.size() && file.flush();
     const QString writeError = file.errorString();
     file.close();
-    if (!written || run.quitting.loadRelaxed()) {
-        run.removeTemp();
-        if (!written)
-            run.fail(name, writeError);
+    if (!written) {
+        // Made here, now, and nothing else has it: it goes
+        QFile::remove(temp);
+        run.fail(name, writeError);
         return;
     }
     // Read and written by whoever could the photo
-    QFile::setPermissions(file.fileName(), source.permissions());
+    QFile::setPermissions(temp, source.permissions());
+    holdTemp(run.key, temp);
+    if (isQuitting(run.key)) {
+        dropTemp(temp);
+        return;
+    }
     if (run.metadataExpected && !metadataKept) {
         //: A note after Resize…: this photo was saved without its date, place and camera
         run.result.notes << failureLine(
                 name, tr("Saved without when and where it was taken, or the camera."));
     }
 
-    run.installing.storeRelaxed(1);
+    // From here on the photo's steps run to their end, quitting or not
     if (run.job.replaceOriginals)
-        replaceWith(run, item, file.fileName(), identity);
+        replaceWith(run, item, temp);
     else
-        saveCopy(run, item, file.fileName());
-    run.installing.storeRelaxed(0);
+        saveCopy(run, item, temp);
 }
 
 bool BomResizer::saveCopy(Run &run, const Item &item, const QString &temp)
@@ -398,27 +638,26 @@ bool BomResizer::saveCopy(Run &run, const Item &item, const QString &temp)
             break;
     }
     if (made.isEmpty()) {
-        run.removeTemp();
+        dropTemp(temp);
         run.fail(name, tr("The copy couldn't be saved."));
         return false;
     }
-    run.releaseTemp();
-    run.record->copies.append({ made, run.fileIdentity(made), item.source });
+    releaseTemp(temp);
+    run.record->copies.append({ made, run.identity(made), item.source });
     run.result.copies += 1;
     run.result.copyPaths << made;
     run.result.copySources << item.source;
     return true;
 }
 
-void BomResizer::replaceWith(Run &run, const Item &item, const QString &temp,
-                             const QString &identity)
+void BomResizer::replaceWith(Run &run, const Item &item, const QString &temp)
 {
     const QFileInfo sourceInfo(item.source);
     const QString name = sourceInfo.fileName();
     const QDir folder = sourceInfo.absoluteDir();
 
-    // Where the smaller photo goes: the original's name, or that name with its new extension
-    // (a.png made a JPEG is a.jpg; "a (2).jpg" if that is taken)
+    // The final name: the original's, or that name with its new extension (a.png made a JPEG is
+    // a.jpg; "a (2).jpg" if that is taken)
     QString output;
     if (item.suffix == sourceInfo.suffix()) {
         output = item.source;
@@ -434,70 +673,141 @@ void BomResizer::replaceWith(Run &run, const Item &item, const QString &temp,
         }
     }
 
-    // Still the photo the window read, just before it goes
-    if (output.isEmpty() || run.fileIdentity(item.source) != identity) {
-        run.removeTemp();
-        run.fail(name, tr("It changed since Resize… read it, so it was left as it is."));
+    // 1. Still the photo the window read, to its status change time
+    const QString before = run.identity(item.source);
+    if (output.isEmpty() || before.isEmpty() || before != item.sourceIdentity) {
+        dropTemp(temp);
+        run.fail(name, changedText());
         return;
     }
 
+    // 2. The original steps aside to a hidden name beside it, never over another file. A file
+    //    that can't move (no permission) stays, and the smaller photo is a copy instead.
+    QString backup;
+    for (int attempt = 0; attempt < 20 && backup.isEmpty(); ++attempt) {
+        const QString candidate = hiddenName(item.source, QStringLiteral("orig"));
+        if (candidate.isEmpty())
+            break;
+        if (run.rename(item.source, candidate))
+            backup = candidate;
+        else if (!isTaken(candidate))
+            break;
+    }
+    if (backup.isEmpty()) {
+        saveCopy(run, item, temp);
+        return;
+    }
+    const QString backupIdentity = run.identity(backup);
+    if (!sameFile(backupIdentity, before)) {
+        // Another file took the photo's name just before it moved: it goes back, untouched, and
+        // this photo is left as it is
+        dropTemp(temp);
+        run.fail(name, changedText());
+        if (isTaken(item.source) || !run.rename(backup, item.source))
+            run.keepAside({ item.source, backup, backupIdentity, QString(), QString(), QString() });
+        return;
+    }
+
+    // 3. The smaller photo takes the final name
+    if (isTaken(output) || !run.rename(temp, output)) {
+        // It can't: the original comes back to its name, and the smaller photo is a copy
+        if (!isTaken(item.source) && run.rename(backup, item.source)) {
+            saveCopy(run, item, temp);
+            return;
+        }
+        // Nor can the original: it stays under its hidden name, said where, and Undo brings it
+        // back once its name is free
+        dropTemp(temp);
+        run.keepAside({ item.source, backup, backupIdentity, QString(), QString(), QString() });
+        //: Why Resize… couldn't replace a photo: its original, moved aside to a hidden name beside
+        //: it, couldn't take its own name again (the message lists where it is)
+        run.fail(name, tr("The original couldn't go back to its name. Undo puts it back."));
+        return;
+    }
+    releaseTemp(temp);
+    const QString outputIdentity = run.identity(output);
+
+    // 4. Still the original under its hidden name: something else there (a sync client's file,
+    //    say) never goes to the Trash. The smaller photo stays; Undo can put back what is there.
+    const QString backupNow = run.identity(backup);
+    if (!sameFile(backupNow, backupIdentity)) {
+        run.keepAside({ item.source, backup, backupNow, output, outputIdentity, output });
+        run.fail(name, changedText());
+        return;
+    }
+
+    // 5. The original to the Trash
     QVCocoaFunctions::TrashResult trashed;
     if (run.trash)
-        trashed = run.trash(item.source);
+        trashed = run.trash(backup);
     else
         trashed.errorDescription = tr("There is no Trash here.");
-    // The Trash can't take it: nothing is replaced for good, so the original stays and the
-    // smaller photo is a copy beside it
     if (!trashed.success) {
-        saveCopy(run, item, temp);
-        return;
-    }
-
-    // Which item it is in the Trash, so that Undo can only ever bring back this one
-    const QString trashIdentity =
-            trashed.pathInTrash.isEmpty() ? QString() : run.trashItemIdentity(trashed.pathInTrash);
-    if (trashIdentity.isEmpty()) {
-        // It went, but the Trash can't say which item it is: back where it was if it can be,
-        // else it stays there for the user to find, and either way the smaller photo is a copy
-        const bool back = !trashed.pathInTrash.isEmpty() && !isTaken(item.source)
-                && run.rename(trashed.pathInTrash, item.source);
-        if (!back) {
-            run.result.notes << failureLine(
-                    name,
-                    tr("The original went to the Trash, but which item it is there couldn't be "
-                       "told; look for it in the Trash."));
+        // Everything back: the smaller photo off the final name (if it is still the one put
+        // there), the original to its own; the smaller photo is a copy instead
+        QString again;
+        if (sameFile(run.identity(output), outputIdentity)) {
+            const QString hidden = hiddenName(output, QStringLiteral("new"));
+            if (!hidden.isEmpty() && run.rename(output, hidden)) {
+                again = hidden;
+                holdTemp(run.key, again);
+            }
         }
-        saveCopy(run, item, temp);
+        const bool nameFree = !isTaken(item.source);
+        if (nameFree && run.rename(backup, item.source)) {
+            if (!again.isEmpty()) {
+                saveCopy(run, item, again);
+            } else if (output != item.source && sameFile(run.identity(output), outputIdentity)) {
+                // It stayed at its new name (a.jpg beside a.png): that is its copy
+                run.record->copies.append({ output, run.identity(output), item.source });
+                run.result.copies += 1;
+                run.result.copyPaths << output;
+                run.result.copySources << item.source;
+            } else {
+                // Another file is where the smaller photo was: the photo is as it was
+                run.fail(name, changedText());
+            }
+            return;
+        }
+        // The original can't go back to its name: it stays under its hidden one, and the smaller
+        // photo goes back to the final name (it holds the photo's place meanwhile)
+        QString outputAt = output;
+        if (!again.isEmpty()) {
+            if (!isTaken(output) && run.rename(again, output))
+                releaseTemp(again);
+            else
+                outputAt = again;
+        }
+        if (outputAt != output)
+            releaseTemp(outputAt);
+        run.keepAside({ item.source, backup, backupIdentity, output, outputIdentity, outputAt });
+        //: Why Resize… couldn't replace a photo: the Trash refused its original, which couldn't
+        //: take its own name again either (the message lists where it is)
+        run.fail(name,
+                 tr("The Trash couldn't take the original, and it couldn't go back to its name. "
+                    "Undo puts it back."));
         return;
     }
 
-    // In the Trash: the smaller photo takes its place
-    if (!isTaken(output) && run.rename(temp, output)) {
-        run.releaseTemp();
-        run.record->originals.append({ item.source, output, run.fileIdentity(output),
-                                       trashed.pathInTrash, trashIdentity });
-        run.result.replaced += 1;
-        run.result.replacedSources << item.source;
-        run.result.replacedOutputs << output;
+    // 6. Which item it is in the Trash: the original, checked, so that only it ever comes back
+    const QString trashIdentity =
+            trashed.pathInTrash.isEmpty() ? QString() : run.identity(trashed.pathInTrash);
+    run.result.replaced += 1;
+    run.result.replacedSources << item.source;
+    run.result.replacedOutputs << output;
+    if (sameFile(trashIdentity, backupIdentity)) {
+        run.record->originals.append({ item.source, trashed.pathInTrash, trashIdentity, output,
+                                       outputIdentity, output });
         return;
     }
-
-    // It couldn't: the original comes back, and the smaller photo is a copy beside it
-    if (!isTaken(item.source) && run.rename(trashed.pathInTrash, item.source)) {
-        saveCopy(run, item, temp);
-        return;
-    }
-
-    // Nor could the original come back (something took its name): it stays in the Trash, where it
-    // is said to be, and Undo can still bring it back once its name is free
-    run.removeTemp();
-    run.record->originals.append(
-            { item.source, QString(), QString(), trashed.pathInTrash, trashIdentity });
-    //: Why Resize… couldn't replace a photo, and where its original is now
-    run.fail(name,
-             tr("The smaller photo couldn't take its place, and the original couldn't come back "
-                "from the Trash. It's at %1; Undo puts it back.")
-                     .arg(QDir::toNativeSeparators(trashed.pathInTrash)));
+    // The Trash took it but can't say where (or another item is at the place it gave): the
+    // smaller photo stays in its place, and the original is in the Trash for the user to find
+    run.result.notes << failureLine(
+            name,
+            tr("The original went to the Trash, but which item it is there couldn't be told; "
+               "look for it in the Trash."));
+    if (!trashed.pathInTrash.isEmpty())
+        run.result.recovery << originalAtText(name, trashed.pathInTrash);
 }
 
 void BomResizer::finish(const std::shared_ptr<Run> &doneRun)
@@ -526,68 +836,85 @@ void BomResizer::undo(quint64 id)
     const std::shared_ptr<Record> record = std::move(lastRecord);
     lastRecord.reset();
     undoing = true;
-    const IdentityFunction identityOf = fileIdentity;
-    const IdentityFunction trashIdentityOf = trashItemIdentity;
+    const IdentityFunction identityOf = identity;
     const RenameFunction renameFile = rename;
+    const quint64 resizerKey = key;
     const QPointer<BomResizer> owner(this);
-    runInBackground([record, identityOf, trashIdentityOf, renameFile, owner]() {
+    runInBackground([record, identityOf, renameFile, resizerKey, owner]() {
         UndoResult result;
+        // Whatever isn't undone stays, to try again; never dropped
         auto left = std::make_shared<Record>();
+        const auto keep = [&result, &left](const Record::Original &original) {
+            result.left += 1;
+            left->originals.append(original);
+            const QString name = QFileInfo(original.source).fileName();
+            result.recovery << originalAtText(name, original.originalAt);
+            if (!original.outputAt.isEmpty() && original.outputAt != original.output)
+                result.recovery << outputAtText(name, original.outputAt);
+        };
         inPool([&]() {
-            // The copies it made, while each is still the file it made
+            // The copies it made, while each is still the file it made. One changed since (or
+            // gone) is someone's own now, and stays as it is; one that couldn't be removed is
+            // kept to try again.
             for (const Record::Copy &copy : record->copies) {
-                const QString now = identityOf(copy.path);
-                if (!now.isEmpty() && now == copy.identity && QFile::remove(copy.path)) {
+                beginWork(resizerKey);
+                if (!sameFile(identityOf(copy.path), copy.identity)) {
+                    result.left += 1;
+                } else if (!isQuitting(resizerKey) && QFile::remove(copy.path)) {
                     result.undone += 1;
                     result.removedCopies << copy.path;
                     result.copySources << copy.source;
                 } else {
                     result.left += 1;
+                    left->copies.append(copy);
                 }
+                endWork(resizerKey);
             }
 
-            // The originals, while each is still the item it put in the Trash and the smaller
-            // photo is still the one it put in its place
-            for (const Record::Original &original : record->originals) {
-                const QString inTrash = trashIdentityOf(original.pathInTrash);
-                if (inTrash.isEmpty() || inTrash != original.trashIdentity) {
-                    // Gone from the Trash, or another item there now: never anything to bring
-                    result.left += 1;
+            // The originals, while each is still the file it left (in the Trash or under its
+            // hidden name); the smaller photo goes only while it is still the one put there
+            for (Record::Original original : record->originals) {
+                if (isQuitting(resizerKey)) {
+                    keep(original);
                     continue;
                 }
-                QString aside;
-                if (!original.output.isEmpty()) {
-                    const QString now = identityOf(original.output);
-                    if (now.isEmpty() || now != original.outputIdentity) {
-                        // The smaller photo changed since: both stay as they are
-                        result.left += 1;
-                        continue;
-                    }
-                    // It steps aside, the original comes back, then it goes
-                    aside = asideName(original.output);
-                    if (!renameFile(original.output, aside)) {
-                        result.left += 1;
-                        left->originals.append(original);
-                        continue;
-                    }
-                }
-                if (isTaken(original.source)
-                    || !renameFile(original.pathInTrash, original.source)) {
-                    if (!aside.isEmpty())
-                        renameFile(aside, original.output);
-                    result.left += 1;
-                    // Still in the Trash, as it was: Undo can try again
-                    left->originals.append(original);
+                beginWork(resizerKey);
+                if (!sameFile(identityOf(original.originalAt), original.originalIdentity)) {
+                    // Gone from there, or another file there now: nothing to bring back yet
+                    keep(original);
+                    endWork(resizerKey);
                     continue;
                 }
-                if (!aside.isEmpty()) {
-                    QFile::remove(aside);
-                    result.removedOutputs << original.output;
-                } else {
-                    result.removedOutputs << QString();
+                const bool ownOutput = !original.outputAt.isEmpty()
+                        && sameFile(identityOf(original.outputAt), original.outputIdentity);
+                // The smaller photo steps aside from the photo's name
+                if (ownOutput && original.outputAt == original.output) {
+                    const QString aside = hiddenName(original.output, QStringLiteral("aside"));
+                    if (aside.isEmpty() || !renameFile(original.output, aside)) {
+                        keep(original);
+                        endWork(resizerKey);
+                        continue;
+                    }
+                    original.outputAt = aside;
                 }
+                if (isTaken(original.source) || !renameFile(original.originalAt, original.source)) {
+                    // The original can't go back: the smaller photo back to its name too, and
+                    // wherever each is, kept to try again
+                    if (ownOutput && original.outputAt != original.output
+                        && !isTaken(original.output)
+                        && renameFile(original.outputAt, original.output))
+                        original.outputAt = original.output;
+                    keep(original);
+                    endWork(resizerKey);
+                    continue;
+                }
+                // Back: the smaller photo Bom made, set aside, goes
+                if (ownOutput)
+                    QFile::remove(original.outputAt);
                 result.undone += 1;
                 result.restoredSources << original.source;
+                result.removedOutputs << (ownOutput ? original.output : QString());
+                endWork(resizerKey);
             }
         });
         postToGui([owner, result, left]() mutable {
@@ -652,7 +979,7 @@ QString BomResizer::undoLeftText(const UndoResult &result)
 
 QString BomResizer::tryAgainText()
 {
-    //: The action on the note after an Undo that couldn't put an original back yet
+    //: The action on the note after an Undo that couldn't put everything back yet
     return tr("Try Again");
 }
 
@@ -663,23 +990,44 @@ QString BomResizer::failedText(const Result &result)
     return tr("Couldn't resize %1 photos.").arg(result.failedNames.size());
 }
 
-void BomResizer::showFailures(const Result &result, QWidget *parent)
+QMessageBox *BomResizer::showDetails(const QString &text, const QStringList &lines, QWidget *parent)
 {
-    if (result.failures.isEmpty() && result.notes.isEmpty())
-        return;
-    //: The title of the message after Resize… with photos it couldn't do
-    const QString title = tr("Resize");
-    // What it couldn't do, then what else to know, each with why
-    QStringList lines = result.failures + result.notes;
-    if (lines.size() > 8) {
-        lines = lines.mid(0, 8);
-        lines << QStringLiteral("…");
+    //: The title of the message after Resize… with photos it couldn't do, or put back
+    auto *box = new QMessageBox(QMessageBox::Warning, tr("Resize"), text, QMessageBox::Ok, parent);
+    // The first few in the message; past them, all of them, every place, in its details, open from
+    // the start and scrolling (the paths can be selected and copied there)
+    constexpr int Shown = 4;
+    QStringList first = lines.mid(0, Shown);
+    if (lines.size() > Shown) {
+        first << QStringLiteral("…");
+        box->setDetailedText(lines.join(QLatin1Char('\n')));
     }
-    auto *box = new QMessageBox(
-            result.failures.isEmpty() ? QMessageBox::Information : QMessageBox::Warning, title,
-            result.failures.isEmpty() ? lines.takeFirst() : failedText(result), QMessageBox::Ok,
-            parent);
-    box->setInformativeText(lines.join(QLatin1Char('\n')));
+    box->setInformativeText(first.join(QLatin1Char('\n')));
     box->setAttribute(Qt::WA_DeleteOnClose);
     box->open();
+    if (lines.size() > Shown) {
+        const auto buttons = box->buttons();
+        for (QAbstractButton *button : buttons) {
+            // The details' own button, the only one of its role
+            if (box->buttonRole(button) == QMessageBox::ActionRole)
+                button->click();
+        }
+    }
+    return box;
+}
+
+void BomResizer::showFailures(const Result &result, QWidget *parent)
+{
+    // Where things are first, then what it couldn't do, then what else to know
+    QStringList lines = result.recovery + result.failures + result.notes;
+    if (lines.isEmpty())
+        return;
+    QString text;
+    if (!result.failedNames.isEmpty())
+        text = failedText(result);
+    else
+        text = lines.takeFirst();
+    QMessageBox *box = showDetails(text, lines, parent);
+    if (result.failedNames.isEmpty() && result.recovery.isEmpty())
+        box->setIcon(QMessageBox::Information);
 }

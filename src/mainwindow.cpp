@@ -428,9 +428,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     // Its SF Symbols on macOS, also in its submenus as they open; they go on as it pops up
     ActionManager::keepMenuSymbols(contextMenu, false);
 
-    // Resize… (spec §6.15): its originals go to the Trash, and come back, as deleting has them
+    // Resize… (spec §6.15): its originals go to the Trash as deleting sends them
     resizer = new BomResizer(this);
-    resizer->setTrash(&moveFileToTrashForResize, &fileIdentity, &trashItemIdentity);
+    resizer->setTrash(&moveFileToTrashForResize);
     connect(resizer, &BomResizer::finished, this, &MainWindow::resizeFinished);
     connect(resizer, &BomResizer::undone, this, &MainWindow::resizeUndone);
 
@@ -2506,7 +2506,7 @@ void MainWindow::resizeFinished(const BomResizer::Result &result)
               [this, id]() { resizer->undo(id); });
 
     // What it couldn't do, or else to know: said once the Resize window has closed
-    if (!result.failures.isEmpty() || !result.notes.isEmpty())
+    if (!result.failures.isEmpty() || !result.notes.isEmpty() || !result.recovery.isEmpty())
         QTimer::singleShot(0, this, [this, result]() { BomResizer::showFailures(result, this); });
 }
 
@@ -2528,10 +2528,13 @@ void MainWindow::resizeUndone(const BomResizer::UndoResult &result)
         }
     }
     if (result.left > 0) {
-        // An original still in the Trash can go back later (its name taken now, say)
+        // What is left can be tried again (an original whose name is taken now, say), and where
+        // each such original is
         const quint64 retry = result.retryId;
         showToast(BomResizer::undoLeftText(result),
                   retry != 0 ? BomResizer::tryAgainText() : QString(),
                   [this, retry]() { resizer->undo(retry); });
+        if (!result.recovery.isEmpty())
+            BomResizer::showDetails(BomResizer::undoLeftText(result), result.recovery, this);
     }
 }
