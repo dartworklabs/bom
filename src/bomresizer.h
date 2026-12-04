@@ -178,6 +178,9 @@ public:
     void undo(quint64 id);
     bool canUndo(quint64 id) const;
     bool isUndoing() const { return undoing; }
+    // The photos a job's Undo acts on at their names: each copy and its photo, each original's
+    // name and the smaller photo's (empty if no such Undo is waiting)
+    QStringList undoPaths(quint64 id) const;
 
     // Quitting, for this resizer's work: no new photo (or Undo entry) starts, and this waits,
     // without an event loop and without a time limit, for the one under way to finish all its

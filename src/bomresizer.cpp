@@ -1470,6 +1470,22 @@ bool BomResizer::canUndo(quint64 id) const
     return false;
 }
 
+QStringList BomResizer::undoPaths(quint64 id) const
+{
+    QStringList paths;
+    for (const std::shared_ptr<BomResizeRecord> &record : records) {
+        if (record->id != id)
+            continue;
+        for (const BomResizeRecord::Copy &copy : record->copies)
+            paths << copy.path << copy.source;
+        for (const BomResizeRecord::Original &original : record->originals)
+            paths << original.source << original.output << original.outputAt;
+    }
+    paths.removeAll(QString());
+    paths.removeDuplicates();
+    return paths;
+}
+
 void BomResizer::undo(quint64 id)
 {
     if (!canUndo(id))
