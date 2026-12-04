@@ -13,6 +13,8 @@
 
 class QMessageBox;
 class QWidget;
+// What a job's Undo puts back (bomresizer.cpp)
+struct BomResizeRecord;
 
 // Resize…'s work (spec §6.15), on a thread of its own, one photo after another: check the photo is
 // still the one the window read, make it smaller into a hidden file beside it, and put that in
@@ -24,13 +26,21 @@ class QWidget;
 // still, go to the Trash, whose item is checked too. Where the Trash refuses, everything goes back
 // and the smaller photo is saved as a copy. Whatever can't go back stays where it is (an original
 // under its hidden name, say), said where, and its Undo tries again. Nothing is replaced for good.
+// In a folder whose files can't be moved without the risk of replacing another (no exclusive
+// rename and no hard links: FAT, exFAT, some network volumes) the original stays and a copy is
+// saved.
+//
+// What the threat model covers (spec §6.8): Bom's own failures, and files another app changed up to
+// the moment Bom touches them. Every step checks the file right before (device, number, size,
+// modification and status change time) and again right after; only what is checked to be a file
+// is ever given as it, kept for Undo or acted on. The original is the file the photo was when its
+// turn came, and the smaller photo is the file Bom wrote, by their identities then, all through.
 //
 // Stop ends the work before the next photo; the ones done stay done and are in its Undo. Undo, also
 // on that thread, removes the copies it made and puts the originals back, while each is still the
-// file it left; what it couldn't put back stays to try again.
+// file it left; what it couldn't put back stays to try again, every job's on its own.
 //
-// Every rename is exclusive (never over another file), and only files this session made are ever
-// removed.
+// Only files this session made are ever removed.
 class BomResizer : public QObject
 {
     Q_OBJECT
@@ -58,13 +68,14 @@ public:
     struct Result
     {
         quint64 id = 0;
-        // Stop came before every photo was done
+        // Stop (or quitting) came before every photo was done
         bool stopped = false;
         // Replace the Original was chosen (else copies)
         bool replaceJob = false;
-        // Copies saved (in a replace job, those saved where the Trash couldn't take the original),
-        // and originals replaced
+        // Copies saved (in a replace job, those saved where an original couldn't be replaced), of
+        // them those saved because the Trash couldn't take the original, and originals replaced
         int copies = 0;
+        int trashCopies = 0;
         int replaced = 0;
         int done() const { return copies + replaced; }
         // Its Undo can put back something
@@ -72,9 +83,11 @@ public:
         // The photos it couldn't do, as "IMG_1.jpg: why", and their names
         QStringList failures;
         QStringList failedNames;
-        // Where originals (or smaller photos) are that couldn't go back to their names
+        // Where originals (or smaller photos) are that couldn't go back to their names, files that
+        // couldn't be checked, and originals whose place is unknown
         QStringList recovery;
-        // What else to know: photos saved without their metadata, an original the Trash took
+        // What else to know: photos saved without their metadata, an original the Trash took, why
+        // a copy was saved instead
         QStringList notes;
         // The copies made, and their photos
         QStringList copyPaths;
@@ -96,11 +109,34 @@ public:
         // there was none, or it changed)
         QStringList restoredSources;
         QStringList removedOutputs;
-        // Where what is left is now
+        // Where what is left is now (or that it can't be told)
         QStringList recovery;
+        // Why it couldn't, as "IMG_1.jpg: why"
+        QStringList failures;
         // An Undo for what is left, to try again, or 0
         quint64 retryId = 0;
     };
+
+    // What a file system call did
+    enum class FsStatus { Done, Taken, Unsupported, CrossDevice, Failed };
+    // The file system calls the work makes, for tests to stand in for (unset ones are the system's)
+    struct FileSystem
+    {
+        // Renames from to to in one step that never replaces a file at to (renamex_np RENAME_EXCL,
+        // renameat2 RENAME_NOREPLACE, MoveFileEx without replacing); Unsupported where the volume
+        // (or system) has no such step
+        std::function<FsStatus(const QString &from, const QString &to)> exclusiveRename;
+        // Gives the file at from the name to as well, never over a file at to
+        std::function<FsStatus(const QString &from, const QString &to)> hardLink;
+        // rename(2), which would replace a file at to
+        std::function<bool(const QString &from, const QString &to)> rename;
+        // Removes the name path
+        std::function<bool(const QString &path)> remove;
+        // Whether the volume of folder keeps a file's number when it is renamed (FAT and exFAT
+        // don't; there a file is told by its device, size and modification time)
+        std::function<bool(const QString &folder)> stableIds;
+    };
+    static FileSystem systemFileSystem();
 
     using EncodeFunction =
             std::function<QByteArray(const QString &source, const PhotoResize::Output &output,
@@ -122,7 +158,9 @@ public:
     // job checks them again with it; called on the worker thread
     void setIdentity(IdentityFunction identity);
     IdentityFunction identityFunction() const { return identity; }
-    // For tests: how a file takes another name (exclusiveRename() unless set); on the worker
+    // For tests: the file system calls (on the worker), and just the exclusive rename (true:
+    // renamed; false: something is at to, or it failed)
+    void setFileSystem(const FileSystem &calls);
     void setRename(RenameFunction rename);
     // Whether the writer is expected to keep the photos' metadata (PhotoResize::keepsMetadata()
     // unless set): a photo that loses it then is said to, by the window and after the job
@@ -134,31 +172,34 @@ public:
     // Ends the job before its next photo
     void cancel();
 
-    // Undoes a finished job (or what is left of one), if nothing undid it yet; undone() follows
+    // Undoes a finished job (or what is left of one), if nothing undid it yet; undone() follows.
+    // Every job's Undo (and Try Again) is kept until it is used: a later job leaves it.
     void undo(quint64 id);
     bool canUndo(quint64 id) const;
     bool isUndoing() const { return undoing; }
 
-    // Quitting, for this resizer's work: no new photo starts, the one under way finishes its steps
-    // on the worker while this waits, at most msec (5 s), without an event loop, and then the
-    // hidden files this resizer made and still has are removed (only those, and only while each is
-    // still the file it wrote). A photo whose steps couldn't finish keeps its original in its
-    // folder, under its own name or its hidden one.
-    void stopForQuit(int msec = 5000);
+    // Quitting, for this resizer's work: no new photo (or Undo entry) starts, and this waits,
+    // without an event loop and without a time limit, for the one under way to finish all its
+    // steps (a volume that hangs hangs quitting, as for any app writing to it). Then the hidden
+    // files this resizer made and still has are removed, only while each is still the file it
+    // wrote; one that can't be is tried once more, kept track of and logged.
+    void stopForQuit();
     // The same for every resizer's work, a job left going by a window closed earlier among it: done
     // once on the app's aboutToQuit (the first resizer made connects it)
-    static void stopAllForQuit(int msec = 5000);
+    static void stopAllForQuit();
 
     // Which file is at a path: device, inode, size and modification time, then (after "|") the
     // status change time, from lstat; the volume, file ID, size and write time on Windows. Empty
     // for nothing there or a folder.
     static QString fileIdentity(const QString &path);
     // Whether two identities are the same file, its content untouched; the status change time
-    // aside, which a rename changes
-    static bool sameFile(const QString &first, const QString &second);
-    // Renames from to to, never over a file at to and never by copying: macOS's RENAME_EXCL,
-    // Linux's RENAME_NOREPLACE (or a hard link), Windows's MoveFileEx without replacing
+    // aside, which a rename changes. Where the volume doesn't keep file numbers (stableIds false),
+    // by device, size and modification time.
+    static bool sameFile(const QString &first, const QString &second, bool stableIds = true);
+    // Renames from to to with the system's step that never replaces a file at to (see FileSystem)
     static bool exclusiveRename(const QString &from, const QString &to);
+    // Whether the volume of folder keeps a file's number when it is renamed (not FAT, exFAT)
+    static bool hasStableFileIds(const QString &folder);
 
     // The note after a job: "Saved a Copy", "Resized %1 Photos", "Couldn't use the Trash, so saved
     // a copy"… and the one when Undo couldn't put everything back
@@ -172,6 +213,7 @@ public:
     // else to know; past a few lines, all of them in its scrolling details
     static QMessageBox *showDetails(const QString &text, const QStringList &lines, QWidget *parent);
     static void showFailures(const Result &result, QWidget *parent);
+    static void showUndoFailures(const UndoResult &result, QWidget *parent);
 
     // Runs work on the threads Resize… uses (never waited for when the app quits), and its answer
     // on the GUI thread, unless the app is quitting
@@ -185,27 +227,31 @@ signals:
 
 private:
     struct Run;
-    struct Record;
 
-    // On the worker thread: the job, a photo, a replacement, a copy (false when it couldn't be
-    // saved, said in the result), and Undo
+    // On the worker thread: the job, a photo, a replacement (temp is the hidden file written, of
+    // that identity), and a copy (false when it couldn't be saved, said in the result)
     static void work(const std::shared_ptr<Run> &run);
     static void makeSmaller(Run &run, const Item &item);
-    static void replaceWith(Run &run, const Item &item, const QString &temp);
-    static bool saveCopy(Run &run, const Item &item, const QString &temp);
+    static void replaceWith(Run &run, const Item &item, QString temp, const QString &written);
+    // Why a copy is saved: asked for, the Trash couldn't take the original, the folder can't swap
+    // files safely, or the original couldn't be replaced otherwise
+    enum class CopyReason { Asked, Trash, Unsafe, Other };
+    static bool saveCopy(Run &run, const Item &item, const QString &temp, const QString &written,
+                         CopyReason reason);
     // Back on the GUI thread
     void finish(const std::shared_ptr<Run> &doneRun);
 
     EncodeFunction encoder;
     TrashFunction trash;
     IdentityFunction identity;
-    RenameFunction rename;
+    FileSystem fileSystem;
     bool metadataExpected = PhotoResize::keepsMetadata();
     // Which resizer this is, for the work of its own that quitting waits on
     quint64 key;
 
     std::shared_ptr<Run> run;
-    std::shared_ptr<Record> lastRecord;
+    // Every job's Undo not used yet, and what is left of one to try again
+    QList<std::shared_ptr<BomResizeRecord>> records;
     bool undoing = false;
     quint64 nextId = 1;
 };

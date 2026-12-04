@@ -2534,7 +2534,6 @@ void MainWindow::resizeUndone(const BomResizer::UndoResult &result)
         showToast(BomResizer::undoLeftText(result),
                   retry != 0 ? BomResizer::tryAgainText() : QString(),
                   [this, retry]() { resizer->undo(retry); });
-        if (!result.recovery.isEmpty())
-            BomResizer::showDetails(BomResizer::undoLeftText(result), result.recovery, this);
+        BomResizer::showUndoFailures(result, this);
     }
 }
