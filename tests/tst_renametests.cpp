@@ -25,6 +25,8 @@
 #include <QScrollBar>
 #include <QPointer>
 #include <QPushButton>
+#include <QScopeGuard>
+#include <QFontDatabase>
 #include <QSettings>
 #include <QSpinBox>
 #include <QTemporaryDir>
@@ -2568,17 +2570,37 @@ void RenameTests::windowGeometry_data()
 {
     QTest::addColumn<QString>("language");
     QTest::addColumn<int>("appearance");
+    QTest::addColumn<bool>("wideType");
     for (const QString &language : { QStringLiteral("en"), QStringLiteral("ko") }) {
         for (const int appearance : { 1, 2 })
             QTest::addRow("%s-%s", qPrintable(language), appearance == 1 ? "light" : "dark")
-                    << language << appearance;
+                    << language << appearance << false;
     }
+    // Wider type than macOS's, as Linux's DejaVu Sans: the words and their fix needn't fit on
+    // one line
+    QTest::addRow("en-light-wide-type") << QStringLiteral("en") << 1 << true;
 }
 
 void RenameTests::windowGeometry()
 {
     QFETCH(QString, language);
     QFETCH(int, appearance);
+    QFETCH(bool, wideType);
+    const QFont appFont = QApplication::font();
+    const auto restoreFont = qScopeGuard([&]() { QApplication::setFont(appFont); });
+    if (wideType) {
+        const QStringList families = QFontDatabase::families();
+        QString wide;
+        for (const QString &family : { QStringLiteral("DejaVu Sans"), QStringLiteral("Verdana") }) {
+            if (wide.isEmpty() && families.contains(family))
+                wide = family;
+        }
+        if (wide.isEmpty())
+            QSKIP("Neither DejaVu Sans nor Verdana here");
+        QFont font = appFont;
+        font.setFamily(wide);
+        QApplication::setFont(font);
+    }
     QTranslator translator;
     if (language == QLatin1String("ko")) {
         if (!loadKorean(translator))
@@ -2611,6 +2633,10 @@ void RenameTests::windowGeometry()
             if (auto *label = qobject_cast<QLabel *>(widget)) {
                 if (!label->wordWrap() && !label->text().isEmpty())
                     QVERIFY2(label->width() >= label->sizeHint().width(),
+                             qPrintable(label->text()));
+                // Wrapping ones, the height their lines need
+                if (label->wordWrap() && !label->text().isEmpty())
+                    QVERIFY2(label->height() >= label->heightForWidth(label->width()),
                              qPrintable(label->text()));
             }
             if (auto *button = qobject_cast<QPushButton *>(widget))
@@ -2656,6 +2682,11 @@ void RenameTests::windowGeometry()
     QCOMPARE(rename->preview().clashes, 9);
     check();
     checkListLines(rename);
+    // The fix after the words, clear of them
+    auto *problem = rename->findChild<QLabel *>("problem");
+    auto *fix = rename->findChild<QPushButton *>("addNumber");
+    QVERIFY(fix->isVisibleTo(rename));
+    QVERIFY(fix->geometry().left() > problem->geometry().right());
     if (language == QLatin1String("ko")) {
         QCOMPARE(rename->windowTitle(), QString::fromUtf8("이름 바꾸기"));
         QCOMPARE(rename->findChild<QLabel *>("problem")->text(),
@@ -2715,6 +2746,15 @@ void RenameTests::renderPreviews()
     if (outputDir.isEmpty())
         QSKIP("Set BOM_RENAME_RENDER_DIR to write preview images");
     QVERIFY(QDir().mkpath(outputDir));
+    // BOM_RENAME_RENDER_FONT=<family>: in another type, as another system's (Linux's DejaVu Sans)
+    const QFont appFont = QApplication::font();
+    const auto restoreFont = qScopeGuard([&]() { QApplication::setFont(appFont); });
+    const QString family = qEnvironmentVariable("BOM_RENAME_RENDER_FONT");
+    if (!family.isEmpty()) {
+        QFont font = appFont;
+        font.setFamily(family);
+        QApplication::setFont(font);
+    }
 
     const QString folder = dataDir.filePath(QStringLiteral("제주 여행"));
     QVERIFY(QDir().mkpath(folder));

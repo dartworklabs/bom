@@ -520,14 +520,24 @@ void BomRenameWindow::refresh()
         problemLabel->clear();
     }
     problemLine->setVisible(!problemLabel->text().isEmpty());
-    // With the fix after it, the words on one line; alone (a longer reason), the whole width,
-    // wrapping
-    const bool withFix = fixButton->isVisibleTo(problemLine);
-    problemLabel->setWordWrap(!withFix);
-    if (auto *line = qobject_cast<QHBoxLayout *>(problemLine->layout())) {
+    // With the fix after it, the words on one line where both fit; alone (a longer reason), or
+    // where they don't (wider type: Linux's DejaVu Sans, 96 dpi), the words wrap in the room the
+    // line has, the fix after them
+    auto *line = qobject_cast<QHBoxLayout *>(problemLine->layout());
+    bool oneLine = false;
+    if (fixButton->isVisibleTo(problemLine) && line && layout()) {
+        const QMargins outer = layout()->contentsMargins();
+        const QMargins inner = line->contentsMargins();
+        const int room = width() - outer.left() - outer.right() - inner.left() - inner.right()
+                - line->spacing() - fixButton->sizeHint().width();
+        problemLabel->setWordWrap(false);
+        oneLine = problemLabel->sizeHint().width() <= room;
+    }
+    problemLabel->setWordWrap(!oneLine);
+    if (line) {
         // The words, the fix, then the room left over
-        line->setStretch(0, withFix ? 0 : 1);
-        line->setStretch(2, withFix ? 1 : 0);
+        line->setStretch(0, oneLine ? 0 : 1);
+        line->setStretch(2, oneLine ? 1 : 0);
     }
     if (recoveryText->toPlainText() != recovery.join(QLatin1Char('\n')))
         recoveryText->setPlainText(recovery.join(QLatin1Char('\n')));
@@ -549,9 +559,10 @@ void BomRenameWindow::fitHeight()
 {
     const int rowsShown = qBound(1, int(list->rows().size()), VisibleRows);
     const auto contentHeight = [this]() {
-        // The cards' rows came and went, the list's height changed: their layouts know at once,
-        // not when their posted requests arrive
-        for (QWidget *box : { ruleCard, listCard }) {
+        // The cards' rows came and went, the list's height changed, the reason under it took one
+        // line or wrapped: their layouts know at once, not when their posted requests arrive
+        for (QWidget *box :
+             { static_cast<QWidget *>(ruleCard), static_cast<QWidget *>(listCard), problemLine }) {
             box->layout()->invalidate();
             box->updateGeometry();
         }
