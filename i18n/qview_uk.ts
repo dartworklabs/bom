@@ -9,6 +9,18 @@
         <translation>Вікно</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="162"></location>
+        <source>Minimize</source>
+        <extracomment>The Window menu&apos;s item in the macOS menu bar, in the words macOS uses for it</extracomment>
+        <translation type="unfinished">Згорнути</translation>
+    </message>
+    <message>
+        <location filename="../src/actionmanager.cpp" line="164"></location>
+        <source>Zoom</source>
+        <extracomment>The Window menu&apos;s item in the macOS menu bar, in the words macOS uses for it</extracomment>
+        <translation type="unfinished">Масштабувати</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="172"></location>
         <source>&amp;File</source>
         <translation>&amp;Файл</translation>
@@ -1791,7 +1803,7 @@ No write permission or file is read-only.</source>
 <context>
     <name>QVCocoaFunctions</name>
     <message>
-        <location filename="../src/qvcocoafunctions.mm" line="217"></location>
+        <location filename="../src/qvcocoafunctions.mm" line="469"></location>
         <source> (default)</source>
         <translation> (типово)</translation>
     </message>

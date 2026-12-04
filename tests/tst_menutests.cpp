@@ -423,6 +423,12 @@ void MenuTests::wording()
     }
     // Share in the shortcut list, as the bar says it
     QCOMPARE(korean.translate("ShortcutManager", "Share"), QString("공유"));
+    // The macOS Window menu's own items in macOS's Korean words, and the default app's mark in
+    // Open With (both made by the Cocoa functions, which these tests leave out: the catalog's
+    // words they look up)
+    QCOMPARE(korean.translate("ActionManager", "Minimize"), QString("최소화"));
+    QCOMPARE(korean.translate("ActionManager", "Zoom"), QString("확대/축소"));
+    QCOMPARE(korean.translate("QVCocoaFunctions", " (default)"), QString(" (기본)"));
 }
 
 void MenuTests::gitHubItemOpensTheRepository()

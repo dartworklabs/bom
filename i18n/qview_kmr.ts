@@ -9,6 +9,18 @@
         <translation>Çarçove</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="162"/>
+        <source>Minimize</source>
+        <extracomment>The Window menu&apos;s item in the macOS menu bar, in the words macOS uses for it</extracomment>
+        <translation type="unfinished">Biçûk bike</translation>
+    </message>
+    <message>
+        <location filename="../src/actionmanager.cpp" line="164"/>
+        <source>Zoom</source>
+        <extracomment>The Window menu&apos;s item in the macOS menu bar, in the words macOS uses for it</extracomment>
+        <translation type="unfinished">Mezin bike</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="314"/>
         <source>&amp;File</source>
         <translation>&amp;Pel</translation>
@@ -1751,7 +1763,7 @@ Mafdayîna nivîsandinê tune ye an jî pel tenê ji bo xwendinê ye.</translati
 <context>
     <name>QVCocoaFunctions</name>
     <message>
-        <location filename="../src/qvcocoafunctions.mm" line="466"/>
+        <location filename="../src/qvcocoafunctions.mm" line="469"/>
         <source> (default)</source>
         <translation> (berdest)</translation>
     </message>

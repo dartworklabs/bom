@@ -9,6 +9,18 @@
         <translation>Janela</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="162"/>
+        <source>Minimize</source>
+        <extracomment>The Window menu&apos;s item in the macOS menu bar, in the words macOS uses for it</extracomment>
+        <translation type="unfinished">Minimizar</translation>
+    </message>
+    <message>
+        <location filename="../src/actionmanager.cpp" line="164"/>
+        <source>Zoom</source>
+        <extracomment>The Window menu&apos;s item in the macOS menu bar, in the words macOS uses for it</extracomment>
+        <translation type="unfinished">Zoom</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="314"/>
         <source>&amp;File</source>
         <translation>&amp;Ficheiro</translation>
@@ -1808,7 +1820,7 @@ Não tem permissão de escrita ou o ficheiro é apenas de leitura.</translation>
 <context>
     <name>QVCocoaFunctions</name>
     <message>
-        <location filename="../src/qvcocoafunctions.mm" line="466"/>
+        <location filename="../src/qvcocoafunctions.mm" line="469"/>
         <source> (default)</source>
         <translation> (padrão)</translation>
     </message>

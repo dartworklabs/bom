@@ -40,7 +40,8 @@ public:
 
     static void closeWindow(QWindow *window);
 
-    static void setWindowMenu(QMenu *menu);
+    // The Window menu, with Minimize and Zoom in the words given (AppKit adds the rest)
+    static void setWindowMenu(QMenu *menu, const QString &minimizeText, const QString &zoomText);
 
     static void setAlternate(QMenu *menu, int index);
 

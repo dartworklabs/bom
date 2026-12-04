@@ -9,6 +9,18 @@
         <translation>Ablak</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="162"/>
+        <source>Minimize</source>
+        <extracomment>The Window menu&apos;s item in the macOS menu bar, in the words macOS uses for it</extracomment>
+        <translation type="unfinished">Kis méret</translation>
+    </message>
+    <message>
+        <location filename="../src/actionmanager.cpp" line="164"/>
+        <source>Zoom</source>
+        <extracomment>The Window menu&apos;s item in the macOS menu bar, in the words macOS uses for it</extracomment>
+        <translation type="unfinished">Nagyítás</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="314"/>
         <source>&amp;File</source>
         <translation>&amp;Fájl</translation>
@@ -1784,7 +1796,7 @@ Nincs írási jogosultságod vagy a fájl csak olvasható.</translation>
 <context>
     <name>QVCocoaFunctions</name>
     <message>
-        <location filename="../src/qvcocoafunctions.mm" line="466"/>
+        <location filename="../src/qvcocoafunctions.mm" line="469"/>
         <source> (default)</source>
         <translation> (alapértelmezett)</translation>
     </message>
