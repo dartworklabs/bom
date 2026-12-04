@@ -659,23 +659,9 @@ void BomResizeWindow::readFolder()
     });
 }
 
-void BomResizeWindow::readAgain(const QStringList &changed)
-{
-    // Until then the main button waits, and then the window shows the photos as they are now
-    if (changed.contains(photo.path)) {
-        photoRead = false;
-        readSource();
-    }
-    if (folderMode) {
-        folderRead = false;
-        readFolder();
-    }
-    refresh();
-}
-
 void BomResizeWindow::setFolderMode(bool folder)
 {
-    if (working || checking)
+    if (working)
         return;
     folderMode = folder && folderPaths.size() > 1;
     if (folderMode)
@@ -735,65 +721,19 @@ bool BomResizeWindow::isReady() const
 
 void BomResizeWindow::start()
 {
-    if (working || checking || !resizer || resizer->isRunning() || !isReady())
+    if (working || !resizer || resizer->isRunning() || !isReady())
         return;
-    // The job as the choices are at this press: nothing chosen afterwards changes it
-    const BomResizer::Job job = jobForChoices();
-    if (job.items.isEmpty())
-        return;
+    BomResizer::Job job;
+    job.replaceOriginals = current.replaceOriginal;
     const QList<Photo> photos = scopePhotos();
-    // No write of a turn comes between the job and these files: those still waiting, in any
-    // window, go in now
+    // No write of a turn comes between the job and these files (there is none waiting since they
+    // were read, as this window keeps the photo window from turning them)
     if (settle) {
         QStringList paths;
         for (const Photo &each : photos)
             paths << each.path;
         settle(paths);
     }
-    const BomResizer::IdentityFunction identity = identityFunction();
-    if (!identity) {
-        startJob(job);
-        return;
-    }
-    // Then each photo is checked to still be the file read, off this thread (a cloud or network
-    // drive can be slow to answer). One changed since (by a turn another window saved, or another
-    // app) is read again, its new size and which file it is now, and the next press makes it
-    // smaller as it is: the job would leave it as changed on every press. Meanwhile the choices
-    // rest, as while the job works.
-    QList<QPair<QString, QString>> read;
-    for (const Photo &each : photos)
-        read.append({ each.path, each.identity });
-    checking = true;
-    refresh();
-    const QPointer<BomResizeWindow> window(this);
-    BomResizer::runInBackground([read, identity, window, job]() {
-        QStringList changed;
-        for (const auto &each : read) {
-            if (identity(each.first) != each.second)
-                changed << each.first;
-        }
-        BomResizer::postToGui([window, changed, job]() {
-            if (!window)
-                return;
-            window->checking = false;
-            // Closed meanwhile: nothing starts
-            if (!window->isVisible()) {
-                window->refresh();
-                return;
-            }
-            if (!changed.isEmpty())
-                window->readAgain(changed);
-            else
-                window->startJob(job);
-        });
-    });
-}
-
-BomResizer::Job BomResizeWindow::jobForChoices() const
-{
-    BomResizer::Job job;
-    job.replaceOriginals = current.replaceOriginal;
-    const QList<Photo> photos = scopePhotos();
     for (const Photo &each : photos) {
         if (!changes(each))
             continue;
@@ -802,15 +742,8 @@ BomResizer::Job BomResizeWindow::jobForChoices() const
                            PhotoResize::outputFor(each, current), each.baseName,
                            PhotoResize::outputSuffix(each, current) });
     }
-    return job;
-}
-
-void BomResizeWindow::startJob(const BomResizer::Job &job)
-{
-    if (working || !resizer || resizer->isRunning() || job.items.isEmpty()) {
-        refresh();
+    if (job.items.isEmpty())
         return;
-    }
     working = true;
     progressLine->setProgress(0, int(job.items.size()));
     progressLabel->setText(job.items.size() <= 1 ? tr("Making it smaller…")
@@ -860,9 +793,7 @@ void BomResizeWindow::refresh()
                 QStringLiteral("%1 · %2").arg(sizeText(photo.size), bytesText(photo.bytes)));
     }
     scope->setCurrent(folderMode ? 1 : 0);
-    // The choices rest while the job works, and while the photos are checked before it
-    const bool resting = working || checking;
-    scope->setEnabled(!resting);
+    scope->setEnabled(!working);
 
     // Size
     for (const Preset preset : presetOrder) {
@@ -870,10 +801,10 @@ void BomResizeWindow::refresh()
         row->setValue(preset == Preset::Custom && current.preset != Preset::Custom
                               ? QString()
                               : presetValue(preset));
-        row->setEnabled(!resting && (!ready || isPresetEnabled(preset)));
+        row->setEnabled(!working && (!ready || isPresetEnabled(preset)));
         row->setChecked(preset == current.preset);
     }
-    customValue->setEnabled(!resting && rows.value(int(Preset::Custom))->isEnabled());
+    customValue->setEnabled(!working && rows.value(int(Preset::Custom))->isEnabled());
     unitBox->setEnabled(customValue->isEnabled());
     const bool percent = current.unit == PhotoResize::Unit::Percent;
     customValue->setRange(1, percent ? 99 : 20000);
@@ -946,7 +877,7 @@ void BomResizeWindow::refresh()
         formatBox->addItems(kinds);
     }
     formatBox->setCurrentIndex(onlyJpeg || current.toJpeg ? formatBox->count() - 1 : 0);
-    formatBox->setEnabled(!resting && !onlyJpeg);
+    formatBox->setEnabled(!working && !onlyJpeg);
     formatRow->setVisible(notJpeg);
     QString formatText;
     if (onlyJpeg && notJpeg) {
@@ -960,15 +891,15 @@ void BomResizeWindow::refresh()
     formatNote->setText(formatText);
     formatNote->setVisible(!formatText.isEmpty());
     qualityBox->setCurrentIndex(int(current.quality));
-    qualityBox->setEnabled(!resting);
+    qualityBox->setEnabled(!working);
     qualityRow->setVisible(lossy || !anyResizable);
 
     // Save
     copyRow->setValue(copyValue());
     copyRow->setChecked(!current.replaceOriginal);
     replaceRow->setChecked(current.replaceOriginal);
-    copyRow->setEnabled(!resting);
-    replaceRow->setEnabled(!resting);
+    copyRow->setEnabled(!working);
+    replaceRow->setEnabled(!working);
     replaceNote->setVisible(current.replaceOriginal);
     // What the smaller photos lose: everything where only Qt writes them, or the photos ImageIO
     // can't read (their writer is Qt's then)
@@ -1007,7 +938,7 @@ void BomResizeWindow::refresh()
         afterLabel->setText(bytesAfterText());
     }
     primary->setText(mainText());
-    primary->setEnabled(!resting && isReady() && changed > 0);
+    primary->setEnabled(!working && isReady() && changed > 0);
     //: Stops the resizing under way, leaving every photo as it was
     cancel->setText(working ? tr("Stop") : tr("Cancel"));
     syncing = false;
