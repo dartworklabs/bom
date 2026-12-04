@@ -255,8 +255,14 @@ public:
     static void endFileWrite(const QString &filePath);
     static bool isFileBeingWritten(const QString &filePath);
     // Called with the file a load is about to read, in any window: the rotation saver finishes the
-    // writes waiting for it, so the load reads the file as they leave it
+    // writes waiting for it, so the load reads the file as they leave it. Called again as the load
+    // is done, for turns given to the photo still showing while it was read.
     static void setFileWriteWaiter(std::function<void(const QString &)> waiter);
+#ifdef QV_BUILDING_TESTS
+    // Called on the reading thread with each file a read is about to open (loads and preloads):
+    // a test can hold reads there, to stand for a slow one
+    static void setReadStartedForTests(std::function<void(const QString &)> hook);
+#endif
 
     // The file of the photo shown was turned by quarterTurns clockwise while these pixels showed,
     // and is now at version: the photo stays as it is on screen, now showing that version, so
@@ -310,6 +316,11 @@ private:
     static qint64 maxUnshownCacheCost();
 
     void finishLoad(const ReadData &readData);
+    // Writes the turns given to the file while it was read; whether one of its writes since the
+    // read started left it another version than the one read
+    bool isOvertakenByWrites(const ReadData &readData);
+    // Reads the file being loaded once more, without showing what was read
+    void readLoadingFileAgain(const ReadData &readData);
     // The file being read is still to be shown: it wasn't closed, and nothing else (or only it
     // again) was requested meanwhile
     bool isLoadStillWanted() const;
@@ -364,6 +375,8 @@ private:
     // dropped after decoding
     static QStringList preloadDecodedFiles;
     static QMutex preloadDecodedFilesMutex;
+    static std::function<void(const QString &)> readStartedForTests;
+    static QMutex readStartedForTestsMutex;
 #endif
 
     DirInfo lastDirInfo;

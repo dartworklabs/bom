@@ -660,14 +660,17 @@ void ImageCoreTests::fileWriteKeepsWhatShowsAndDropsWhatWasRead()
     QVImageCore::imageCache.clear();
     QVImageCore::imageCache.setMaxCost(smallCacheSize);
 
-    // Loads wait for the writes of the file they read
+    // Loads wait for the writes of the file they read: as they start, and again as the read is done
+    // (for turns given meanwhile to the photo still showing)
     QStringList waitedFor;
     QVImageCore::setFileWriteWaiter([&waitedFor](const QString &file) { waitedFor << file; });
     const auto noWaiter = qScopeGuard([]() { QVImageCore::setFileWriteWaiter({}); });
 
     core.loadFile(path);
     QTRY_VERIFY(isSettled(core));
-    QCOMPARE(waitedFor, QStringList({ QFileInfo(path).absoluteFilePath() }));
+    QCOMPARE(waitedFor,
+             QStringList(
+                     { QFileInfo(path).absoluteFilePath(), QFileInfo(path).absoluteFilePath() }));
     QVERIFY(cachedFileNames().contains(QStringLiteral("1.png")));
     core.rotateImage(90);
 

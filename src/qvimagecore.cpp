@@ -112,6 +112,14 @@ QVImageCore::CompatibleFile listedFile(const QFileInfo &fileInfo, int sortMode,
 #ifdef QV_BUILDING_TESTS
 QStringList QVImageCore::preloadDecodedFiles;
 QMutex QVImageCore::preloadDecodedFilesMutex;
+std::function<void(const QString &)> QVImageCore::readStartedForTests;
+QMutex QVImageCore::readStartedForTestsMutex;
+
+void QVImageCore::setReadStartedForTests(std::function<void(const QString &)> hook)
+{
+    QMutexLocker locker(&readStartedForTestsMutex);
+    readStartedForTests = std::move(hook);
+}
 #endif
 
 #ifdef Q_OS_UNIX
@@ -591,6 +599,10 @@ void QVImageCore::finishLoad(const ReadData &readData)
         queuedFilePath.clear();
 
     if (queuedFilePath.isEmpty() && !loadingIsClosed) {
+        if (isOvertakenByWrites(readData)) {
+            readLoadingFileAgain(readData);
+            return;
+        }
         loadPixmap(readData);
         return;
     }
@@ -633,6 +645,39 @@ void QVImageCore::finishLoad(const ReadData &readData)
     }
 
     loadFile(nextFilePath, nextIsReloading);
+}
+
+bool QVImageCore::isOvertakenByWrites(const ReadData &readData)
+{
+    // Turns given while the file was read went to the photo still showing, which may be this one
+    // (read again by Reload File, say): they are written now, before the read shows, as a load's
+    // start writes those given before it. The screen keeps them until then (fileTurned).
+    const QString &filePath = readData.absoluteFilePath;
+    if (fileWriteWaiter)
+        fileWriteWaiter(filePath);
+    // Something of the file was written since the read started (every write counts as a reload of
+    // it), and the file is no longer the version read: what was read is the file as it was. A
+    // write that was refused, or turns that came to nothing, left it as read.
+    return readData.reloadCount != fileReloadCounts.value(filePath)
+            && getFileVersion(filePath) != readData.fileVersion;
+}
+
+void QVImageCore::readLoadingFileAgain(const ReadData &readData)
+{
+    // Still loading, the photo before still showing (as its writes left it); not from inside the
+    // read's own signal
+    QTimer::singleShot(0, this, [this, readData]() {
+        // Input handled in between may have requested another file or closed this one: this read
+        // goes where any other would then
+        if (!isLoadStillWanted()) {
+            finishLoad(readData);
+            return;
+        }
+        const QString path = readData.absoluteFilePath;
+        loadFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, path,
+                                                      readData.targetColorSpace, largestDimension,
+                                                      fileReloadCounts.value(path)));
+    });
 }
 
 QString QVImageCore::getNavigationTargetPath() const
@@ -714,6 +759,15 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
                                                      qint64 maxCacheCost)
 {
     QFileInfo fileInfo(fileName);
+#ifdef QV_BUILDING_TESTS
+    std::function<void(const QString &)> readStarted;
+    {
+        QMutexLocker locker(&readStartedForTestsMutex);
+        readStarted = readStartedForTests;
+    }
+    if (readStarted)
+        readStarted(fileInfo.absoluteFilePath());
+#endif
     // Taken before reading, so a file that changes meanwhile isn't cached as the newer version
     FileVersion fileVersion = getFileVersion(fileName);
     // The file the pixels come from: the path, or the file found by adding an extension to it

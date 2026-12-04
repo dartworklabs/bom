@@ -315,6 +315,7 @@ private slots:
     void turnsJoiningAWaitingUndoKeepItsCheck();
     void aRefusedUndoWithTurnsEndsItsGroup();
     void aRefusedTurnEndsItsGroup();
+    void aTurnWhileThePhotoIsReadAgainShowsAsSaved();
     void filesBomDidntMakeStay();
     void renderPreviews();
 
@@ -1649,6 +1650,97 @@ void RotateSaveTests::aRefusedTurnEndsItsGroup()
     QTRY_VERIFY(!saver->isBusy(path));
     QCOMPARE(fileCorner(path), QStringLiteral("red"));
     QCOMPARE(shownCorner(window), QStringLiteral("white"));
+
+    closeWindow(window);
+}
+
+void RotateSaveTests::aTurnWhileThePhotoIsReadAgainShowsAsSaved()
+{
+    const QStringList photos = makeFolder("readingagain", 2);
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    // Turns are written a good while after the last, so the read below is done long before
+    BomRotationSaver *saver = useFake(window, 2000);
+    QVERIFY(saver);
+    auto *toast = window->findChild<BomToast *>();
+    auto *graphicsView = window->findChild<QVGraphicsView *>();
+    const QString path = photos.at(0);
+    QVERIFY(openPhoto(window, path));
+    // The neighbours are read ahead meanwhile
+    QTest::qWait(300);
+
+    // Reads of the photo held until let go: a slow read, as of a cloud file
+    QSemaphore readGate;
+    QAtomicInt holdReads(1);
+    QAtomicInt heldReads(0);
+    QVImageCore::setReadStartedForTests([&](const QString &file) {
+        if (file != path || !holdReads.loadAcquire())
+            return;
+        heldReads.ref();
+        readGate.acquire();
+        heldReads.deref();
+    });
+    const auto letGo = qScopeGuard([&]() {
+        holdReads.storeRelease(0);
+        readGate.release(4);
+        QTest::qWaitFor([&]() { return heldReads.loadAcquire() == 0; }, 5000);
+        QVImageCore::setReadStartedForTests({});
+    });
+
+    // Read again (Reload File), and turned while that read is under way: the photo still showing
+    // takes the turn. The read is done before the turn's time to be written.
+    window->reloadFile();
+    QTRY_COMPARE(heldReads.loadAcquire(), 1);
+    QVERIFY(graphicsView->isLoading());
+    window->rotateRight();
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    QVERIFY(saver->isBusy(path));
+    holdReads.storeRelease(0);
+    readGate.release();
+
+    // The turn is written as the read is done, and the photo shows as its file now is: turned in
+    // its pixels, not on screen; then the note, whose Undo puts both back
+    QTRY_VERIFY(!graphicsView->isLoading() && !saver->isBusy(path));
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QCOMPARE(fake.callCount(), 1);
+    QCOMPARE(fake.call(0).quarterTurns, 1);
+    QCOMPARE(fileCorner(path), QStringLiteral("blue"));
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    QCOMPARE(graphicsView->getCurrentRotation(), 0);
+    QCOMPARE(graphicsView->getLoadedFileVersion(), QVImageCore::getFileVersion(path));
+
+    toast->actionButton()->click();
+    QCOMPARE(shownCorner(window), QStringLiteral("red"));
+    QTRY_COMPARE(fake.callCount(), 2);
+    QCOMPARE(fake.call(1).orientation, 1);
+    QTRY_VERIFY(!saver->isBusy(path));
+    QCOMPARE(fileCorner(path), QStringLiteral("red"));
+    QCOMPARE(shownCorner(window), QStringLiteral("red"));
+    QCOMPARE(graphicsView->getCurrentRotation(), 0);
+    QVERIFY(!noteIs(window, MainWindow::notUndoneText()));
+
+    // The same, but the turn can't be written (read-only, say): the photo shows as read, unturned,
+    // and the note says the turn couldn't be saved
+    toast->dismiss();
+    QTRY_VERIFY(!toast->isShowing());
+    holdReads.storeRelease(1);
+    window->reloadFile();
+    QTRY_COMPARE(heldReads.loadAcquire(), 1);
+    window->rotateRight();
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    {
+        QMutexLocker locker(&fake.mutex);
+        fake.nextAnswers = { Status::ReadOnly };
+    }
+    holdReads.storeRelease(0);
+    readGate.release();
+    QTRY_VERIFY(!graphicsView->isLoading() && !saver->isBusy(path));
+    QTRY_VERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
+    QCOMPARE(fake.callCount(), 3);
+    QCOMPARE(fileCorner(path), QStringLiteral("red"));
+    QCOMPARE(shownCorner(window), QStringLiteral("red"));
+    QCOMPARE(graphicsView->getCurrentRotation(), 0);
+    QCOMPARE(graphicsView->getLoadedFileVersion(), QVImageCore::getFileVersion(path));
 
     closeWindow(window);
 }

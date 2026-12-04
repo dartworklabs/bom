@@ -87,6 +87,8 @@ public:
         return imageCore.getCurrentFileDetails();
     }
     const QPixmap &getLoadedPixmap() const { return imageCore.getLoadedPixmap(); }
+    // The turn of the pixels shown from the file as read (0, 90, 180 or 270 clockwise)
+    int getCurrentRotation() const { return imageCore.getCurrentRotation(); }
     const QMovie &getLoadedMovie() const { return imageCore.getLoadedMovie(); }
     bool isLoading() const { return imageCore.isLoading(); }
     QString getNavigationTargetPath() const { return imageCore.getNavigationTargetPath(); }
