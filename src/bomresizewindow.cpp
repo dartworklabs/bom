@@ -735,25 +735,64 @@ bool BomResizeWindow::isReady() const
 
 void BomResizeWindow::start()
 {
-    if (working || !resizer || resizer->isRunning() || !isReady())
+    if (working || checking || !resizer || resizer->isRunning() || !isReady())
         return;
-    BomResizer::Job job;
-    job.replaceOriginals = current.replaceOriginal;
     const QList<Photo> photos = scopePhotos();
-    // No write of a turn comes between the job and these files. This window keeps its photo
-    // window from turning them, but another window may have turned one since it was read: its turn
-    // goes into the file now, and that photo is read again (its new size, and which file it is
-    // now) before anything is made smaller, else the job would find it changed every time.
+    // No write of a turn comes between the job and these files: those still waiting, in any
+    // window, go in now
     if (settle) {
         QStringList paths;
         for (const Photo &each : photos)
             paths << each.path;
-        const QStringList changed = settle(paths);
-        if (!changed.isEmpty()) {
-            readAgain(changed);
-            return;
-        }
+        settle(paths);
     }
+    const BomResizer::IdentityFunction identity = identityFunction();
+    if (!identity) {
+        startJob();
+        return;
+    }
+    // Then each photo is checked to still be the file read, off this thread (a cloud or network
+    // drive can be slow to answer). One changed since (by a turn another window saved, or another
+    // app) is read again, its new size and which file it is now, and the next press makes it
+    // smaller as it is: the job would leave it as changed on every press.
+    QList<QPair<QString, QString>> read;
+    for (const Photo &each : photos)
+        read.append({ each.path, each.identity });
+    checking = true;
+    refresh();
+    const QPointer<BomResizeWindow> window(this);
+    BomResizer::runInBackground([read, identity, window]() {
+        QStringList changed;
+        for (const auto &each : read) {
+            if (identity(each.first) != each.second)
+                changed << each.first;
+        }
+        BomResizer::postToGui([window, changed]() {
+            if (!window)
+                return;
+            window->checking = false;
+            // Closed meanwhile: nothing starts
+            if (!window->isVisible()) {
+                window->refresh();
+                return;
+            }
+            if (!changed.isEmpty())
+                window->readAgain(changed);
+            else
+                window->startJob();
+        });
+    });
+}
+
+void BomResizeWindow::startJob()
+{
+    if (working || !resizer || resizer->isRunning() || !isReady()) {
+        refresh();
+        return;
+    }
+    BomResizer::Job job;
+    job.replaceOriginals = current.replaceOriginal;
+    const QList<Photo> photos = scopePhotos();
     for (const Photo &each : photos) {
         if (!changes(each))
             continue;
@@ -762,8 +801,10 @@ void BomResizeWindow::start()
                            PhotoResize::outputFor(each, current), each.baseName,
                            PhotoResize::outputSuffix(each, current) });
     }
-    if (job.items.isEmpty())
+    if (job.items.isEmpty()) {
+        refresh();
         return;
+    }
     working = true;
     progressLine->setProgress(0, int(job.items.size()));
     progressLabel->setText(job.items.size() <= 1 ? tr("Making it smaller…")
@@ -958,7 +999,7 @@ void BomResizeWindow::refresh()
         afterLabel->setText(bytesAfterText());
     }
     primary->setText(mainText());
-    primary->setEnabled(!working && isReady() && changed > 0);
+    primary->setEnabled(!working && !checking && isReady() && changed > 0);
     //: Stops the resizing under way, leaving every photo as it was
     cancel->setText(working ? tr("Stop") : tr("Cancel"));
     syncing = false;

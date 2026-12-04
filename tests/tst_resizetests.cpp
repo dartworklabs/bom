@@ -2928,7 +2928,9 @@ void ResizeTests::windowWorksAndCloses()
     // Working: the choices rest, the progress shows, Stop stops before the next photo; with
     // nothing done yet, the window stays
     window->mainButton()->click();
-    QVERIFY(window->isWorking());
+    // (once it has checked, off the GUI thread, that the photos are still the files it read)
+    QVERIFY(!window->mainButton()->isEnabled());
+    QTRY_VERIFY(window->isWorking());
     QVERIFY(!window->mainButton()->isEnabled());
     QCOMPARE(window->cancelButton()->text(), QStringLiteral("Stop"));
     QVERIFY(!window->findChild<BomEdit::ChoiceRow *>("preset0")->isEnabled());
@@ -2958,18 +2960,27 @@ void ResizeTests::windowWorksAndCloses()
     QCOMPARE(QFileInfo(result.copyPaths.value(0)).fileName(),
              QStringLiteral("IMG_1 (smaller 2).jpg"));
 
-    // Nothing could be done (the photo changed since the window read it): it stays and says why
+    // The photo changed since the window read it: the press reads it again (its new size, and
+    // which file it is now) and nothing is made smaller; the window stays, and the next press
+    // makes it smaller as it is now, rather than finding it changed every time
     window = openWindow(resizer, photos.at(2));
-    QTest::qWait(20);
+    QTRY_VERIFY(window->isReady());
+    QCOMPARE(window->presetValue(Preset::Half), QStringLiteral("1500 × 1000"));
     QVERIFY(scene(QSize(2900, 2000)).save(photos.at(2)));
+    result = {};
     window->mainButton()->click();
-    QMessageBox *box = messageBox();
-    QVERIFY(box);
-    QCOMPARE(box->text(), QStringLiteral("Couldn't resize IMG_3.jpg."));
+    QTRY_COMPARE(window->presetValue(Preset::Half), QStringLiteral("1450 × 1000"));
+    QTRY_VERIFY(window->isReady() && window->mainButton()->isEnabled());
     QVERIFY(window);
     QVERIFY(!window->isWorking());
-    box->accept();
-    window->reject();
+    QVERIFY(!resizer.isRunning());
+    QCOMPARE(result.copies, 0);
+    window->setPreset(Preset::Half);
+    window->mainButton()->click();
+    QTRY_VERIFY(!window);
+    QCOMPARE(result.copies, 1);
+    QVERIFY(result.failures.isEmpty());
+    QCOMPARE(QImage(result.copyPaths.value(0)).size(), QSize(1450, 1000));
 }
 
 void ResizeTests::windowLayoutFits()
@@ -3550,10 +3561,10 @@ void ResizeTests::photoWindowListsCopiesAtOnce()
 
 void ResizeTests::turnFromAnotherWindowIsReadBeforeTheJob()
 {
-    // Another window can turn the photo while Resize… is open on this one. Its turn goes into the
-    // file when the job starts, after the window read the photo: the window reads it again first
-    // (its turned size, and which file it is now), and the next press makes it smaller, rather
-    // than a job that finds the photo changed every time
+    // Another window can turn the photo while Resize… is open on this one, its turn still waiting
+    // or already saved. Either way the file is no longer the one the window read: the main button
+    // reads it again (its turned size, and which file it is now) rather than start a job that
+    // finds the photo changed on every press, and the next press makes it smaller as it is now
     BomRotationSaver::setWriterForTests(&turnPixels);
     const auto noWriter = qScopeGuard([]() { BomRotationSaver::setWriterForTests({}); });
     const QStringList photos = makeFolder("otherwindow", { QSize(1200, 800), QSize(1000, 800) });
@@ -3573,35 +3584,58 @@ void ResizeTests::turnFromAnotherWindowIsReadBeforeTheJob()
     MainWindow *window = openWindow();
     QVERIFY(window);
     QTRY_VERIFY(window->getIsPixmapLoaded());
-    window->openResizeWindow();
-    BomResizeWindow *sheet = window->findChild<BomResizeWindow *>();
-    QVERIFY(sheet);
-    QTRY_VERIFY(sheet->isReady());
-    sheet->setPreset(Preset::Half);
-    QCOMPARE(sheet->presetValue(Preset::Half), QStringLiteral("600 × 400"));
-
     MainWindow *other = openWindow();
     QVERIFY(other);
     QTRY_VERIFY(other->getIsPixmapLoaded());
     auto *otherSaver = other->findChild<BomRotationSaver *>();
-    other->rotateRight();
-    QVERIFY(otherSaver->isBusy(photos.at(0)));
-
-    // The first press writes the turn and reads the photo again; nothing is made smaller yet
-    sheet->mainButton()->click();
-    QVERIFY(!otherSaver->isBusy(photos.at(0)));
-    QCOMPARE(QImage(photos.at(0)).size(), QSize(800, 1200));
     auto *resizer = window->findChild<BomResizer *>();
-    QVERIFY(!resizer->isRunning());
-    QTRY_VERIFY(sheet->isReady());
-    QCOMPARE(sheet->presetValue(Preset::Half), QStringLiteral("400 × 600"));
-
-    // The next one does, as the photo is now
-    sheet->mainButton()->click();
     auto *toast = window->findChild<BomToast *>();
-    QTRY_COMPARE(toast->text(), QStringLiteral("Saved a Copy"));
-    QVERIFY(!messageBoxShows());
-    QCOMPARE(QImage(QDir(folder).filePath("IMG_1 (smaller).jpg")).size(), QSize(400, 600));
+
+    const auto run = [&](bool savedFirst, const QString &before, const QString &after,
+                         const QSize &copySize) {
+        // (the last run's copy gone, so this one takes its name)
+        const QString copy = QDir(folder).filePath("IMG_1 (smaller).jpg");
+        QFile::remove(copy);
+        window->openResizeWindow();
+        BomResizeWindow *sheet = window->findChild<BomResizeWindow *>();
+        QVERIFY(sheet);
+        QTRY_VERIFY(sheet->isReady());
+        sheet->setPreset(Preset::Half);
+        QCOMPARE(sheet->presetValue(Preset::Half), before);
+
+        other->rotateRight();
+        QVERIFY(otherSaver->isBusy(photos.at(0)));
+        // Saved by the other window on its own, before the press; or still waiting
+        if (savedFirst) {
+            otherSaver->settle(photos.at(0));
+            QVERIFY(!otherSaver->isBusy(photos.at(0)));
+        }
+
+        // The press writes what waits and finds the photo changed: read again, nothing made
+        // smaller yet, and the window shows its new size
+        sheet->mainButton()->click();
+        QVERIFY(!otherSaver->isBusy(photos.at(0)));
+        QVERIFY(!sheet->mainButton()->isEnabled());
+        QTRY_COMPARE(sheet->presetValue(Preset::Half), after);
+        QTRY_VERIFY(sheet->isReady() && sheet->mainButton()->isEnabled());
+        QVERIFY(!resizer->isRunning());
+        QVERIFY(!toast->isShowing());
+        QVERIFY(!messageBoxShows());
+
+        // The next press makes it smaller, as it is now
+        sheet->mainButton()->click();
+        QTRY_COMPARE(toast->text(), QStringLiteral("Saved a Copy"));
+        QTRY_VERIFY(!window->findChild<BomResizeWindow *>());
+        QVERIFY(!messageBoxShows());
+        QCOMPARE(QImage(copy).size(), copySize);
+        toast->dismiss();
+    };
+    run(false, QStringLiteral("600 × 400"), QStringLiteral("400 × 600"), QSize(400, 600));
+    if (QTest::currentTestFailed())
+        return;
+    run(true, QStringLiteral("400 × 600"), QStringLiteral("600 × 400"), QSize(600, 400));
+    if (QTest::currentTestFailed())
+        return;
     closeWindow(other);
     closeWindow(window);
 }

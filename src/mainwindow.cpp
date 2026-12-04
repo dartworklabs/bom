@@ -3003,13 +3003,8 @@ void MainWindow::openResizeWindow()
     auto *window = new BomResizeWindow(this, source, resizer);
     // And so for the folder's photos before they are read, and for the job's before it starts
     window->setSettle([](const QStringList &paths) {
-        QStringList changed;
-        for (const QString &path : paths) {
-            if (BomRotationSaver::isBusyAnywhere(path))
-                changed << path;
+        for (const QString &path : paths)
             BomRotationSaver::settleEverywhere(path);
-        }
-        return changed;
     });
     openEditSheet(window);
 }

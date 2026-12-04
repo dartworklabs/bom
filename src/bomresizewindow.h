@@ -66,10 +66,10 @@ public:
     void setMetadataKept(bool kept);
 
     // What makes the photos' files as they show before they are read or resized: the photo windows
-    // write the turns still waiting for them (spec §6.13), and wait for that; it answers the paths
-    // whose files that changed. Called on this thread before the folder's photos are read and
-    // before the job starts; the photo window settles the photo itself before it opens this window.
-    using Settle = std::function<QStringList(const QStringList &paths)>;
+    // write the turns still waiting for them (spec §6.13), and wait for that. Called on this
+    // thread before the folder's photos are read and before the job starts; the photo window
+    // settles the photo itself before it opens this window.
+    using Settle = std::function<void(const QStringList &paths)>;
     void setSettle(Settle settle);
 
     // The photos that change with the choices now (in this photo's or the folder's)
@@ -102,13 +102,16 @@ private:
     // The photo as a file, and its folder's names, in the background
     void readSource();
     void readFolder();
-    // The photos in scope read again, where a turn went into their files after they were read
+    // The photos in scope read again, where their files changed after they were read
     void readAgain(const QStringList &changed);
     // The one photo's exact bytes, made in the background
     void requestExactBytes();
     QString exactKey() const;
 
+    // The main button: the turns waiting written, each photo checked to be the file read, then
+    // the job (startJob), or the photos changed since read again
     void start();
+    void startJob();
     void refresh();
 
     PhotoResize::Photo photo;
@@ -130,6 +133,8 @@ private:
     int metadataForced = -1;
     bool estimateLostMetadata = false;
     bool working = false;
+    // Checking that the photos are still the files read, before the job
+    bool checking = false;
     bool closing = false;
     bool syncing = false;
 
