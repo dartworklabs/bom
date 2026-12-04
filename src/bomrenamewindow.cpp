@@ -299,13 +299,13 @@ void BomRenameWindow::listFolder()
     if (!photoGone) {
         BomRename::readPhoto(photo, true);
         // Still the file the window was opened for, not another one that took its name since
-        // (another app's, or one a failed rename left there): else this photo is gone too
-        const QVImageCore::FileVersion &now = photo.version;
+        // (another app's, or one a failed rename left there): else this photo is gone too. By its
+        // number where the volume keeps it across renames, else by its size and time.
         if (subject.size < 0) {
-            subject = now;
-        } else if ((subject.inode != 0 || subject.device != 0)
-                   && (now.inode != subject.inode || now.inodeHigh != subject.inodeHigh
-                       || now.device != subject.device)) {
+            subject = photo.version;
+        } else if (!BomRename::isSameFile(
+                           photo.path, subject,
+                           BomRename::hasStableFileIds(QFileInfo(photo.path).absolutePath()))) {
             photoGone = true;
         }
     }
@@ -689,13 +689,10 @@ void BomRenameWindow::rename()
                           .arg(name, result.error);
         // Where each of those is, so none is lost (a hidden name included), in the box under it
         for (const BomRename::Result::Left &left : result.left) {
-            QString line = QStringLiteral("%1 → %2").arg(QFileInfo(left.original).fileName(),
-                                                         QFileInfo(left.now).fileName());
-            if (!left.error.isEmpty())
-                line += QStringLiteral(" (%1)").arg(left.error);
-            recovery << line;
-            // The photo the window is for goes where it was left: "This Photo" stays that photo
-            if (QVImageCore::isSameFilePath(left.original, photo.path))
+            recovery << recoveryLine(left);
+            // The photo the window is for goes where it was left, where that is known: "This
+            // Photo" stays that photo (else it is gone: the file at its name isn't it)
+            if (!left.now.isEmpty() && QVImageCore::isSameFilePath(left.original, photo.path))
                 photo.path = QFileInfo(left.now).absoluteFilePath();
         }
     } else {
@@ -704,6 +701,23 @@ void BomRenameWindow::rename()
                           .arg(name, result.error);
     }
     readAgain();
+}
+
+QString BomRenameWindow::locationUnknownText()
+{
+    //: In the list of photos a failed rename couldn't put back, in place of where a photo is
+    //: when that can't be told
+    return tr("Location unknown");
+}
+
+QString BomRenameWindow::recoveryLine(const BomRename::Result::Left &left)
+{
+    QString line = QStringLiteral("%1 → %2").arg(
+            QFileInfo(left.original).fileName(),
+            left.now.isEmpty() ? locationUnknownText() : QFileInfo(left.now).fileName());
+    if (!left.error.isEmpty())
+        line += QStringLiteral(" (%1)").arg(left.error);
+    return line;
 }
 
 void BomRenameWindow::clearFailure()

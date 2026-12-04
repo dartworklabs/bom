@@ -64,6 +64,10 @@ private slots:
     void strandedPhotoGetsAVisibleName();
     void originalsComeBackBeforeOtherNames();
     void renamesNeverReplace();
+    void linkFallbackNeverLosesThePhoto();
+    void lookFallbackLooksBeforeAndAfter();
+    void rollbackGivesNoPlaceItCantVouchFor();
+    void unstableFileIdsGoBySizeAndTime();
     void hiddenTemporaryIsReportedAndRecoverable();
     void checksBeforeRenaming();
     void checksPhotosKeepingTheirNames();
@@ -84,6 +88,7 @@ private slots:
     void windowShowsWhereStrandedPhotosAre();
     void windowRecoveryListScrolls();
     void windowFollowsTheRecoveredPhoto();
+    void windowNeverOpensAPlaceItCantVouchFor();
     void windowRefusesAReplacedPhoto();
     void windowReadsThumbnails();
     void windowGeometry_data();
@@ -289,6 +294,9 @@ void RenameTests::init()
 void RenameTests::cleanup()
 {
     BomRename::setRenameFunctionForTests(nullptr);
+    BomRename::setRenameMethodForTests(BomRename::RenameMethod::Native);
+    BomRename::setRenameStepForTests(nullptr);
+    BomRename::setStableFileIdsForTests(-1);
     QList<QPointer<QWidget>> left;
     const auto widgets = QApplication::topLevelWidgets();
     for (QWidget *widget : widgets)
@@ -824,7 +832,8 @@ void RenameTests::renamesNeverReplace()
     QVERIFY(!error.isEmpty());
     QCOMPARE(contentOf(paths.first()), first);
     QCOMPARE(contentOf(paths.last()), second);
-#ifndef Q_OS_WIN
+#ifdef Q_OS_UNIX
+    // A symbolic link that points nowhere (on Windows QFile::link makes a .lnk shortcut instead)
     const QString dangling = QDir(folder).filePath("dangling.png");
     QVERIFY(QFile::link(QDir(folder).filePath("nowhere.png"), dangling));
     QVERIFY(!BomRename::renameWithoutReplacing(paths.first(), dangling, &error));
@@ -872,6 +881,187 @@ void RenameTests::renamesNeverReplace()
     QCOMPARE(entries(other.absolutePath()),
              QStringList(
                      { "photo-1.png", "photo-2 2.png", "photo-2 3.png", "photo-2.png", "y.png" }));
+}
+
+void RenameTests::linkFallbackNeverLosesThePhoto()
+{
+    // As on a volume without one-step exclusive renames: a hard link, then the old name away
+    BomRename::setRenameMethodForTests(BomRename::RenameMethod::Link);
+    const QStringList paths = makeFolder("link", 3);
+    const QDir folder(QFileInfo(paths.first()).absolutePath());
+    const auto contentOf = [](const QString &path) {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    const auto write = [](const QString &path, const QByteArray &bytes) {
+        QFile file(path);
+        return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+    };
+    const QByteArray first = contentOf(paths.at(0));
+    const QByteArray second = contentOf(paths.at(1));
+    const QByteArray third = contentOf(paths.at(2));
+    QString error;
+    QVERIFY(BomRename::renameWithoutReplacing(paths.at(0), folder.filePath("x.png"), &error));
+    QVERIFY(!QFileInfo::exists(paths.at(0)));
+    QCOMPARE(contentOf(folder.filePath("x.png")), first);
+    QCOMPARE(QFileInfo(folder.filePath("x.png")).size(), qint64(first.size()));
+    // A name that is taken: refused, both as they were
+    QVERIFY(!BomRename::renameWithoutReplacing(paths.at(1), folder.filePath("x.png"), &error));
+    QCOMPARE(contentOf(paths.at(1)), second);
+    QCOMPARE(contentOf(folder.filePath("x.png")), first);
+
+    // Another app puts its own file at the old name between the link and the unlink: its file
+    // stays; the photo is at the new name, its only one now
+    BomRename::setRenameStepForTests([&](BomRename::RenameStep step) {
+        if (step == BomRename::RenameStep::Linked) {
+            QFile::remove(paths.at(1));
+            write(paths.at(1), "another app's");
+        }
+    });
+    QVERIFY(BomRename::renameWithoutReplacing(paths.at(1), folder.filePath("y.png"), &error));
+    QCOMPARE(contentOf(folder.filePath("y.png")), second);
+    QCOMPARE(contentOf(paths.at(1)), QByteArray("another app's"));
+
+    // Another app moves the old name away meanwhile: the photo stays where it moved it, and the
+    // second name Bom made goes, so the photo never loses its last name and nothing is unlinked
+    // that isn't the photo's
+    const QString elsewhere = folder.filePath("elsewhere.png");
+    BomRename::setRenameStepForTests([&](BomRename::RenameStep step) {
+        if (step == BomRename::RenameStep::Linked)
+            QFile::rename(paths.at(2), elsewhere);
+    });
+    QVERIFY(!BomRename::renameWithoutReplacing(paths.at(2), folder.filePath("z.png"), &error));
+    QCOMPARE(error, BomRename::changedWhileRenamingText());
+    QVERIFY(!QFileInfo::exists(folder.filePath("z.png")));
+    QCOMPARE(contentOf(elsewhere), third);
+    BomRename::setRenameStepForTests(nullptr);
+    BomRename::setRenameMethodForTests(BomRename::RenameMethod::Native);
+}
+
+void RenameTests::lookFallbackLooksBeforeAndAfter()
+{
+    // As on a volume with neither exclusive renames nor hard links (FAT, exFAT): a look right
+    // before the rename and right after
+    BomRename::setRenameMethodForTests(BomRename::RenameMethod::Look);
+    const QStringList paths = makeFolder("look", 3);
+    const QDir folder(QFileInfo(paths.first()).absolutePath());
+    const auto contentOf = [](const QString &path) {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    const QByteArray first = contentOf(paths.at(0));
+    const QByteArray second = contentOf(paths.at(1));
+    QString error;
+    QVERIFY(BomRename::renameWithoutReplacing(paths.at(0), folder.filePath("x.png"), &error));
+    QCOMPARE(contentOf(folder.filePath("x.png")), first);
+    // A file already at the new name: refused, both as they were
+    QVERIFY(!BomRename::renameWithoutReplacing(paths.at(1), folder.filePath("x.png"), &error));
+    QCOMPARE(contentOf(paths.at(1)), second);
+    QCOMPARE(contentOf(folder.filePath("x.png")), first);
+    // Another app's file at the new name right after the rename: seen and said
+    BomRename::setRenameStepForTests([&](BomRename::RenameStep step) {
+        if (step == BomRename::RenameStep::Renamed) {
+            const QString target = folder.filePath("y.png");
+            QFile::remove(target);
+            QFile other(target);
+            if (other.open(QIODevice::WriteOnly))
+                other.write("another app's");
+        }
+    });
+    QVERIFY(!BomRename::renameWithoutReplacing(paths.at(1), folder.filePath("y.png"), &error));
+    QCOMPARE(error, BomRename::changedWhileRenamingText());
+    BomRename::setRenameStepForTests(nullptr);
+    BomRename::setRenameMethodForTests(BomRename::RenameMethod::Native);
+}
+
+void RenameTests::rollbackGivesNoPlaceItCantVouchFor()
+{
+    // A → X, B → Y. After A reached X, another app moves it on to Z and puts its own file at X,
+    // then Y can't be had. X isn't A any more: A is listed with no place, X is left alone
+    const QStringList paths = makeFolder("vouch", 2);
+    const QDir folder(QFileInfo(paths.first()).absolutePath());
+    const QString x = folder.filePath("x.png");
+    const QString z = folder.filePath("z.png");
+    QByteArray first;
+    {
+        QFile file(paths.first());
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        first = file.readAll();
+    }
+    BomRename::setRenameFunctionForTests(
+            [&](const QString &from, const QString &to, QString *error) {
+                if (QFileInfo(to).fileName() == QLatin1String("y.png")) {
+                    if (!QFile::rename(x, z))
+                        return false;
+                    QFile other(x);
+                    if (!other.open(QIODevice::WriteOnly))
+                        return false;
+                    other.write("another app's");
+                    if (error)
+                        *error = QStringLiteral("File exists");
+                    return false;
+                }
+                return BomRename::renameWithoutReplacing(from, to, error);
+            });
+    const BomRename::Result result =
+            BomRename::apply({ { paths.at(0), x, QVImageCore::getFileVersion(paths.at(0)) },
+                               { paths.at(1), folder.filePath("y.png"),
+                                 QVImageCore::getFileVersion(paths.at(1)) } });
+    QVERIFY(result.incomplete);
+    QCOMPARE(result.left.size(), 1);
+    QCOMPARE(result.left.first().original, paths.at(0));
+    QVERIFY(result.left.first().now.isEmpty());
+    QCOMPARE(result.left.first().error, BomRename::changedWhileRenamingText());
+    QCOMPARE(BomRenameWindow::recoveryLine(result.left.first()),
+             QStringLiteral("photo-1.png → Location unknown (It changed while it was being "
+                            "renamed)"));
+    // The other app's file as it wrote it; the photo where it put it; B back
+    QFile other(x);
+    QVERIFY(other.open(QIODevice::ReadOnly));
+    QCOMPARE(other.readAll(), QByteArray("another app's"));
+    QFile moved(z);
+    QVERIFY(moved.open(QIODevice::ReadOnly));
+    QCOMPARE(moved.readAll(), first);
+    QVERIFY(QFileInfo::exists(paths.at(1)));
+}
+
+void RenameTests::unstableFileIdsGoBySizeAndTime()
+{
+    // Where a volume renumbers a renamed file (FAT, exFAT), a file is told by its size and time
+    const QStringList paths = makeFolder("unstable", 2);
+    const QString folder = QFileInfo(paths.first()).absolutePath();
+    QVERIFY(BomRename::hasStableFileIds(folder));
+    QVImageCore::FileVersion renumbered = QVImageCore::getFileVersion(paths.first());
+    renumbered.inode += 1;
+    QVERIFY(!BomRename::isUnchanged(paths.first(), renumbered, true));
+    QVERIFY(!BomRename::isSameFile(paths.first(), renumbered, true));
+    QVERIFY(BomRename::isUnchanged(paths.first(), renumbered, false));
+    QVERIFY(BomRename::isSameFile(paths.first(), renumbered, false));
+    // A changed file is changed either way
+    {
+        QFile file(paths.first());
+        QVERIFY(file.open(QIODevice::Append));
+        file.write("more");
+    }
+    QVERIFY(!BomRename::isUnchanged(paths.first(), renumbered, false));
+    QVERIFY(!BomRename::isSameFile(paths.first(), renumbered, false));
+
+    // A rename and its Undo go by size and time there: the Undo, which checks the renamed files
+    // against their versions from before, goes ahead even though the numbers would differ
+    BomRename::setStableFileIdsForTests(0);
+    QVERIFY(!BomRename::hasStableFileIds(folder));
+    QList<BomRename::Change> changes = {
+        { paths.at(0), QDir(folder).filePath("a.png"), QVImageCore::getFileVersion(paths.at(0)) },
+        { paths.at(1), QDir(folder).filePath("b.png"), QVImageCore::getFileVersion(paths.at(1)) },
+    };
+    for (BomRename::Change &change : changes)
+        change.version.inode += 1;
+    QVERIFY(BomRename::apply(changes).success);
+    QVERIFY(BomRename::apply(BomRename::reversed(changes)).success);
+    QCOMPARE(entries(folder), QStringList({ "photo-1.png", "photo-2.png" }));
+    BomRename::setStableFileIdsForTests(-1);
+    // With file numbers kept, the same renumbered versions are refused
+    QVERIFY(BomRename::apply(changes).changedSince);
 }
 
 void RenameTests::hiddenTemporaryIsReportedAndRecoverable()
@@ -1637,6 +1827,54 @@ void RenameTests::windowFollowsTheRecoveredPhoto()
     closeWindow(window);
 }
 
+void RenameTests::windowNeverOpensAPlaceItCantVouchFor()
+{
+    // The photo showing reached its new name, then another app moved it on and put its own file
+    // there, and the rename failed: the list says its place is unknown, the photo window doesn't
+    // open the other app's file, and "This Photo" isn't that file either
+    const QStringList paths = makeFolder("vouch-window", 2);
+    const QDir folder(QFileInfo(paths.first()).absolutePath());
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    window->openFile(paths.first());
+    QVERIFY(waitForPhoto(window, paths.first()));
+    window->rename();
+    BomRenameWindow *rename = renameWindow(window);
+    rename->setFolderScope(true);
+    rename->choosePreset(Preset::WordsNumber);
+    QTRY_VERIFY(!rename->preview().pending);
+    const QString x = folder.filePath(rename->preview().rows.first().newName);
+    const QString y = folder.filePath(rename->preview().rows.last().newName);
+    BomRename::setRenameFunctionForTests(
+            [&](const QString &from, const QString &to, QString *error) {
+                if (to == y) {
+                    if (!QFile::rename(x, folder.filePath("moved-on.png")))
+                        return false;
+                    QFile other(x);
+                    if (!other.open(QIODevice::WriteOnly))
+                        return false;
+                    other.write("another app's");
+                    if (error)
+                        *error = QStringLiteral("File exists");
+                    return false;
+                }
+                return BomRename::renameWithoutReplacing(from, to, error);
+            });
+    rename->findChild<QPushButton *>("renameButton")->click();
+    BomRename::setRenameFunctionForTests(nullptr);
+    QVERIFY(rename->isVisible());
+    const QString list = rename->findChild<QPlainTextEdit *>("recovery")->toPlainText();
+    QVERIFY2(list.startsWith(QStringLiteral("photo-1.png → Location unknown")), qPrintable(list));
+    // Given a moment to open something, the photo window still shows the photo where it was
+    QTest::qWait(200);
+    QCOMPARE(shownPath(window), QFileInfo(paths.first()).absoluteFilePath());
+    QVERIFY(rename->isPhotoGone());
+    rename->setFolderScope(false);
+    QCOMPARE(rename->preview().rows.size(), 0);
+    QVERIFY(!rename->findChild<QPushButton *>("renameButton")->isEnabled());
+    closeWindow(window);
+}
+
 void RenameTests::windowRefusesAReplacedPhoto()
 {
     // Another app puts another file at the photo's name (a new file, as a save that replaces
@@ -1822,8 +2060,12 @@ void RenameTests::koreanWords()
     const QString addNumber = QCoreApplication::translate("BomRenameWindow", "Add a Number");
     const QString cancel = QCoreApplication::translate("BomRenameWindow", "Cancel");
     const QString copyList = QCoreApplication::translate("BomRenameWindow", "Copy List");
+    const QString unknown = BomRenameWindow::locationUnknownText();
+    const QString changed = BomRename::changedWhileRenamingText();
     QCoreApplication::removeTranslator(&translator);
     QCOMPARE(copyList, QString::fromUtf8("목록 복사"));
+    QCOMPARE(unknown, QString::fromUtf8("위치를 확인할 수 없음"));
+    QCOMPARE(changed, QString::fromUtf8("이름을 바꾸는 사이에 바뀌었어요"));
     // Appendix A
     QCOMPARE(renamed, QString::fromUtf8("이름을 바꿨어요"));
     QCOMPARE(renamedMany, QString::fromUtf8("사진 10장의 이름을 바꿨어요"));

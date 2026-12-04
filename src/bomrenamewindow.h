@@ -50,6 +50,11 @@ public:
 
     // What the list shows now
     const BomRename::Preview &preview() const { return shown; }
+
+    // A line of the list of photos a failed rename couldn't put back: "IMG_1.jpg → IMG_1 2.jpg
+    // (reason)", or "Location unknown" where that can't be told
+    static QString recoveryLine(const BomRename::Result::Left &left);
+    static QString locationUnknownText();
     // Whether photos' dates (or which file each is) are still being read
     bool isReading() const { return readRunning; }
 

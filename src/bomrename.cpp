@@ -12,6 +12,8 @@
 #include <QSet>
 #include <QVector>
 
+#include <QCoreApplication>
+
 #ifdef Q_OS_WIN
 #  include <qt_windows.h>
 #else
@@ -20,8 +22,13 @@
 #  include <fcntl.h>
 #  include <sys/stat.h>
 #  include <unistd.h>
+#  ifdef Q_OS_DARWIN
+#    include <sys/mount.h>
+#    include <sys/param.h>
+#  endif
 #  ifdef Q_OS_LINUX
 #    include <sys/syscall.h>
+#    include <sys/vfs.h>
 #    ifndef RENAME_NOREPLACE
 #      define RENAME_NOREPLACE (1 << 0)
 #    endif
@@ -56,7 +63,44 @@ RenameFunction &renameForTests()
     static RenameFunction rename;
     return rename;
 }
+
+RenameMethod &methodForTests()
+{
+    static RenameMethod method = RenameMethod::Native;
+    return method;
+}
+
+std::function<void(RenameStep)> &stepForTests()
+{
+    static std::function<void(RenameStep)> hook;
+    return hook;
+}
+
+int &stableIdsForTests()
+{
+    static int stable = -1;
+    return stable;
+}
 #endif
+
+RenameMethod renameMethod()
+{
+#ifdef QV_BUILDING_TESTS
+    return methodForTests();
+#else
+    return RenameMethod::Native;
+#endif
+}
+
+void renameStep(RenameStep step)
+{
+#ifdef QV_BUILDING_TESTS
+    if (const auto &hook = stepForTests())
+        hook(step);
+#else
+    Q_UNUSED(step)
+#endif
+}
 
 bool renameFile(const QString &from, const QString &to, QString *error)
 {
@@ -196,6 +240,21 @@ void readPhoto(Photo &photo, bool dates)
 }
 
 #ifdef QV_BUILDING_TESTS
+void setRenameMethodForTests(RenameMethod method)
+{
+    methodForTests() = method;
+}
+
+void setRenameStepForTests(std::function<void(RenameStep)> hook)
+{
+    stepForTests() = std::move(hook);
+}
+
+void setStableFileIdsForTests(int stable)
+{
+    stableIdsForTests() = stable;
+}
+
 void setDateReaderForTests(DateReader reader)
 {
     dateReaderForTests() = std::move(reader);
@@ -277,45 +336,165 @@ bool renameWithoutReplacing(const QString &from, const QString &to, QString *err
             *error = qt_error_string(errno);
         return false;
     };
+    const auto changed = [error]() {
+        if (error)
+            *error = changedWhileRenamingText();
+        return false;
+    };
+    // The photo as it is before it moves
+    struct stat photo;
+    if (::lstat(source.constData(), &photo) != 0)
+        return failed();
+
+    if (renameMethod() == RenameMethod::Native) {
 #  if defined(Q_OS_DARWIN)
-    // One step that fails when the target exists (APFS, HFS+, most volumes)
-    if (__builtin_available(macOS 10.12, *)) {
-        if (::renamex_np(source.constData(), target.constData(), RENAME_EXCL) == 0)
+        // One step that fails when the target exists (APFS, HFS+, most volumes)
+        if (__builtin_available(macOS 10.12, *)) {
+            if (::renamex_np(source.constData(), target.constData(), RENAME_EXCL) == 0)
+                return true;
+            if (errno != ENOTSUP && errno != EINVAL)
+                return failed();
+        }
+#  elif defined(Q_OS_LINUX) && defined(SYS_renameat2)
+        if (::syscall(SYS_renameat2, AT_FDCWD, source.constData(), AT_FDCWD, target.constData(),
+                      RENAME_NOREPLACE)
+            == 0)
             return true;
-        if (errno != ENOTSUP && errno != EINVAL)
+        if (errno != EINVAL && errno != ENOSYS && errno != ENOTSUP)
+            return failed();
+#  endif
+    }
+
+    if (renameMethod() != RenameMethod::Look) {
+        // A volume without that: a second name, which fails when the target exists, then the
+        // first one away, but only while both names are still the photo's: never another file's
+        // entry, never the photo's last name
+        const auto isPhoto = [&photo](const struct stat &st) {
+            return st.st_dev == photo.st_dev && st.st_ino == photo.st_ino;
+        };
+        if (::link(source.constData(), target.constData()) == 0) {
+            renameStep(RenameStep::Linked);
+            struct stat sourceNow;
+            struct stat targetNow;
+            const bool sourceIsPhoto =
+                    ::lstat(source.constData(), &sourceNow) == 0 && isPhoto(sourceNow);
+            const bool targetIsPhoto =
+                    ::lstat(target.constData(), &targetNow) == 0 && isPhoto(targetNow);
+            if (sourceIsPhoto && targetIsPhoto && targetNow.st_nlink >= 2) {
+                if (::unlink(source.constData()) == 0)
+                    return true;
+                // The old name stays, so the new one, a second name of the photo, goes again
+                const int saved = errno;
+                ::unlink(target.constData());
+                errno = saved;
+                return failed();
+            }
+            // Something else moved one of the names meanwhile. The new name is the photo's and
+            // it has another: that one stays where the other app left it, the new one goes.
+            if (targetIsPhoto && targetNow.st_nlink >= 2) {
+                ::unlink(target.constData());
+                return changed();
+            }
+            // The new name is the photo's only one now: it stays, and the photo is there
+            if (targetIsPhoto)
+                return true;
+            return changed();
+        }
+        if (errno == EEXIST)
             return failed();
     }
-#  elif defined(Q_OS_LINUX) && defined(SYS_renameat2)
-    if (::syscall(SYS_renameat2, AT_FDCWD, source.constData(), AT_FDCWD, target.constData(),
-                  RENAME_NOREPLACE)
-        == 0)
-        return true;
-    if (errno != EINVAL && errno != ENOSYS && errno != ENOTSUP)
-        return failed();
-#  endif
-    // A volume without that: a second name, which fails when the target exists, then the first
-    // one away
-    if (::link(source.constData(), target.constData()) == 0) {
-        if (::unlink(source.constData()) == 0)
-            return true;
-        const int saved = errno;
-        ::unlink(target.constData());
-        errno = saved;
-        return failed();
-    }
-    if (errno == EEXIST)
-        return failed();
-    // Nor hard links (FAT, some network volumes): a look first, so only a file appearing between
-    // the look and the rename could be replaced
+
+    // Nor hard links (FAT, exFAT, some network volumes), where refusing would leave no way to
+    // rename at all: a look right before the rename and another right after. Only a file
+    // appearing at the new name between the two could be replaced; one there after is seen.
     struct stat st;
     if (::lstat(target.constData(), &st) == 0) {
         errno = EEXIST;
         return failed();
     }
-    if (::rename(source.constData(), target.constData()) == 0)
+    renameStep(RenameStep::Looked);
+    if (::rename(source.constData(), target.constData()) != 0)
+        return failed();
+    renameStep(RenameStep::Renamed);
+    // The photo by its size and time (FAT gives a file another number when it is renamed)
+#  ifdef Q_OS_DARWIN
+    const auto sameTime = [&photo](const struct stat &other) {
+        return other.st_mtimespec.tv_sec == photo.st_mtimespec.tv_sec
+                && other.st_mtimespec.tv_nsec == photo.st_mtimespec.tv_nsec;
+    };
+#  else
+    const auto sameTime = [&photo](const struct stat &other) {
+        return other.st_mtim.tv_sec == photo.st_mtim.tv_sec
+                && other.st_mtim.tv_nsec == photo.st_mtim.tv_nsec;
+    };
+#  endif
+    if (::lstat(target.constData(), &st) == 0 && st.st_dev == photo.st_dev
+        && st.st_size == photo.st_size && sameTime(st))
         return true;
-    return failed();
+    return changed();
 #endif
+}
+
+QString changedWhileRenamingText()
+{
+    //: Why a photo couldn't be renamed: another app moved or replaced it, or put a file at its
+    //: new name, while Bom was renaming it
+    return QCoreApplication::translate("BomRenameWindow", "It changed while it was being renamed");
+}
+
+bool hasStableFileIds(const QString &folder)
+{
+#ifdef QV_BUILDING_TESTS
+    if (stableIdsForTests() >= 0)
+        return stableIdsForTests() == 1;
+#endif
+#if defined(Q_OS_DARWIN) || defined(Q_OS_LINUX)
+    struct statfs volume;
+    if (::statfs(QFile::encodeName(folder).constData(), &volume) != 0)
+        return true;
+#  ifdef Q_OS_DARWIN
+    const QByteArray type(volume.f_fstypename);
+    return type != "msdos" && type != "exfat";
+#  else
+    // MSDOS_SUPER_MAGIC (vfat, msdos) and EXFAT_SUPER_MAGIC
+    return volume.f_type != 0x4d44 && volume.f_type != 0x2011BAB0;
+#  endif
+#elif defined(Q_OS_WIN)
+    const std::wstring path =
+            QDir::toNativeSeparators(QFileInfo(folder).absoluteFilePath()).toStdWString();
+    wchar_t root[MAX_PATH + 1] = {};
+    wchar_t type[MAX_PATH + 1] = {};
+    if (!::GetVolumePathNameW(path.c_str(), root, MAX_PATH + 1)
+        || !::GetVolumeInformationW(root, nullptr, 0, nullptr, nullptr, nullptr, type,
+                                    MAX_PATH + 1))
+        return true;
+    const QString name = QString::fromWCharArray(type);
+    return !name.startsWith(QLatin1String("FAT"), Qt::CaseInsensitive)
+            && name.compare(QLatin1String("exFAT"), Qt::CaseInsensitive) != 0;
+#else
+    Q_UNUSED(folder)
+    return true;
+#endif
+}
+
+bool isUnchanged(const QString &path, const QVImageCore::FileVersion &expected, bool stableIds)
+{
+    const QVImageCore::FileVersion now = QVImageCore::getFileVersion(path);
+    if (stableIds)
+        return now == expected;
+    return now.size >= 0 && expected.size >= 0 && now.size == expected.size
+            && now.modified == expected.modified;
+}
+
+bool isSameFile(const QString &path, const QVImageCore::FileVersion &expected, bool stableIds)
+{
+    const QVImageCore::FileVersion now = QVImageCore::getFileVersion(path);
+    if (now.size < 0 || expected.size < 0)
+        return false;
+    if (stableIds && (expected.inode != 0 || expected.inodeHigh != 0 || expected.device != 0))
+        return now.device == expected.device && now.inode == expected.inode
+                && now.inodeHigh == expected.inodeHigh;
+    return now.size == expected.size && now.modified == expected.modified;
 }
 
 bool isFileName(const QString &name)
@@ -479,9 +658,11 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
         }
     }
     // Each photo the preview showed still the one it was, unchanged, whether it is renamed or not
+    // (by its size and time where the volume renumbers renamed files: an Undo on FAT)
+    const bool stableIds = hasStableFileIds(folder.absolutePath());
     for (const QList<Change> *list : { &changes, &unchanged }) {
         for (const Change &change : *list) {
-            if (QVImageCore::getFileVersion(change.from) != change.version) {
+            if (!isUnchanged(change.from, change.version, stableIds)) {
                 result.changedSince = true;
                 result.path = change.from;
                 return result;
@@ -515,14 +696,19 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
     QStringList temporary;
     const auto putBack = [&]() {
         // The new names taken back to the temporary ones, which frees them for photos whose
-        // original names they are. A photo that can't let go of its new name stays there, and so
-        // does whatever is at a new name that isn't the photo any more: it isn't ours to move.
+        // original names they are. A photo that can't let go of its new name stays there.
+        // Whatever is at a new name that isn't the photo any more isn't ours to move, and where
+        // the photo went can't be told: no place is given for it.
         for (int i = int(changes.size()) - 1; i >= 0; --i) {
             if (where.at(i) != Where::New)
                 continue;
+            if (!isUnchanged(changes.at(i).to, changes.at(i).version, stableIds)) {
+                result.left << Result::Left{ changes.at(i).from, QString(),
+                                             changedWhileRenamingText() };
+                continue;
+            }
             QString error;
-            if (QVImageCore::getFileVersion(changes.at(i).to) == changes.at(i).version
-                && renameFile(changes.at(i).to, temporary.at(i), &error))
+            if (renameFile(changes.at(i).to, temporary.at(i), &error))
                 where[i] = Where::Temporary;
             else
                 result.left << Result::Left{ changes.at(i).from, changes.at(i).to, error };
@@ -557,7 +743,14 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
                     break;
                 }
             }
-            result.left << Result::Left{ changes.at(i).from, now, errors.at(i) };
+            // Only a place where the photo is, as it was, is given as its place
+            QString error = errors.at(i);
+            if (!isUnchanged(now, changes.at(i).version, stableIds)) {
+                now.clear();
+                if (error.isEmpty())
+                    error = changedWhileRenamingText();
+            }
+            result.left << Result::Left{ changes.at(i).from, now, error };
         }
         result.incomplete = !result.left.isEmpty();
     };

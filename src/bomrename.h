@@ -115,9 +115,36 @@ bool isFileName(const QString &name);
 
 // Moves the file at from to to only if nothing is at to, never replacing another file, also one
 // that appears meanwhile: in one step where the system has it (renamex_np RENAME_EXCL on macOS,
-// renameat2 RENAME_NOREPLACE on Linux, MoveFileEx on Windows), else a hard link and an unlink,
-// else (no hard links either) a look first. error gets the system's words. What renaming does.
+// renameat2 RENAME_NOREPLACE on Linux, MoveFileEx on Windows). Else a hard link, and the old name
+// unlinked only while both names are still the photo's (never another file's entry, never the
+// photo's last name). Else (no hard links either: FAT, exFAT, some network volumes) a look right
+// before the rename and right after: only a file appearing at to between the two could be
+// replaced. error gets the system's words, or changedWhileRenamingText(). What renaming does.
 bool renameWithoutReplacing(const QString &from, const QString &to, QString *error = nullptr);
+
+// "It changed while it was being renamed"
+QString changedWhileRenamingText();
+
+// Whether the volume of folder keeps a file's number (inode, file ID) when the file is renamed.
+// FAT and exFAT don't (on macOS, Linux and Windows); there a file is told by its size and time.
+bool hasStableFileIds(const QString &folder);
+// Whether the file at path is still that version: the same file, unchanged (on a volume without
+// stable file numbers: the same size and modification time)
+bool isUnchanged(const QString &path, const QVImageCore::FileVersion &expected, bool stableIds);
+// Whether the file at path is the same file, changed or not (its device and number; on a volume
+// without stable ones, the same size and modification time)
+bool isSameFile(const QString &path, const QVImageCore::FileVersion &expected, bool stableIds);
+
+// How renameWithoutReplacing goes about it, and where in it another app could step in
+enum class RenameMethod { Native, Link, Look };
+enum class RenameStep { Linked, Looked, Renamed };
+#ifdef QV_BUILDING_TESTS
+// For tests: the way to rename (as on a volume without the native one), something to do between
+// its steps (another app's move), and whether volumes keep file numbers (-1: as they say)
+void setRenameMethodForTests(RenameMethod method);
+void setRenameStepForTests(std::function<void(RenameStep)> hook);
+void setStableFileIdsForTests(int stable);
+#endif
 
 // What two names are compared by: case and Unicode normalization ignored, as macOS's file systems
 // (and Windows') ignore them
@@ -156,7 +183,8 @@ QList<Change> reversed(const QList<Change> &changes);
 struct Result
 {
     // A photo a failed rename couldn't put back under its own name, and where it is now: its new
-    // name, another visible name, or (where no name was free) a hidden temporary one
+    // name, another visible name, or (where no name was free) a hidden temporary one; empty when
+    // where it is can't be told (what is at the name it went to isn't it any more)
     struct Left
     {
         QString original;

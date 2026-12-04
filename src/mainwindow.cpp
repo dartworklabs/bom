@@ -1947,13 +1947,8 @@ void MainWindow::undoRename(const QList<BomRename::Change> &changes)
             //: A list of each such photo follows: the name Undo would give it → where it is now.
             reason += QStringLiteral("\n\n")
                     + tr("Some photos couldn't get their names back. Check the folder.");
-            for (const BomRename::Result::Left &left : result.left) {
-                QString line = QStringLiteral("%1 → %2").arg(QFileInfo(left.original).fileName(),
-                                                             QFileInfo(left.now).fileName());
-                if (!left.error.isEmpty())
-                    line += QStringLiteral(" (%1)").arg(left.error);
-                recovery << line;
-            }
+            for (const BomRename::Result::Left &left : result.left)
+                recovery << BomRenameWindow::recoveryLine(left);
         }
     }
     auto *msgBox = new QMessageBox(QMessageBox::Critical, tr("Error"),
@@ -1995,7 +1990,8 @@ BomRename::Result MainWindow::renameFiles(const QList<BomRename::Change> &change
     // under its own, wherever it was left
     QString followTo = result.success ? shownTo : QString();
     for (const BomRename::Result::Left &left : result.left) {
-        if (QVImageCore::isSameFilePath(left.original, shownPath))
+        // Only a place known to be the photo's: never a name another file has taken
+        if (!left.now.isEmpty() && QVImageCore::isSameFilePath(left.original, shownPath))
             followTo = left.now;
     }
     graphicsView->refreshFolder();
