@@ -357,13 +357,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
             });
     connect(rotationSaver, &BomRotationSaver::rotationSaved, this, &MainWindow::showRotationNote);
     connect(rotationSaver, &BomRotationSaver::rotationNotSaved, this,
-            [this]() { showToast(notSavedRotatedText(), QString(), {}); });
+            [this](const QString &path) { showTurnsKeptOnScreen(path); });
     connect(rotationSaver, &BomRotationSaver::undoNotSaved, this,
-            [this](const QString &, quint64, PhotoRotation::SaveResult::Status status) {
-                showToast(status == PhotoRotation::SaveResult::Status::Changed
-                                  ? notUndoneText()
-                                  : notSavedRotatedText(),
-                          QString(), {});
+            [this](const QString &path, quint64, PhotoRotation::SaveResult::Status status) {
+                if (status == PhotoRotation::SaveResult::Status::Changed)
+                    showToast(notUndoneText(), QString(), {});
+                else
+                    showTurnsKeptOnScreen(path);
             });
 
     // The info panel on the right, over everything else there (spec §6.3). While it shows, the
@@ -1945,8 +1945,14 @@ void MainWindow::rename()
         return;
 
     auto *renameDialog = new QVRenameDialog(this, getCurrentFileDetails().fileInfo);
-    connect(renameDialog, &QVRenameDialog::newFileToOpen, this, &MainWindow::openFile);
     const QString oldPath = getCurrentFileDetails().fileInfo.absoluteFilePath();
+    // Turns kept on screen (they couldn't be saved) stay on the photo under its new name: first,
+    // before it opens under that name
+    connect(renameDialog, &QVRenameDialog::newFileToOpen, this,
+            [this, oldPath](const QString &newPath) {
+                graphicsView->keptTurnsRenamed(oldPath, newPath);
+            });
+    connect(renameDialog, &QVRenameDialog::newFileToOpen, this, &MainWindow::openFile);
     connect(renameDialog, &QVRenameDialog::readyToRenameFile, this, [this, oldPath]() {
         if (auto device = graphicsView->getLoadedMovie().device()) {
             device->close();
@@ -2004,6 +2010,20 @@ void MainWindow::saveTurn(int quarterTurns)
     const bool noteUp = toast->isShowing() && noteRotationPath == path
             && noteRotationGroup == rotationSaver->group(path);
     rotationSaver->turned(path, graphicsView->getLoadedFileVersion(), quarterTurns, noteUp);
+}
+
+void MainWindow::showTurnsKeptOnScreen(const QString &path)
+{
+    // The note says the turns stay on screen only, which holds only while the photo they were
+    // given to shows and isn't being left for another: there they stay, also when it is read
+    // again. A photo left already lost its turns on screen (spec §6.2): nothing is said for it.
+    const auto &details = getCurrentFileDetails();
+    if (!details.isPixmapLoaded
+        || !QVImageCore::isSameFilePath(details.fileInfo.absoluteFilePath(), path)
+        || !QVImageCore::isSameFilePath(graphicsView->getNavigationTargetPath(), path))
+        return;
+    graphicsView->keepTurnsOnScreen(path);
+    showToast(notSavedRotatedText(), QString(), {});
 }
 
 void MainWindow::showRotationNote(const QString &path, quint64 group)

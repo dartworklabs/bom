@@ -268,6 +268,12 @@ public:
     // and is now at version: the photo stays as it is on screen, now showing that version, so
     // those turns are the file's and no longer the screen's own
     void fileTurned(const QString &filePath, int quarterTurns, const FileVersion &version);
+    // Turns of the photo shown at filePath couldn't be saved, and the note says they stay on
+    // screen only: so they do, also when that same photo is read again (Reload File, or a read
+    // after its writes), until another photo shows or it closes (spec §6.2, §6.13)
+    void keepTurnsOnScreen(const QString &filePath);
+    // The photo whose turns stay on screen was renamed: they stay on it under its new name
+    void keptTurnsRenamed(const QString &oldPath, const QString &newPath);
 
     // True while a requested file is still being read, e.g. while a cloud drive downloads it.
     bool isLoading() const { return waitingOnLoad; }
@@ -363,6 +369,8 @@ private:
 
     FileDetails currentFileDetails;
     int currentRotation;
+    // The photo whose turns on screen stay through a read of it (keepTurnsOnScreen); empty for none
+    QString turnsKeptOnScreenPath;
 
     QFutureWatcher<ReadData> loadFutureWatcher;
 

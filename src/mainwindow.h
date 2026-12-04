@@ -266,6 +266,9 @@ private:
     void saveTurn(int quarterTurns);
     // "Rotated · Undo" for a group of turns saved to the file at path
     void showRotationNote(const QString &path, quint64 group);
+    // Turns of the photo at path couldn't be saved: while it shows, they stay on screen (also when
+    // it is read again) and the note says so; nothing is said for a photo left already
+    void showTurnsKeptOnScreen(const QString &path);
     // That note's Undo: the photo turns back on screen at once, and its file follows
     void undoRotation(const QString &path, quint64 group);
 

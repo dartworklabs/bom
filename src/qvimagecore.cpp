@@ -1246,8 +1246,14 @@ void QVImageCore::loadPixmap(const ReadData &readData)
 
     // A turn on screen belongs to the photo it was given to: the photo now loaded, another one or
     // the same one read again, starts unturned (spec §6.2). Turns saved to its file show by its
-    // own orientation.
-    currentRotation = 0;
+    // own orientation. Turns that couldn't be saved, which the note says stay on screen, stay on
+    // the same photo read again: its new pixels are turned as the old ones were.
+    const bool keepsTurns = !readData.errorData.hasError && !turnsKeptOnScreenPath.isEmpty()
+            && isSameFilePath(turnsKeptOnScreenPath, readData.absoluteFilePath);
+    if (!keepsTurns) {
+        turnsKeptOnScreenPath.clear();
+        currentRotation = 0;
+    }
 
     if (currentFileDetails.errorData.hasError) {
         loadEmptyPixmap();
@@ -1348,6 +1354,7 @@ void QVImageCore::closeImage()
     pausedForLoad = false;
     // The turn on screen went with the photo
     currentRotation = 0;
+    turnsKeptOnScreenPath.clear();
     loadEmptyPixmap();
 }
 
@@ -2188,6 +2195,20 @@ bool QVImageCore::isFileBeingWritten(const QString &filePath)
 void QVImageCore::setFileWriteWaiter(std::function<void(const QString &)> waiter)
 {
     fileWriteWaiter = std::move(waiter);
+}
+
+void QVImageCore::keepTurnsOnScreen(const QString &filePath)
+{
+    // Only for the photo shown: its turns are on its pixels
+    if (currentFileDetails.isPixmapLoaded
+        && isSameFilePath(filePath, currentFileDetails.fileInfo.absoluteFilePath()))
+        turnsKeptOnScreenPath = currentFileDetails.fileInfo.absoluteFilePath();
+}
+
+void QVImageCore::keptTurnsRenamed(const QString &oldPath, const QString &newPath)
+{
+    if (!turnsKeptOnScreenPath.isEmpty() && isSameFilePath(turnsKeptOnScreenPath, oldPath))
+        turnsKeptOnScreenPath = QFileInfo(newPath).absoluteFilePath();
 }
 
 void QVImageCore::fileTurned(const QString &filePath, int quarterTurns, const FileVersion &version)

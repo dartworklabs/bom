@@ -7,6 +7,7 @@
 #include "photorotation.h"
 #include "qvapplication.h"
 #include "qvgraphicsview.h"
+#include "qvrenamedialog.h"
 
 #include <QAbstractButton>
 #include <QDir>
@@ -350,6 +351,7 @@ private slots:
     void aRefusedUndoWithTurnsEndsItsGroup();
     void aRefusedTurnEndsItsGroup();
     void aTurnWhileThePhotoIsReadAgainShowsAsSaved();
+    void turnsKeptOnScreenStayWhereTheNoteSaysSo();
     void filesBomDidntMakeStay();
     void renderPreviews();
 
@@ -1716,8 +1718,8 @@ void RotateSaveTests::aTurnWhileThePhotoIsReadAgainShowsAsSaved()
     QCOMPARE(graphicsView->getCurrentRotation(), 0);
     QVERIFY(!noteIs(window, MainWindow::notUndoneText()));
 
-    // The same, but the turn can't be written (read-only, say): the photo shows as read, unturned,
-    // and the note says the turn couldn't be saved
+    // The same, but the turn can't be written (read-only, say): the note says it stays on screen
+    // only, and so it does: the photo read again shows turned on screen, its file as it was
     toast->dismiss();
     QTRY_VERIFY(!toast->isShowing());
     hold->holding.storeRelease(1);
@@ -1736,9 +1738,85 @@ void RotateSaveTests::aTurnWhileThePhotoIsReadAgainShowsAsSaved()
     QTRY_VERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
     QCOMPARE(fake.callCount(), 3);
     QCOMPARE(fileCorner(path), QStringLiteral("red"));
-    QCOMPARE(shownCorner(window), QStringLiteral("red"));
-    QCOMPARE(graphicsView->getCurrentRotation(), 0);
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    QCOMPARE(graphicsView->getCurrentRotation(), 90);
     QCOMPARE(graphicsView->getLoadedFileVersion(), QVImageCore::getFileVersion(path));
+
+    closeWindow(window);
+}
+
+void RotateSaveTests::turnsKeptOnScreenStayWhereTheNoteSaysSo()
+{
+    const QStringList photos = makeFolder("keptonscreen", 3);
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    // Turns are written only when something needs them written (a load of the photo, leaving it)
+    BomRotationSaver *saver = useFake(window, 60000);
+    QVERIFY(saver);
+    auto *toast = window->findChild<BomToast *>();
+    // Notes stay up however long the steps take (its clock stands still)
+    toast->setClock([]() { return qint64(0); });
+    auto *graphicsView = window->findChild<QVGraphicsView *>();
+    const QString path = photos.at(0);
+    QVERIFY(openPhoto(window, path));
+    {
+        QMutexLocker locker(&fake.mutex);
+        fake.answer = Status::ReadOnly;
+    }
+
+    // Turned, and read again at once: the turn is written as the read starts, can't be, and stays
+    // on screen, as the note says, on the photo read again
+    window->rotateRight();
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    window->reloadFile();
+    QTRY_VERIFY(!graphicsView->isLoading() && !saver->isBusy(path));
+    QVERIFY(waitForPhoto(window, path));
+    QCOMPARE(fake.callCount(), 1);
+    QVERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
+    QCOMPARE(graphicsView->getCurrentRotation(), 90);
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    QCOMPARE(fileCorner(path), QStringLiteral("red"));
+
+    // Read again while that note is up: still turned on screen
+    window->reloadFile();
+    QTRY_VERIFY(!graphicsView->isLoading());
+    QVERIFY(waitForPhoto(window, path));
+    QCOMPARE(fake.callCount(), 1);
+    QVERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
+    QCOMPARE(graphicsView->getCurrentRotation(), 90);
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+
+    // Renamed: the same photo under a new name, still turned on screen
+    window->rename();
+    QVRenameDialog *rename = nullptr;
+    QTRY_VERIFY((rename = window->findChild<QVRenameDialog *>()) != nullptr);
+    rename->setTextValue(QStringLiteral("renamed.png"));
+    rename->accept();
+    const QString renamed =
+            QFileInfo(QFileInfo(path).dir(), QStringLiteral("renamed.png")).absoluteFilePath();
+    QVERIFY(waitForPhoto(window, renamed));
+    QCOMPARE(graphicsView->getCurrentRotation(), 90);
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    QCOMPARE(fileCorner(renamed), QStringLiteral("red"));
+
+    // Turned again and left for another photo: the write (made as it is left) can't be, but the
+    // photo's turns on screen went with it (spec §6.2), so nothing says they stay; back to it,
+    // it shows as its file is
+    toast->dismiss();
+    QTRY_VERIFY(!toast->isShowing());
+    window->rotateRight();
+    // (renamed.png sorts after photo-2 and photo-3)
+    window->previousFile();
+    QVERIFY(waitForPhoto(window, photos.at(2)));
+    QTRY_VERIFY(!saver->isBusy(renamed));
+    QTest::qWait(100);
+    QCOMPARE(fake.callCount(), 2);
+    QVERIFY(!toast->isShowing());
+    window->nextFile();
+    QVERIFY(waitForPhoto(window, renamed));
+    QCOMPARE(graphicsView->getCurrentRotation(), 0);
+    QCOMPARE(shownCorner(window), QStringLiteral("red"));
+    QVERIFY(!toast->isShowing());
 
     closeWindow(window);
 }
