@@ -305,6 +305,7 @@ private slots:
     void undoAfterRotateThenDelete();
     void koreanWords();
     void undoLeavesAChangedPhoto();
+    void turnsThatCancelOutKeepTheUndo();
     void filesBomDidntMakeStay();
     void renderPreviews();
 
@@ -1249,6 +1250,94 @@ void RotateSaveTests::undoLeavesAChangedPhoto()
     QCOMPARE(shownCorner(window), QStringLiteral("red"));
     QTRY_COMPARE(imageIOOrientation(jpegs.at(1)), 1);
     QVERIFY(!noteIs(window, MainWindow::notUndoneText()));
+#endif
+
+    closeWindow(window);
+}
+
+void RotateSaveTests::turnsThatCancelOutKeepTheUndo()
+{
+    const QStringList photos = makeFolder("cancelout", 3);
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    QVERIFY(useFake(window, 300));
+    auto *toast = window->findChild<BomToast *>();
+
+    // Saved; then, while its note is up, a turn right and one left before they are written: they
+    // end where they began, so nothing is written, and the note's Undo still puts the file back
+    QVERIFY(openPhoto(window, photos.at(0)));
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QCOMPARE(fake.callCount(), 1);
+    window->rotateRight();
+    window->rotateLeft();
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    QTest::qWait(500);
+    QCOMPARE(fake.callCount(), 1);
+    QVERIFY(noteIs(window, MainWindow::rotatedText()));
+    toast->actionButton()->click();
+    QVERIFY(!noteIs(window, MainWindow::notUndoneText()));
+    QCOMPARE(shownCorner(window), QStringLiteral("red"));
+    QTRY_COMPARE(fake.callCount(), 2);
+    QCOMPARE(fake.call(1).orientation, 1);
+    QTRY_COMPARE(fileCorner(photos.at(0)), QStringLiteral("red"));
+    QVERIFY(!noteIs(window, MainWindow::notUndoneText()));
+
+    // The same turns, but another program wrote the photo since it was saved: Undo still leaves it
+    toast->dismiss();
+    QTRY_VERIFY(!toast->isShowing());
+    QVERIFY(openPhoto(window, photos.at(1)));
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QCOMPARE(fake.callCount(), 3);
+    QImage written = quarters(QSize(80, 60));
+    written.fill(Qt::black);
+    QVERIFY(written.save(photos.at(1)));
+    const QByteArray theirs = readFile(photos.at(1));
+    window->rotateRight();
+    window->rotateLeft();
+    QTest::qWait(500);
+    QCOMPARE(fake.callCount(), 3);
+    toast->actionButton()->click();
+    QVERIFY(noteIs(window, MainWindow::notUndoneText()));
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    QTest::qWait(200);
+    QCOMPARE(fake.callCount(), 3);
+    QCOMPARE(readFile(photos.at(1)), theirs);
+
+#ifdef BOM_TEST_IMAGEIO
+    // And rewritten in place with the same bytes, its modification time put back (only its change
+    // time moved): Undo leaves it too
+    toast->dismiss();
+    QTRY_VERIFY(!toast->isShowing());
+    QVERIFY(openPhoto(window, photos.at(2)));
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QCOMPARE(fake.callCount(), 4);
+    const QByteArray saved = readFile(photos.at(2));
+    const QVImageCore::FileVersion savedVersion = QVImageCore::getFileVersion(photos.at(2));
+    {
+        const QByteArray nativePath = QFile::encodeName(photos.at(2));
+        struct stat st;
+        QCOMPARE(::stat(nativePath.constData(), &st), 0);
+        const int fd = ::open(nativePath.constData(), O_WRONLY);
+        QVERIFY(fd >= 0);
+        QCOMPARE(::pwrite(fd, saved.constData(), size_t(saved.size()), 0), ssize_t(saved.size()));
+        ::close(fd);
+        const struct timespec times[2] = { st.st_atimespec, st.st_mtimespec };
+        QCOMPARE(::utimensat(AT_FDCWD, nativePath.constData(), times, 0), 0);
+    }
+    QCOMPARE(QVImageCore::getFileVersion(photos.at(2)), savedVersion);
+    window->rotateRight();
+    window->rotateLeft();
+    QTest::qWait(500);
+    QCOMPARE(fake.callCount(), 4);
+    toast->actionButton()->click();
+    QVERIFY(noteIs(window, MainWindow::notUndoneText()));
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    QTest::qWait(200);
+    QCOMPARE(fake.callCount(), 4);
+    QCOMPARE(readFile(photos.at(2)), saved);
 #endif
 
     closeWindow(window);

@@ -103,8 +103,11 @@ void BomRotationSaver::turned(const QString &path, const QVImageCore::FileVersio
 
     Photo &photo = photos[path];
     const bool busy = photo.hasPending || photo.inFlight;
-    // What shows is the file as it is, unless a write of it is still on its way
-    if (!busy) {
+    // What shows is the file as it is, unless a write of it is still on its way. Shown as the last
+    // write left it, it keeps that write's change time: these turns may end where they began and
+    // write nothing, and the Undo still up must still find that file (turns themselves are written
+    // without the change time, takeJob). Shown as another version, its change time isn't known.
+    if (!busy && photo.identity.version != version) {
         photo.identity.version = version;
         photo.identity.changeTime = -1;
     }
