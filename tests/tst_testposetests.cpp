@@ -21,9 +21,9 @@
 // for one case per run: every pose of the bar and the note (BOM_TESTPOSE_CASE unset), only
 // BOM_TEST_BAR=pinned (BOM_TESTPOSE_CASE=pinned), the right-click menu on a photo or on the
 // empty window (BOM_TESTPOSE_CASE=contextphoto or contextempty), the notes after rotating a photo
-// (rotatesaved, rotateunsaved), the Resize… sheet on the folder with Replace the Original chosen and
-// its main button pressed (resizesheet), or the message after an Undo that couldn't put everything
-// back (resizerecovery).
+// (rotatesaved, rotateunsaved), the Resize… sheet on the folder with Replace the Original chosen
+// and its main button pressed (resizesheet), or the message after an Undo that couldn't put
+// everything back (resizerecovery).
 class TestPoseTests : public QObject
 {
     Q_OBJECT

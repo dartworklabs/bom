@@ -2675,6 +2675,11 @@ void MainWindow::openResizeWindow()
         || resizer->isUndoing())
         return;
 
+    // Its turns still to be written go into its file first (spec §6.13): the window reads the
+    // file as it shows, at its turned size, and the job finds the file it read, not one a write
+    // replaced meanwhile. The photo as the window knows it follows the write.
+    rotationSaver->settle(details.fileInfo.absoluteFilePath());
+
     // What the window knows already: nothing is read from the photo again to open it
     BomResizeWindow::Source source;
     PhotoResize::Photo &photo = source.photo;
@@ -2698,11 +2703,21 @@ void MainWindow::openResizeWindow()
         source.folder << file.absoluteFilePath;
 
     auto *window = new BomResizeWindow(this, source, resizer);
+    // And so for the folder's photos before they are read, and for the job's before it starts
+    window->setSettle([this](const QStringList &paths) {
+        for (const QString &path : paths)
+            rotationSaver->settle(path);
+    });
     window->open();
 }
 
 void MainWindow::resizeFinished(const BomResizer::Result &result)
 {
+    // The originals replaced aren't at their names any more: nothing of their turns is written
+    // there, and their turns' Undo is over (their writes were settled before the job)
+    for (const QString &source : result.replacedSources)
+        rotationSaver->forget(source);
+
     // Nothing done: the Resize window, still open, says why
     if (result.done() == 0 && !result.undoable)
         return;

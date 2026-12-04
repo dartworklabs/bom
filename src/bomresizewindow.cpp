@@ -630,6 +630,9 @@ void BomResizeWindow::readFolder()
 {
     if (folderRead || folderReading)
         return;
+    // Turns still waiting go into the photos' files first, so they are read as they show
+    if (settle)
+        settle(folderPaths);
     folderReading = true;
     folderStop = std::make_shared<QAtomicInt>(0);
     const std::shared_ptr<QAtomicInt> stop = folderStop;
@@ -706,6 +709,11 @@ void BomResizeWindow::setMetadataKept(bool kept)
     refresh();
 }
 
+void BomResizeWindow::setSettle(Settle function)
+{
+    settle = std::move(function);
+}
+
 bool BomResizeWindow::isReady() const
 {
     return photoRead && (!folderMode || folderRead);
@@ -718,6 +726,14 @@ void BomResizeWindow::start()
     BomResizer::Job job;
     job.replaceOriginals = current.replaceOriginal;
     const QList<Photo> photos = scopePhotos();
+    // No write of a turn comes between the job and these files (there is none waiting since they
+    // were read, as this window keeps the photo window from turning them)
+    if (settle) {
+        QStringList paths;
+        for (const Photo &each : photos)
+            paths << each.path;
+        settle(paths);
+    }
     for (const Photo &each : photos) {
         if (!changes(each))
             continue;

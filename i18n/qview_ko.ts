@@ -607,7 +607,7 @@
     </message>
     <message>
         <location filename="../src/bomresizewindow.cpp" line="224"/>
-        <location filename="../src/bomresizewindow.cpp" line="853"/>
+        <location filename="../src/bomresizewindow.cpp" line="869"/>
         <source>Original</source>
         <extracomment>The kind of file a smaller photo is saved as: as the photo is, or JPEG
 ----------
@@ -670,7 +670,7 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
     </message>
     <message>
         <location filename="../src/bomresizewindow.cpp" line="285"/>
-        <location filename="../src/bomresizewindow.cpp" line="927"/>
+        <location filename="../src/bomresizewindow.cpp" line="943"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
@@ -692,14 +692,14 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
     </message>
     <message>
         <location filename="../src/bomresizewindow.cpp" line="338"/>
-        <location filename="../src/bomresizewindow.cpp" line="733"/>
+        <location filename="../src/bomresizewindow.cpp" line="749"/>
         <source>Making it smaller…</source>
         <extracomment>The Resize window while it works on several photos: &quot;3 of 10&quot;</extracomment>
         <translation>줄이는 중…</translation>
     </message>
     <message>
         <location filename="../src/bomresizewindow.cpp" line="339"/>
-        <location filename="../src/bomresizewindow.cpp" line="734"/>
+        <location filename="../src/bomresizewindow.cpp" line="750"/>
         <source>%1 of %2</source>
         <translation>%2장 중 %1장</translation>
     </message>
@@ -753,66 +753,66 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation>사본 %1장 저장</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="767"/>
+        <location filename="../src/bomresizewindow.cpp" line="783"/>
         <source>%1 in “%2”</source>
         <extracomment>The Resize window&apos;s header for a folder: &quot;10 photos in “Jeju Trip”&quot;</extracomment>
         <translation>‘%2’ 폴더의 %1</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="802"/>
+        <location filename="../src/bomresizewindow.cpp" line="818"/>
         <source>Moving pictures and drawings can&apos;t be resized.</source>
         <extracomment>Under the sizes, for an animated image or a drawing (SVG), whose size can&apos;t change</extracomment>
         <translation>움직이는 사진과 그림 파일은 크기를 바꿀 수 없어요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="814"/>
+        <location filename="../src/bomresizewindow.cpp" line="830"/>
         <source>%1 already small enough, left as is</source>
         <extracomment>Under the sizes, for the folder&apos;s photos the choice wouldn&apos;t make smaller</extracomment>
         <translation>%1장은 이미 작아서 그대로 둬요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="818"/>
+        <location filename="../src/bomresizewindow.cpp" line="834"/>
         <source>%1 can&apos;t be resized, left as is</source>
         <extracomment>Under the sizes, for the folder&apos;s animated images and drawings (SVG)</extracomment>
         <translation>%1장은 크기를 바꿀 수 없어 그대로 둬요</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="853"/>
+        <location filename="../src/bomresizewindow.cpp" line="869"/>
         <source>Original (%1)</source>
         <translation>원래대로 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="869"/>
+        <location filename="../src/bomresizewindow.cpp" line="885"/>
         <source>Bom can&apos;t save %1 files, so it&apos;s saved as JPEG.</source>
         <extracomment>Under the kind of file, for one photo of a kind Bom can&apos;t write (&quot;WEBP&quot;)</extracomment>
         <translation>%1 형식으로는 저장할 수 없어 JPEG로 저장해요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="872"/>
+        <location filename="../src/bomresizewindow.cpp" line="888"/>
         <source>%1 can&apos;t be saved in their own format, so they&apos;re saved as JPEG.</source>
         <extracomment>Under the kind of file, for the folder&apos;s photos of kinds Bom can&apos;t write</extracomment>
         <translation>%1장은 원래 형식으로 저장할 수 없어 JPEG로 저장해요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="901"/>
+        <location filename="../src/bomresizewindow.cpp" line="917"/>
         <source>On this system, smaller photos don&apos;t keep when and where they were taken, or the camera.</source>
         <extracomment>Under the Save choices on Windows and Linux, whose image writer keeps no metadata</extracomment>
         <translation>이 시스템에서는 작게 만든 사진에 찍은 날짜·장소·카메라 정보가 남지 않아요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="907"/>
+        <location filename="../src/bomresizewindow.cpp" line="923"/>
         <source>%1 won&apos;t keep when and where they were taken, or the camera.</source>
         <extracomment>Under the Save choices, for the folder&apos;s photos whose metadata ImageIO can&apos;t read (macOS)</extracomment>
         <translation>%1장은 찍은 날짜·장소·카메라 정보가 남지 않아요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="910"/>
+        <location filename="../src/bomresizewindow.cpp" line="926"/>
         <source>This photo won&apos;t keep when and where it was taken, or the camera.</source>
         <extracomment>The same for one photo</extracomment>
         <translation>이 사진은 찍은 날짜·장소·카메라 정보가 남지 않아요.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="927"/>
+        <location filename="../src/bomresizewindow.cpp" line="943"/>
         <source>Stop</source>
         <extracomment>Stops the resizing under way, leaving every photo as it was</extracomment>
         <translation>중단</translation>

@@ -4,9 +4,11 @@
 #include "bomcontrols.h"
 #include "bomresizer.h"
 #include "bomresizewindow.h"
+#include "bomrotationsaver.h"
 #include "bomtoast.h"
 #include "mainwindow.h"
 #include "photoresize.h"
+#include "photorotation.h"
 #include "qvapplication.h"
 
 #include <QBuffer>
@@ -21,6 +23,7 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSemaphore>
 #include <QSettings>
 #include <QSpinBox>
@@ -210,6 +213,38 @@ QByteArray putTheirs(const QString &path, const QString &keptAt)
     return QCryptographicHash::hash(written.readAll(), QCryptographicHash::Sha256);
 }
 
+// A stand-in for writing a photo's orientation (spec §6.13): it turns the file's pixels instead,
+// so the file shows turned as it would after a real write. On the rotation saver's thread.
+PhotoRotation::SaveResult turnPixels(const QString &path,
+                                     const PhotoRotation::FileIdentity &expected, int quarterTurns,
+                                     int orientation)
+{
+    using Status = PhotoRotation::SaveResult::Status;
+    PhotoRotation::SaveResult result;
+    result.previousOrientation = 1;
+    if (!expected.matches(PhotoRotation::identityOf(path))) {
+        result.status = Status::Changed;
+        return result;
+    }
+    const int after = PhotoRotation::isOrientation(orientation)
+            ? orientation
+            : PhotoRotation::turned(1, quarterTurns);
+    const int turns = PhotoRotation::turnsBetween(1, after);
+    if (turns > 0) {
+        const QImage image = QImage(path).transformed(QTransform().rotate(turns * 90));
+        if (image.isNull() || !image.save(path, "JPG", 90)) {
+            result.status = Status::Failed;
+            return result;
+        }
+    }
+    result.status = Status::Saved;
+    result.orientation = after;
+    const PhotoRotation::FileIdentity now = PhotoRotation::identityOf(path);
+    result.version = now.version;
+    result.changeTime = now.changeTime;
+    return result;
+}
+
 bool loadKorean(QTranslator &translator)
 {
     QString catalog = qEnvironmentVariable("BOM_RENDER_QM");
@@ -285,6 +320,7 @@ private slots:
     void photoWindowOpensIt();
     void photoWindowReplacesAndUndoes();
     void photoWindowNoteStaysAfterTheSheetCloses();
+    void photoWindowWritesTurnsFirst();
     void koreanWords();
     void renderPreviews();
     // Last: once the app quits, nothing resizes again in this process
@@ -2896,6 +2932,73 @@ void ResizeTests::photoWindowNoteStaysAfterTheSheetCloses()
         return;
     QCOMPARE(trash.askedNames(), QStringList("IMG_1.jpg"));
     QTRY_COMPARE(window->getCurrentFileDetails().baseImageSize, QSize(800, 600));
+    closeWindow(window);
+}
+
+void ResizeTests::photoWindowWritesTurnsFirst()
+{
+    // Turns still waiting to be written into a photo's file (spec §6.13) go in first: before the
+    // sheet reads the photo (it shows the turned size), before it reads the folder's photos, and
+    // before the job, so the job finds the files it read and refuses none as changed. Once a
+    // photo is replaced, the rotation saver keeps no track of the old file.
+    BomRotationSaver::setWriterForTests(&turnPixels);
+    const auto noWriter = qScopeGuard([]() { BomRotationSaver::setWriterForTests({}); });
+    const QStringList photos = makeFolder("turned", { QSize(1200, 800), QSize(1000, 800) });
+    QVERIFY(photos.size() == 2);
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    auto *window = new MainWindow;
+    window->resize(780, 560);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    auto *saver = window->findChild<BomRotationSaver *>();
+    QVERIFY(saver && saver->canSave());
+    // Turns wait long enough to still be waiting when Resize… opens
+    saver->setCoalesceMsec(60000);
+    window->openFile(photos.at(0));
+    QTRY_VERIFY(window->getIsPixmapLoaded());
+
+    // Turned a moment ago: the sheet writes it first and shows it turned
+    window->rotateRight();
+    QVERIFY(saver->isBusy(photos.at(0)));
+    QCOMPARE(QImage(photos.at(0)).size(), QSize(1200, 800));
+    window->openResizeWindow();
+    BomResizeWindow *sheet = nullptr;
+    QTRY_VERIFY((sheet = window->findChild<BomResizeWindow *>()) != nullptr);
+    QTRY_VERIFY(sheet->isReady());
+    QVERIFY(!saver->isBusy(photos.at(0)));
+    QCOMPARE(QImage(photos.at(0)).size(), QSize(800, 1200));
+    QCOMPARE(sheet->presetValue(Preset::Half), QStringLiteral("400 × 600"));
+
+    // The folder's other photo, turned and waiting too: written before the folder is read
+    saver->turned(photos.at(1), QVImageCore::getFileVersion(photos.at(1)), 1, false);
+    QVERIFY(saver->isBusy(photos.at(1)));
+    sheet->setFolderMode(true);
+    QTRY_VERIFY(sheet->isFolderRead());
+    QVERIFY(!saver->isBusy(photos.at(1)));
+    QCOMPARE(QImage(photos.at(1)).size(), QSize(800, 1000));
+    sheet->setPreset(Preset::Half);
+    sheet->mainButton()->click();
+    auto *toast = window->findChild<BomToast *>();
+    QTRY_COMPARE(toast->text(), QStringLiteral("Saved 2 Copies"));
+    QVERIFY(!messageBox());
+    QCOMPARE(QImage(QDir(folder).filePath("IMG_1 (smaller).jpg")).size(), QSize(400, 600));
+    QCOMPARE(QImage(QDir(folder).filePath("IMG_2 (smaller).jpg")).size(), QSize(400, 500));
+    toast->actionButton()->click();
+    QTRY_VERIFY(!QFile::exists(QDir(folder).filePath("IMG_1 (smaller).jpg")));
+    QTRY_VERIFY(!window->findChild<BomResizer *>()->isUndoing());
+
+    // Replaced: the saver no longer keeps track of the old file (its turns' Undo is over)
+    QVERIFY(saver->group(photos.at(0)) != 0);
+    window->openResizeWindow();
+    QTRY_VERIFY((sheet = window->findChild<BomResizeWindow *>()) != nullptr);
+    QTRY_VERIFY(sheet->isReady());
+    sheet->setPreset(Preset::Half);
+    sheet->setReplaceOriginal(true);
+    sheet->mainButton()->click();
+    QTRY_COMPARE(toast->text(), QStringLiteral("Resized"));
+    QCOMPARE(saver->group(photos.at(0)), quint64(0));
+    QVERIFY(!saver->isBusy(photos.at(0)));
+    QTRY_COMPARE(window->getCurrentFileDetails().baseImageSize, QSize(400, 600));
     closeWindow(window);
 }
 

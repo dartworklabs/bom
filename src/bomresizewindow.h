@@ -65,6 +65,13 @@ public:
     // writer (it says so on its own where only Qt writes, or ImageIO can't read a photo)
     void setMetadataKept(bool kept);
 
+    // What makes the photos' files as they show before they are read or resized: the photo window
+    // writes the turns still waiting for them (spec §6.13), and waits for that. Called on this
+    // thread before the folder's photos are read and before the job starts; the photo window
+    // settles the photo itself before it opens this window.
+    using Settle = std::function<void(const QStringList &paths)>;
+    void setSettle(Settle settle);
+
     // The photos that change with the choices now (in this photo's or the folder's)
     int changedCount() const;
 
@@ -108,6 +115,7 @@ private:
     QSet<QString> takenNames;
     QImage thumbnailImage;
     QStringList folderPaths;
+    Settle settle;
     QList<PhotoResize::Photo> folderPhotos;
     bool folderRead = false;
     bool folderReading = false;

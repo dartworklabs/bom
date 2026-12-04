@@ -583,7 +583,7 @@
     </message>
     <message>
         <location filename="../src/bomresizewindow.cpp" line="224"/>
-        <location filename="../src/bomresizewindow.cpp" line="853"/>
+        <location filename="../src/bomresizewindow.cpp" line="869"/>
         <source>Original</source>
         <extracomment>The kind of file a smaller photo is saved as: as the photo is, or JPEG
 ----------
@@ -646,7 +646,7 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
     </message>
     <message>
         <location filename="../src/bomresizewindow.cpp" line="285"/>
-        <location filename="../src/bomresizewindow.cpp" line="927"/>
+        <location filename="../src/bomresizewindow.cpp" line="943"/>
         <source>Cancel</source>
         <translation type="unfinished">বাতিল</translation>
     </message>
@@ -668,14 +668,14 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
     </message>
     <message>
         <location filename="../src/bomresizewindow.cpp" line="338"/>
-        <location filename="../src/bomresizewindow.cpp" line="733"/>
+        <location filename="../src/bomresizewindow.cpp" line="749"/>
         <source>Making it smaller…</source>
         <extracomment>The Resize window while it works on several photos: &quot;3 of 10&quot;</extracomment>
         <translation type="unfinished">ছোট করা হচ্ছে…</translation>
     </message>
     <message>
         <location filename="../src/bomresizewindow.cpp" line="339"/>
-        <location filename="../src/bomresizewindow.cpp" line="734"/>
+        <location filename="../src/bomresizewindow.cpp" line="750"/>
         <source>%1 of %2</source>
         <translation type="unfinished">%2টির মধ্যে %1টি</translation>
     </message>
@@ -729,66 +729,66 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="unfinished">%1টি কপি সংরক্ষণ করুন</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="767"/>
+        <location filename="../src/bomresizewindow.cpp" line="783"/>
         <source>%1 in “%2”</source>
         <extracomment>The Resize window&apos;s header for a folder: &quot;10 photos in “Jeju Trip”&quot;</extracomment>
         <translation type="unfinished">“%2”-এ %1</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="802"/>
+        <location filename="../src/bomresizewindow.cpp" line="818"/>
         <source>Moving pictures and drawings can&apos;t be resized.</source>
         <extracomment>Under the sizes, for an animated image or a drawing (SVG), whose size can&apos;t change</extracomment>
         <translation type="unfinished">চলমান ছবি ও আঁকার আকার বদলানো যায় না।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="814"/>
+        <location filename="../src/bomresizewindow.cpp" line="830"/>
         <source>%1 already small enough, left as is</source>
         <extracomment>Under the sizes, for the folder&apos;s photos the choice wouldn&apos;t make smaller</extracomment>
         <translation type="unfinished">%1টি আগে থেকেই যথেষ্ট ছোট, যেমন আছে রাখা হলো</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="818"/>
+        <location filename="../src/bomresizewindow.cpp" line="834"/>
         <source>%1 can&apos;t be resized, left as is</source>
         <extracomment>Under the sizes, for the folder&apos;s animated images and drawings (SVG)</extracomment>
         <translation type="unfinished">%1টির আকার বদলানো যায় না, যেমন আছে রাখা হলো</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="853"/>
+        <location filename="../src/bomresizewindow.cpp" line="869"/>
         <source>Original (%1)</source>
         <translation type="unfinished">আসল (%1)</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="869"/>
+        <location filename="../src/bomresizewindow.cpp" line="885"/>
         <source>Bom can&apos;t save %1 files, so it&apos;s saved as JPEG.</source>
         <extracomment>Under the kind of file, for one photo of a kind Bom can&apos;t write (&quot;WEBP&quot;)</extracomment>
         <translation type="unfinished">Bom %1 ফাইল সংরক্ষণ করতে পারে না, তাই এটি JPEG হিসেবে সংরক্ষিত হবে।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="872"/>
+        <location filename="../src/bomresizewindow.cpp" line="888"/>
         <source>%1 can&apos;t be saved in their own format, so they&apos;re saved as JPEG.</source>
         <extracomment>Under the kind of file, for the folder&apos;s photos of kinds Bom can&apos;t write</extracomment>
         <translation type="unfinished">%1টি নিজ ফরম্যাটে সংরক্ষণ করা যায় না, তাই সেগুলো JPEG হিসেবে সংরক্ষিত হবে।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="901"/>
+        <location filename="../src/bomresizewindow.cpp" line="917"/>
         <source>On this system, smaller photos don&apos;t keep when and where they were taken, or the camera.</source>
         <extracomment>Under the Save choices on Windows and Linux, whose image writer keeps no metadata</extracomment>
         <translation type="unfinished">এই সিস্টেমে ছোট করা ছবিতে কখন ও কোথায় তোলা হয়েছে বা ক্যামেরার তথ্য থাকে না।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="907"/>
+        <location filename="../src/bomresizewindow.cpp" line="923"/>
         <source>%1 won&apos;t keep when and where they were taken, or the camera.</source>
         <extracomment>Under the Save choices, for the folder&apos;s photos whose metadata ImageIO can&apos;t read (macOS)</extracomment>
         <translation type="unfinished">%1টি তোলার সময়, স্থান ও ক্যামেরার তথ্য রাখবে না।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="910"/>
+        <location filename="../src/bomresizewindow.cpp" line="926"/>
         <source>This photo won&apos;t keep when and where it was taken, or the camera.</source>
         <extracomment>The same for one photo</extracomment>
         <translation type="unfinished">এই ছবিটি তোলার সময়, স্থান ও ক্যামেরার তথ্য রাখবে না।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizewindow.cpp" line="927"/>
+        <location filename="../src/bomresizewindow.cpp" line="943"/>
         <source>Stop</source>
         <extracomment>Stops the resizing under way, leaving every photo as it was</extracomment>
         <translation type="unfinished">থামান</translation>
