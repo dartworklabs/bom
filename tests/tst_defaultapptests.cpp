@@ -576,6 +576,13 @@ void DefaultAppTests::init()
 void DefaultAppTests::cleanup()
 {
     closeSettings();
+    // A test that failed before closing its photo windows leaves none behind for the next one
+    // (whose lookups they would make)
+    const auto widgets = QApplication::topLevelWidgets();
+    for (QWidget *widget : widgets) {
+        if (auto *window = qobject_cast<MainWindow *>(widget))
+            closeWindow(window);
+    }
     // Back to the platform's: nothing to offer in a build without the Cocoa functions
     controller()->setBackend(createPlatformDefaultAppBackend());
     QSettings().remove(DefaultAppController::dismissedKey());
@@ -1109,6 +1116,7 @@ void DefaultAppTests::pressingSetsEachConcreteType()
     QVERIFY(cardShows(settingsWindow));
     const QSize sizeWithCard = settingsWindow->size();
     MainWindow *window = emptyWindow(QSize(760, 540));
+    const ScopeExit closing([window]() { closeWindow(window); });
     QVERIFY(promptShows(window));
 
     settingsButton(settingsWindow)->click();
@@ -1129,9 +1137,12 @@ void DefaultAppTests::pressingSetsEachConcreteType()
     // then the caption wraps differently without it)
     if (settingsWindow->width() == sizeWithCard.width())
         QCOMPARE(sizeWithCard.height() - settingsWindow->height(), BomControls::RowHeight + 14);
+    // As high as its rows need at its width, with nothing left under the last card (the size hint
+    // is measured narrower without the card, where the caption wraps onto one more line)
+    QCOMPARE(settingsWindow->height(),
+             settingsWindow->layout()->heightForWidth(settingsWindow->width()));
     QCOMPARE(settingsWindow->minimumSize(), settingsWindow->maximumSize());
     QVERIFY(!promptShows(window));
-    closeWindow(window);
 }
 
 void DefaultAppTests::promptButtonRunsTheAction()
@@ -1415,31 +1426,61 @@ void DefaultAppTests::otherAppTakesOverWhileAway()
 void DefaultAppTests::promptPlacement_data()
 {
     QTest::addColumn<QSize>("size");
-    QTest::addColumn<bool>("shows");
-    QTest::newRow("1440x900") << QSize(1440, 900) << true;
-    QTest::newRow("760x540") << QSize(760, 540) << true;
+    // 1 shows, 0 waits, -1 shows where its row fits under the guide (which depends on the font
+    // sizes: at macOS's 72 dpi it does at 480×300, at the offscreen platform's 96 it doesn't)
+    QTest::addColumn<int>("shows");
+    QTest::newRow("1440x900") << QSize(1440, 900) << 1;
+    QTest::newRow("760x540") << QSize(760, 540) << 1;
     // Too narrow for one line: the line above the buttons
-    QTest::newRow("480x600") << QSize(480, 600) << true;
-    // Too short for the guide and the prompt, or too narrow for the buttons side by side: the
-    // guide keeps its room and the prompt waits for a bigger window
-    QTest::newRow("480x300") << QSize(480, 300) << false;
-    QTest::newRow("240x600") << QSize(240, 600) << false;
+    QTest::newRow("480x600") << QSize(480, 600) << 1;
+    // Short for the guide and the prompt, or too narrow for the buttons side by side: the guide
+    // keeps its room and the prompt waits for a bigger window
+    QTest::newRow("480x300") << QSize(480, 300) << -1;
+    QTest::newRow("240x600") << QSize(240, 600) << 0;
 }
 
 void DefaultAppTests::promptPlacement()
 {
     QFETCH(QSize, size);
-    QFETCH(bool, shows);
+    QFETCH(int, shows);
 
     useFake();
+    // The bottom of everything the guide shows, in the prompt's parent
+    const auto guideBottomOf = [](MainWindow *window) {
+        auto *guide = window->findChild<BomEmptyView *>();
+        QList<QRect> parts = { guide->openButton()->geometry(), guide->recentButton()->geometry() };
+        for (const QRect &part :
+             { guide->iconRect(), guide->sentenceRect(), guide->formatsRect() }) {
+            if (!part.isNull())
+                parts << part.translated(guide->pos());
+        }
+        int bottom = 0;
+        for (const QRect &part : parts)
+            bottom = qMax(bottom, part.bottom());
+        return bottom;
+    };
+    int rowHeight = 0;
+    if (shows < 0) {
+        // The row's height at this width (it wraps by width alone), from a window tall enough
+        MainWindow *tall = emptyWindow(QSize(size.width(), 900));
+        const ScopeExit closingTall([tall]() { closeWindow(tall); });
+        QVERIFY(promptShows(tall));
+        rowHeight = promptOf(tall)->height();
+    }
+
     MainWindow *window = emptyWindow(size);
+    const ScopeExit closing([window]() { closeWindow(window); });
     auto *guide = window->findChild<BomEmptyView *>();
     BomDefaultAppPrompt *prompt = promptOf(window);
-    QCOMPARE(promptShows(window), shows);
-    if (!shows) {
-        closeWindow(window);
-        return;
+    if (shows < 0) {
+        const int bottom = prompt->parentWidget()->height() - BomDefaultAppPrompt::Clearance;
+        shows = guideBottomOf(window) + 1 + BomDefaultAppPrompt::BlockToRow + rowHeight <= bottom
+                ? 1
+                : 0;
     }
+    QCOMPARE(promptShows(window), shows == 1);
+    if (shows == 0)
+        return;
 
     QWidget *host = prompt->parentWidget();
     const QRect area = host->rect();
@@ -1476,13 +1517,9 @@ void DefaultAppTests::promptPlacement()
         if (!part.isNull())
             parts << part.translated(guide->pos());
     }
-    int guideBottom = 0;
-    for (const QRect &part : parts) {
+    for (const QRect &part : parts)
         QVERIFY(!part.intersects(promptRect));
-        guideBottom = qMax(guideBottom, part.bottom());
-    }
-    QCOMPARE(promptRect.top(), guideBottom + 1 + BomDefaultAppPrompt::BlockToRow);
-    closeWindow(window);
+    QCOMPARE(promptRect.top(), guideBottomOf(window) + 1 + BomDefaultAppPrompt::BlockToRow);
 }
 
 void DefaultAppTests::promptClicksGoThroughTheCanvas()

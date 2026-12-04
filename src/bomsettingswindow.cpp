@@ -262,7 +262,11 @@ void BomSettingsWindow::fitSize()
     windowLayout->invalidate();
     windowLayout->activate();
     const int width = qMax(500, windowLayout->minimumSize().width());
-    setFixedSize(width, qMax(sizeHint().height(), windowLayout->heightForWidth(width)));
+    // The height at that width: the size hint's is the one at the layout's own width, narrower
+    // without the default-app card, where the caption wraps onto one more line
+    const int height = windowLayout->hasHeightForWidth() ? windowLayout->heightForWidth(width)
+                                                         : sizeHint().height();
+    setFixedSize(width, height);
 }
 
 bool BomSettingsWindow::event(QEvent *event)
