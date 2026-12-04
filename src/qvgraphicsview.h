@@ -57,6 +57,18 @@ public:
     void setSpeed(const int &desiredSpeed);
     void rotateImage(int rotation);
 
+    // The version of the file the photo showing was read from, and its file turned while it showed
+    // (see QVImageCore::fileTurned)
+    const QVImageCore::FileVersion &getLoadedFileVersion() const
+    {
+        return imageCore.getLoadedFileVersion();
+    }
+    void fileTurned(const QString &filePath, int quarterTurns,
+                    const QVImageCore::FileVersion &version)
+    {
+        imageCore.fileTurned(filePath, quarterTurns, version);
+    }
+
     // Call when the window moved to another display or the display's color profile changed
     void handleDisplayChange();
 
@@ -78,6 +90,14 @@ public:
         return imageCore.getCurrentFileDetails();
     }
     const QPixmap &getLoadedPixmap() const { return imageCore.getLoadedPixmap(); }
+    // The turn of the pixels shown from the file as read (0, 90, 180 or 270 clockwise)
+    int getCurrentRotation() const { return imageCore.getCurrentRotation(); }
+    // See QVImageCore::keepTurnsOnScreen and keptTurnsRenamed
+    void keepTurnsOnScreen(const QString &filePath) { imageCore.keepTurnsOnScreen(filePath); }
+    void keptTurnsRenamed(const QString &oldPath, const QString &newPath)
+    {
+        imageCore.keptTurnsRenamed(oldPath, newPath);
+    }
     const QMovie &getLoadedMovie() const { return imageCore.getLoadedMovie(); }
     bool isLoading() const { return imageCore.isLoading(); }
     QString getNavigationTargetPath() const { return imageCore.getNavigationTargetPath(); }

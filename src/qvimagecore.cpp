@@ -112,6 +112,14 @@ QVImageCore::CompatibleFile listedFile(const QFileInfo &fileInfo, int sortMode,
 #ifdef QV_BUILDING_TESTS
 QStringList QVImageCore::preloadDecodedFiles;
 QMutex QVImageCore::preloadDecodedFilesMutex;
+std::function<void(const QString &)> QVImageCore::readStartedForTests;
+QMutex QVImageCore::readStartedForTestsMutex;
+
+void QVImageCore::setReadStartedForTests(std::function<void(const QString &)> hook)
+{
+    QMutexLocker locker(&readStartedForTestsMutex);
+    readStartedForTests = std::move(hook);
+}
 #endif
 
 #ifdef Q_OS_UNIX
@@ -255,6 +263,8 @@ static bool isSelfContainedSvg(const QByteArray &svgData)
 #endif
 
 QHash<QString, unsigned> QVImageCore::fileReloadCounts;
+QSet<QString> QVImageCore::filesBeingWritten;
+std::function<void(const QString &)> QVImageCore::fileWriteWaiter;
 
 namespace {
 // An SVG that took longer than this to render, loaded or rendered again (a complex drawing, or one
@@ -520,6 +530,11 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
         return;
     }
 
+    // Turns of this photo still to be written to it, or being written, are done first, so it is
+    // read as they leave it (spec §6.13). Nothing waits when there are none.
+    if (fileWriteWaiter)
+        fileWriteWaiter(sanitaryFileName);
+
     // Pause playing movie because it feels better that way (and remember to resume it if the user
     // comes back to it before anything else shows)
     if (currentFileDetails.isMovieLoaded && loadedMovie.state() == QMovie::Running)
@@ -538,13 +553,7 @@ void QVImageCore::loadFile(const QString &fileName, bool isReloading)
     // A reload reads the file again, so what is cached or being read for any display, in any
     // window, may show the file as it was. Reads that started before this aren't cached.
     if (isReloading) {
-        const QString keyPrefix = sanitaryFileName + "\n";
-        const auto cacheKeys = QVImageCore::imageCache.keys();
-        for (const QString &key : cacheKeys) {
-            if (key.startsWith(keyPrefix))
-                QVImageCore::imageCache.remove(key);
-        }
-        fileReloadCounts[sanitaryFileName]++;
+        forgetFileReads(sanitaryFileName);
         // Measured again by this load
         slowSvgRenders.remove(sanitaryFileName);
     }
@@ -590,6 +599,10 @@ void QVImageCore::finishLoad(const ReadData &readData)
         queuedFilePath.clear();
 
     if (queuedFilePath.isEmpty() && !loadingIsClosed) {
+        if (isOvertakenByWrites(readData)) {
+            readLoadingFileAgain(readData);
+            return;
+        }
         loadPixmap(readData);
         return;
     }
@@ -632,6 +645,39 @@ void QVImageCore::finishLoad(const ReadData &readData)
     }
 
     loadFile(nextFilePath, nextIsReloading);
+}
+
+bool QVImageCore::isOvertakenByWrites(const ReadData &readData)
+{
+    // Turns given while the file was read went to the photo still showing, which may be this one
+    // (read again by Reload File, say): they are written now, before the read shows, as a load's
+    // start writes those given before it. The screen keeps them until then (fileTurned).
+    const QString &filePath = readData.absoluteFilePath;
+    if (fileWriteWaiter)
+        fileWriteWaiter(filePath);
+    // Something of the file was written since the read started (every write counts as a reload of
+    // it), and the file is no longer the version read: what was read is the file as it was. A
+    // write that was refused, or turns that came to nothing, left it as read.
+    return readData.reloadCount != fileReloadCounts.value(filePath)
+            && getFileVersion(filePath) != readData.fileVersion;
+}
+
+void QVImageCore::readLoadingFileAgain(const ReadData &readData)
+{
+    // Still loading, the photo before still showing (as its writes left it); not from inside the
+    // read's own signal
+    QTimer::singleShot(0, this, [this, readData]() {
+        // Input handled in between may have requested another file or closed this one: this read
+        // goes where any other would then
+        if (!isLoadStillWanted()) {
+            finishLoad(readData);
+            return;
+        }
+        const QString path = readData.absoluteFilePath;
+        loadFutureWatcher.setFuture(QtConcurrent::run(&QVImageCore::readFile, path,
+                                                      readData.targetColorSpace, largestDimension,
+                                                      fileReloadCounts.value(path)));
+    });
 }
 
 QString QVImageCore::getNavigationTargetPath() const
@@ -713,6 +759,15 @@ QVImageCore::ReadData QVImageCore::readFileOfVersion(const QString &fileName,
                                                      qint64 maxCacheCost)
 {
     QFileInfo fileInfo(fileName);
+#ifdef QV_BUILDING_TESTS
+    std::function<void(const QString &)> readStarted;
+    {
+        QMutexLocker locker(&readStartedForTestsMutex);
+        readStarted = readStartedForTests;
+    }
+    if (readStarted)
+        readStarted(fileInfo.absoluteFilePath());
+#endif
     // Taken before reading, so a file that changes meanwhile isn't cached as the newer version
     FileVersion fileVersion = getFileVersion(fileName);
     // The file the pixels come from: the path, or the file found by adding an extension to it
@@ -1189,6 +1244,17 @@ void QVImageCore::loadPixmap(const ReadData &readData)
     pausedForLoad = false;
     emit loadingChanged();
 
+    // A turn on screen belongs to the photo it was given to: the photo now loaded, another one or
+    // the same one read again, starts unturned (spec §6.2). Turns saved to its file show by its
+    // own orientation. Turns that couldn't be saved, which the note says stay on screen, stay on
+    // the same photo read again: its new pixels are turned as the old ones were.
+    const bool keepsTurns = !readData.errorData.hasError && !turnsKeptOnScreenPath.isEmpty()
+            && isSameFilePath(turnsKeptOnScreenPath, readData.absoluteFilePath);
+    if (!keepsTurns) {
+        turnsKeptOnScreenPath.clear();
+        currentRotation = 0;
+    }
+
     if (currentFileDetails.errorData.hasError) {
         loadEmptyPixmap();
         return;
@@ -1286,6 +1352,9 @@ void QVImageCore::closeImage()
     // Still busy with a load, so not an empty window to open other files in
     currentFileDetails.isLoadRequested = waitingOnLoad;
     pausedForLoad = false;
+    // The turn on screen went with the photo
+    currentRotation = 0;
+    turnsKeptOnScreenPath.clear();
     loadEmptyPixmap();
 }
 
@@ -1483,8 +1552,10 @@ void QVImageCore::requestCachingFile(const QString &filePath, const QColorSpace 
         || preloadFilesInProgress.contains(preloadKey))
         return;
 
-    // Missing, or not a regular file (a named pipe would block the read)
-    if (fileVersion.size < 0)
+    // Missing, or not a regular file (a named pipe would block the read); or being turned in its
+    // file, which a read meanwhile might catch before the turned file takes its place (it is read
+    // when it is shown)
+    if (fileVersion.size < 0 || filesBeingWritten.contains(filePath))
         return;
 
     // A preload decodes nothing that would take more of the cache than pixels not shown may. The
@@ -1644,6 +1715,21 @@ QVImageCore::FileVersion QVImageCore::getFileVersion(const QString &filePath)
     return version;
 }
 
+#ifdef Q_OS_UNIX
+QVImageCore::FileVersion QVImageCore::getOpenFileVersion(int fileDescriptor)
+{
+    struct stat st;
+    if (::fstat(fileDescriptor, &st) != 0)
+        return {};
+    return versionFromStat(st);
+}
+
+QVImageCore::FileVersion QVImageCore::versionOfStatus(const struct stat &status)
+{
+    return versionFromStat(status);
+}
+#endif
+
 bool QVImageCore::isFileGone(const QString &filePath)
 {
     if (filePath.isEmpty())
@@ -1737,6 +1823,14 @@ void QVImageCore::refreshDisplayColorSpace()
     }
 
     const QString filePath = currentFileDetails.fileInfo.absoluteFilePath();
+
+    // Its orientation is being written: look again once that is done, when the file and the turn
+    // on screen agree again
+    if (filesBeingWritten.contains(filePath)) {
+        displayChangeTimer.start();
+        return;
+    }
+
     qCDebug(lcColorSpace) << "display color space changed:" << describeColorSpace(loadedColorSpace)
                           << "->" << describeColorSpace(targetColorSpace) << "for" << filePath;
 
@@ -2066,6 +2160,73 @@ QPixmap QVImageCore::pixmapForImage(const QImage &image, int rotation)
     QTransform transform;
     transform.rotate(rotation);
     return QPixmap::fromImage(image.transformed(transform));
+}
+
+void QVImageCore::forgetFileReads(const QString &filePath)
+{
+    const QString keyPrefix = filePath + "\n";
+    const auto cacheKeys = QVImageCore::imageCache.keys();
+    for (const QString &key : cacheKeys) {
+        if (key.startsWith(keyPrefix))
+            QVImageCore::imageCache.remove(key);
+    }
+    // Reads under way don't go into the cache, and a load waiting on one reads again
+    fileReloadCounts[filePath]++;
+}
+
+void QVImageCore::beginFileWrite(const QString &filePath)
+{
+    filesBeingWritten.insert(filePath);
+    forgetFileReads(filePath);
+}
+
+void QVImageCore::endFileWrite(const QString &filePath)
+{
+    filesBeingWritten.remove(filePath);
+    // Reads that started before the turned file took its place may show it as it was
+    forgetFileReads(filePath);
+}
+
+bool QVImageCore::isFileBeingWritten(const QString &filePath)
+{
+    return filesBeingWritten.contains(filePath);
+}
+
+void QVImageCore::setFileWriteWaiter(std::function<void(const QString &)> waiter)
+{
+    fileWriteWaiter = std::move(waiter);
+}
+
+void QVImageCore::keepTurnsOnScreen(const QString &filePath)
+{
+    // Only for the photo shown: its turns are on its pixels
+    if (currentFileDetails.isPixmapLoaded
+        && isSameFilePath(filePath, currentFileDetails.fileInfo.absoluteFilePath()))
+        turnsKeptOnScreenPath = currentFileDetails.fileInfo.absoluteFilePath();
+}
+
+void QVImageCore::keptTurnsRenamed(const QString &oldPath, const QString &newPath)
+{
+    if (!turnsKeptOnScreenPath.isEmpty() && isSameFilePath(turnsKeptOnScreenPath, oldPath))
+        turnsKeptOnScreenPath = QFileInfo(newPath).absoluteFilePath();
+}
+
+void QVImageCore::fileTurned(const QString &filePath, int quarterTurns, const FileVersion &version)
+{
+    // Only the still image on screen: an animation's file is never turned
+    if (!currentFileDetails.isPixmapLoaded || currentFileDetails.isMovieLoaded
+        || !isSameFilePath(filePath, currentFileDetails.fileInfo.absoluteFilePath()))
+        return;
+
+    // The pixels stay as they are on screen; the file now has these turns
+    currentRotation = ((currentRotation - quarterTurns * 90) % 360 + 360) % 360;
+    loadedFileVersion = version;
+    // Read as the file is now: coming back to it before another photo shows keeps it as it is
+    loadedReloadCount = fileReloadCounts.value(filePath);
+    if (quarterTurns % 2 != 0)
+        currentFileDetails.orientationSwapsSize = !currentFileDetails.orientationSwapsSize;
+    // Its size can change with its orientation
+    currentFileDetails.fileInfo.refresh();
 }
 
 // TODO: Remove this function---extremely inefficient

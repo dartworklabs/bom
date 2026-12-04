@@ -979,67 +979,85 @@ Ingen skrivetilgang, eller så er filen skrivebeskyttet.</translation>
         <translation>Stopp lys&amp;bildevisning</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1672"/>
+        <location filename="../src/mainwindow.cpp" line="1724"/>
         <source>Moved to Trash</source>
         <extracomment>The note after deleting a photo on macOS and Linux</extracomment>
         <translation type="unfinished">Flyttet til papirkurven</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1678"/>
+        <location filename="../src/mainwindow.cpp" line="1731"/>
         <source>Undo</source>
-        <extracomment>The action on the note after moving a photo to the Trash: puts it back</extracomment>
+        <extracomment>The action on the note after moving a photo to the Trash, or rotating one: puts it back as it was</extracomment>
         <translation type="unfinished">Angre</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1694"/>
+        <location filename="../src/mainwindow.cpp" line="1747"/>
         <source>Couldn&apos;t find it in the Trash</source>
         <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
         <translation type="unfinished">Fant den ikke i papirkurven</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1669"/>
+        <location filename="../src/mainwindow.cpp" line="1721"/>
         <source>Moved to Recycle Bin</source>
         <extracomment>The note after deleting a photo on Windows, whose Trash is the Recycle Bin</extracomment>
         <translation type="unfinished">Flyttet til papirkurven</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1691"/>
+        <location filename="../src/mainwindow.cpp" line="1744"/>
         <source>Couldn&apos;t find it in the Recycle Bin</source>
         <extracomment>A note on Windows after Undo when the photo it would put back is no longer in the Recycle Bin</extracomment>
         <translation type="unfinished">Fant den ikke i papirkurven</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1941"/>
+        <location filename="../src/mainwindow.cpp" line="2139"/>
         <source>A photo was changed, moved or renamed again since, so every name stays as it is.</source>
         <extracomment>Why Undo after renaming photos didn&apos;t put their names back</extracomment>
         <translation type="unfinished">Et bilde er endret, flyttet eller har fått nytt navn igjen siden, så alle navn blir som de er.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1949"/>
+        <location filename="../src/mainwindow.cpp" line="2147"/>
         <source>Some photos couldn&apos;t get their names back. Check the folder.</source>
         <extracomment>After Undo of a rename failed halfway and some names couldn&apos;t be put back either. A list of each such photo follows: the name Undo would give it → where it is now.</extracomment>
         <translation type="unfinished">Noen bilder fikk ikke tilbake navnet sitt. Sjekk mappen.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1956"/>
+        <location filename="../src/mainwindow.cpp" line="2154"/>
         <source>Couldn&apos;t undo the rename.</source>
         <extracomment>When Undo after renaming photos couldn&apos;t put their names back</extracomment>
         <translation type="unfinished">Kunne ikke angre navneendringen.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2011"/>
+        <location filename="../src/mainwindow.cpp" line="2218"/>
         <source>Renamed</source>
         <extracomment>The note after renaming one photo</extracomment>
         <translation type="unfinished">Nytt navn</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/mainwindow.cpp" line="2014"/>
+        <location filename="../src/mainwindow.cpp" line="2221"/>
         <source>Renamed %n Photos</source>
         <extracomment>The note after renaming several photos at once</extracomment>
         <translation type="unfinished">
             <numerusform>Ga nytt navn til %n bilde</numerusform>
             <numerusform>Ga nytt navn til %n bilder</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2321"/>
+        <source>Rotated</source>
+        <extracomment>The note after rotating a photo, once it is saved rotated in its file</extracomment>
+        <translation type="unfinished">Rotert</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2328"/>
+        <source>Can&apos;t save this file rotated, so it&apos;s only rotated on screen</source>
+        <extracomment>The note after rotating a photo whose file can&apos;t be saved rotated (it is read-only, or a kind of file that can&apos;t keep a rotation): the photo is rotated on screen only</extracomment>
+        <translation type="unfinished">Denne filen kan ikke lagres rotert, så den er bare rotert på skjermen</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="2335"/>
+        <source>The photo changed, so it can&apos;t be undone</source>
+        <extracomment>The note when Undo after rotating a photo can&apos;t put it back, as another app changed the photo (or put another file in its place) since it was saved rotated</extracomment>
+        <translation type="unfinished">Bildet er endret, så det kan ikke angres</translation>
     </message>
 </context>
 <context>

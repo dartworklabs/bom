@@ -24,8 +24,9 @@
 // (QV_TEST_IDENTITY, which this test is built with). The poses are read once, so main() sets them
 // for one case per run: every pose of the bar and the note (BOM_TESTPOSE_CASE unset), only
 // BOM_TEST_BAR=pinned (BOM_TESTPOSE_CASE=pinned), the right-click menu on a photo or on the
-// empty window (BOM_TESTPOSE_CASE=contextphoto or contextempty), or Rename… opened, set and
-// pressed, or showing a made-up failed rename (BOM_TESTPOSE_CASE=rename or renamerecovery).
+// empty window (BOM_TESTPOSE_CASE=contextphoto or contextempty), the notes after a rotation
+// (rotatesaved or rotateunsaved), or Rename… opened, set and pressed, or showing a made-up failed
+// rename (BOM_TESTPOSE_CASE=rename or renamerecovery).
 class TestPoseTests : public QObject
 {
     Q_OBJECT
@@ -38,6 +39,7 @@ private slots:
     void contextMenuOnEmptyWindow();
     void renameOpenedAndPressed();
     void renameRecoveryShown();
+    void rotateNotes();
 
 private:
     // A shown window with a photo open (or none)
@@ -306,6 +308,34 @@ void TestPoseTests::renameRecoveryShown()
     closeWindow(window);
 }
 
+void TestPoseTests::rotateNotes()
+{
+    const bool saved = poseCase() == QLatin1String("rotatesaved");
+    if (!saved && poseCase() != QLatin1String("rotateunsaved"))
+        QSKIP("Run with BOM_TESTPOSE_CASE=rotatesaved or rotateunsaved for BOM_TEST_ROTATE_NOTE");
+    MainWindow *window = openWindow();
+    QVERIFY(window);
+    auto *toast = window->findChild<BomToast *>();
+
+    // BOM_TEST_ROTATE_NOTE=saved: "Rotated · Undo"; =unsaved: the note for a file that can't keep
+    // a rotation, without an action. The app's own words, until another note replaces it.
+    QTRY_VERIFY(toast->isShowing());
+    if (saved) {
+        QCOMPARE(toast->text(), MainWindow::rotatedText());
+        QCOMPARE(toast->actionText(), MainWindow::undoText());
+        // Its Undo does nothing: the photo stays as it is
+        const QPixmap before = window->findChild<QVGraphicsView *>()->getLoadedPixmap();
+        toast->actionButton()->click();
+        QCOMPARE(window->findChild<QVGraphicsView *>()->getLoadedPixmap().size(), before.size());
+    } else {
+        QCOMPARE(toast->text(), MainWindow::notSavedRotatedText());
+        QVERIFY(toast->actionText().isEmpty());
+        QTest::qWait(4500);
+        QVERIFY(toast->isShowing());
+    }
+    closeWindow(window);
+}
+
 int main(int argc, char *argv[])
 {
     // Settings go to a temporary INI file, never to the app's real settings
@@ -329,6 +359,10 @@ int main(int argc, char *argv[])
         qputenv("BOM_TEST_RENAME_RESULT", "recovery");
     } else if (poseCase == QLatin1String("contextempty")) {
         qputenv("BOM_TEST_CONTEXT_MENU", "empty");
+    } else if (poseCase == QLatin1String("rotatesaved")) {
+        qputenv("BOM_TEST_ROTATE_NOTE", "saved");
+    } else if (poseCase == QLatin1String("rotateunsaved")) {
+        qputenv("BOM_TEST_ROTATE_NOTE", "unsaved");
     } else {
         qputenv("BOM_TEST_BAR", "pinned");
         if (poseCase != QLatin1String("pinned")) {
