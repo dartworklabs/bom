@@ -284,6 +284,7 @@ private slots:
     void windowLayoutFits();
     void photoWindowOpensIt();
     void photoWindowReplacesAndUndoes();
+    void photoWindowNoteStaysAfterTheSheetCloses();
     void koreanWords();
     void renderPreviews();
     // Last: once the app quits, nothing resizes again in this process
@@ -2832,6 +2833,69 @@ void ResizeTests::photoWindowReplacesAndUndoes()
     toast->actionButton()->click();
     QTRY_VERIFY(!QFile::exists(QDir(folder).filePath("IMG_1 (smaller).jpg")));
     QCOMPARE(window->getCurrentFileDetails().fileInfo.absoluteFilePath(), photos.at(0));
+    closeWindow(window);
+}
+
+void ResizeTests::photoWindowNoteStaysAfterTheSheetCloses()
+{
+    // End to end through the photo window, as the menu (and the capture hook) opens it, with the
+    // note's own fade and time: the sheet's main button, the job, the sheet closing, and the note
+    // that follows it in sight, with its text and Undo, for its whole time (nothing that the new
+    // file, the sheet's closing or the shown photo's reload sets off hides or replaces it), and
+    // then gone. A copy first, then a replacement through the stand-in Trash.
+    const QStringList photos = makeFolder("photonote", { QSize(1600, 1200), QSize(1200, 900) });
+    QVERIFY(photos.size() == 2);
+    auto *window = new MainWindow;
+    window->resize(780, 560);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    window->openFile(photos.at(0));
+    QTRY_VERIFY(window->getIsPixmapLoaded());
+    auto *toast = window->findChild<BomToast *>();
+
+    const auto run = [&](bool replace, const QString &text) {
+        window->openResizeWindow();
+        BomResizeWindow *sheet = nullptr;
+        QTRY_VERIFY((sheet = window->findChild<BomResizeWindow *>()) != nullptr);
+        QTRY_VERIFY(sheet->isVisible() && sheet->isReady());
+        sheet->setPreset(Preset::Half);
+        sheet->setReplaceOriginal(replace);
+        QVERIFY(sheet->mainButton()->isEnabled());
+        QElapsedTimer clock;
+        clock.start();
+        sheet->mainButton()->click();
+
+        // In sight, faded in, where it belongs, with its words and its action
+        QTRY_VERIFY(!window->findChild<BomResizeWindow *>());
+        QTRY_VERIFY(toast->isShowing() && toast->isVisible() && toast->revealAmount() == 1.0);
+        QCOMPARE(toast->text(), text);
+        QCOMPARE(toast->actionText(), QStringLiteral("Undo"));
+        QVERIFY(!toast->isHeldBack());
+        QVERIFY(window->rect().contains(toast->mapTo(window, toast->rect().center())));
+
+        // Still so well into its time, whatever followed (the job's last steps, the sheet going,
+        // a reload of the shown photo, the window laying out again)
+        const qint64 shown = clock.elapsed();
+        QTest::qWait(qMax<qint64>(0, 3200 - shown));
+        QVERIFY(toast->isShowing());
+        QVERIFY(toast->isVisible());
+        QVERIFY(!toast->isHeldBack());
+        QCOMPARE(toast->revealAmount(), 1.0);
+        QCOMPARE(toast->text(), text);
+
+        // And gone once its time is up
+        QTRY_VERIFY_WITH_TIMEOUT(!toast->isShowing() && !toast->isVisible(), 3000);
+    };
+
+    run(false, QStringLiteral("Saved a Copy"));
+    if (QTest::currentTestFailed())
+        return;
+    QVERIFY(QFile::exists(QFileInfo(photos.at(0)).dir().filePath("IMG_1 (smaller).jpg")));
+    run(true, QStringLiteral("Resized"));
+    if (QTest::currentTestFailed())
+        return;
+    QCOMPARE(trash.askedNames(), QStringList("IMG_1.jpg"));
+    QTRY_COMPARE(window->getCurrentFileDetails().baseImageSize, QSize(800, 600));
     closeWindow(window);
 }
 
