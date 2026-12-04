@@ -262,6 +262,14 @@ protected slots:
     void shortcutsUpdated();
 
 private:
+#ifdef QV_TEST_IDENTITY
+    // Builds for manual testing only: Rename… posed for screenshots (BOM_TEST_OPEN=rename and the
+    // BOM_TEST_RENAME_* variables), and the made-up result of a rename that couldn't put every
+    // photo back
+    void poseRename();
+    BomRename::Result posedRecovery() const;
+#endif
+
     void finishDelete(const QString &filePath, const QString &trashFilePath);
 
     // "Moved to Trash · Undo" for this deletion, in place of any note showing

@@ -61,6 +61,12 @@ public:
 
     void applyTheme() override;
 
+#ifdef QV_TEST_IDENTITY
+    // Builds for manual testing only: what the window shows after a rename that failed with
+    // result, the way rename() shows it, with nothing renamed (BOM_TEST_RENAME_RESULT)
+    void showFailureForTests(const BomRename::Result &result) { showFailure(result); }
+#endif
+
 protected:
     void showEvent(QShowEvent *event) override;
 
@@ -73,6 +79,8 @@ private:
     void startReading();
     void photosRead(const QList<BomRename::Photo> &photos, bool last);
     void rename();
+    // Why a rename didn't happen, and where the photos it couldn't put back are, under the list
+    void showFailure(const BomRename::Result &result);
     // The folder's photos as the lister says now, each to be read; the photo showing read at once
     void listFolder();
     // After a rename that didn't happen: everything read again

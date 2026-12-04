@@ -215,6 +215,14 @@ set_tests_properties(TestPoseTestsContextPhoto PROPERTIES
 add_test(NAME TestPoseTestsContextEmpty COMMAND testposetests)
 set_tests_properties(TestPoseTestsContextEmpty PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=contextempty")
+# and Rename… (BOM_TEST_OPEN=rename): opened on the photo, set and pressed, renaming copies of its
+# own; and showing a made-up rename that couldn't put every photo back
+add_test(NAME TestPoseTestsRename COMMAND testposetests)
+set_tests_properties(TestPoseTestsRename PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=rename")
+add_test(NAME TestPoseTestsRenameRecovery COMMAND testposetests)
+set_tests_properties(TestPoseTestsRenameRecovery PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=renamerecovery")
 
 # The empty window's guide, the shared glyphs and shadows, and no welcome dialog
 qview_add_test(emptyviewtests EmptyViewTests tst_emptyviewtests.cpp)

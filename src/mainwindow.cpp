@@ -46,7 +46,11 @@
 #include <QLocale>
 
 #ifdef QV_TEST_IDENTITY
+#  include "bomeditcontrols.h"
+#  include <QLineEdit>
+#  include <QTimer>
 #  include <QToolTip>
+#  include <cerrno>
 #  include <limits>
 #  include <memory>
 
@@ -66,6 +70,18 @@ namespace {
 //                                 the first photo shows
 //   BOM_TEST_CONTEXT_MENU=empty   the empty window's right-click menu there, a second after the
 //                                 window opens, if it is still empty
+//   BOM_TEST_OPEN=rename          the Rename… window on the photo the app opened with, half a
+//                                 second after that photo shows, and in it:
+//   BOM_TEST_RENAME_SCOPE=folder  the folder's photos
+//   BOM_TEST_RENAME_RULE=<n>      the rule popup at item n, from 0: date taken and number, date
+//                                 taken, words and number, date taken and original name
+//   BOM_TEST_RENAME_TEXT=<text>   the words, where the rule has them
+//   BOM_TEST_RENAME_ACCEPT=1      its main button pressed a second and a half after the window has
+//                                 read its photos: real renames, so only on copies
+//   BOM_TEST_RENAME_RESULT=recovery  instead, once it has read its photos, what the window shows
+//                                 after a rename that couldn't put every photo back, from made-up
+//                                 lines (one of them Location unknown, more than the list shows at
+//                                 once); nothing is renamed. It opens the window by itself.
 struct TestPose
 {
     bool pinned = false;
@@ -75,6 +91,12 @@ struct TestPose
     bool loading = false;
     bool panelOpen = false;
     QString contextMenu;
+    bool rename = false;
+    bool renameFolder = false;
+    int renameRule = -1;
+    QString renameText;
+    bool renameAccept = false;
+    bool renameRecovery = false;
 
     bool isSet() const
     {
@@ -97,6 +119,18 @@ const TestPose &testPose()
         read.loading = qEnvironmentVariable("BOM_TEST_LOADING") == QLatin1String("1");
         read.panelOpen = qEnvironmentVariable("BOM_TEST_PANEL") == QLatin1String("open");
         read.contextMenu = qEnvironmentVariable("BOM_TEST_CONTEXT_MENU");
+        read.renameRecovery =
+                qEnvironmentVariable("BOM_TEST_RENAME_RESULT") == QLatin1String("recovery");
+        read.rename = qEnvironmentVariable("BOM_TEST_OPEN") == QLatin1String("rename")
+                || read.renameRecovery;
+        read.renameFolder =
+                qEnvironmentVariable("BOM_TEST_RENAME_SCOPE") == QLatin1String("folder");
+        bool isNumber = false;
+        const int rule = qEnvironmentVariable("BOM_TEST_RENAME_RULE").toInt(&isNumber);
+        read.renameRule =
+                isNumber && rule >= 0 && rule <= int(BomRename::Preset::DateName) ? rule : -1;
+        read.renameText = qEnvironmentVariable("BOM_TEST_RENAME_TEXT");
+        read.renameAccept = qEnvironmentVariable("BOM_TEST_RENAME_ACCEPT") == QLatin1String("1");
         return read;
     }();
     return pose;
@@ -538,8 +572,116 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
             });
         }
     }
+
+    // Rename… on the photo the app opened with (see testPose), in the first window
+    static bool renamePosed = false;
+    if (!renamePosed && testPose().rename) {
+        renamePosed = true;
+        const auto opened = std::make_shared<bool>(false);
+        connect(graphicsView, &QVGraphicsView::fileChanged, this, [this, opened]() {
+            if (*opened || !getCurrentFileDetails().isPixmapLoaded)
+                return;
+            *opened = true;
+            QTimer::singleShot(500, this, [this]() { poseRename(); });
+        });
+    }
 #endif
 }
+
+#ifdef QV_TEST_IDENTITY
+void MainWindow::poseRename()
+{
+    const TestPose &pose = testPose();
+    rename();
+    QPointer<BomRenameWindow> window = findChild<BomRenameWindow *>();
+    if (!window)
+        return;
+    if (pose.renameFolder)
+        window->setFolderScope(true);
+    if (pose.renameRule >= 0)
+        window->choosePreset(static_cast<BomRename::Preset>(pose.renameRule));
+    if (!pose.renameText.isEmpty() && window->rule().usesWords()) {
+        if (auto *field = window->findChild<BomEdit::TextField *>(QStringLiteral("words")))
+            field->edit()->setText(pose.renameText);
+    }
+    if (!pose.renameAccept && !pose.renameRecovery)
+        return;
+    // Once the window has read its photos (their dates, which file each is)
+    auto *waiting = new QTimer(window);
+    waiting->setInterval(100);
+    connect(waiting, &QTimer::timeout, window, [this, window, waiting]() {
+        if (!window || window->isReading() || window->preview().pending)
+            return;
+        waiting->stop();
+        waiting->deleteLater();
+        if (testPose().renameRecovery) {
+            window->showFailureForTests(posedRecovery());
+            return;
+        }
+        QTimer::singleShot(1500, window, [window]() {
+            if (auto *button = window->findChild<QPushButton *>(QStringLiteral("renameButton")))
+                button->click();
+        });
+    });
+    waiting->start();
+}
+
+BomRename::Result MainWindow::posedRecovery() const
+{
+    // A rename that failed and couldn't put twelve photos back (more than the list shows at
+    // once): the folder's other photos, as the photos they'd be, each left where a real failure
+    // can leave one — under its new name, "name 2", a hidden temporary name, or nowhere that can
+    // be told. Made-up names fill in where the folder has fewer.
+    const QString shown = getCurrentFileDetails().fileInfo.absoluteFilePath();
+    const QDir folder = getCurrentFileDetails().fileInfo.absoluteDir();
+    QStringList originals;
+    const auto &files = getCurrentFileDetails().folderFileInfoList;
+    for (const auto &file : files) {
+        if (originals.size() < 12 && !QVImageCore::isSameFilePath(file.absoluteFilePath, shown))
+            originals << file.absoluteFilePath;
+    }
+    for (int i = int(originals.size()); i < 12; ++i)
+        originals << folder.filePath(QStringLiteral("IMG_%1.jpg").arg(4301 + i));
+    BomRename::Result result;
+    result.incomplete = true;
+    result.path = originals.first();
+    result.error = qt_error_string(EIO);
+    for (int i = 0; i < int(originals.size()); ++i) {
+        const QFileInfo original(originals.at(i));
+        const QString suffix =
+                original.suffix().isEmpty() ? QString() : QLatin1Char('.') + original.suffix();
+        BomRename::Result::Left left;
+        left.original = original.absoluteFilePath();
+        switch (i % 4) {
+        case 0:
+            left.now = folder.filePath(
+                    QStringLiteral("2026-11-28_%1").arg(i + 1, 3, 10, QLatin1Char('0')) + suffix);
+            left.error = qt_error_string(EIO);
+            break;
+        case 1:
+            left.now = folder.filePath(original.completeBaseName() + QStringLiteral(" 2") + suffix);
+            left.error = qt_error_string(EEXIST);
+            break;
+        case 2:
+            left.now = folder.filePath(QStringLiteral(".bom-rename-3f9a12c4-%1").arg(i) + suffix);
+            left.error = qt_error_string(EPERM);
+            break;
+        default:
+            // Once: where it is can't be told
+            if (i == 3)
+                left.error = BomRename::changedWhileRenamingText();
+            else {
+                left.now = folder.filePath(original.completeBaseName() + QStringLiteral(" 3")
+                                           + suffix);
+                left.error = qt_error_string(EEXIST);
+            }
+            break;
+        }
+        result.left << left;
+    }
+    return result;
+}
+#endif
 
 MainWindow::~MainWindow()
 {

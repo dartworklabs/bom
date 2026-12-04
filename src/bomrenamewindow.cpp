@@ -701,6 +701,11 @@ void BomRenameWindow::rename()
         accept();
         return;
     }
+    showFailure(result);
+}
+
+void BomRenameWindow::showFailure(const BomRename::Result &result)
+{
     const QString name = QFileInfo(result.path).fileName();
     recovery.clear();
     if (result.changedSince) {
