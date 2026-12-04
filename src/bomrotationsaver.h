@@ -83,6 +83,9 @@ public:
     // thread meanwhile, and their signals come before this returns.
     void settle(const QString &path);
     void settleAll();
+    // Every window's saver's settle: before a photo is read, moved to the Trash, renamed or made
+    // smaller, as turns of it may wait in another window too
+    static void settleEverywhere(const QString &path);
 
     // The file is gone (deleted) or no longer the saver's business: nothing more is written for it
     // and its group is over. Settle it first.
@@ -156,8 +159,6 @@ private:
     bool takeJob(const QString &path, Job *job);
     void finish(const Job &job, const PhotoRotation::SaveResult &result);
     void finishInFlight();
-    // Every saver's settle, for the image core's loads
-    static void settleEverywhere(const QString &path);
 
     Writer writer;
     QHash<QString, Photo> photos;

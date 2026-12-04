@@ -9,6 +9,18 @@
         <translation>Jendela</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="162"/>
+        <source>Minimize</source>
+        <extracomment>The Window menu&apos;s item in the macOS menu bar, in the words macOS uses for it</extracomment>
+        <translation type="unfinished">Minimalkan</translation>
+    </message>
+    <message>
+        <location filename="../src/actionmanager.cpp" line="164"/>
+        <source>Zoom</source>
+        <extracomment>The Window menu&apos;s item in the macOS menu bar, in the words macOS uses for it</extracomment>
+        <translation type="unfinished">Zoom</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="314"/>
         <source>&amp;File</source>
         <translation>&amp;Berkas</translation>
@@ -1784,7 +1796,7 @@ Tidak ada izin tulis atau berkas hanya dapat dibaca (read-only).</translation>
 <context>
     <name>QVCocoaFunctions</name>
     <message>
-        <location filename="../src/qvcocoafunctions.mm" line="466"/>
+        <location filename="../src/qvcocoafunctions.mm" line="469"/>
         <source> (default)</source>
         <translation> (asali)</translation>
     </message>

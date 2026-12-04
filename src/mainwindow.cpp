@@ -2,6 +2,7 @@
 #include "ui_mainwindow.h"
 #include "bomcantopenview.h"
 #include "bomcontrolbar.h"
+#include "bomeditcontrols.h"
 #include "bomemptyview.h"
 #include "bominfopanel.h"
 #include "bomrenamewindow.h"
@@ -1332,6 +1333,17 @@ void MainWindow::disableActions()
     const bool canOpenWith = fileDetails.isPixmapLoaded
             || (hasFailedFile && !QVImageCore::isFileGone(getActionFilePath()));
 
+    // While Resize… or Rename… is open, or Resize…'s Undo runs, nothing else changes the photos
+    // and no second sheet opens; showing them, copying and sharing go on as before
+    if (isEditBusy()) {
+        for (const char *key : { "rotateright", "rotateleft", "delete", "deletepermanent", "undo",
+                                 "rename", "resize" }) {
+            const auto clones = qvApp->getActionManager().getAllClonesOfAction(key, this);
+            for (const auto &action : clones)
+                action->setEnabled(false);
+        }
+    }
+
     // Previous and Next have nowhere to go only from a file outside the folder's list (one that
     // is gone, say) with nothing before or after where it would be
     using Move = QPair<QString, QVGraphicsView::GoToFileMode>;
@@ -1772,6 +1784,8 @@ bool MainWindow::isInfoPanelOpen() const
 
 void MainWindow::askDeleteFile(bool permanent)
 {
+    if (isEditBusy())
+        return;
     if (!permanent && !qvApp->getSettingsManager().getBool(SettingsManager::Setting::AskDelete)) {
         deleteFile(permanent);
         return;
@@ -1825,13 +1839,16 @@ void MainWindow::askDeleteFile(bool permanent)
 
 void MainWindow::deleteFile(bool permanent)
 {
+    if (isEditBusy())
+        return;
     // The photo showing, or the one the can't-open view is about
     const QString filePath = getActionFilePath();
     const QString fileName = QFileInfo(filePath).fileName();
 
-    // Its turns still to be written go into it first: it goes to the Trash as it shows (and comes
-    // back from it so), and the Trash's record of which file it is is taken after them
-    rotationSaver->settle(filePath);
+    // Its turns still to be written go into it first, this window's and any other's: it goes to
+    // the Trash as it shows (and comes back from it so), and the Trash's record of which file it
+    // is is taken after them
+    BomRotationSaver::settleEverywhere(filePath);
 
 #if defined COCOA_LOADED || defined QV_BUILDING_TESTS
     if (!permanent) {
@@ -2075,6 +2092,8 @@ void MainWindow::undoDelete()
 
 void MainWindow::undoDeletion(DeletedPaths deletion)
 {
+    if (isEditBusy())
+        return;
     // Only one still waiting: the note's may have been undone from the menu already
     if (!lastDeletedFiles.contains(deletion))
         return;
@@ -2190,6 +2209,8 @@ void MainWindow::rename()
         renameWindow->raise();
         return;
     }
+    if (isEditBusy())
+        return;
 
     // Turns still waiting go into their files first, so the window reads each file as they leave
     // it (a turned HEIC or TIFF changes size: read before, it would seem changed at Rename)
@@ -2212,7 +2233,7 @@ void MainWindow::rename()
                                               const QList<BomRename::Change> &unchanged) {
                                            return renamePhotos(changes, unchanged);
                                        });
-    renameWindow->open();
+    openEditSheet(renameWindow);
 }
 
 BomRename::Result MainWindow::renamePhotos(const QList<BomRename::Change> &changes,
@@ -2271,13 +2292,10 @@ BomRename::Result MainWindow::renameFiles(const QList<BomRename::Change> &change
                                           const QList<BomRename::Change> &unchanged,
                                           bool bySizeAndTime)
 {
-    // Each file's turns go into it under the name it has before it moves, and the saver lets go
-    // of that name, so nothing is ever written to it afterwards (an Undo of those turns wouldn't
-    // find the file there; another photo may take the name). For Undo, the new names.
-    for (const BomRename::Change &change : changes) {
-        rotationSaver->settle(change.from);
-        rotationSaver->forget(change.from);
-    }
+    // Each file's turns go into it under the name it has before it moves, in every window. For
+    // Undo, the new names.
+    for (const BomRename::Change &change : changes)
+        BomRotationSaver::settleEverywhere(change.from);
     // The photo showing goes along with its new name
     const QString shownPath = getCurrentFileDetails().fileInfo.absoluteFilePath();
     QString shownTo;
@@ -2295,6 +2313,18 @@ BomRename::Result MainWindow::renameFiles(const QList<BomRename::Change> &change
     }
 
     const BomRename::Result result = BomRename::apply(changes, unchanged, bySizeAndTime);
+
+    // The saver lets go of the names whose photos moved, so nothing is ever written to them
+    // afterwards (an Undo of those turns wouldn't find the file there; another photo may take the
+    // name): every name after a rename, else those a failure couldn't put back. A photo still
+    // under its own name keeps its turns and their note's Undo.
+    if (result.success) {
+        for (const BomRename::Change &change : changes)
+            rotationSaver->forget(change.from);
+    } else {
+        for (const BomRename::Result::Left &left : result.left)
+            rotationSaver->forget(left.original);
+    }
 
     // Where the photo showing is now: its new name, or, when a failure couldn't put it back
     // under its own, wherever it was left
@@ -2350,6 +2380,8 @@ void MainWindow::originalSize()
 
 void MainWindow::rotateRight()
 {
+    if (isEditBusy())
+        return;
     graphicsView->rotateImage(90);
     resetZoom();
     saveTurn(1);
@@ -2357,6 +2389,8 @@ void MainWindow::rotateRight()
 
 void MainWindow::rotateLeft()
 {
+    if (isEditBusy())
+        return;
     graphicsView->rotateImage(-90);
     resetZoom();
     saveTurn(-1);
@@ -2935,13 +2969,14 @@ void MainWindow::openResizeWindow()
     // A photo showing: not a file that couldn't be opened, nor an empty window
     const auto &details = getCurrentFileDetails();
     if (!details.isPixmapLoaded || details.errorData.hasError || resizer->isRunning()
-        || resizer->isUndoing())
+        || isEditBusy())
         return;
 
-    // Its turns still to be written go into its file first (spec §6.13): the window reads the
-    // file as it shows, at its turned size, and the job finds the file it read, not one a write
-    // replaced meanwhile. The photo as the window knows it follows the write.
-    rotationSaver->settle(details.fileInfo.absoluteFilePath());
+    // Its turns still to be written go into its file first (spec §6.13), this window's and any
+    // other's: the window reads the file as it shows, at its turned size, and the job finds the
+    // file it read, not one a write replaced meanwhile. The photo as the window knows it follows
+    // the write.
+    BomRotationSaver::settleEverywhere(details.fileInfo.absoluteFilePath());
 
     // What the window knows already: nothing is read from the photo again to open it
     BomResizeWindow::Source source;
@@ -2967,11 +3002,44 @@ void MainWindow::openResizeWindow()
 
     auto *window = new BomResizeWindow(this, source, resizer);
     // And so for the folder's photos before they are read, and for the job's before it starts
-    window->setSettle([this](const QStringList &paths) {
+    window->setSettle([](const QStringList &paths) {
         for (const QString &path : paths)
-            rotationSaver->settle(path);
+            BomRotationSaver::settleEverywhere(path);
     });
-    window->open();
+    openEditSheet(window);
+}
+
+bool MainWindow::isEditBusy() const
+{
+    if (resizer->isUndoing())
+        return true;
+    const auto sheets = findChildren<BomEdit::Window *>(QString(), Qt::FindDirectChildrenOnly);
+    for (const BomEdit::Window *sheet : sheets) {
+        if (sheet->isVisible())
+            return true;
+    }
+    return false;
+}
+
+void MainWindow::openEditSheet(BomEdit::Window *sheet)
+{
+    // Closed, it is hidden by now (and deleted later)
+    connect(sheet, &QDialog::finished, this, &MainWindow::disableActions);
+    sheet->open();
+    disableActions();
+}
+
+void MainWindow::undoResize(quint64 id)
+{
+    if (!resizer->canUndo(id))
+        return;
+    // Turns still to be written for its photos go into them first, in every window: Undo finds
+    // each file as the turns leave it, not changing under it
+    const QStringList paths = resizer->undoPaths(id);
+    for (const QString &path : paths)
+        BomRotationSaver::settleEverywhere(path);
+    resizer->undo(id);
+    disableActions();
 }
 
 void MainWindow::resizeFinished(const BomResizer::Result &result)
@@ -2996,9 +3064,14 @@ void MainWindow::resizeFinished(const BomResizer::Result &result)
             openFile(output);
     }
 
+    // Copies saved beside the photos: in the folder's list and the bar's count at once
+    graphicsView->refreshFolder();
+    updateBarPosition();
+    disableActions();
+
     const quint64 id = result.id;
     showToast(BomResizer::doneText(result), result.undoable ? undoText() : QString(),
-              [this, id]() { resizer->undo(id); });
+              [this, id]() { undoResize(id); });
 
     // What it couldn't do, or else to know: said once the Resize window has closed
     if (!result.failures.isEmpty() || !result.notes.isEmpty() || !result.recovery.isEmpty())
@@ -3022,13 +3095,18 @@ void MainWindow::resizeUndone(const BomResizer::UndoResult &result)
                 openFile(source);
         }
     }
+    // Copies removed: out of the folder's list and the bar's count at once
+    graphicsView->refreshFolder();
+    updateBarPosition();
+    // The window's actions are back, the Undo over
+    disableActions();
     if (result.left > 0) {
         // What is left can be tried again (an original whose name is taken now, say), and where
         // each such original is
         const quint64 retry = result.retryId;
         showToast(BomResizer::undoLeftText(result),
                   retry != 0 ? BomResizer::tryAgainText() : QString(),
-                  [this, retry]() { resizer->undo(retry); });
+                  [this, retry]() { undoResize(retry); });
         BomResizer::showUndoFailures(result, this);
     }
 }

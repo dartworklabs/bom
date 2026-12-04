@@ -1154,6 +1154,7 @@ void BomResizer::cancel()
         run->cancelled.storeRelaxed(1);
 }
 
+#ifdef QV_BUILDING_TESTS
 void BomResizer::stopForQuit()
 {
     {
@@ -1165,6 +1166,7 @@ void BomResizer::stopForQuit()
         run->cancelled.storeRelaxed(1);
     waitAndClean(key);
 }
+#endif
 
 void BomResizer::stopAllForQuit()
 {
@@ -1468,6 +1470,22 @@ bool BomResizer::canUndo(quint64 id) const
             return true;
     }
     return false;
+}
+
+QStringList BomResizer::undoPaths(quint64 id) const
+{
+    QStringList paths;
+    for (const std::shared_ptr<BomResizeRecord> &record : records) {
+        if (record->id != id)
+            continue;
+        for (const BomResizeRecord::Copy &copy : record->copies)
+            paths << copy.path << copy.source;
+        for (const BomResizeRecord::Original &original : record->originals)
+            paths << original.source << original.output << original.outputAt;
+    }
+    paths.removeAll(QString());
+    paths.removeDuplicates();
+    return paths;
 }
 
 void BomResizer::undo(quint64 id)

@@ -158,7 +158,11 @@ ActionManager::ActionManager(QObject *parent) : QObject(parent)
 
 #ifdef COCOA_LOADED
     windowMenu = new QMenu(tr("Window"));
-    QVCocoaFunctions::setWindowMenu(windowMenu);
+    //: The Window menu's item in the macOS menu bar, in the words macOS uses for it
+    const QString minimizeText = tr("Minimize");
+    //: The Window menu's item in the macOS menu bar, in the words macOS uses for it
+    const QString zoomText = tr("Zoom");
+    QVCocoaFunctions::setWindowMenu(windowMenu, minimizeText, zoomText);
 #endif
 }
 

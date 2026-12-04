@@ -178,16 +178,22 @@ public:
     void undo(quint64 id);
     bool canUndo(quint64 id) const;
     bool isUndoing() const { return undoing; }
+    // The photos a job's Undo acts on at their names: each copy and its photo, each original's
+    // name and the smaller photo's (empty if no such Undo is waiting)
+    QStringList undoPaths(quint64 id) const;
 
-    // Quitting, for this resizer's work: no new photo (or Undo entry) starts, and this waits,
-    // without an event loop and without a time limit, for the one under way to finish all its
-    // steps (a volume that hangs hangs quitting, as for any app writing to it). Then the hidden
-    // files this resizer made and still has are removed, only while each is still the file it
-    // wrote; one that can't be is tried once more, kept track of and logged.
-    void stopForQuit();
-    // The same for every resizer's work, a job left going by a window closed earlier among it: done
-    // once on the app's aboutToQuit (the first resizer made connects it)
+    // Quitting, for every resizer's work, a job left going by a window closed earlier among it:
+    // done once on the app's aboutToQuit (the first resizer made connects it). No new photo (or
+    // Undo entry) starts, and this waits, without an event loop and without a time limit, for the
+    // ones under way to finish all their steps (a volume that hangs hangs quitting, as for any app
+    // writing to it). Then the hidden files the resizers made and still have are removed, only
+    // while each is still the file it wrote; one that can't be is tried once more, kept track of
+    // and logged.
     static void stopAllForQuit();
+#ifdef QV_BUILDING_TESTS
+    // For tests: the same for this resizer's work only (quitting the app's way can't be undone)
+    void stopForQuit();
+#endif
 
     // Which file is at a path: device, inode, size and modification time, then (after "|") the
     // status change time, from lstat; the volume, file ID, size and write time on Windows. Empty

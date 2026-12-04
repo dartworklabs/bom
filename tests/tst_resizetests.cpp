@@ -1,7 +1,9 @@
 #include <QtTest>
 
 #include "actionmanager.h"
+#include "bomcontrolbar.h"
 #include "bomcontrols.h"
+#include "bomrenamewindow.h"
 #include "bomresizer.h"
 #include "bomresizewindow.h"
 #include "bomrotationsaver.h"
@@ -327,6 +329,9 @@ private slots:
     void photoWindowReplacesAndUndoes();
     void photoWindowNoteStaysAfterTheSheetCloses();
     void photoWindowWritesTurnsFirst();
+    void photoWindowWaitsWhileASheetIsOpen();
+    void photoWindowWaitsWhileUndoing();
+    void photoWindowListsCopiesAtOnce();
     void koreanWords();
     void renderPreviews();
     // Last: once the app quits, nothing resizes again in this process
@@ -3294,6 +3299,251 @@ void ResizeTests::photoWindowWritesTurnsFirst()
     QCOMPARE(saver->group(photos.at(0)), quint64(0));
     QVERIFY(!saver->isBusy(photos.at(0)));
     QTRY_COMPARE(window->getCurrentFileDetails().baseImageSize, QSize(400, 600));
+    closeWindow(window);
+}
+
+namespace {
+
+// The photo window's actions that change its photos or open another sheet, and some that don't
+const QStringList editActions = { "rotateright", "rotateleft", "delete", "deletepermanent",
+                                  "undo",        "rename",     "resize" };
+const QStringList freeActions = { "copy", "share", "showfileinfo", "nextfile", "previousfile" };
+
+// Whether every one of the window's copies of the action is enabled (or every one disabled)
+bool actionEnabled(MainWindow *window, const QString &key, bool enabled)
+{
+    const auto clones = qvApp->getActionManager().getAllClonesOfAction(key, window);
+    for (const QAction *clone : clones) {
+        if (clone->isEnabled() != enabled)
+            return false;
+    }
+    return true;
+}
+
+bool messageBoxShows()
+{
+    const auto widgets = QApplication::allWidgets();
+    for (QWidget *widget : widgets) {
+        if (qobject_cast<QMessageBox *>(widget) && widget->isVisible())
+            return true;
+    }
+    return false;
+}
+
+} // namespace
+
+void ResizeTests::photoWindowWaitsWhileASheetIsOpen()
+{
+    // While Resize… or Rename… is open on a photo window (spec §6.15) nothing else turns, moves
+    // or renames its photos and no second sheet opens: those actions are off, and they refuse when
+    // asked all the same, as the macOS menu bar's items may be (they go to the last photo window
+    // used, whatever sheet is on it). Showing, copying and sharing go on.
+    BomRotationSaver::setWriterForTests(&turnPixels);
+    const auto noWriter = qScopeGuard([]() { BomRotationSaver::setWriterForTests({}); });
+    const QStringList photos =
+            makeFolder("sheetopen", { QSize(1200, 800), QSize(1000, 800), QSize(900, 600) });
+    QVERIFY(photos.size() == 3);
+    auto *window = new MainWindow;
+    window->resize(780, 560);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    window->findChild<BomToast *>()->setFadeDuration(0);
+    auto *saver = window->findChild<BomRotationSaver *>();
+    QVERIFY(saver && saver->canSave());
+    saver->setCoalesceMsec(60000);
+    auto *bar = window->findChild<BomControlBar *>();
+
+    // A deletion that Restore from Trash could put back
+    window->openFile(photos.at(2));
+    QTRY_VERIFY(window->getIsPixmapLoaded());
+    window->deleteFile(false);
+    QTRY_VERIFY(!QFile::exists(photos.at(2)));
+    QCOMPARE(window->getDeletedFiles().size(), 1);
+    window->openFile(photos.at(0));
+    QTRY_COMPARE(window->getCurrentFileDetails().fileInfo.absoluteFilePath(), photos.at(0));
+    QTRY_VERIFY(window->getIsPixmapLoaded());
+    for (const QString &key : editActions + freeActions)
+        QVERIFY2(actionEnabled(window, key, true), qPrintable(key));
+    QVERIFY(bar->button(BomControlBar::Button::Rotate)->isEnabled());
+    QVERIFY(bar->button(BomControlBar::Button::Delete)->isEnabled());
+
+    auto &actionManager = qvApp->getActionManager();
+    const auto checkWaits = [&]() {
+        for (const QString &key : editActions)
+            QVERIFY2(actionEnabled(window, key, false), qPrintable(key));
+        for (const QString &key : freeActions)
+            QVERIFY2(actionEnabled(window, key, true), qPrintable(key));
+        QVERIFY(!bar->button(BomControlBar::Button::Rotate)->isEnabled());
+        QVERIFY(!bar->button(BomControlBar::Button::Delete)->isEnabled());
+        QVERIFY(bar->button(BomControlBar::Button::Share)->isEnabled());
+
+        // Asked as the menu bar asks: nothing turns, goes to the Trash or comes back from it, and
+        // no other sheet or question opens
+        for (const QString &key : editActions)
+            ActionManager::actionTriggered(actionManager.getAction(key), window);
+        window->rotateRight();
+        window->rotateLeft();
+        window->deleteFile(false);
+        window->undoDelete();
+        QCoreApplication::processEvents();
+        QVERIFY(!saver->isBusy(photos.at(0)));
+        QCOMPARE(QImage(photos.at(0)).size(), QSize(1200, 800));
+        QCOMPARE(trash.asked.size(), 1);
+        QVERIFY(QFile::exists(photos.at(0)));
+        QVERIFY(!QFile::exists(photos.at(2)));
+        QCOMPARE(window->getDeletedFiles().size(), 1);
+        QVERIFY(!messageBoxShows());
+        QCOMPARE(window->findChildren<BomEdit::Window *>().size(), 1);
+        QCOMPARE(window->getCurrentFileDetails().fileInfo.absoluteFilePath(), photos.at(0));
+    };
+
+    // Resize…
+    window->openResizeWindow();
+    BomResizeWindow *resize = window->findChild<BomResizeWindow *>();
+    QVERIFY(resize);
+    QVERIFY(resize->isVisible());
+    QVERIFY(window->isEditBusy());
+    checkWaits();
+    if (QTest::currentTestFailed())
+        return;
+    resize->reject();
+    QTRY_VERIFY(!window->findChild<BomResizeWindow *>());
+    QVERIFY(!window->isEditBusy());
+    for (const QString &key : editActions + freeActions)
+        QVERIFY2(actionEnabled(window, key, true), qPrintable(key));
+    QVERIFY(bar->button(BomControlBar::Button::Rotate)->isEnabled());
+
+    // Rename…, and Resize… asked from the menu bar meanwhile
+    window->rename();
+    auto *rename = window->findChild<BomRenameWindow *>();
+    QVERIFY(rename);
+    QVERIFY(rename->isVisible());
+    checkWaits();
+    if (QTest::currentTestFailed())
+        return;
+    QVERIFY(!window->findChild<BomResizeWindow *>());
+    rename->reject();
+    QTRY_VERIFY(!window->findChild<BomRenameWindow *>());
+    for (const QString &key : editActions + freeActions)
+        QVERIFY2(actionEnabled(window, key, true), qPrintable(key));
+
+    // And all of them work again
+    window->rotateRight();
+    QVERIFY(saver->isBusy(photos.at(0)));
+    window->undoDelete();
+    QTRY_VERIFY(QFile::exists(photos.at(2)));
+    closeWindow(window);
+}
+
+void ResizeTests::photoWindowWaitsWhileUndoing()
+{
+    // Resize…'s Undo runs off the GUI thread: meanwhile the photo window's actions that change its
+    // photos are off and refuse, and turns still waiting for its photos are written before it
+    // starts, so Undo finds each file as they leave it
+    BomRotationSaver::setWriterForTests(&turnPixels);
+    const auto noWriter = qScopeGuard([]() { BomRotationSaver::setWriterForTests({}); });
+    const QStringList photos = makeFolder("undoing", { QSize(1200, 800), QSize(1000, 800) });
+    QVERIFY(photos.size() == 2);
+    auto *window = new MainWindow;
+    window->resize(780, 560);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    window->findChild<BomToast *>()->setFadeDuration(0);
+    auto *saver = window->findChild<BomRotationSaver *>();
+    QVERIFY(saver && saver->canSave());
+    saver->setCoalesceMsec(60000);
+    auto *resizer = window->findChild<BomResizer *>();
+    window->openFile(photos.at(0));
+    QTRY_VERIFY(window->getIsPixmapLoaded());
+
+    // Replaced: the smaller photo shows, and is turned; its turn waits
+    window->openResizeWindow();
+    BomResizeWindow *sheet = nullptr;
+    QTRY_VERIFY((sheet = window->findChild<BomResizeWindow *>()) != nullptr);
+    QTRY_VERIFY(sheet->isReady());
+    sheet->setPreset(Preset::Half);
+    sheet->setReplaceOriginal(true);
+    sheet->mainButton()->click();
+    auto *toast = window->findChild<BomToast *>();
+    QTRY_COMPARE(toast->text(), QStringLiteral("Resized"));
+    QTRY_VERIFY(!window->findChild<BomResizeWindow *>());
+    QTRY_COMPARE(window->getCurrentFileDetails().baseImageSize, QSize(600, 400));
+    for (const QString &key : editActions)
+        QVERIFY2(key == QLatin1String("undo") || actionEnabled(window, key, true), qPrintable(key));
+    window->rotateRight();
+    QVERIFY(saver->isBusy(photos.at(0)));
+
+    // Undo: the turn is written into the smaller photo first (so Undo finds it as the person left
+    // it, turned, and leaves it to them), then nothing changes the photos until it ends
+    toast->actionButton()->click();
+    QVERIFY(!saver->isBusy(photos.at(0)));
+    QCOMPARE(QImage(photos.at(0)).size(), QSize(400, 600));
+    QVERIFY(resizer->isUndoing());
+    QVERIFY(window->isEditBusy());
+    for (const QString &key : editActions)
+        QVERIFY2(actionEnabled(window, key, false), qPrintable(key));
+    for (const QString &key : freeActions)
+        QVERIFY2(actionEnabled(window, key, true), qPrintable(key));
+    window->rotateRight();
+    QVERIFY(!saver->isBusy(photos.at(0)));
+    window->deleteFile(false);
+    window->openResizeWindow();
+    window->rename();
+    QVERIFY(trash.asked.size() == 1);
+    QVERIFY(window->findChildren<BomEdit::Window *>().isEmpty());
+
+    // Over: the photo turned since stays (Undo says so), and the actions are back
+    QTRY_VERIFY(!resizer->isUndoing());
+    QCOMPARE(QImage(photos.at(0)).size(), QSize(400, 600));
+    QCOMPARE(trash.asked.size(), 1);
+    QVERIFY(!window->isEditBusy());
+    for (const char *key : { "rotateright", "rotateleft", "delete", "rename", "resize" })
+        QVERIFY2(actionEnabled(window, QLatin1String(key), true), key);
+    closeWindow(window);
+}
+
+void ResizeTests::photoWindowListsCopiesAtOnce()
+{
+    // Copies saved beside the photos are in the folder's list and the bar's count as soon as the
+    // job is done, and out of them as soon as its Undo is
+    const QStringList photos = makeFolder("listcopies", { QSize(1200, 800), QSize(1000, 800) });
+    QVERIFY(photos.size() == 2);
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    auto *window = new MainWindow;
+    window->resize(780, 560);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    window->findChild<BomToast *>()->setFadeDuration(0);
+    auto *bar = window->findChild<BomControlBar *>();
+    window->openFile(photos.at(0));
+    QTRY_VERIFY(window->getIsPixmapLoaded());
+    QCOMPARE(window->getCurrentFileDetails().folderFileInfoList.size(), 2);
+    QCOMPARE(bar->positionText(), QStringLiteral("1 / 2"));
+
+    window->openResizeWindow();
+    BomResizeWindow *sheet = nullptr;
+    QTRY_VERIFY((sheet = window->findChild<BomResizeWindow *>()) != nullptr);
+    QTRY_VERIFY(sheet->isReady());
+    sheet->setFolderMode(true);
+    QTRY_VERIFY(sheet->isFolderRead());
+    sheet->setPreset(Preset::Half);
+    auto *toast = window->findChild<BomToast *>();
+    sheet->mainButton()->click();
+    QTRY_COMPARE(toast->text(), QStringLiteral("Saved 2 Copies"));
+    QVERIFY(QFile::exists(QDir(folder).filePath("IMG_1 (smaller).jpg")));
+    // At once, not at the next photo
+    QCOMPARE(window->getCurrentFileDetails().folderFileInfoList.size(), 4);
+    QCOMPARE(window->getCurrentFileDetails().fileInfo.absoluteFilePath(), photos.at(0));
+    const int index = window->getCurrentFileDetails().loadedIndexInFolder;
+    QCOMPARE(window->getCurrentFileDetails().folderFileInfoList.at(index).absoluteFilePath,
+             photos.at(0));
+    QCOMPARE(bar->positionText(), QStringLiteral("%1 / 4").arg(index + 1));
+
+    toast->actionButton()->click();
+    QTRY_VERIFY(!window->findChild<BomResizer *>()->isUndoing());
+    QVERIFY(!QFile::exists(QDir(folder).filePath("IMG_1 (smaller).jpg")));
+    QCOMPARE(window->getCurrentFileDetails().folderFileInfoList.size(), 2);
+    QCOMPARE(bar->positionText(), QStringLiteral("1 / 2"));
     closeWindow(window);
 }
 

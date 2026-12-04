@@ -9,6 +9,18 @@
         <translation>창</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="162"/>
+        <source>Minimize</source>
+        <extracomment>The Window menu&apos;s item in the macOS menu bar, in the words macOS uses for it</extracomment>
+        <translation>최소화</translation>
+    </message>
+    <message>
+        <location filename="../src/actionmanager.cpp" line="164"/>
+        <source>Zoom</source>
+        <extracomment>The Window menu&apos;s item in the macOS menu bar, in the words macOS uses for it</extracomment>
+        <translation>확대/축소</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="314"/>
         <source>&amp;File</source>
         <translation>파일(&amp;F)</translation>
@@ -1509,10 +1521,9 @@ If you see this message, please report a bug!</source>
 이 메시지를 본다면 버그로 제보해주세요!</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="922"/>
         <source>Can&apos;t undo deletion of %1:
 No write permission or file is read-only.</source>
-        <translation>%1 파일 삭제를 되돌릴 수 없음:
+        <translation type="vanished">%1 파일 삭제를 되돌릴 수 없음:
 권한이 없거나 읽기 전용 파일입니다.</translation>
     </message>
     <message>
@@ -1545,9 +1556,8 @@ No write permission or file is read-only.</source>
         <translation>다시 재생(&amp;U)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1106"/>
         <source>Pause</source>
-        <translation>일시 정지</translation>
+        <translation type="vanished">일시 정지</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="2554"/>
@@ -1853,7 +1863,7 @@ No write permission or file is read-only.</source>
 <context>
     <name>QVCocoaFunctions</name>
     <message>
-        <location filename="../src/qvcocoafunctions.mm" line="466"/>
+        <location filename="../src/qvcocoafunctions.mm" line="469"/>
         <source> (default)</source>
         <translation> (기본)</translation>
     </message>
@@ -2103,14 +2113,12 @@ No write permission or file is read-only.</source>
         <translation>최대 크기</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="219"/>
         <source>Choose whether or not the titlebar should always be dark regardless of your chosen macOS appearance</source>
-        <translation>선택한 macOS 외관에 관계없이 제목 표시줄을 항상 어둡게 할지 여부를 선택</translation>
+        <translation type="vanished">선택한 macOS 외관에 관계없이 제목 표시줄을 항상 어둡게 할지 여부를 선택</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="222"/>
         <source>&amp;Titlebar always dark</source>
-        <translation>제목 표시줄을 항상 어둡게(&amp;T)</translation>
+        <translation type="vanished">제목 표시줄을 항상 어둡게(&amp;T)</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="580"/>
@@ -2210,14 +2218,12 @@ No write permission or file is read-only.</source>
         <translation>스크롤</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="341"/>
         <source>Choose whether scrolling zooms or moves the image (alternative can be accessed at any time by holding ctrl/cmd)</source>
-        <translation>스크롤링으로 이미지를 확대하거나 이동할지 여부를 선택 (Ctrl/cmd 키를 눌러 언제든지 액세스)</translation>
+        <translation type="vanished">스크롤링으로 이미지를 확대하거나 이동할지 여부를 선택 (Ctrl/cmd 키를 눌러 언제든지 액세스)</translation>
     </message>
     <message>
-        <location filename="../src/qvoptionsdialog.ui" line="344"/>
         <source>Scrolling &amp;zooms</source>
-        <translation>스크롤링 확대/축소(&amp;Z)</translation>
+        <translation type="vanished">스크롤링 확대/축소(&amp;Z)</translation>
     </message>
     <message>
         <location filename="../src/qvoptionsdialog.ui" line="1083"/>

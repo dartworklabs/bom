@@ -357,6 +357,8 @@ private slots:
     void aTurnWhileThePhotoIsReadAgainShowsAsSaved();
     void turnsKeptOnScreenStayWhereTheNoteSaysSo();
     void renamingWritesTurnsFirst();
+    void aRefusedRenameKeepsTheTurnsUndo();
+    void turnsInAnotherWindowAreWrittenFirst();
     void filesBomDidntMakeStay();
     void renderPreviews();
 
@@ -1894,6 +1896,90 @@ void RotateSaveTests::renamingWritesTurnsFirst()
     QVERIFY(!QFileInfo::exists(path));
 
     closeWindow(window);
+}
+
+void RotateSaveTests::aRefusedRenameKeepsTheTurnsUndo()
+{
+    // A rename that doesn't happen leaves the photo under its own name with its turns: their note
+    // still undoes them. Only photos that moved are let go of.
+    const QStringList photos = makeFolder("renamerefused", 2);
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    BomRotationSaver *saver = useFake(window);
+    QVERIFY(saver);
+    auto *toast = window->findChild<BomToast *>();
+    toast->setClock([]() { return qint64(0); });
+    const QString path = photos.at(0);
+    QVERIFY(openPhoto(window, path));
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    const quint64 group = saver->group(path);
+    QVERIFY(group != 0);
+    QCOMPARE(fileCorner(path), QStringLiteral("blue"));
+
+    // Refused before anything moves: the new name is the folder's other photo's
+    const BomRename::Change change{ path, photos.at(1), QVImageCore::getFileVersion(path) };
+    const BomRename::Result result = window->renamePhotos({ change }, {});
+    QVERIFY(!result.success);
+    QVERIFY(result.changedSince);
+    QVERIFY(QFileInfo::exists(path));
+    QCOMPARE(saver->group(path), group);
+    QVERIFY(noteIs(window, MainWindow::rotatedText()));
+
+    // The note's Undo turns the photo back, on screen and in its file
+    toast->actionButton()->click();
+    QCOMPARE(shownCorner(window), QStringLiteral("red"));
+    QTRY_COMPARE(fake.callCount(), 2);
+    QCOMPARE(fake.call(1).path, path);
+    QCOMPARE(fake.call(1).orientation, 1);
+    QTRY_COMPARE(fileCorner(path), QStringLiteral("red"));
+    closeWindow(window);
+}
+
+void RotateSaveTests::turnsInAnotherWindowAreWrittenFirst()
+{
+    // A photo open in two windows, turned in one: deleting or renaming it in the other writes
+    // that turn into it first, as loading it does, rather than leaving it to fail afterwards
+    const QStringList photos = makeFolder("twowindows", 3);
+    MainWindow *first = showWindow();
+    QVERIFY(first);
+    QVERIFY(useFake(first, 60000));
+    MainWindow *second = showWindow();
+    QVERIFY(second);
+    BomRotationSaver *secondSaver = useFake(second, 60000);
+    QVERIFY(secondSaver);
+
+    // Renamed in the first window while turned in the second
+    QVERIFY(openPhoto(first, photos.at(0)));
+    QVERIFY(openPhoto(second, photos.at(0)));
+    second->rotateRight();
+    QVERIFY(secondSaver->isBusy(photos.at(0)));
+    const QString renamed = QFileInfo(QFileInfo(photos.at(0)).dir(), QStringLiteral("renamed.png"))
+                                    .absoluteFilePath();
+    const BomRename::Change change{ photos.at(0), renamed,
+                                    QVImageCore::getFileVersion(photos.at(0)) };
+    const BomRename::Result result = first->renamePhotos({ change }, {});
+    QVERIFY(!secondSaver->isBusy(photos.at(0)));
+    QCOMPARE(fake.callCount(), 1);
+    QCOMPARE(fake.call(0).path, photos.at(0));
+    // The turn changed the file since its version was taken, so it keeps its name
+    QVERIFY(!result.success);
+    QVERIFY(result.changedSince);
+    QVERIFY(QFileInfo::exists(photos.at(0)));
+
+    // Deleted in the first window while turned in the second
+    QVERIFY(openPhoto(first, photos.at(1)));
+    QVERIFY(openPhoto(second, photos.at(1)));
+    second->rotateRight();
+    QVERIFY(secondSaver->isBusy(photos.at(1)));
+    first->deleteFile(false);
+    QVERIFY(!secondSaver->isBusy(photos.at(1)));
+    QCOMPARE(fake.callCount(), 2);
+    QCOMPARE(fake.call(1).path, photos.at(1));
+    QTRY_VERIFY(!QFileInfo::exists(photos.at(1)));
+    QCOMPARE(trash.moved.size(), 1);
+    closeWindow(second);
+    closeWindow(first);
 }
 
 void RotateSaveTests::filesBomDidntMakeStay()

@@ -24,6 +24,43 @@
 	<string>@PROJECT_VERSION@</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Fork of qView © 2018-2025 jurplel and qView contributors, maintained by dartworklabs. GPLv3.</string>
+	<!-- The languages Bom has words for: English and each catalog in i18n/ (qview_<language>.ts),
+	     in Apple's language codes. macOS draws its own parts of Bom (the Open and Save panels, the
+	     share picker, the Window menu's own items, its error messages) in the first of these the
+	     person reads, else in English. -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>bg</string>
+		<string>bn</string>
+		<string>cs</string>
+		<string>de</string>
+		<string>es</string>
+		<string>et</string>
+		<string>fr</string>
+		<string>gl</string>
+		<string>hr</string>
+		<string>hu</string>
+		<string>id</string>
+		<string>is</string>
+		<string>it</string>
+		<string>ja</string>
+		<string>kmr</string>
+		<string>ko</string>
+		<string>nb</string>
+		<string>nl</string>
+		<string>pl</string>
+		<string>pt-BR</string>
+		<string>pt-PT</string>
+		<string>ru</string>
+		<string>sl</string>
+		<string>sv</string>
+		<string>tr</string>
+		<string>uk</string>
+		<string>vi</string>
+		<string>zh-Hans</string>
+		<string>zh-Hant</string>
+	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<!-- The photo types Bom asks to be the default viewer of ("Open Photos with Bom"): the

@@ -1,6 +1,7 @@
 #include "actionmanager.h"
 #include "qvcocoafunctions.h"
 
+#include <QCoreApplication>
 #include <QUrl>
 #include <QDebug>
 #include <QFileIconProvider>
@@ -382,14 +383,15 @@ void QVCocoaFunctions::closeWindow(QWindow *window)
     [view.window close];
 }
 
-void QVCocoaFunctions::setWindowMenu(QMenu *menu)
+void QVCocoaFunctions::setWindowMenu(QMenu *menu, const QString &minimizeText,
+                                     const QString &zoomText)
 {
     NSMenu *nativeMenu = menu->toNSMenu();
-    NSMenuItem *minimizeItem = [nativeMenu addItemWithTitle:@"Minimize"
+    NSMenuItem *minimizeItem = [nativeMenu addItemWithTitle:minimizeText.toNSString()
                                                      action:@selector(performMiniaturize:)
                                               keyEquivalent:@"m"];
 
-    NSMenuItem *zoomItem = [nativeMenu addItemWithTitle:@"Zoom"
+    NSMenuItem *zoomItem = [nativeMenu addItemWithTitle:zoomText.toNSString()
                                                  action:@selector(performZoom:)
                                           keyEquivalent:@""];
     if (@available(macOS 11.0, *)) {
@@ -463,7 +465,8 @@ QList<OpenWith::OpenWithItem> QVCocoaFunctions::getOpenWithItems(const QString &
         // If the program is the default program, save it to add to the beginning after sorting
         if ([appId isEqualToString:defaultApplication]) {
             openWithItem.isDefault = true;
-            openWithItem.name += QT_TR_NOOP(" (default)");
+            // Off the GUI thread, where translate() is safe to call
+            openWithItem.name += QCoreApplication::translate("QVCocoaFunctions", " (default)");
         }
 
         listOfOpenWithItems.append(openWithItem);

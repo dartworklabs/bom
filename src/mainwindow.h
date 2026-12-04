@@ -26,6 +26,10 @@ class BomRenameWindow;
 class BomRotationSaver;
 class BomToast;
 
+namespace BomEdit {
+class Window;
+}
+
 namespace Ui {
 class MainWindow;
 }
@@ -128,6 +132,12 @@ public:
     static QString renamedText(int count);
     // Resize… (spec §6.15) for the photo showing, as a sheet on this window
     void openResizeWindow();
+
+    // A Resize… or Rename… sheet is open on this window, or Resize…'s Undo is under way: until it
+    // closes or ends, nothing else turns, moves or renames the window's photos and no other sheet
+    // opens (spec §6.15). Their actions are disabled then and refuse if asked all the same (the
+    // macOS menu bar sends its items to the last photo window used, sheet or not).
+    bool isEditBusy() const;
 
     void zoomIn();
 
@@ -284,6 +294,11 @@ private:
 #endif
 
     void finishDelete(const QString &filePath, const QString &trashFilePath);
+
+    // Opens Resize… or Rename… on this window; the window's actions follow it opening and closing
+    void openEditSheet(BomEdit::Window *sheet);
+    // A Resize… job's Undo (or Try Again), its photos' turns written first
+    void undoResize(quint64 id);
 
     // "Moved to Trash · Undo" for this deletion, in place of any note showing
     void showDeletionNote(const DeletedPaths &deletion);
