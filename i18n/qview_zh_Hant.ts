@@ -529,7 +529,7 @@
     <message>
         <location filename="../src/bomrenamewindow.cpp" line="48"/>
         <location filename="../src/bomrenamewindow.cpp" line="53"/>
-        <location filename="../src/bomrenamewindow.cpp" line="541"/>
+        <location filename="../src/bomrenamewindow.cpp" line="551"/>
         <source>Rename</source>
         <extracomment>The Rename… window&apos;s title, and its main button when it renames one photo</extracomment>
         <translation type="unfinished">重新命名</translation>
@@ -725,7 +725,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="539"/>
+        <location filename="../src/bomrenamewindow.cpp" line="549"/>
         <source>Rename %n</source>
         <extracomment>The Rename… window&apos;s main button for the folder&apos;s photos</extracomment>
         <translation type="unfinished">
@@ -733,31 +733,31 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="679"/>
+        <location filename="../src/bomrenamewindow.cpp" line="690"/>
         <source>Some photos changed while this window was open, so nothing was renamed. Check the list and try again.</source>
         <extracomment>Under the Rename… window&apos;s list when a photo was moved, changed or replaced, or a new name was taken, after the list was made</extracomment>
         <translation type="unfinished">此視窗開啟期間有照片變更，因此沒有重新命名任何照片。請檢查清單後再試一次。</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="683"/>
+        <location filename="../src/bomrenamewindow.cpp" line="694"/>
         <source>“%1” can&apos;t be a file name here, so nothing was renamed.</source>
         <extracomment>Under the Rename… window&apos;s list when a new name isn&apos;t a file name in the photo&apos;s folder</extracomment>
         <translation type="unfinished">「%1」不能作為此處的檔案名稱，因此沒有重新命名任何照片。</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="687"/>
+        <location filename="../src/bomrenamewindow.cpp" line="698"/>
         <source>Couldn&apos;t rename “%1” (%2), and some photos couldn&apos;t get their names back. Check the folder.</source>
         <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason. A list of each such photo follows: its own name → where it is now.</extracomment>
         <translation type="unfinished">無法重新命名「%1」（%2），且部分照片無法恢復原名稱。請檢查資料夾。</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="700"/>
+        <location filename="../src/bomrenamewindow.cpp" line="711"/>
         <source>Couldn&apos;t rename “%1” (%2). Every photo keeps its name.</source>
         <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
         <translation type="unfinished">無法重新命名「%1」（%2）。所有照片都保留原名稱。</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="710"/>
+        <location filename="../src/bomrenamewindow.cpp" line="721"/>
         <source>Location unknown</source>
         <extracomment>In the list of photos a failed rename couldn&apos;t put back, in place of where a photo is when that can&apos;t be told</extracomment>
         <translation type="unfinished">位置不明</translation>
