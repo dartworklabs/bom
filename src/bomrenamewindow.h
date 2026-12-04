@@ -15,6 +15,7 @@ class QLabel;
 class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
+class QVBoxLayout;
 
 // Rename… (spec §6.15, the owner's candidate A with B's thumbnails, 2026-12-03): this photo or
 // the folder's photos renamed by a rule picked from a popup, with only that rule's fields, over a
@@ -133,6 +134,8 @@ private:
     QWidget *problemLine = nullptr;
     QLabel *problemLabel = nullptr;
     QPushButton *fixButton = nullptr;
+    // The fix's column: its top margin sets it level with the words' first line
+    QVBoxLayout *fixColumn = nullptr;
     QWidget *recoveryBox = nullptr;
     QPlainTextEdit *recoveryText = nullptr;
     QPushButton *copyButton = nullptr;

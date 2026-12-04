@@ -126,6 +126,27 @@ bool hasNoHardLinks(int error)
 }
 #endif
 
+// Removes hidden, a temporary name a move out of it couldn't remove, while it is still a second
+// name of the file at visible (never that file's last name). Whether nothing is left there.
+bool removeSecondName(const QString &hidden, const QString &visible)
+{
+#ifdef Q_OS_WIN
+    // MoveFileEx leaves no second name behind
+    Q_UNUSED(visible)
+    return !isEntry(hidden);
+#else
+    const QByteArray hiddenPath = QFile::encodeName(hidden);
+    struct stat second;
+    if (::lstat(hiddenPath.constData(), &second) != 0)
+        return errno == ENOENT;
+    struct stat first;
+    if (::lstat(QFile::encodeName(visible).constData(), &first) != 0
+        || first.st_dev != second.st_dev || first.st_ino != second.st_ino || second.st_nlink < 2)
+        return false;
+    return ::unlink(hiddenPath.constData()) == 0;
+#endif
+}
+
 QString numberText(int number, int digits)
 {
     return QStringLiteral("%1").arg(number, qBound(1, digits, 9), 10, QLatin1Char('0'));
@@ -403,22 +424,25 @@ bool renameWithoutReplacing(const QString &from, const QString &to, Temporary te
 
     // Out of the hidden temporary name to one people see: a second name, which the system
     // refuses where anything is, then the temporary name away. The only name ever removed is the
-    // renaming's own, never another app's file at the new name or the photo's last name.
+    // renaming's own, never the new one, another app's file there or the photo's last name.
     if (temporary == Temporary::Source && renameMethod() != RenameMethod::Look) {
         renameStep(RenameStep::Looked);
         if (::link(source.constData(), target.constData()) == 0) {
             renameStep(RenameStep::Linked);
-            if (::unlink(source.constData()) != 0) {
-                // It stays under its temporary name: the new name goes again, while it is still
-                // the photo's (another app's file put there meanwhile stays)
-                const int saved = errno;
-                struct stat st;
-                if (::lstat(target.constData(), &st) == 0 && st.st_dev == photo.st_dev
-                    && st.st_ino == photo.st_ino)
-                    ::unlink(target.constData());
-                errno = saved;
-                return failed();
+            // Only while the new name is the photo, a second name of it: else (another app
+            // removed or replaced it meanwhile) nothing is removed, and the photo stays under its
+            // temporary name
+            struct stat st;
+            if (::lstat(target.constData(), &st) != 0 || st.st_dev != photo.st_dev
+                || st.st_ino != photo.st_ino || st.st_nlink < 2) {
+                if (error)
+                    *error = changedWhileRenamingText();
+                return false;
             }
+            // Where the temporary name can't be removed, the photo is at the new name all the
+            // same: the move is done, and the temporary name stays as a second name of it, for
+            // renaming to remove at its end (removeTemporaryName)
+            ::unlink(source.constData());
             renameStep(RenameStep::Renamed);
             return arrived(true);
         }
@@ -705,6 +729,7 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
     const int count = int(changes.size());
     QVector<Where> where(count, Where::Original);
     QVector<QString> temporary(count);
+    QVector<QPair<QString, QString>> secondNames;
     // Whether what is at path is the photo of change i: the same file, changed or not (by its
     // device and number; by its size and time where the volume renumbers renamed files)
     const auto holds = [&](int i, const QString &path) {
@@ -747,11 +772,27 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
                 && there.modified == photo.modified)
                 stableIds = false;
         }
-        if (holds(i, to))
+        // At to only if the move went through or the photo isn't at from any more: where it said
+        // it failed and the photo is still at from, a look-alike at to (the same size and time,
+        // all a volume without stable file numbers tells by) isn't taken for it
+        if (holds(i, to) && (done || !holds(i, from))) {
+            // Out of its temporary name, which couldn't be removed and is still there beside it
+            if (temporary == Temporary::Source && isEntry(from))
+                secondNames << qMakePair(from, to);
             return Landed::Target;
+        }
         if (error)
             *error = done ? changedWhileRenamingText() : message;
         return holds(i, from) ? Landed::Source : Landed::Unknown;
+    };
+    // Temporary names left as a second name of a photo moved out of them, tried once more as
+    // renaming ends; one that still can't go is only logged
+    const auto removeSecondNames = [&]() {
+        for (const QPair<QString, QString> &names : secondNames) {
+            if (!removeSecondName(names.first, names.second))
+                qWarning("Rename: couldn't remove the temporary name %s beside %s",
+                         qUtf8Printable(names.first), qUtf8Printable(names.second));
+        }
     };
     const auto putBack = [&]() {
         // The new names taken back to the temporary ones, which frees them for photos whose
@@ -833,6 +874,7 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
             result.path = changes.at(i).from;
             result.error = changedWhileRenamingText();
             putBack();
+            removeSecondNames();
             result.changedSince = !result.incomplete;
             return result;
         }
@@ -847,6 +889,7 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
             list(i, QString(), QString());
         result.path = changes.at(i).from;
         putBack();
+        removeSecondNames();
         return result;
     }
     // Then each to its new name
@@ -861,8 +904,10 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
             list(i, QString(), QString());
         result.path = changes.at(i).from;
         putBack();
+        removeSecondNames();
         return result;
     }
+    removeSecondNames();
     result.success = true;
     return result;
 }

@@ -123,8 +123,10 @@ enum class Temporary { Target, Source };
 // - into the hidden temporary name (temporary is Target): a look that nothing is there, then the
 //   rename; only that name, the renaming's own, could be taken in between;
 // - out of it (Source): a hard link at to, which the system refuses where anything is, then the
-//   temporary name removed, the only name ever removed. Where that removal fails, the new link
-//   goes again while it is still the file's, and the file stays under its temporary name;
+//   temporary name removed, the only name ever removed, and only once to is seen to be the file
+//   (a second name of it); else nothing is removed and the file stays under its temporary name.
+//   Where that removal fails, the move is done all the same and the temporary name stays as a
+//   second name of the file, for apply to try once more as it ends;
 // - on a volume without hard links either (FAT, exFAT, SMB), out of it too: a look right before
 //   the rename and right after; only a file appearing at to between the two could be replaced.
 // Returns whether the file is at to, seen to be it right after. error gets the system's words, or

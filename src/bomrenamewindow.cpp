@@ -199,8 +199,13 @@ BomRenameWindow::BomRenameWindow(QWidget *parent, const QString &path, FolderLis
     BomControls::applyStyle(fixButton);
     connect(fixButton, &QPushButton::clicked, this, [this]() { addNumber(); });
     // The fix right after the words; words alone (a longer reason) take the whole line
+    fixColumn = new QVBoxLayout;
+    fixColumn->setContentsMargins(0, 0, 0, 0);
+    fixColumn->setSpacing(0);
+    fixColumn->addWidget(fixButton);
+    fixColumn->addStretch(1);
     problemLayout->addWidget(problemLabel);
-    problemLayout->addWidget(fixButton, 0, Qt::AlignTop);
+    problemLayout->addLayout(fixColumn);
     problemLayout->addStretch(1);
 
     // Under the reason, after a rename that couldn't put every photo back: where each one is, a
@@ -539,6 +544,20 @@ void BomRenameWindow::refresh()
         line->setStretch(0, oneLine ? 0 : 1);
         line->setStretch(2, oneLine ? 1 : 0);
     }
+    // Wrapping beside the fix: the words from the top, and the fix level with their first line
+    // (the same centre). On one line the words are centred on the fix already.
+    int wordsTop = 0;
+    int fixTop = 0;
+    const bool besideFix = !oneLine && fixButton->isVisibleTo(problemLine);
+    if (besideFix) {
+        const int gap =
+                fixButton->sizeHint().height() - QFontMetrics(problemLabel->font()).height();
+        wordsTop = qMax(0, gap / 2);
+        fixTop = qMax(0, -gap / 2);
+    }
+    problemLabel->setAlignment(Qt::AlignLeft | (besideFix ? Qt::AlignTop : Qt::AlignVCenter));
+    problemLabel->setContentsMargins(0, wordsTop, 0, 0);
+    fixColumn->setContentsMargins(0, fixTop, 0, 0);
     if (recoveryText->toPlainText() != recovery.join(QLatin1Char('\n')))
         recoveryText->setPlainText(recovery.join(QLatin1Char('\n')));
     recoveryBox->setVisible(!recovery.isEmpty());
