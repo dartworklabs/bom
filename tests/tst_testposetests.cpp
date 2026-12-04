@@ -2,6 +2,7 @@
 
 #include "bomcontrolbar.h"
 #include "bominfopanel.h"
+#include "bomresizewindow.h"
 #include "bomtoast.h"
 #include "mainwindow.h"
 #include "qvapplication.h"
@@ -9,15 +10,20 @@
 
 #include <QAbstractButton>
 #include <QMenu>
+#include <QMessageBox>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QTextEdit>
 #include <QToolTip>
 
 // The photo window posed for screenshots of the real app, in a build for manual testing
 // (QV_TEST_IDENTITY, which this test is built with). The poses are read once, so main() sets them
 // for one case per run: every pose of the bar and the note (BOM_TESTPOSE_CASE unset), only
-// BOM_TEST_BAR=pinned (BOM_TESTPOSE_CASE=pinned), or the right-click menu on a photo or on the
-// empty window (BOM_TESTPOSE_CASE=contextphoto or contextempty).
+// BOM_TEST_BAR=pinned (BOM_TESTPOSE_CASE=pinned), the right-click menu on a photo or on the
+// empty window (BOM_TESTPOSE_CASE=contextphoto or contextempty), the notes after rotating a photo
+// (rotatesaved, rotateunsaved), the Resize… sheet on the folder with Replace the Original chosen
+// and its main button pressed (resizesheet), or the message after an Undo that couldn't put
+// everything back (resizerecovery).
 class TestPoseTests : public QObject
 {
     Q_OBJECT
@@ -29,6 +35,8 @@ private slots:
     void contextMenuOnPhoto();
     void contextMenuOnEmptyWindow();
     void rotateNotes();
+    void resizeSheet();
+    void resizeRecovery();
 
 private:
     // A shown window with a photo open (or none)
@@ -242,6 +250,85 @@ void TestPoseTests::rotateNotes()
     closeWindow(window);
 }
 
+void TestPoseTests::resizeSheet()
+{
+    if (poseCase() != QLatin1String("resizesheet"))
+        QSKIP("Run with BOM_TESTPOSE_CASE=resizesheet for BOM_TEST_OPEN=resize and its choices");
+    // Two photos in the folder (made here; tests have no Trash, so replacing saves copies)
+    QImage other(600, 450, QImage::Format_RGB32);
+    other.fill(QColor("#C9A67F"));
+    const QString second = dataDir.filePath("pose2.png");
+    QVERIFY(other.save(second));
+    MainWindow *window = openWindow();
+    QVERIFY(window);
+    const QString first = dataDir.filePath("pose.png");
+    const QByteArray firstBytes = [&first]() {
+        QFile file(first);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    }();
+
+    // BOM_TEST_OPEN=resize: the sheet, a moment after the photo shows; on the folder
+    // (BOM_TEST_RESIZE_SCOPE=folder), with Replace the Original chosen (BOM_TEST_RESIZE_SAVE)
+    BomResizeWindow *sheet = nullptr;
+    QTRY_VERIFY_WITH_TIMEOUT((sheet = window->findChild<BomResizeWindow *>()) != nullptr, 3000);
+    QTRY_VERIFY(sheet->isVisible());
+    QVERIFY(sheet->isFolderMode());
+    QVERIFY(sheet->settings().replaceOriginal);
+
+    // BOM_TEST_RESIZE_ACCEPT=1: its main button pressed once it has read the photos; the job runs
+    // as for real (no Trash here: copies, and the originals as they were)
+    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(dataDir.filePath("pose (smaller).png"))
+                                     && QFile::exists(dataDir.filePath("pose2 (smaller).png")),
+                             8000);
+    QTRY_VERIFY(!window->findChild<BomResizeWindow *>());
+    QFile kept(first);
+    QVERIFY(kept.open(QIODevice::ReadOnly));
+    QCOMPARE(kept.readAll(), firstBytes);
+    QCOMPARE(QImage(second).size(), QSize(600, 450));
+    QVERIFY(QImage(dataDir.filePath("pose2 (smaller).png")).width() < 600);
+    auto *toast = window->findChild<BomToast *>();
+    QTRY_VERIFY(toast->isShowing());
+    QCOMPARE(toast->text(), QStringLiteral("Couldn't use the Trash, so saved 2 copies"));
+    closeWindow(window);
+}
+
+void TestPoseTests::resizeRecovery()
+{
+    if (poseCase() != QLatin1String("resizerecovery"))
+        QSKIP("Run with BOM_TESTPOSE_CASE=resizerecovery for BOM_TEST_RESIZE_RESULT=recovery");
+    MainWindow *window = openWindow();
+    QVERIFY(window);
+    const QStringList opened = QDir(dataDir.path()).entryList(QDir::Files | QDir::Hidden);
+
+    // BOM_TEST_RESIZE_RESULT=recovery: no sheet; the note and the message a real Undo that
+    // couldn't put everything back shows, every line in its open, scrolling details
+    QMessageBox *box = nullptr;
+    QTRY_VERIFY_WITH_TIMEOUT((box = window->findChild<QMessageBox *>()) != nullptr, 3000);
+    QTRY_VERIFY(box->isVisible());
+    QVERIFY(!window->findChild<BomResizeWindow *>());
+    QCOMPARE(box->text(), QStringLiteral("Couldn't undo all of it"));
+    const QStringList lines = box->detailedText().split(QLatin1Char('\n'));
+    QCOMPARE(lines.size(), 7);
+    QVERIFY(lines.at(0).startsWith(QStringLiteral("pose.png: its original is at ")));
+    QVERIFY(lines.at(0).contains(QStringLiteral("Trash")));
+    QVERIFY(lines.at(1).contains(QStringLiteral("its smaller photo is at")));
+    QVERIFY(lines.join(QLatin1Char('\n'))
+                    .contains(QStringLiteral("a file Bom couldn't check is at")));
+    QVERIFY(lines.join(QLatin1Char('\n'))
+                    .contains(QStringLiteral("its original's location is unknown")));
+    auto *details = box->findChild<QTextEdit *>();
+    QVERIFY(details);
+    QTRY_VERIFY(details->isVisible());
+    auto *toast = window->findChild<BomToast *>();
+    QTRY_VERIFY(toast->isShowing());
+    QCOMPARE(toast->text(), QStringLiteral("Couldn't undo all of it"));
+    QCOMPARE(toast->actionText(), QStringLiteral("Try Again"));
+    // Nothing read or moved: the folder as the window found it
+    QCOMPARE(QDir(dataDir.path()).entryList(QDir::Files | QDir::Hidden), opened);
+    box->close();
+    closeWindow(window);
+}
+
 int main(int argc, char *argv[])
 {
     // Settings go to a temporary INI file, never to the app's real settings
@@ -261,6 +348,13 @@ int main(int argc, char *argv[])
         qputenv("BOM_TEST_ROTATE_NOTE", "saved");
     } else if (poseCase == QLatin1String("rotateunsaved")) {
         qputenv("BOM_TEST_ROTATE_NOTE", "unsaved");
+    } else if (poseCase == QLatin1String("resizesheet")) {
+        qputenv("BOM_TEST_OPEN", "resize");
+        qputenv("BOM_TEST_RESIZE_SCOPE", "folder");
+        qputenv("BOM_TEST_RESIZE_SAVE", "replace");
+        qputenv("BOM_TEST_RESIZE_ACCEPT", "1");
+    } else if (poseCase == QLatin1String("resizerecovery")) {
+        qputenv("BOM_TEST_RESIZE_RESULT", "recovery");
     } else {
         qputenv("BOM_TEST_BAR", "pinned");
         if (poseCase != QLatin1String("pinned")) {

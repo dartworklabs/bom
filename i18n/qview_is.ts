@@ -164,6 +164,11 @@
         <translation>Endurnefna...</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="898"/>
+        <source>Re&amp;size...</source>
+        <translation type="unfinished">Breyta &amp;stærð…</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="731"/>
         <source>Zoom &amp;In</source>
         <translation>Auka Aðdrátt</translation>
@@ -524,6 +529,521 @@
     </message>
 </context>
 <context>
+    <name>BomResizeWindow</name>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="36"/>
+        <source>Long Edge 2048</source>
+        <extracomment>A size choice: the photo&apos;s long edge becomes 2048 pixels</extracomment>
+        <translation type="unfinished">Lengri hlið 2048</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="39"/>
+        <source>Long Edge 1080</source>
+        <extracomment>A size choice: the photo&apos;s long edge becomes 1080 pixels</extracomment>
+        <translation type="unfinished">Lengri hlið 1080</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="42"/>
+        <source>Half Size</source>
+        <extracomment>A size choice: half as wide and half as high</extracomment>
+        <translation type="unfinished">Hálf stærð</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="45"/>
+        <source>Custom</source>
+        <extracomment>A size choice with a number field: a long edge in pixels, or a percentage</extracomment>
+        <translation type="unfinished">Sérsniðið</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="133"/>
+        <location filename="../src/bomresizewindow.cpp" line="573"/>
+        <source>Resize</source>
+        <extracomment>The Resize window&apos;s main button, making the photo smaller in place of the original</extracomment>
+        <translation type="unfinished">Breyta stærð</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="174"/>
+        <source>This Photo</source>
+        <extracomment>The Resize window&apos;s choice between the photo showing and all photos in its folder</extracomment>
+        <translation type="unfinished">Þessi mynd</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="174"/>
+        <source>All %1 in Folder</source>
+        <translation type="unfinished">Allar %1 í möppunni</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="176"/>
+        <source>Photos</source>
+        <translation type="unfinished">Myndir</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="200"/>
+        <source>Custom Size</source>
+        <extracomment>The number field of the size typed in (accessible name)</extracomment>
+        <translation type="unfinished">Sérsniðin stærð</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="202"/>
+        <source>px</source>
+        <extracomment>Units of the custom size: pixels</extracomment>
+        <translation type="unfinished">px</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="205"/>
+        <source>Unit</source>
+        <extracomment>The custom size&apos;s unit, pixels or percent</extracomment>
+        <translation type="unfinished">Eining</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="224"/>
+        <location filename="../src/bomresizewindow.cpp" line="869"/>
+        <source>Original</source>
+        <extracomment>The kind of file a smaller photo is saved as: as the photo is, or JPEG
+----------
+The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for one photo)</extracomment>
+        <translation type="unfinished">Upprunalegt</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="226"/>
+        <source>File Type</source>
+        <translation type="unfinished">Skráargerð</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>Best</source>
+        <extracomment>JPEG quality: 95, 85 and 70</extracomment>
+        <translation type="unfinished">Best</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>High</source>
+        <translation type="unfinished">Mikil</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>Medium</source>
+        <translation type="unfinished">Miðlungs</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="230"/>
+        <source>Quality</source>
+        <translation type="unfinished">Gæði</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="246"/>
+        <source>Save a Copy</source>
+        <translation type="unfinished">Vista afrit</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="248"/>
+        <source>Replace the Original</source>
+        <translation type="unfinished">Skipta út frumriti</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="252"/>
+        <source>Original goes to Recycle Bin</source>
+        <extracomment>The original photo, replaced by a smaller one, goes to the Recycle Bin (Windows)</extracomment>
+        <translation type="unfinished">Frumritið fer í ruslafötuna</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="255"/>
+        <source>Original goes to Trash</source>
+        <extracomment>The original photo, replaced by a smaller one, goes to the Trash</extracomment>
+        <translation type="unfinished">Frumritið fer í ruslið</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="266"/>
+        <source>Where the Trash can&apos;t take an original, it stays and a copy is saved instead.</source>
+        <extracomment>Under the Save choices while Replace the Original is chosen: nothing is ever replaced for good</extracomment>
+        <translation type="unfinished">Ef ruslið getur ekki tekið við frumriti verður það kyrrt og afrit er vistað í staðinn.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="285"/>
+        <location filename="../src/bomresizewindow.cpp" line="943"/>
+        <source>Cancel</source>
+        <translation>Hætta Við</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="313"/>
+        <source>Size</source>
+        <extracomment>Headings of the Resize window&apos;s sections</extracomment>
+        <translation type="unfinished">Stærð</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="317"/>
+        <source>Format</source>
+        <translation type="unfinished">Snið</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="321"/>
+        <source>Save As</source>
+        <translation type="unfinished">Vista sem</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="338"/>
+        <location filename="../src/bomresizewindow.cpp" line="749"/>
+        <source>Making it smaller…</source>
+        <extracomment>The Resize window while it works on several photos: &quot;3 of 10&quot;</extracomment>
+        <translation type="unfinished">Minnka…</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="339"/>
+        <location filename="../src/bomresizewindow.cpp" line="750"/>
+        <source>%1 of %2</source>
+        <translation type="unfinished">%1 af %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="440"/>
+        <source>1 photo</source>
+        <extracomment>One photo, as in &quot;1 photo in “Jeju Trip”&quot;</extracomment>
+        <translation type="unfinished">1 mynd</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="443"/>
+        <source>%1 photos</source>
+        <extracomment>A number of photos, as in &quot;10 photos in “Jeju Trip”&quot;</extracomment>
+        <translation type="unfinished">%1 myndir</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="482"/>
+        <location filename="../src/bomresizewindow.cpp" line="545"/>
+        <source>Already smaller</source>
+        <extracomment>A size choice that wouldn&apos;t make the photo smaller (it is never made larger)</extracomment>
+        <translation type="unfinished">Nú þegar minni</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="487"/>
+        <source>Up to %1</source>
+        <extracomment>The largest size a choice gives the folder&apos;s photos: &quot;Up to 2048 × 1152&quot;</extracomment>
+        <translation type="unfinished">Allt að %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="564"/>
+        <source>about %1</source>
+        <extracomment>About how big the smaller photo (or photos) will be: &quot;about 250.3 kB&quot;</extracomment>
+        <translation type="unfinished">um %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="576"/>
+        <source>Resize %1</source>
+        <extracomment>The main button for several photos, made smaller in place of their originals</extracomment>
+        <translation type="unfinished">Minnka %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="580"/>
+        <source>Save Copy</source>
+        <extracomment>The Resize window&apos;s main button, saving a smaller copy beside the photo</extracomment>
+        <translation type="unfinished">Vista afrit</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="583"/>
+        <source>Save %1 Copies</source>
+        <extracomment>The main button for several photos, each saved as a smaller copy beside it</extracomment>
+        <translation type="unfinished">Vista %1 afrit</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="783"/>
+        <source>%1 in “%2”</source>
+        <extracomment>The Resize window&apos;s header for a folder: &quot;10 photos in “Jeju Trip”&quot;</extracomment>
+        <translation type="unfinished">%1 í „%2“</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="818"/>
+        <source>Moving pictures and drawings can&apos;t be resized.</source>
+        <extracomment>Under the sizes, for an animated image or a drawing (SVG), whose size can&apos;t change</extracomment>
+        <translation type="unfinished">Ekki er hægt að breyta stærð hreyfimynda og teikninga.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="830"/>
+        <source>%1 already small enough, left as is</source>
+        <extracomment>Under the sizes, for the folder&apos;s photos the choice wouldn&apos;t make smaller</extracomment>
+        <translation type="unfinished">%1 nú þegar nógu litlar, látnar óbreyttar</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="834"/>
+        <source>%1 can&apos;t be resized, left as is</source>
+        <extracomment>Under the sizes, for the folder&apos;s animated images and drawings (SVG)</extracomment>
+        <translation type="unfinished">%1 er ekki hægt að minnka, látnar óbreyttar</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="869"/>
+        <source>Original (%1)</source>
+        <translation type="unfinished">Upprunalegt (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="885"/>
+        <source>Bom can&apos;t save %1 files, so it&apos;s saved as JPEG.</source>
+        <extracomment>Under the kind of file, for one photo of a kind Bom can&apos;t write (&quot;WEBP&quot;)</extracomment>
+        <translation type="unfinished">Bom getur ekki vistað %1-skrár, svo hún er vistuð sem JPEG.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="888"/>
+        <source>%1 can&apos;t be saved in their own format, so they&apos;re saved as JPEG.</source>
+        <extracomment>Under the kind of file, for the folder&apos;s photos of kinds Bom can&apos;t write</extracomment>
+        <translation type="unfinished">%1 er ekki hægt að vista á eigin sniði, svo þær eru vistaðar sem JPEG.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="917"/>
+        <source>On this system, smaller photos don&apos;t keep when and where they were taken, or the camera.</source>
+        <extracomment>Under the Save choices on Windows and Linux, whose image writer keeps no metadata</extracomment>
+        <translation type="unfinished">Á þessu kerfi halda minnkaðar myndir ekki hvenær og hvar þær voru teknar né myndavélinni.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="923"/>
+        <source>%1 won&apos;t keep when and where they were taken, or the camera.</source>
+        <extracomment>Under the Save choices, for the folder&apos;s photos whose metadata ImageIO can&apos;t read (macOS)</extracomment>
+        <translation type="unfinished">%1 halda ekki tíma, stað og myndavél.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="926"/>
+        <source>This photo won&apos;t keep when and where it was taken, or the camera.</source>
+        <extracomment>The same for one photo</extracomment>
+        <translation type="unfinished">Þessi mynd heldur ekki tíma, stað og myndavél.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="943"/>
+        <source>Stop</source>
+        <extracomment>Stops the resizing under way, leaving every photo as it was</extracomment>
+        <translation type="unfinished">Stöðva</translation>
+    </message>
+    <message>
+        <location filename="../src/photoresize.cpp" line="184"/>
+        <source>smaller</source>
+        <extracomment>Goes in the name of a smaller copy of a photo, in brackets after the photo&apos;s own name: &quot;IMG_4203 (smaller).jpg&quot;, then &quot;IMG_4203 (smaller 2).jpg&quot; if that name is taken</extracomment>
+        <translation type="unfinished">minni</translation>
+    </message>
+</context>
+<context>
+    <name>BomResizer</name>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="330"/>
+        <source>It changed since Resize… read it, so it was left as it is.</source>
+        <extracomment>Why Resize… left a photo as it was: it changed after the window read it</extracomment>
+        <translation type="unfinished">Hún breyttist eftir að Breyta stærð las hana, svo hún var látin óbreytt.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="337"/>
+        <source>It changed while Resize… was working on it.</source>
+        <extracomment>Why Resize… couldn&apos;t finish a photo: another app changed or moved one of its files while Resize… was working on it (the message lists what is where)</extracomment>
+        <translation type="unfinished">Hún breyttist á meðan Breyta stærð vann í henni.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="344"/>
+        <source>%1: its original is at %2</source>
+        <extracomment>Where the original of a photo Resize… couldn&apos;t put back is now (in the Trash)</extracomment>
+        <translation type="unfinished">%1: frumritið er í %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="350"/>
+        <source>%1: its smaller photo is at %2</source>
+        <extracomment>Where the smaller photo made by Resize… is now, when Undo couldn&apos;t put things back</extracomment>
+        <translation type="unfinished">%1: minnkaða myndin er í %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="357"/>
+        <source>%1: a file Bom couldn&apos;t check is at %2</source>
+        <extracomment>A file Resize… found where it expected one of its own (the original or the smaller photo), but that isn&apos;t that file as far as Bom can tell: it is never treated as the photo&apos;s</extracomment>
+        <translation type="unfinished">%1: í %2 er skrá sem Bom gat ekki athugað</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="363"/>
+        <source>%1: its original&apos;s location is unknown</source>
+        <extracomment>Resize… can&apos;t tell where the original of this photo is (another app moved or replaced it)</extracomment>
+        <translation type="unfinished">%1: ekki er vitað hvar frumritið er</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="370"/>
+        <source>%1: its smaller photo&apos;s location is unknown</source>
+        <extracomment>Resize… can&apos;t tell where the smaller photo it made of this photo is (another app moved or removed it)</extracomment>
+        <translation type="unfinished">%1: ekki er vitað hvar minnkaða myndin er</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="388"/>
+        <source>The original went to the Trash, but which item it is there couldn&apos;t be told; look for it in the Trash.</source>
+        <translation type="unfinished">Frumritið fór í ruslið, en ekki tókst að segja hvaða atriði það er; leitaðu að því í ruslinu.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="395"/>
+        <source>Another file has its name now.</source>
+        <extracomment>Why Undo couldn&apos;t put an original back: another file has the photo&apos;s name now</extracomment>
+        <translation type="unfinished">Önnur skrá ber nú nafn hennar.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="402"/>
+        <source>Bom can&apos;t move it back from where the Trash keeps it; put it back from the Trash.</source>
+        <extracomment>Why Undo couldn&apos;t put an original back: the Trash keeps it on another disk, from where Bom can&apos;t move it back; the Trash&apos;s own Put Back can</extracomment>
+        <translation type="unfinished">Bom getur ekki sótt hana þangað sem ruslið geymir hana; settu hana aftur úr ruslinu.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="409"/>
+        <source>It couldn&apos;t be moved back.</source>
+        <extracomment>Why Undo couldn&apos;t put a photo back (no permission, say)</extracomment>
+        <translation type="unfinished">Ekki tókst að setja hana aftur.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="415"/>
+        <source>It couldn&apos;t be removed.</source>
+        <extracomment>Why Undo couldn&apos;t remove a smaller copy it saved (no permission, say)</extracomment>
+        <translation type="unfinished">Ekki tókst að fjarlægja hana.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="422"/>
+        <source>Files can&apos;t be swapped safely in this folder, so a copy was saved.</source>
+        <extracomment>Why Resize… saved a copy instead of replacing the original: this folder&apos;s disk (FAT, exFAT, some network disks) can&apos;t move a file without the risk of replacing another one</extracomment>
+        <translation type="unfinished">Ekki er hægt að skipta um skrár á öruggan hátt í þessari möppu, svo afrit var vistað.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="429"/>
+        <source>It couldn&apos;t take the original&apos;s place, so a copy was saved.</source>
+        <extracomment>Why Resize… saved a copy instead of replacing the original: the original couldn&apos;t be moved aside, or the smaller photo couldn&apos;t take its name (no permission, say)</extracomment>
+        <translation type="unfinished">Hún gat ekki komið í stað frumritsins, svo afrit var vistað.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="639"/>
+        <source>A file couldn&apos;t be moved in its folder.</source>
+        <extracomment>Why Resize… couldn&apos;t do a photo: a file couldn&apos;t be moved in the photo&apos;s folder, for a reason the system didn&apos;t give (when it gives one, that is shown instead)</extracomment>
+        <translation type="unfinished">Ekki tókst að færa skrá í möppunni hennar.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1219"/>
+        <source>It isn&apos;t larger than the size chosen, so it was left as it is.</source>
+        <translation type="unfinished">Hún er ekki stærri en valin stærð, svo hún var látin óbreytt.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1227"/>
+        <location filename="../src/qvcocoaresize.mm" line="101"/>
+        <source>This photo couldn&apos;t be read.</source>
+        <translation type="unfinished">Ekki tókst að lesa þessa mynd.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1252"/>
+        <location filename="../src/bomresizer.cpp" line="1296"/>
+        <source>The copy couldn&apos;t be saved.</source>
+        <translation type="unfinished">Ekki tókst að vista afritið.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1258"/>
+        <source>Saved without when and where it was taken, or the camera.</source>
+        <extracomment>A note after Resize…: this photo was saved without its date, place and camera</extracomment>
+        <translation type="unfinished">Vistað án tíma, staðar og myndavélar.</translation>
+    </message>
+    <message>
+        <source>The original couldn&apos;t go back to its name. Undo puts it back.</source>
+        <extracomment>Why Resize… couldn&apos;t replace a photo: its original, moved aside to a hidden name beside it, couldn&apos;t take its own name again (the message lists where it is)</extracomment>
+        <translation type="obsolete">Frumritið gat ekki fengið nafnið sitt aftur. Afturkalla setur það aftur.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1378"/>
+        <source>There is no Trash here.</source>
+        <translation type="unfinished">Hér er ekkert rusl.</translation>
+    </message>
+    <message>
+        <source>The Trash couldn&apos;t take the original, and it couldn&apos;t go back to its name. Undo puts it back.</source>
+        <extracomment>Why Resize… couldn&apos;t replace a photo: the Trash refused its original, which couldn&apos;t take its own name again either (the message lists where it is)</extracomment>
+        <translation type="obsolete">Ruslið gat ekki tekið við frumritinu og það gat ekki fengið nafnið sitt aftur. Afturkalla setur það aftur.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1511"/>
+        <source>Saved a Copy</source>
+        <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
+        <translation type="unfinished">Afrit vistað</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1514"/>
+        <source>Saved %1 Copies</source>
+        <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
+        <translation type="unfinished">%1 afrit vistuð</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1518"/>
+        <source>Couldn&apos;t resize it</source>
+        <extracomment>The note when Resize… couldn&apos;t replace a photo, whose original Undo brings back</extracomment>
+        <translation type="unfinished">Ekki tókst að breyta stærð</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1523"/>
+        <source>Resized</source>
+        <extracomment>The note after making a photo smaller in place of the original</extracomment>
+        <translation type="unfinished">Stærð breytt</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1526"/>
+        <source>Resized %1 Photos</source>
+        <extracomment>The note after making several photos smaller in place of their originals</extracomment>
+        <translation type="unfinished">Stærð %1 mynda breytt</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1533"/>
+        <source>Couldn&apos;t use the Trash, so saved a copy</source>
+        <extracomment>The note when the Trash couldn&apos;t take the original, so a smaller copy was saved beside it instead (nothing is replaced for good)</extracomment>
+        <translation type="unfinished">Ekki var hægt að nota ruslið, svo afrit var vistað</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1536"/>
+        <source>Couldn&apos;t use the Trash, so saved %1 copies</source>
+        <extracomment>The same for several photos</extracomment>
+        <translation type="unfinished">Ekki var hægt að nota ruslið, svo %1 afrit voru vistuð</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1541"/>
+        <source>Couldn&apos;t replace it, so saved a copy</source>
+        <extracomment>The note when the original couldn&apos;t be replaced for another reason than the Trash (a folder that can&apos;t swap files safely, no permission), so a smaller copy was saved</extracomment>
+        <translation type="unfinished">Ekki tókst að skipta út, svo afrit var vistað</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1544"/>
+        <source>Couldn&apos;t replace them, so saved %1 copies</source>
+        <extracomment>The same for several photos</extracomment>
+        <translation type="unfinished">Ekki tókst að skipta út, svo %1 afrit voru vistuð</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1548"/>
+        <source>Resized %1, saved %2 as copies</source>
+        <extracomment>The note when some photos were made smaller in place of their originals and others, whose originals couldn&apos;t be replaced, were saved as copies</extracomment>
+        <translation type="unfinished">%1 minnkaðar, %2 vistaðar sem afrit</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1555"/>
+        <source>Couldn&apos;t undo it</source>
+        <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
+        <translation type="unfinished">Ekki tókst að afturkalla</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1558"/>
+        <source>Couldn&apos;t undo all of it</source>
+        <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
+        <translation type="unfinished">Ekki tókst að afturkalla allt</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1564"/>
+        <source>Try Again</source>
+        <extracomment>The action on the note after an Undo that couldn&apos;t put everything back yet</extracomment>
+        <translation type="unfinished">Reyna aftur</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1570"/>
+        <source>Couldn&apos;t resize %1.</source>
+        <translation type="unfinished">Ekki tókst að minnka %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1571"/>
+        <source>Couldn&apos;t resize %1 photos.</source>
+        <translation type="unfinished">Ekki tókst að minnka %1 myndir.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1577"/>
+        <source>Resize</source>
+        <extracomment>The title of the message after Resize… with photos it couldn&apos;t do, or put back</extracomment>
+        <translation type="unfinished">Breyta stærð</translation>
+    </message>
+    <message>
+        <location filename="../src/qvcocoaresize.mm" line="106"/>
+        <source>The smaller photo couldn&apos;t be made.</source>
+        <translation type="unfinished">Ekki tókst að búa til minnkuðu myndina.</translation>
+    </message>
+</context>
+<context>
     <name>DefaultAppController</name>
     <message>
         <location filename="../src/defaultapp.cpp" line="411"/>
@@ -793,6 +1313,75 @@ Engin skrifheimild eða skrá er skrifvarinn.</translation>
         <location filename="../src/openwith.cpp" line="175"/>
         <source>All Files (*)</source>
         <translation>Allar Skrár (*)</translation>
+    </message>
+</context>
+<context>
+    <name>QAbstractSpinBox</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="169"/>
+        <source>&amp;Select All</source>
+        <translation type="unfinished">&amp;Velja allt</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="170"/>
+        <source>&amp;Step up</source>
+        <translation type="unfinished">&amp;Hækka</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="171"/>
+        <source>Step &amp;down</source>
+        <translation type="unfinished">&amp;Lækka</translation>
+    </message>
+</context>
+<context>
+    <name>QLineEdit</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="162"/>
+        <source>&amp;Undo</source>
+        <translation type="unfinished">&amp;Afturkalla</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="163"/>
+        <source>&amp;Redo</source>
+        <translation type="unfinished">&amp;Endurtaka</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="164"/>
+        <source>Cu&amp;t</source>
+        <translation type="unfinished">&amp;Klippa</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="165"/>
+        <source>&amp;Copy</source>
+        <translation type="unfinished">A&amp;frita</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="166"/>
+        <source>&amp;Paste</source>
+        <translation type="unfinished">&amp;Líma</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="167"/>
+        <source>Delete</source>
+        <translation type="unfinished">Eyða</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="168"/>
+        <source>Select All</source>
+        <translation type="unfinished">Velja allt</translation>
+    </message>
+</context>
+<context>
+    <name>QMessageBox</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="160"/>
+        <source>Show Details...</source>
+        <translation type="unfinished">Sýna nánar…</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="161"/>
+        <source>Hide Details...</source>
+        <translation type="unfinished">Fela nánar…</translation>
     </message>
 </context>
 <context>
@@ -1593,6 +2182,24 @@ Engin skrifheimild eða skrá er skrifvarinn.</translation>
     </message>
 </context>
 <context>
+    <name>QWidgetTextControl</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="172"/>
+        <source>&amp;Copy</source>
+        <translation type="unfinished">A&amp;frita</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="173"/>
+        <source>Copy &amp;Link Location</source>
+        <translation type="unfinished">Afrita &amp;slóð tengils</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="174"/>
+        <source>Select All</source>
+        <translation type="unfinished">Velja allt</translation>
+    </message>
+</context>
+<context>
     <name>ShortcutManager</name>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="45"/>
@@ -1658,6 +2265,11 @@ Engin skrifheimild eða skrá er skrifvarinn.</translation>
         <location filename="../src/shortcutmanager.cpp" line="62"/>
         <source>Rename</source>
         <translation>Endurnefna</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="207"/>
+        <source>Resize</source>
+        <translation type="unfinished">Breyta stærð</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="69"/>

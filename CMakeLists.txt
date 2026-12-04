@@ -55,6 +55,10 @@ set(PROJECT_SOURCES
     src/qvoptionsdialog.cpp
     src/bomsettingswindow.cpp
     src/bomcontrols.cpp
+    src/bomeditcontrols.cpp
+    src/photoresize.cpp
+    src/bomresizer.cpp
+    src/bomresizewindow.cpp
     src/qvapplication.cpp
     src/qvaboutdialog.cpp
     src/qvrenamedialog.cpp
@@ -95,6 +99,10 @@ set(PROJECT_HEADERS
     src/qvoptionsdialog.h
     src/bomsettingswindow.h
     src/bomcontrols.h
+    src/bomeditcontrols.h
+    src/photoresize.h
+    src/bomresizer.h
+    src/bomresizewindow.h
     src/qvapplication.h
     src/qvaboutdialog.h
     src/qvrenamedialog.h
@@ -174,6 +182,10 @@ elseif(UNIX AND NOT APPLE)
         list(APPEND PROJECT_SOURCES src/qvlinuxx11functions.cpp)
         list(APPEND PROJECT_HEADERS src/qvlinuxx11functions.h)
     endif()
+endif()
+# Resize…'s ImageIO writer, with the Cocoa functions
+if(APPLE AND NOT NO_COCOA)
+    list(APPEND PROJECT_SOURCES src/qvcocoaresize.mm)
 endif()
 
 # Add the executable and link Qt libraries

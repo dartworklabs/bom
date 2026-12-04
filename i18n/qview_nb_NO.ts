@@ -164,6 +164,11 @@
         <translation>&amp;Gi nytt navn …</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="898"/>
+        <source>Re&amp;size...</source>
+        <translation type="unfinished">Endre &amp;størrelse…</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="731"/>
         <source>Zoom &amp;In</source>
         <translation>For&amp;størr</translation>
@@ -524,6 +529,521 @@
     </message>
 </context>
 <context>
+    <name>BomResizeWindow</name>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="36"/>
+        <source>Long Edge 2048</source>
+        <extracomment>A size choice: the photo&apos;s long edge becomes 2048 pixels</extracomment>
+        <translation type="unfinished">Lang side 2048</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="39"/>
+        <source>Long Edge 1080</source>
+        <extracomment>A size choice: the photo&apos;s long edge becomes 1080 pixels</extracomment>
+        <translation type="unfinished">Lang side 1080</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="42"/>
+        <source>Half Size</source>
+        <extracomment>A size choice: half as wide and half as high</extracomment>
+        <translation type="unfinished">Halv størrelse</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="45"/>
+        <source>Custom</source>
+        <extracomment>A size choice with a number field: a long edge in pixels, or a percentage</extracomment>
+        <translation type="unfinished">Egendefinert</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="133"/>
+        <location filename="../src/bomresizewindow.cpp" line="573"/>
+        <source>Resize</source>
+        <extracomment>The Resize window&apos;s main button, making the photo smaller in place of the original</extracomment>
+        <translation type="unfinished">Endre størrelse</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="174"/>
+        <source>This Photo</source>
+        <extracomment>The Resize window&apos;s choice between the photo showing and all photos in its folder</extracomment>
+        <translation type="unfinished">Dette bildet</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="174"/>
+        <source>All %1 in Folder</source>
+        <translation type="unfinished">Alle %1 i mappen</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="176"/>
+        <source>Photos</source>
+        <translation type="unfinished">Bilder</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="200"/>
+        <source>Custom Size</source>
+        <extracomment>The number field of the size typed in (accessible name)</extracomment>
+        <translation type="unfinished">Egendefinert størrelse</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="202"/>
+        <source>px</source>
+        <extracomment>Units of the custom size: pixels</extracomment>
+        <translation type="unfinished">px</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="205"/>
+        <source>Unit</source>
+        <extracomment>The custom size&apos;s unit, pixels or percent</extracomment>
+        <translation type="unfinished">Enhet</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="224"/>
+        <location filename="../src/bomresizewindow.cpp" line="869"/>
+        <source>Original</source>
+        <extracomment>The kind of file a smaller photo is saved as: as the photo is, or JPEG
+----------
+The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for one photo)</extracomment>
+        <translation type="unfinished">Original</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="226"/>
+        <source>File Type</source>
+        <translation type="unfinished">Filtype</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>Best</source>
+        <extracomment>JPEG quality: 95, 85 and 70</extracomment>
+        <translation type="unfinished">Best</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>High</source>
+        <translation type="unfinished">Høy</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>Medium</source>
+        <translation type="unfinished">Middels</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="230"/>
+        <source>Quality</source>
+        <translation type="unfinished">Kvalitet</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="246"/>
+        <source>Save a Copy</source>
+        <translation type="unfinished">Lagre en kopi</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="248"/>
+        <source>Replace the Original</source>
+        <translation type="unfinished">Erstatt originalen</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="252"/>
+        <source>Original goes to Recycle Bin</source>
+        <extracomment>The original photo, replaced by a smaller one, goes to the Recycle Bin (Windows)</extracomment>
+        <translation type="unfinished">Originalen går til papirkurven</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="255"/>
+        <source>Original goes to Trash</source>
+        <extracomment>The original photo, replaced by a smaller one, goes to the Trash</extracomment>
+        <translation type="unfinished">Originalen går til papirkurven</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="266"/>
+        <source>Where the Trash can&apos;t take an original, it stays and a copy is saved instead.</source>
+        <extracomment>Under the Save choices while Replace the Original is chosen: nothing is ever replaced for good</extracomment>
+        <translation type="unfinished">Kan ikke papirkurven ta imot en original, blir den værende og en kopi lagres i stedet.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="285"/>
+        <location filename="../src/bomresizewindow.cpp" line="943"/>
+        <source>Cancel</source>
+        <translation>Avbryt</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="313"/>
+        <source>Size</source>
+        <extracomment>Headings of the Resize window&apos;s sections</extracomment>
+        <translation type="unfinished">Størrelse</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="317"/>
+        <source>Format</source>
+        <translation type="unfinished">Format</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="321"/>
+        <source>Save As</source>
+        <translation type="unfinished">Lagre som</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="338"/>
+        <location filename="../src/bomresizewindow.cpp" line="749"/>
+        <source>Making it smaller…</source>
+        <extracomment>The Resize window while it works on several photos: &quot;3 of 10&quot;</extracomment>
+        <translation type="unfinished">Forminsker…</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="339"/>
+        <location filename="../src/bomresizewindow.cpp" line="750"/>
+        <source>%1 of %2</source>
+        <translation type="unfinished">%1 av %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="440"/>
+        <source>1 photo</source>
+        <extracomment>One photo, as in &quot;1 photo in “Jeju Trip”&quot;</extracomment>
+        <translation type="unfinished">1 bilde</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="443"/>
+        <source>%1 photos</source>
+        <extracomment>A number of photos, as in &quot;10 photos in “Jeju Trip”&quot;</extracomment>
+        <translation type="unfinished">%1 bilder</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="482"/>
+        <location filename="../src/bomresizewindow.cpp" line="545"/>
+        <source>Already smaller</source>
+        <extracomment>A size choice that wouldn&apos;t make the photo smaller (it is never made larger)</extracomment>
+        <translation type="unfinished">Allerede mindre</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="487"/>
+        <source>Up to %1</source>
+        <extracomment>The largest size a choice gives the folder&apos;s photos: &quot;Up to 2048 × 1152&quot;</extracomment>
+        <translation type="unfinished">Opptil %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="564"/>
+        <source>about %1</source>
+        <extracomment>About how big the smaller photo (or photos) will be: &quot;about 250.3 kB&quot;</extracomment>
+        <translation type="unfinished">omtrent %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="576"/>
+        <source>Resize %1</source>
+        <extracomment>The main button for several photos, made smaller in place of their originals</extracomment>
+        <translation type="unfinished">Endre størrelse på %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="580"/>
+        <source>Save Copy</source>
+        <extracomment>The Resize window&apos;s main button, saving a smaller copy beside the photo</extracomment>
+        <translation type="unfinished">Lagre kopi</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="583"/>
+        <source>Save %1 Copies</source>
+        <extracomment>The main button for several photos, each saved as a smaller copy beside it</extracomment>
+        <translation type="unfinished">Lagre %1 kopier</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="783"/>
+        <source>%1 in “%2”</source>
+        <extracomment>The Resize window&apos;s header for a folder: &quot;10 photos in “Jeju Trip”&quot;</extracomment>
+        <translation type="unfinished">%1 i «%2»</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="818"/>
+        <source>Moving pictures and drawings can&apos;t be resized.</source>
+        <extracomment>Under the sizes, for an animated image or a drawing (SVG), whose size can&apos;t change</extracomment>
+        <translation type="unfinished">Animerte bilder og tegninger kan ikke endre størrelse.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="830"/>
+        <source>%1 already small enough, left as is</source>
+        <extracomment>Under the sizes, for the folder&apos;s photos the choice wouldn&apos;t make smaller</extracomment>
+        <translation type="unfinished">%1 er allerede små nok og blir som de er</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="834"/>
+        <source>%1 can&apos;t be resized, left as is</source>
+        <extracomment>Under the sizes, for the folder&apos;s animated images and drawings (SVG)</extracomment>
+        <translation type="unfinished">%1 kan ikke forminskes og blir som de er</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="869"/>
+        <source>Original (%1)</source>
+        <translation type="unfinished">Original (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="885"/>
+        <source>Bom can&apos;t save %1 files, so it&apos;s saved as JPEG.</source>
+        <extracomment>Under the kind of file, for one photo of a kind Bom can&apos;t write (&quot;WEBP&quot;)</extracomment>
+        <translation type="unfinished">Bom kan ikke lagre %1-filer, så det lagres som JPEG.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="888"/>
+        <source>%1 can&apos;t be saved in their own format, so they&apos;re saved as JPEG.</source>
+        <extracomment>Under the kind of file, for the folder&apos;s photos of kinds Bom can&apos;t write</extracomment>
+        <translation type="unfinished">%1 kan ikke lagres i sitt eget format, så de lagres som JPEG.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="917"/>
+        <source>On this system, smaller photos don&apos;t keep when and where they were taken, or the camera.</source>
+        <extracomment>Under the Save choices on Windows and Linux, whose image writer keeps no metadata</extracomment>
+        <translation type="unfinished">På dette systemet beholder ikke forminskede bilder når og hvor de ble tatt, eller kameraet.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="923"/>
+        <source>%1 won&apos;t keep when and where they were taken, or the camera.</source>
+        <extracomment>Under the Save choices, for the folder&apos;s photos whose metadata ImageIO can&apos;t read (macOS)</extracomment>
+        <translation type="unfinished">%1 beholder ikke tid, sted og kamera.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="926"/>
+        <source>This photo won&apos;t keep when and where it was taken, or the camera.</source>
+        <extracomment>The same for one photo</extracomment>
+        <translation type="unfinished">Dette bildet beholder ikke tid, sted og kamera.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="943"/>
+        <source>Stop</source>
+        <extracomment>Stops the resizing under way, leaving every photo as it was</extracomment>
+        <translation type="unfinished">Stopp</translation>
+    </message>
+    <message>
+        <location filename="../src/photoresize.cpp" line="184"/>
+        <source>smaller</source>
+        <extracomment>Goes in the name of a smaller copy of a photo, in brackets after the photo&apos;s own name: &quot;IMG_4203 (smaller).jpg&quot;, then &quot;IMG_4203 (smaller 2).jpg&quot; if that name is taken</extracomment>
+        <translation type="unfinished">mindre</translation>
+    </message>
+</context>
+<context>
+    <name>BomResizer</name>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="330"/>
+        <source>It changed since Resize… read it, so it was left as it is.</source>
+        <extracomment>Why Resize… left a photo as it was: it changed after the window read it</extracomment>
+        <translation type="unfinished">Det ble endret etter at Endre størrelse leste det, så det ble latt være som det var.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="337"/>
+        <source>It changed while Resize… was working on it.</source>
+        <extracomment>Why Resize… couldn&apos;t finish a photo: another app changed or moved one of its files while Resize… was working on it (the message lists what is where)</extracomment>
+        <translation type="unfinished">Det ble endret mens Endre størrelse jobbet med det.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="344"/>
+        <source>%1: its original is at %2</source>
+        <extracomment>Where the original of a photo Resize… couldn&apos;t put back is now (in the Trash)</extracomment>
+        <translation type="unfinished">%1: originalen ligger i %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="350"/>
+        <source>%1: its smaller photo is at %2</source>
+        <extracomment>Where the smaller photo made by Resize… is now, when Undo couldn&apos;t put things back</extracomment>
+        <translation type="unfinished">%1: det forminskede bildet ligger i %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="357"/>
+        <source>%1: a file Bom couldn&apos;t check is at %2</source>
+        <extracomment>A file Resize… found where it expected one of its own (the original or the smaller photo), but that isn&apos;t that file as far as Bom can tell: it is never treated as the photo&apos;s</extracomment>
+        <translation type="unfinished">%1: i %2 ligger en fil Bom ikke kunne kontrollere</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="363"/>
+        <source>%1: its original&apos;s location is unknown</source>
+        <extracomment>Resize… can&apos;t tell where the original of this photo is (another app moved or replaced it)</extracomment>
+        <translation type="unfinished">%1: det er ukjent hvor originalen er</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="370"/>
+        <source>%1: its smaller photo&apos;s location is unknown</source>
+        <extracomment>Resize… can&apos;t tell where the smaller photo it made of this photo is (another app moved or removed it)</extracomment>
+        <translation type="unfinished">%1: det er ukjent hvor det forminskede bildet er</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="388"/>
+        <source>The original went to the Trash, but which item it is there couldn&apos;t be told; look for it in the Trash.</source>
+        <translation type="unfinished">Originalen gikk til papirkurven, men hvilket element det er, kunne ikke fastslås; se etter det i papirkurven.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="395"/>
+        <source>Another file has its name now.</source>
+        <extracomment>Why Undo couldn&apos;t put an original back: another file has the photo&apos;s name now</extracomment>
+        <translation type="unfinished">En annen fil har navnet nå.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="402"/>
+        <source>Bom can&apos;t move it back from where the Trash keeps it; put it back from the Trash.</source>
+        <extracomment>Why Undo couldn&apos;t put an original back: the Trash keeps it on another disk, from where Bom can&apos;t move it back; the Trash&apos;s own Put Back can</extracomment>
+        <translation type="unfinished">Bom kan ikke flytte det tilbake fra der papirkurven har det; legg det tilbake fra papirkurven.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="409"/>
+        <source>It couldn&apos;t be moved back.</source>
+        <extracomment>Why Undo couldn&apos;t put a photo back (no permission, say)</extracomment>
+        <translation type="unfinished">Det kunne ikke flyttes tilbake.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="415"/>
+        <source>It couldn&apos;t be removed.</source>
+        <extracomment>Why Undo couldn&apos;t remove a smaller copy it saved (no permission, say)</extracomment>
+        <translation type="unfinished">Det kunne ikke fjernes.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="422"/>
+        <source>Files can&apos;t be swapped safely in this folder, so a copy was saved.</source>
+        <extracomment>Why Resize… saved a copy instead of replacing the original: this folder&apos;s disk (FAT, exFAT, some network disks) can&apos;t move a file without the risk of replacing another one</extracomment>
+        <translation type="unfinished">Filer kan ikke byttes trygt i denne mappen, så en kopi ble lagret.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="429"/>
+        <source>It couldn&apos;t take the original&apos;s place, so a copy was saved.</source>
+        <extracomment>Why Resize… saved a copy instead of replacing the original: the original couldn&apos;t be moved aside, or the smaller photo couldn&apos;t take its name (no permission, say)</extracomment>
+        <translation type="unfinished">Det kunne ikke ta originalens plass, så en kopi ble lagret.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="639"/>
+        <source>A file couldn&apos;t be moved in its folder.</source>
+        <extracomment>Why Resize… couldn&apos;t do a photo: a file couldn&apos;t be moved in the photo&apos;s folder, for a reason the system didn&apos;t give (when it gives one, that is shown instead)</extracomment>
+        <translation type="unfinished">En fil kunne ikke flyttes i mappen sin.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1219"/>
+        <source>It isn&apos;t larger than the size chosen, so it was left as it is.</source>
+        <translation type="unfinished">Det er ikke større enn valgt størrelse, så det ble latt være som det var.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1227"/>
+        <location filename="../src/qvcocoaresize.mm" line="101"/>
+        <source>This photo couldn&apos;t be read.</source>
+        <translation type="unfinished">Kunne ikke lese dette bildet.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1252"/>
+        <location filename="../src/bomresizer.cpp" line="1296"/>
+        <source>The copy couldn&apos;t be saved.</source>
+        <translation type="unfinished">Kunne ikke lagre kopien.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1258"/>
+        <source>Saved without when and where it was taken, or the camera.</source>
+        <extracomment>A note after Resize…: this photo was saved without its date, place and camera</extracomment>
+        <translation type="unfinished">Lagret uten tid, sted og kamera.</translation>
+    </message>
+    <message>
+        <source>The original couldn&apos;t go back to its name. Undo puts it back.</source>
+        <extracomment>Why Resize… couldn&apos;t replace a photo: its original, moved aside to a hidden name beside it, couldn&apos;t take its own name again (the message lists where it is)</extracomment>
+        <translation type="obsolete">Originalen kunne ikke få tilbake navnet sitt. Angre legger den tilbake.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1378"/>
+        <source>There is no Trash here.</source>
+        <translation type="unfinished">Det finnes ingen papirkurv her.</translation>
+    </message>
+    <message>
+        <source>The Trash couldn&apos;t take the original, and it couldn&apos;t go back to its name. Undo puts it back.</source>
+        <extracomment>Why Resize… couldn&apos;t replace a photo: the Trash refused its original, which couldn&apos;t take its own name again either (the message lists where it is)</extracomment>
+        <translation type="obsolete">Papirkurven kunne ikke ta imot originalen, og den kunne ikke få tilbake navnet sitt. Angre legger den tilbake.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1511"/>
+        <source>Saved a Copy</source>
+        <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
+        <translation type="unfinished">Kopi lagret</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1514"/>
+        <source>Saved %1 Copies</source>
+        <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
+        <translation type="unfinished">%1 kopier lagret</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1518"/>
+        <source>Couldn&apos;t resize it</source>
+        <extracomment>The note when Resize… couldn&apos;t replace a photo, whose original Undo brings back</extracomment>
+        <translation type="unfinished">Kunne ikke endre størrelse</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1523"/>
+        <source>Resized</source>
+        <extracomment>The note after making a photo smaller in place of the original</extracomment>
+        <translation type="unfinished">Størrelse endret</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1526"/>
+        <source>Resized %1 Photos</source>
+        <extracomment>The note after making several photos smaller in place of their originals</extracomment>
+        <translation type="unfinished">Endret størrelse på %1 bilder</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1533"/>
+        <source>Couldn&apos;t use the Trash, so saved a copy</source>
+        <extracomment>The note when the Trash couldn&apos;t take the original, so a smaller copy was saved beside it instead (nothing is replaced for good)</extracomment>
+        <translation type="unfinished">Kunne ikke bruke papirkurven, så en kopi ble lagret</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1536"/>
+        <source>Couldn&apos;t use the Trash, so saved %1 copies</source>
+        <extracomment>The same for several photos</extracomment>
+        <translation type="unfinished">Kunne ikke bruke papirkurven, så %1 kopier ble lagret</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1541"/>
+        <source>Couldn&apos;t replace it, so saved a copy</source>
+        <extracomment>The note when the original couldn&apos;t be replaced for another reason than the Trash (a folder that can&apos;t swap files safely, no permission), so a smaller copy was saved</extracomment>
+        <translation type="unfinished">Kunne ikke erstatte, så en kopi ble lagret</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1544"/>
+        <source>Couldn&apos;t replace them, so saved %1 copies</source>
+        <extracomment>The same for several photos</extracomment>
+        <translation type="unfinished">Kunne ikke erstatte, så %1 kopier ble lagret</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1548"/>
+        <source>Resized %1, saved %2 as copies</source>
+        <extracomment>The note when some photos were made smaller in place of their originals and others, whose originals couldn&apos;t be replaced, were saved as copies</extracomment>
+        <translation type="unfinished">%1 forminsket, %2 lagret som kopier</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1555"/>
+        <source>Couldn&apos;t undo it</source>
+        <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
+        <translation type="unfinished">Kunne ikke angre</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1558"/>
+        <source>Couldn&apos;t undo all of it</source>
+        <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
+        <translation type="unfinished">Kunne ikke angre alt</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1564"/>
+        <source>Try Again</source>
+        <extracomment>The action on the note after an Undo that couldn&apos;t put everything back yet</extracomment>
+        <translation type="unfinished">Prøv igjen</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1570"/>
+        <source>Couldn&apos;t resize %1.</source>
+        <translation type="unfinished">Kunne ikke endre størrelse på %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1571"/>
+        <source>Couldn&apos;t resize %1 photos.</source>
+        <translation type="unfinished">Kunne ikke endre størrelse på %1 bilder.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1577"/>
+        <source>Resize</source>
+        <extracomment>The title of the message after Resize… with photos it couldn&apos;t do, or put back</extracomment>
+        <translation type="unfinished">Endre størrelse</translation>
+    </message>
+    <message>
+        <location filename="../src/qvcocoaresize.mm" line="106"/>
+        <source>The smaller photo couldn&apos;t be made.</source>
+        <translation type="unfinished">Kunne ikke lage det forminskede bildet.</translation>
+    </message>
+</context>
+<context>
     <name>DefaultAppController</name>
     <message>
         <location filename="../src/defaultapp.cpp" line="411"/>
@@ -793,6 +1313,75 @@ Ingen skrivetilgang, eller så er filen skrivebeskyttet.</translation>
         <location filename="../src/openwith.cpp" line="175"/>
         <source>All Files (*)</source>
         <translation>Alle filer (*)</translation>
+    </message>
+</context>
+<context>
+    <name>QAbstractSpinBox</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="169"/>
+        <source>&amp;Select All</source>
+        <translation type="unfinished">&amp;Merk alt</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="170"/>
+        <source>&amp;Step up</source>
+        <translation type="unfinished">&amp;Øk</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="171"/>
+        <source>Step &amp;down</source>
+        <translation type="unfinished">&amp;Reduser</translation>
+    </message>
+</context>
+<context>
+    <name>QLineEdit</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="162"/>
+        <source>&amp;Undo</source>
+        <translation type="unfinished">&amp;Angre</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="163"/>
+        <source>&amp;Redo</source>
+        <translation type="unfinished">&amp;Gjør om</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="164"/>
+        <source>Cu&amp;t</source>
+        <translation type="unfinished">Klipp &amp;ut</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="165"/>
+        <source>&amp;Copy</source>
+        <translation type="unfinished">&amp;Kopier</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="166"/>
+        <source>&amp;Paste</source>
+        <translation type="unfinished">&amp;Lim inn</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="167"/>
+        <source>Delete</source>
+        <translation type="unfinished">Slett</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="168"/>
+        <source>Select All</source>
+        <translation type="unfinished">Merk alt</translation>
+    </message>
+</context>
+<context>
+    <name>QMessageBox</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="160"/>
+        <source>Show Details...</source>
+        <translation type="unfinished">Vis detaljer…</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="161"/>
+        <source>Hide Details...</source>
+        <translation type="unfinished">Skjul detaljer…</translation>
     </message>
 </context>
 <context>
@@ -1593,6 +2182,24 @@ Ingen skrivetilgang, eller så er filen skrivebeskyttet.</translation>
     </message>
 </context>
 <context>
+    <name>QWidgetTextControl</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="172"/>
+        <source>&amp;Copy</source>
+        <translation type="unfinished">&amp;Kopier</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="173"/>
+        <source>Copy &amp;Link Location</source>
+        <translation type="unfinished">Kopier &amp;lenkeadresse</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="174"/>
+        <source>Select All</source>
+        <translation type="unfinished">Merk alt</translation>
+    </message>
+</context>
+<context>
     <name>ShortcutManager</name>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="45"/>
@@ -1658,6 +2265,11 @@ Ingen skrivetilgang, eller så er filen skrivebeskyttet.</translation>
         <location filename="../src/shortcutmanager.cpp" line="62"/>
         <source>Rename</source>
         <translation>Gi nytt navn</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="207"/>
+        <source>Resize</source>
+        <translation type="unfinished">Endre størrelse</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="69"/>
