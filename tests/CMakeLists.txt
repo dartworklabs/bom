@@ -44,9 +44,12 @@ set(TEST_SOURCES
     ../src/bomnotices.cpp
     ../src/bominfopanel.cpp
     ../src/photometadata.cpp
+    ../src/photorotation.cpp
+    ../src/bomrotationsaver.cpp
 )
 
-# Add platform-specific sources (qvcocoaphotoinfo.mm needs no window, so HEADLESS tests keep it)
+# Add platform-specific sources (qvcocoaphotoinfo.mm and qvcocoaorientation.mm need no window, so
+# HEADLESS tests keep them)
 if(WIN32)
     if(NOT NO_WIN32)
         list(APPEND TEST_SOURCES ../src/qvwin32functions.cpp)
@@ -54,7 +57,7 @@ if(WIN32)
 elseif(APPLE)
     if(NOT NO_COCOA)
         list(APPEND TEST_SOURCES ../src/qvcocoafunctions.mm ../src/defaultappmac.mm
-             ../src/qvcocoaphotoinfo.mm)
+             ../src/qvcocoaphotoinfo.mm ../src/qvcocoaorientation.mm)
     endif()
 elseif(UNIX AND NOT APPLE)
     if(NOT NO_X11)
@@ -221,6 +224,12 @@ set_tests_properties(TestPoseTestsContextPhoto PROPERTIES
 add_test(NAME TestPoseTestsContextEmpty COMMAND testposetests)
 set_tests_properties(TestPoseTestsContextEmpty PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=contextempty")
+# and BOM_TEST_ROTATE_NOTE, the notes after rotating a photo
+foreach(ROTATE_CASE rotatesaved rotateunsaved)
+    add_test(NAME TestPoseTests-${ROTATE_CASE} COMMAND testposetests)
+    set_tests_properties(TestPoseTests-${ROTATE_CASE} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=${ROTATE_CASE}")
+endforeach()
 # and Resize…: the sheet as chosen and its main button pressed, and the message after an Undo that
 # couldn't put everything back
 add_test(NAME TestPoseTestsResizeSheet COMMAND testposetests)
@@ -353,8 +362,21 @@ if(NOT QV_DISABLE_ONLINE_VERSION_CHECK)
     set_tests_properties(UpdateNoticeTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 endif()
 
+# Rotating: the turn is the photo's, saved to its file on macOS ("Rotated · Undo"), or on screen
+# only, with a note where the file can't keep it. Against a stand-in writer (and ImageIO itself
+# where the Cocoa functions are built), offscreen without the Cocoa window functions.
+qview_add_test(rotatesavetests RotateSaveTests tst_rotatesavetests.cpp HEADLESS)
+set_tests_properties(RotateSaveTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+if(APPLE AND NOT NO_COCOA)
+    target_compile_definitions(rotatesavetests PRIVATE BOM_TEST_IMAGEIO)
+    target_link_libraries(rotatesavetests PRIVATE "-framework CoreGraphics")
+    # Turning photos in their files with ImageIO, on photos the test writes; no windows
+    qview_add_test(rotationfiletests RotationFileTests tst_rotationfiletests.cpp HEADLESS)
+    target_link_libraries(rotationfiletests PRIVATE "-framework CoreGraphics")
+endif()
+
 if(TARGET kocatalog)
-    foreach(KO_TEST deletetests updatenoticetests)
+    foreach(KO_TEST deletetests updatenoticetests rotatesavetests)
         if(TARGET ${KO_TEST})
             add_dependencies(${KO_TEST} kocatalog)
             target_compile_definitions(${KO_TEST} PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")

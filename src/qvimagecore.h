@@ -11,6 +11,12 @@
 #include <QCache>
 #include <QElapsedTimer>
 #include <QHash>
+#include <QSet>
+
+#include <functional>
+#ifdef Q_OS_UNIX
+#  include <sys/stat.h>
+#endif
 #ifdef QV_BUILDING_TESTS
 #  include <QMutex>
 #endif
@@ -199,6 +205,11 @@ public:
                                      const FileVersion &fileVersion,
                                      const QColorSpace &targetColorSpace);
     static FileVersion getFileVersion(const QString &filePath);
+#ifdef Q_OS_UNIX
+    // The version of a file open at that descriptor, and of a file by its status (stat)
+    static FileVersion getOpenFileVersion(int fileDescriptor);
+    static FileVersion versionOfStatus(const struct stat &status);
+#endif
     // Whether nothing is at the path any more (on Unix: not when only the way to it is barred)
     static bool isFileGone(const QString &filePath);
     QColorSpace getTargetColorSpace() const;
@@ -216,6 +227,8 @@ public:
     void setPaused(bool desiredState, bool byUser = false);
     void setSpeed(int desiredSpeed);
 
+    // Turns the photo shown by rotation degrees on screen. The turn is the photo's: it goes when
+    // another photo, or this one again, is loaded (spec §6.2).
     void rotateImage(int rotation);
     QImage matchCurrentRotation(const QImage &imageToRotate);
     QPixmap matchCurrentRotation(const QPixmap &pixmapToRotate);
@@ -232,6 +245,35 @@ public:
     const QPixmap &getCurrentFramePixmap() const { return currentFramePixmap; }
     const FileDetails &getCurrentFileDetails() const { return currentFileDetails; }
     int getCurrentRotation() const { return currentRotation; }
+    // The version of the file the pixels shown were read from (unknown while none show)
+    const FileVersion &getLoadedFileVersion() const { return loadedFileVersion; }
+
+    // A file's orientation is being written (spec §6.13): until endFileWrite it isn't preloaded,
+    // and the photo shown isn't read again for another display. What is cached of it, or being
+    // read, is dropped at both ends, as Reload File drops it.
+    static void beginFileWrite(const QString &filePath);
+    static void endFileWrite(const QString &filePath);
+    static bool isFileBeingWritten(const QString &filePath);
+    // Called with the file a load is about to read, in any window: the rotation saver finishes the
+    // writes waiting for it, so the load reads the file as they leave it. Called again as the load
+    // is done, for turns given to the photo still showing while it was read.
+    static void setFileWriteWaiter(std::function<void(const QString &)> waiter);
+#ifdef QV_BUILDING_TESTS
+    // Called on the reading thread with each file a read is about to open (loads and preloads):
+    // a test can hold reads there, to stand for a slow one
+    static void setReadStartedForTests(std::function<void(const QString &)> hook);
+#endif
+
+    // The file of the photo shown was turned by quarterTurns clockwise while these pixels showed,
+    // and is now at version: the photo stays as it is on screen, now showing that version, so
+    // those turns are the file's and no longer the screen's own
+    void fileTurned(const QString &filePath, int quarterTurns, const FileVersion &version);
+    // Turns of the photo shown at filePath couldn't be saved, and the note says they stay on
+    // screen only: so they do, also when that same photo is read again (Reload File, or a read
+    // after its writes), until another photo shows or it closes (spec §6.2, §6.13)
+    void keepTurnsOnScreen(const QString &filePath);
+    // The photo whose turns stay on screen was renamed: they stay on it under its new name
+    void keptTurnsRenamed(const QString &oldPath, const QString &newPath);
 
     // True while a requested file is still being read, e.g. while a cloud drive downloads it.
     bool isLoading() const { return waitingOnLoad; }
@@ -280,6 +322,11 @@ private:
     static qint64 maxUnshownCacheCost();
 
     void finishLoad(const ReadData &readData);
+    // Writes the turns given to the file while it was read; whether one of its writes since the
+    // read started left it another version than the one read
+    bool isOvertakenByWrites(const ReadData &readData);
+    // Reads the file being loaded once more, without showing what was read
+    void readLoadingFileAgain(const ReadData &readData);
     // The file being read is still to be shown: it wasn't closed, and nothing else (or only it
     // again) was requested meanwhile
     bool isLoadStillWanted() const;
@@ -322,6 +369,8 @@ private:
 
     FileDetails currentFileDetails;
     int currentRotation;
+    // The photo whose turns on screen stay through a read of it (keepTurnsOnScreen); empty for none
+    QString turnsKeptOnScreenPath;
 
     QFutureWatcher<ReadData> loadFutureWatcher;
 
@@ -334,6 +383,8 @@ private:
     // dropped after decoding
     static QStringList preloadDecodedFiles;
     static QMutex preloadDecodedFilesMutex;
+    static std::function<void(const QString &)> readStartedForTests;
+    static QMutex readStartedForTestsMutex;
 #endif
 
     DirInfo lastDirInfo;
@@ -346,6 +397,11 @@ private:
     // How often each file was reloaded in any window, so reads that started before a reload
     // don't go into the shared cache
     static QHash<QString, unsigned> fileReloadCounts;
+    // Drops what is cached of the file, and what reads of it under way would cache
+    static void forgetFileReads(const QString &filePath);
+    // Files whose orientation is being written, and what waits for those writes before a load
+    static QSet<QString> filesBeingWritten;
+    static std::function<void(const QString &)> fileWriteWaiter;
     // The preload the current load waits on, by its key
     QString waitingOnPreloadKey;
 

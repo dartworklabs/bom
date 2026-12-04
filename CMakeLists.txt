@@ -87,6 +87,8 @@ set(PROJECT_SOURCES
     src/bomnotices.cpp
     src/bominfopanel.cpp
     src/photometadata.cpp
+    src/photorotation.cpp
+    src/bomrotationsaver.cpp
 )
 
 # Header files
@@ -129,6 +131,8 @@ set(PROJECT_HEADERS
     src/bomnotices.h
     src/bominfopanel.h
     src/photometadata.h
+    src/photorotation.h
+    src/bomrotationsaver.h
 )
 
 # UI form files
@@ -168,7 +172,7 @@ elseif(APPLE)
     option(NO_COCOA "Build without Cocoa framework" OFF)
     if(NOT NO_COCOA)
         list(APPEND PROJECT_SOURCES src/qvcocoafunctions.mm src/defaultappmac.mm
-             src/qvcocoaphotoinfo.mm)
+             src/qvcocoaphotoinfo.mm src/qvcocoaorientation.mm)
         list(APPEND PROJECT_HEADERS src/qvcocoafunctions.h)
     endif()
 elseif(UNIX AND NOT APPLE)

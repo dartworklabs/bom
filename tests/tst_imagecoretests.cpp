@@ -5,8 +5,10 @@
 #include <QColorSpace>
 #include <QImageReader>
 #include <QImageWriter>
+#include <QPainter>
 #include <QPixmap>
 #include <QRandomGenerator>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QWidget>
@@ -43,6 +45,8 @@ private slots:
     void preloadReadsSizesOnlyFromKnownHeaders_data();
     void preloadReadsSizesOnlyFromKnownHeaders();
     void loadSetAsideKeepsPixelsOverTheLimitOutOfTheCache();
+    void turnIsThePhotos();
+    void fileWriteKeepsWhatShowsAndDropsWhatWasRead();
 
 private:
     QImage read(const QString &fileName) const;
@@ -567,6 +571,145 @@ void ImageCoreTests::loadSetAsideKeepsPixelsOverTheLimitOutOfTheCache()
                 && core.getCurrentFileDetails().fileInfo.fileName() == "1-square.svg");
     QCOMPARE(core.getLoadedPixmap().size(), QSize(1000, 1000));
     QCOMPARE(cachedFileNames(), QStringList({ "1-square.svg", "2-next.png" }));
+}
+
+namespace {
+
+// Four coloured quarters, red and green above blue and white, so a turn shows in the top left
+// corner
+QImage quarters()
+{
+    QImage image(64, 48, QImage::Format_RGB32);
+    QPainter painter(&image);
+    painter.fillRect(0, 0, 32, 24, Qt::red);
+    painter.fillRect(32, 0, 32, 24, Qt::green);
+    painter.fillRect(0, 24, 32, 24, Qt::blue);
+    painter.fillRect(32, 24, 32, 24, Qt::white);
+    return image;
+}
+
+QColor cornerOf(const QPixmap &pixmap)
+{
+    return pixmap.toImage().pixelColor(2, 2);
+}
+
+} // namespace
+
+void ImageCoreTests::turnIsThePhotos()
+{
+    // A turn belongs to the photo it was given to (spec §6.2): the next one, read ahead into the
+    // cache, shows as it is, and so does this one when it shows again
+    QVERIFY(QDir(dir.path()).mkpath(QStringLiteral("turns")));
+    QStringList paths;
+    for (int i = 1; i <= 3; ++i) {
+        paths << dir.filePath(QStringLiteral("turns/%1.png").arg(i));
+        QVERIFY(quarters().save(paths.last()));
+    }
+    QWidget host;
+    QVImageCore core(&host);
+    QVImageCore::imageCache.clear();
+    QVImageCore::imageCache.setMaxCost(smallCacheSize);
+
+    core.loadFile(paths.at(0));
+    QTRY_VERIFY(isSettled(core));
+    QVERIFY(cachedFileNames().contains(QStringLiteral("2.png")));
+    core.rotateImage(90);
+    QCOMPARE(core.getCurrentRotation(), 90);
+    QCOMPARE(core.getLoadedPixmap().size(), QSize(48, 64));
+    QCOMPARE(cornerOf(core.getLoadedPixmap()), QColor(Qt::blue));
+
+    // From the cache, unturned
+    core.loadFile(paths.at(1));
+    QTRY_VERIFY(isSettled(core) && core.getCurrentFileDetails().fileInfo.fileName() == "2.png");
+    QCOMPARE(core.getCurrentRotation(), 0);
+    QCOMPARE(core.getLoadedPixmap().size(), QSize(64, 48));
+    QCOMPARE(cornerOf(core.getLoadedPixmap()), QColor(Qt::red));
+    // What it read ahead is unturned too
+    const QVImageCore::ReadData *cached = QVImageCore::imageCache.object(
+            QVImageCore::getPixmapCacheKey(paths.at(0), QVImageCore::getFileVersion(paths.at(0)),
+                                           core.getTargetColorSpace()));
+    QVERIFY(cached);
+    QCOMPARE(cached->image.size(), QSize(64, 48));
+
+    core.loadFile(paths.at(0));
+    QTRY_VERIFY(isSettled(core) && core.getCurrentFileDetails().fileInfo.fileName() == "1.png");
+    QCOMPARE(core.getCurrentRotation(), 0);
+    QCOMPARE(cornerOf(core.getLoadedPixmap()), QColor(Qt::red));
+
+    // Read again (Reload File), and closed
+    core.rotateImage(-90);
+    QCOMPARE(cornerOf(core.getLoadedPixmap()), QColor(Qt::green));
+    core.loadFile(paths.at(0), true);
+    QTRY_VERIFY(isSettled(core) && core.getCurrentFileDetails().isPixmapLoaded);
+    QCOMPARE(core.getCurrentRotation(), 0);
+    QCOMPARE(cornerOf(core.getLoadedPixmap()), QColor(Qt::red));
+    core.rotateImage(180);
+    core.closeImage();
+    QCOMPARE(core.getCurrentRotation(), 0);
+}
+
+void ImageCoreTests::fileWriteKeepsWhatShowsAndDropsWhatWasRead()
+{
+    QVERIFY(QDir(dir.path()).mkpath(QStringLiteral("written")));
+    const QString path = dir.filePath(QStringLiteral("written/1.png"));
+    const QString next = dir.filePath(QStringLiteral("written/2.png"));
+    QVERIFY(quarters().save(path));
+    QVERIFY(quarters().save(next));
+    QWidget host;
+    QVImageCore core(&host);
+    QVImageCore::imageCache.clear();
+    QVImageCore::imageCache.setMaxCost(smallCacheSize);
+
+    // Loads wait for the writes of the file they read: as they start, and again as the read is done
+    // (for turns given meanwhile to the photo still showing)
+    QStringList waitedFor;
+    QVImageCore::setFileWriteWaiter([&waitedFor](const QString &file) { waitedFor << file; });
+    const auto noWaiter = qScopeGuard([]() { QVImageCore::setFileWriteWaiter({}); });
+
+    core.loadFile(path);
+    QTRY_VERIFY(isSettled(core));
+    QCOMPARE(waitedFor,
+             QStringList(
+                     { QFileInfo(path).absoluteFilePath(), QFileInfo(path).absoluteFilePath() }));
+    QVERIFY(cachedFileNames().contains(QStringLiteral("1.png")));
+    core.rotateImage(90);
+
+    // While its turn is written: what was cached of it goes, and it isn't read ahead
+    const QString absolutePath = QFileInfo(path).absoluteFilePath();
+    QVImageCore::beginFileWrite(absolutePath);
+    QVERIFY(QVImageCore::isFileBeingWritten(absolutePath));
+    QVERIFY(!cachedFileNames().contains(QStringLiteral("1.png")));
+    core.requestCachingFile(absolutePath, core.getTargetColorSpace());
+    QVERIFY(core.preloadFilesInProgress.isEmpty());
+
+    // Its file turned (here its pixels, as the stand-ins do) and the write is over
+    QVERIFY(quarters().transformed(QTransform().rotate(90)).save(path));
+    QVImageCore::endFileWrite(absolutePath);
+    QVERIFY(!QVImageCore::isFileBeingWritten(absolutePath));
+    const QVImageCore::FileVersion version = QVImageCore::getFileVersion(path);
+    const bool swapped = core.getCurrentFileDetails().orientationSwapsSize;
+    core.fileTurned(absolutePath, 1, version);
+
+    // The screen as it was, now as that version, with no turn of its own left
+    QCOMPARE(core.getCurrentRotation(), 0);
+    QCOMPARE(core.getLoadedPixmap().size(), QSize(48, 64));
+    QCOMPARE(cornerOf(core.getLoadedPixmap()), QColor(Qt::blue));
+    QCOMPARE(core.getLoadedFileVersion(), version);
+    QCOMPARE(core.loadedReloadCount, QVImageCore::fileReloadCounts.value(absolutePath));
+    QCOMPARE(core.getCurrentFileDetails().orientationSwapsSize, !swapped);
+
+    // Another file isn't touched by it
+    core.fileTurned(QFileInfo(next).absoluteFilePath(), 1, version);
+    QCOMPARE(core.getCurrentRotation(), 0);
+
+    // Shown again: the file as written, turned once
+    core.loadFile(next);
+    QTRY_VERIFY(isSettled(core) && core.getCurrentFileDetails().fileInfo.fileName() == "2.png");
+    core.loadFile(path);
+    QTRY_VERIFY(isSettled(core) && core.getCurrentFileDetails().fileInfo.fileName() == "1.png");
+    QCOMPARE(core.getCurrentRotation(), 0);
+    QCOMPARE(cornerOf(core.getLoadedPixmap()), QColor(Qt::blue));
+    QVERIFY(waitedFor.contains(QFileInfo(next).absoluteFilePath()));
 }
 
 int main(int argc, char *argv[])
