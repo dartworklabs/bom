@@ -817,130 +817,147 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
 <context>
     <name>BomResizer</name>
     <message>
-        <location filename="../src/bomresizer.cpp" line="328"/>
-        <location filename="../src/bomresizer.cpp" line="440"/>
+        <location filename="../src/bomresizer.cpp" line="240"/>
         <source>It changed since Resize… read it, so it was left as it is.</source>
         <extracomment>Why Resize… left a photo as it was: it changed after the window read it</extracomment>
         <translation type="unfinished">Megváltozott, mióta az Átméretezés beolvasta, ezért változatlan maradt.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="334"/>
+        <location filename="../src/bomresizer.cpp" line="248"/>
+        <source>%1: its original is at %2</source>
+        <extracomment>Where the original of a photo Resize… couldn&apos;t put back is now (a hidden name beside it, or the Trash)</extracomment>
+        <translation type="unfinished">%1: az eredeti itt van: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="254"/>
+        <source>%1: its smaller photo is at %2</source>
+        <extracomment>Where the smaller photo made by Resize… is now, when Undo couldn&apos;t put things back</extracomment>
+        <translation type="unfinished">%1: a kicsinyített fotó itt van: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="569"/>
         <source>It isn&apos;t larger than the size chosen, so it was left as it is.</source>
         <translation type="unfinished">Nem nagyobb a választott méretnél, ezért változatlan maradt.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="342"/>
+        <location filename="../src/bomresizer.cpp" line="577"/>
         <location filename="../src/qvcocoaresize.mm" line="101"/>
         <source>This photo couldn&apos;t be read.</source>
         <translation type="unfinished">Ez a fotó nem olvasható.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="374"/>
+        <location filename="../src/bomresizer.cpp" line="615"/>
         <source>Saved without when and where it was taken, or the camera.</source>
         <extracomment>A note after Resize…: this photo was saved without its date, place and camera</extracomment>
         <translation type="unfinished">Készítés ideje, helye és fényképezőgép nélkül mentve.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="402"/>
+        <location filename="../src/bomresizer.cpp" line="642"/>
         <source>The copy couldn&apos;t be saved.</source>
         <translation type="unfinished">A másolat nem menthető.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="448"/>
+        <location filename="../src/bomresizer.cpp" line="724"/>
+        <source>The original couldn&apos;t go back to its name. Undo puts it back.</source>
+        <extracomment>Why Resize… couldn&apos;t replace a photo: its original, moved aside to a hidden name beside it, couldn&apos;t take its own name again (the message lists where it is)</extracomment>
+        <translation type="unfinished">Az eredeti nem kaphatta vissza a nevét. A Visszavonás visszateszi.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="744"/>
         <source>There is no Trash here.</source>
         <translation type="unfinished">Itt nincs Kuka.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="467"/>
+        <location filename="../src/bomresizer.cpp" line="787"/>
+        <source>The Trash couldn&apos;t take the original, and it couldn&apos;t go back to its name. Undo puts it back.</source>
+        <extracomment>Why Resize… couldn&apos;t replace a photo: the Trash refused its original, which couldn&apos;t take its own name again either (the message lists where it is)</extracomment>
+        <translation type="unfinished">A Kuka nem tudta fogadni az eredetit, és az nem kaphatta vissza a nevét. A Visszavonás visszateszi.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="807"/>
         <source>The original went to the Trash, but which item it is there couldn&apos;t be told; look for it in the Trash.</source>
         <translation type="unfinished">Az eredeti a Kukába került, de nem állapítható meg, melyik elem az; keresse meg a Kukában.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="498"/>
-        <source>The smaller photo couldn&apos;t take its place, and the original couldn&apos;t come back from the Trash. It&apos;s at %1; Undo puts it back.</source>
-        <extracomment>Why Resize… couldn&apos;t replace a photo, and where its original is now</extracomment>
-        <translation type="unfinished">A kicsinyített fotó nem kerülhetett a helyére, és az eredeti nem jöhetett vissza a Kukából. Itt van: %1; a Visszavonás visszateszi.</translation>
-    </message>
-    <message>
-        <location filename="../src/bomresizer.cpp" line="612"/>
+        <location filename="../src/bomresizer.cpp" line="939"/>
         <source>Saved a Copy</source>
         <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
         <translation type="unfinished">Másolat mentve</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="615"/>
+        <location filename="../src/bomresizer.cpp" line="942"/>
         <source>Saved %1 Copies</source>
         <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
         <translation type="unfinished">%1 másolat mentve</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="619"/>
+        <location filename="../src/bomresizer.cpp" line="946"/>
         <source>Couldn&apos;t resize it</source>
         <extracomment>The note when Resize… couldn&apos;t replace a photo, whose original Undo brings back</extracomment>
         <translation type="unfinished">Nem méretezhető át</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="624"/>
+        <location filename="../src/bomresizer.cpp" line="951"/>
         <source>Resized</source>
         <extracomment>The note after making a photo smaller in place of the original</extracomment>
         <translation type="unfinished">Átméretezve</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="627"/>
+        <location filename="../src/bomresizer.cpp" line="954"/>
         <source>Resized %1 Photos</source>
         <extracomment>The note after making several photos smaller in place of their originals</extracomment>
         <translation type="unfinished">%1 fotó átméretezve</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="633"/>
+        <location filename="../src/bomresizer.cpp" line="960"/>
         <source>Couldn&apos;t use the Trash, so saved a copy</source>
         <extracomment>The note when the Trash couldn&apos;t take the original, so a smaller copy was saved beside it instead (nothing is replaced for good)</extracomment>
         <translation type="unfinished">A Kuka nem használható, ezért másolat mentve</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="636"/>
+        <location filename="../src/bomresizer.cpp" line="963"/>
         <source>Couldn&apos;t use the Trash, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation type="unfinished">A Kuka nem használható, ezért %1 másolat mentve</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="640"/>
+        <location filename="../src/bomresizer.cpp" line="967"/>
         <source>Resized %1, saved %2 as copies</source>
         <extracomment>The note when some photos were made smaller in place of their originals and others, whose originals the Trash couldn&apos;t take, were saved as copies</extracomment>
         <translation type="unfinished">%1 átméretezve, %2 másolatként mentve</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="647"/>
+        <location filename="../src/bomresizer.cpp" line="974"/>
         <source>Couldn&apos;t undo it</source>
         <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">Nem vonható vissza</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="650"/>
+        <location filename="../src/bomresizer.cpp" line="977"/>
         <source>Couldn&apos;t undo all of it</source>
         <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">Nem vonható vissza minden</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="656"/>
+        <location filename="../src/bomresizer.cpp" line="983"/>
         <source>Try Again</source>
-        <extracomment>The action on the note after an Undo that couldn&apos;t put an original back yet</extracomment>
+        <extracomment>The action on the note after an Undo that couldn&apos;t put everything back yet</extracomment>
         <translation type="unfinished">Újra</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="662"/>
+        <location filename="../src/bomresizer.cpp" line="989"/>
         <source>Couldn&apos;t resize %1.</source>
         <translation type="unfinished">%1 nem méretezhető át.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="663"/>
+        <location filename="../src/bomresizer.cpp" line="990"/>
         <source>Couldn&apos;t resize %1 photos.</source>
         <translation type="unfinished">%1 fotó nem méretezhető át.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="671"/>
+        <location filename="../src/bomresizer.cpp" line="996"/>
         <source>Resize</source>
-        <extracomment>The title of the message after Resize… with photos it couldn&apos;t do</extracomment>
+        <extracomment>The title of the message after Resize… with photos it couldn&apos;t do, or put back</extracomment>
         <translation type="unfinished">Átméretezés</translation>
     </message>
     <message>

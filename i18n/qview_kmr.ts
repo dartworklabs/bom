@@ -799,130 +799,147 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
 <context>
     <name>BomResizer</name>
     <message>
-        <location filename="../src/bomresizer.cpp" line="328"/>
-        <location filename="../src/bomresizer.cpp" line="440"/>
+        <location filename="../src/bomresizer.cpp" line="240"/>
         <source>It changed since Resize… read it, so it was left as it is.</source>
         <extracomment>Why Resize… left a photo as it was: it changed after the window read it</extracomment>
         <translation type="unfinished">Piştî ku Mezinahiyê biguherîne ew xwend guherî, ji ber vê yekê wekî xwe hate hiştin.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="334"/>
+        <location filename="../src/bomresizer.cpp" line="248"/>
+        <source>%1: its original is at %2</source>
+        <extracomment>Where the original of a photo Resize… couldn&apos;t put back is now (a hidden name beside it, or the Trash)</extracomment>
+        <translation type="unfinished">%1: ya eslî li %2 e</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="254"/>
+        <source>%1: its smaller photo is at %2</source>
+        <extracomment>Where the smaller photo made by Resize… is now, when Undo couldn&apos;t put things back</extracomment>
+        <translation type="unfinished">%1: wêneyê biçûkkirî li %2 e</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="569"/>
         <source>It isn&apos;t larger than the size chosen, so it was left as it is.</source>
         <translation type="unfinished">Ji mezinahiya hilbijartî ne mezintir e, ji ber vê yekê wekî xwe hate hiştin.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="342"/>
+        <location filename="../src/bomresizer.cpp" line="577"/>
         <location filename="../src/qvcocoaresize.mm" line="101"/>
         <source>This photo couldn&apos;t be read.</source>
         <translation type="unfinished">Ev wêne nehat xwendin.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="374"/>
+        <location filename="../src/bomresizer.cpp" line="615"/>
         <source>Saved without when and where it was taken, or the camera.</source>
         <extracomment>A note after Resize…: this photo was saved without its date, place and camera</extracomment>
         <translation type="unfinished">Bê dem, cih û kamera hate tomarkirin.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="402"/>
+        <location filename="../src/bomresizer.cpp" line="642"/>
         <source>The copy couldn&apos;t be saved.</source>
         <translation type="unfinished">Kopî nehat tomarkirin.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="448"/>
+        <location filename="../src/bomresizer.cpp" line="724"/>
+        <source>The original couldn&apos;t go back to its name. Undo puts it back.</source>
+        <extracomment>Why Resize… couldn&apos;t replace a photo: its original, moved aside to a hidden name beside it, couldn&apos;t take its own name again (the message lists where it is)</extracomment>
+        <translation type="unfinished">Ya eslî nikarîbû vegere navê xwe. Vegerîne wê vedigerîne.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="744"/>
         <source>There is no Trash here.</source>
         <translation type="unfinished">Li vir çop tune.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="467"/>
+        <location filename="../src/bomresizer.cpp" line="787"/>
+        <source>The Trash couldn&apos;t take the original, and it couldn&apos;t go back to its name. Undo puts it back.</source>
+        <extracomment>Why Resize… couldn&apos;t replace a photo: the Trash refused its original, which couldn&apos;t take its own name again either (the message lists where it is)</extracomment>
+        <translation type="unfinished">Çopê nikarîbû ya eslî bigire, û ew jî nikarîbû vegere navê xwe. Vegerîne wê vedigerîne.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="807"/>
         <source>The original went to the Trash, but which item it is there couldn&apos;t be told; look for it in the Trash.</source>
         <translation type="unfinished">Ya eslî çû çopê, lê nehat zanîn ku kîjan tişt e; li çopê lê bigere.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="498"/>
-        <source>The smaller photo couldn&apos;t take its place, and the original couldn&apos;t come back from the Trash. It&apos;s at %1; Undo puts it back.</source>
-        <extracomment>Why Resize… couldn&apos;t replace a photo, and where its original is now</extracomment>
-        <translation type="unfinished">Wêneyê biçûkkirî nikarîbû cihê wê bigire û ya eslî jî nikarîbû ji çopê vegere. Li %1 e; Vegerîne wê vedigerîne.</translation>
-    </message>
-    <message>
-        <location filename="../src/bomresizer.cpp" line="612"/>
+        <location filename="../src/bomresizer.cpp" line="939"/>
         <source>Saved a Copy</source>
         <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
         <translation type="unfinished">Kopî hate tomarkirin</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="615"/>
+        <location filename="../src/bomresizer.cpp" line="942"/>
         <source>Saved %1 Copies</source>
         <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
         <translation type="unfinished">%1 kopî hatin tomarkirin</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="619"/>
+        <location filename="../src/bomresizer.cpp" line="946"/>
         <source>Couldn&apos;t resize it</source>
         <extracomment>The note when Resize… couldn&apos;t replace a photo, whose original Undo brings back</extracomment>
         <translation type="unfinished">Mezinahî nehat guhertin</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="624"/>
+        <location filename="../src/bomresizer.cpp" line="951"/>
         <source>Resized</source>
         <extracomment>The note after making a photo smaller in place of the original</extracomment>
         <translation type="unfinished">Mezinahî hate guhertin</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="627"/>
+        <location filename="../src/bomresizer.cpp" line="954"/>
         <source>Resized %1 Photos</source>
         <extracomment>The note after making several photos smaller in place of their originals</extracomment>
         <translation type="unfinished">Mezinahiya %1 wêneyan hate guhertin</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="633"/>
+        <location filename="../src/bomresizer.cpp" line="960"/>
         <source>Couldn&apos;t use the Trash, so saved a copy</source>
         <extracomment>The note when the Trash couldn&apos;t take the original, so a smaller copy was saved beside it instead (nothing is replaced for good)</extracomment>
         <translation type="unfinished">Çop nehat bikaranîn, ji ber vê yekê kopiyek hate tomarkirin</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="636"/>
+        <location filename="../src/bomresizer.cpp" line="963"/>
         <source>Couldn&apos;t use the Trash, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation type="unfinished">Çop nehat bikaranîn, ji ber vê yekê %1 kopî hatin tomarkirin</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="640"/>
+        <location filename="../src/bomresizer.cpp" line="967"/>
         <source>Resized %1, saved %2 as copies</source>
         <extracomment>The note when some photos were made smaller in place of their originals and others, whose originals the Trash couldn&apos;t take, were saved as copies</extracomment>
         <translation type="unfinished">%1 hatin biçûkkirin, %2 wekî kopî hatin tomarkirin</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="647"/>
+        <location filename="../src/bomresizer.cpp" line="974"/>
         <source>Couldn&apos;t undo it</source>
         <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">Nehat vegerandin</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="650"/>
+        <location filename="../src/bomresizer.cpp" line="977"/>
         <source>Couldn&apos;t undo all of it</source>
         <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">Hemû nehat vegerandin</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="656"/>
+        <location filename="../src/bomresizer.cpp" line="983"/>
         <source>Try Again</source>
-        <extracomment>The action on the note after an Undo that couldn&apos;t put an original back yet</extracomment>
+        <extracomment>The action on the note after an Undo that couldn&apos;t put everything back yet</extracomment>
         <translation type="unfinished">Dîsa biceribîne</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="662"/>
+        <location filename="../src/bomresizer.cpp" line="989"/>
         <source>Couldn&apos;t resize %1.</source>
         <translation type="unfinished">Mezinahiya %1 nehat guhertin.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="663"/>
+        <location filename="../src/bomresizer.cpp" line="990"/>
         <source>Couldn&apos;t resize %1 photos.</source>
         <translation type="unfinished">Mezinahiya %1 wêneyan nehat guhertin.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="671"/>
+        <location filename="../src/bomresizer.cpp" line="996"/>
         <source>Resize</source>
-        <extracomment>The title of the message after Resize… with photos it couldn&apos;t do</extracomment>
+        <extracomment>The title of the message after Resize… with photos it couldn&apos;t do, or put back</extracomment>
         <translation type="unfinished">Mezinahiyê biguherîne</translation>
     </message>
     <message>
