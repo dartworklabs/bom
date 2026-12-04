@@ -2589,7 +2589,11 @@ void RenameTests::windowGeometry()
     const QFont appFont = QApplication::font();
     const auto restoreFont = qScopeGuard([&]() { QApplication::setFont(appFont); });
     if (wideType) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
         const QStringList families = QFontDatabase::families();
+#else
+        const QStringList families = QFontDatabase().families();
+#endif
         QString wide;
         for (const QString &family : { QStringLiteral("DejaVu Sans"), QStringLiteral("Verdana") }) {
             if (wide.isEmpty() && families.contains(family))
