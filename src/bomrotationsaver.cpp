@@ -103,17 +103,23 @@ void BomRotationSaver::turned(const QString &path, const QVImageCore::FileVersio
 
     Photo &photo = photos[path];
     const bool busy = photo.hasPending || photo.inFlight;
-    // What shows is the file as it is, unless a write of it is still on its way. Shown as the last
+    // What shows is the file as it is, unless a write of it is still on its way (a photo is read
+    // only once its writes are done, so meanwhile it shows as they leave it). Shown as the last
     // write left it, it keeps that write's change time: these turns may end where they began and
     // write nothing, and the Undo still up must still find that file (turns themselves are written
-    // without the change time, takeJob). Shown as another version, its change time isn't known.
-    if (!busy && photo.identity.version != version) {
+    // without the change time, takeJob). Shown as another version (another program changed it and
+    // it was read again), its change time isn't known, and nothing of its group is about this file.
+    const bool otherFile = !busy && photo.identity.version != version;
+    if (otherFile) {
         photo.identity.version = version;
         photo.identity.changeTime = -1;
     }
 
-    // A group goes on while its note is up, or while its turns are still on their way
-    const bool goesOn = photo.group != 0 && !photo.undone && (continuing || busy);
+    // A group goes on while its note is up, or while its turns are still on their way; never into
+    // another version of the file, note or not: its Undo would put back the orientation the file
+    // had before the earlier turns, over what the other program did, and turn the screen back
+    // by turns that file never had
+    const bool goesOn = photo.group != 0 && !photo.undone && !otherFile && (continuing || busy);
     if (!goesOn) {
         photo.group = ++lastGroup;
         photo.groupTurns = 0;
@@ -175,6 +181,7 @@ int BomRotationSaver::undo(const QString &path, quint64 group, bool *photoChange
     photo.pendingTurns = 0;
     photo.pendingOrientation = photo.groupOrigin;
     photo.pendingIsUndo = true;
+    photo.pendingNeedsSavedFile = true;
     dispatch(path);
     return photo.groupTurns;
 }
@@ -246,14 +253,16 @@ bool BomRotationSaver::takeJob(const QString &path, Job *job)
     job->orientation = photo.pendingOrientation;
     job->group = photo.group;
     job->isUndo = photo.pendingIsUndo;
-    // An Undo writes only to the very file the last write left; turns, to the version shown (its
-    // change time also moves with things that don't change the photo, such as a Finder tag)
-    if (!job->isUndo)
+    // An Undo writes only to the very file the last write left, and so do turns given while it
+    // waited, written with it; turns alone, to the version shown (its change time also moves with
+    // things that don't change the photo, such as a Finder tag)
+    if (!photo.pendingNeedsSavedFile)
         job->expected.changeTime = -1;
     photo.hasPending = false;
     photo.pendingTurns = 0;
     photo.pendingOrientation = 0;
     photo.pendingIsUndo = false;
+    photo.pendingNeedsSavedFile = false;
     // Four turns one way: nothing to write
     return job->orientation != 0 || job->quarterTurns != 0;
 }

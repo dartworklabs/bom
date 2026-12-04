@@ -15,6 +15,7 @@
 #include <QMutex>
 #include <QPainter>
 #include <QPointer>
+#include <QScopeGuard>
 #include <QSemaphore>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -24,8 +25,6 @@
 
 #ifdef BOM_TEST_IMAGEIO
 #  include "qvcocoafunctions.h"
-
-#  include <QScopeGuard>
 
 #  include <fcntl.h>
 #  include <sys/stat.h>
@@ -97,6 +96,8 @@ struct FakeWriter
     {
         QString path;
         QVImageCore::FileVersion expected;
+        // The change time the write must find too, or -1 when it doesn't ask
+        qint64 expectedChangeTime = -1;
         int quarterTurns = 0;
         int orientation = 0;
         bool onGuiThread = false;
@@ -115,7 +116,7 @@ struct FakeWriter
         QSemaphore *holdingGate = nullptr;
         {
             QMutexLocker locker(&mutex);
-            calls.append({ path, expected.version, turns, orientation,
+            calls.append({ path, expected.version, expected.changeTime, turns, orientation,
                            QThread::currentThread() == qApp->thread() });
             holdingGate = gate;
         }
@@ -306,6 +307,8 @@ private slots:
     void koreanWords();
     void undoLeavesAChangedPhoto();
     void turnsThatCancelOutKeepTheUndo();
+    void aPhotoChangedAndReadAgainStartsItsOwnUndo();
+    void turnsJoiningAWaitingUndoKeepItsCheck();
     void filesBomDidntMakeStay();
     void renderPreviews();
 
@@ -1339,6 +1342,147 @@ void RotateSaveTests::turnsThatCancelOutKeepTheUndo()
     QCOMPARE(fake.callCount(), 4);
     QCOMPARE(readFile(photos.at(2)), saved);
 #endif
+
+    closeWindow(window);
+}
+
+void RotateSaveTests::aPhotoChangedAndReadAgainStartsItsOwnUndo()
+{
+    const QStringList photos = makeFolder("readagain", 2);
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    BomRotationSaver *saver = useFake(window, 300);
+    QVERIFY(saver);
+    auto *toast = window->findChild<BomToast *>();
+    const QString path = photos.at(0);
+    QVERIFY(openPhoto(window, path));
+
+    // Saved a quarter right (orientation 6); its note up
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QTRY_VERIFY(!saver->isBusy(path));
+    QCOMPARE(fileCorner(path), QStringLiteral("blue"));
+
+    // Another program turns the photo upside down (orientation 3), and it is read again while the
+    // note is still up
+    QVERIFY(quarters().transformed(QTransform().rotate(180)).save(path, "PNG"));
+    {
+        QMutexLocker locker(&fake.mutex);
+        fake.orientations.insert(path, 3);
+    }
+    window->reloadFile();
+    QTRY_COMPARE(shownCorner(window), QStringLiteral("white"));
+    QVERIFY(waitForPhoto(window, path));
+    QVERIFY(noteIs(window, MainWindow::rotatedText()));
+
+    // Turned again: these turns are of the file as it is now, a group of their own. The old note,
+    // up until they are saved, can't take anything back any more.
+    window->rotateRight();
+    QCOMPARE(shownCorner(window), QStringLiteral("green"));
+    QVERIFY(noteIs(window, MainWindow::rotatedText()));
+    toast->actionButton()->click();
+    QCOMPARE(shownCorner(window), QStringLiteral("green"));
+    QVERIFY(!noteIs(window, MainWindow::notUndoneText()));
+    QTRY_VERIFY(!saver->isBusy(path));
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QCOMPARE(fake.callCount(), 2);
+    QCOMPARE(fake.call(1).quarterTurns, 1);
+    QCOMPARE(fake.call(1).orientation, 0);
+    QCOMPARE(fileCorner(path), QStringLiteral("green"));
+    QCOMPARE(shownCorner(window), QStringLiteral("green"));
+
+    // Their Undo takes back only the last turn: the file is upside down again, as the other
+    // program left it, and so is the screen
+    toast->actionButton()->click();
+    QCOMPARE(shownCorner(window), QStringLiteral("white"));
+    QTRY_COMPARE(fake.callCount(), 3);
+    QCOMPARE(fake.call(2).orientation, 3);
+    QTRY_VERIFY(!saver->isBusy(path));
+    QCOMPARE(fileCorner(path), QStringLiteral("white"));
+    QCOMPARE(shownCorner(window), QStringLiteral("white"));
+    QVERIFY(!noteIs(window, MainWindow::notUndoneText()));
+
+    closeWindow(window);
+}
+
+void RotateSaveTests::turnsJoiningAWaitingUndoKeepItsCheck()
+{
+    const QStringList photos = makeFolder("undojoined", 2);
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    BomRotationSaver *saver = useFake(window, 10);
+    QVERIFY(saver);
+    auto *toast = window->findChild<BomToast *>();
+    const QString path = photos.at(0);
+    QVERIFY(openPhoto(window, path));
+
+    window->rotateRight();
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QTRY_VERIFY(!saver->isBusy(path));
+
+    // Turned again while the note is up, its write taking a while; meanwhile Undo, then another
+    // turn: that turn is written together with the Undo, after the write under way
+    QSemaphore gate;
+    {
+        QMutexLocker locker(&fake.mutex);
+        fake.gate = &gate;
+    }
+    // On every way out (a failed check too), writes held go, and the gate stays until they are
+    // done with it
+    const auto open = qScopeGuard([this, &gate, saver, &path]() {
+        {
+            QMutexLocker locker(&fake.mutex);
+            fake.gate = nullptr;
+        }
+        gate.release(4);
+        QTest::qWaitFor([saver, &path]() { return !saver->isBusy(path); }, 5000);
+    });
+    window->rotateRight();
+    QTRY_COMPARE(fake.held.loadAcquire(), 1);
+    toast->actionButton()->click();
+    QCOMPARE(shownCorner(window), QStringLiteral("red"));
+    window->rotateRight();
+    QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    QTest::qWait(50);
+
+    gate.release();
+    QTRY_COMPARE(fake.callCount(), 3);
+    QTRY_COMPARE(fake.held.loadAcquire(), 1);
+    // The Undo in it writes only to the very file the write before left, and so the joined write
+    // asks for that file's change time too
+    const FakeWriter::Call joined = fake.call(2);
+    QCOMPARE(joined.quarterTurns, 0);
+    QCOMPARE(joined.orientation, 6);
+    QVERIFY(joined.expectedChangeTime >= 0);
+    QCOMPARE(joined.expectedChangeTime, PhotoRotation::identityOf(path).changeTime);
+
+#ifdef BOM_TEST_IMAGEIO
+    // Another program rewrites it in place meanwhile, with the same bytes and its modification
+    // time put back (only its change time moves): the joined write leaves it, and says so
+    const QByteArray theirs = readFile(path);
+    {
+        const QByteArray nativePath = QFile::encodeName(path);
+        struct stat st;
+        QCOMPARE(::stat(nativePath.constData(), &st), 0);
+        const int fd = ::open(nativePath.constData(), O_WRONLY);
+        QVERIFY(fd >= 0);
+        QCOMPARE(::pwrite(fd, theirs.constData(), size_t(theirs.size()), 0),
+                 ssize_t(theirs.size()));
+        ::close(fd);
+        const struct timespec times[2] = { st.st_atimespec, st.st_mtimespec };
+        QCOMPARE(::utimensat(AT_FDCWD, nativePath.constData(), times, 0), 0);
+    }
+    gate.release();
+    QTRY_VERIFY(!saver->isBusy(path));
+    QTRY_VERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
+    QCOMPARE(readFile(path), theirs);
+#else
+    gate.release();
+    QTRY_VERIFY(!saver->isBusy(path));
+    QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
+    QCOMPARE(fileCorner(path), QStringLiteral("blue"));
+#endif
+    QCOMPARE(fake.callCount(), 3);
 
     closeWindow(window);
 }

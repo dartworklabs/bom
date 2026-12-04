@@ -29,8 +29,8 @@ class BomRotationSaver : public QObject
 
 public:
     // Turns the file at path by quarterTurns clockwise, or to orientation when that is 1–8, if it
-    // is still the file expected (its version, and for an Undo its change time too). On the
-    // saver's thread, or the GUI thread while it waits.
+    // is still the file expected (its version, and for an Undo, with any turns that joined it, its
+    // change time too). On the saver's thread, or the GUI thread while it waits.
     using Writer = std::function<PhotoRotation::SaveResult(
             const QString &path, const PhotoRotation::FileIdentity &expected, int quarterTurns,
             int orientation)>;
@@ -55,7 +55,8 @@ public:
 
     // The photo at path, read as version, was just turned by quarterTurns clockwise on screen.
     // Unless continuing (the note for its group's last write is still up), a turn that has
-    // nothing of its group still waiting starts a new group.
+    // nothing of its group still waiting starts a new group; so does a turn of the file read as
+    // another version than its group's (changed by another program and read again), note or not.
     void turned(const QString &path, const QVImageCore::FileVersion &version, int quarterTurns,
                 bool continuing);
 
@@ -120,6 +121,9 @@ private:
         int pendingTurns = 0;
         int pendingOrientation = 0;
         bool pendingIsUndo = false;
+        // What waits holds an Undo (turns given after it may have joined it): it is written only
+        // to the very file the last write left, its change time too
+        bool pendingNeedsSavedFile = false;
         bool hasPending = false;
         bool inFlight = false;
 
