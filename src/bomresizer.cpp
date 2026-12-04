@@ -731,6 +731,40 @@ void undoOriginal(BomResizeRecord::Original original, const Calls &calls,
         }
     }
 
+    // The smaller photo, set aside, back to the photo's name: only while it is still the one Bom
+    // wrote, and only over nothing
+    const auto forgetSmaller = [&original]() {
+        original.output.clear();
+        original.outputIdentity.clear();
+        original.outputAt.clear();
+    };
+    const auto smallerBack = [&]() {
+        if (!ownOutput || original.output.isEmpty() || original.outputAt == original.output)
+            return;
+        if (!calls.holds(original.outputAt, original.outputIdentity)) {
+            // Not Bom's file any more: said so, and never moved
+            result.recovery << uncheckedAtText(name, original.outputAt);
+            forgetSmaller();
+            return;
+        }
+        const Moved home = moveFile(calls, original.outputAt, original.output,
+                                    original.outputIdentity, Way::ToVisible);
+        if (home == Moved::Yes) {
+            original.outputAt = original.output;
+        } else if (home == Moved::Unverified) {
+            result.recovery << uncheckedAtText(name, original.output);
+            forgetSmaller();
+        }
+    };
+
+    // The Trash's item, checked again right before it moves (setting the smaller photo aside took
+    // a moment): one that isn't the original any more is never moved to the photo's name, and the
+    // smaller photo comes back to it
+    if (!calls.holds(original.originalAt, original.originalIdentity)) {
+        smallerBack();
+        keepOriginal(original, calls, result, left);
+        return;
+    }
     FsStatus why = FsStatus::Failed;
     const Moved back = moveFile(calls, original.originalAt, original.source,
                                 original.originalIdentity, Way::ToVisible, &why);
@@ -751,18 +785,7 @@ void undoOriginal(BomResizeRecord::Original original, const Calls &calls,
         return;
     }
     // It can't go back: the smaller photo back to the photo's name too
-    if (ownOutput && !original.output.isEmpty() && original.outputAt != original.output) {
-        const Moved home = moveFile(calls, original.outputAt, original.output,
-                                    original.outputIdentity, Way::ToVisible);
-        if (home == Moved::Yes) {
-            original.outputAt = original.output;
-        } else if (home == Moved::Unverified) {
-            result.recovery << uncheckedAtText(name, original.output);
-            original.output.clear();
-            original.outputIdentity.clear();
-            original.outputAt.clear();
-        }
-    }
+    smallerBack();
     const QString reason = why == FsStatus::Taken ? nameTakenText()
             : why == FsStatus::CrossDevice        ? trashElsewhereText()
                                                   : notMovedBackText();

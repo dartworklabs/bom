@@ -886,24 +886,24 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="unfinished">একটি ফাইল তার ফোল্ডারে সরানো যায়নি।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1162"/>
+        <location filename="../src/bomresizer.cpp" line="1185"/>
         <source>It isn&apos;t larger than the size chosen, so it was left as it is.</source>
         <translation type="unfinished">এটি বেছে নেওয়া আকারের চেয়ে বড় নয়, তাই যেমন ছিল রাখা হলো।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1170"/>
+        <location filename="../src/bomresizer.cpp" line="1193"/>
         <location filename="../src/qvcocoaresize.mm" line="101"/>
         <source>This photo couldn&apos;t be read.</source>
         <translation type="unfinished">এই ছবিটি পড়া যায়নি।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1195"/>
-        <location filename="../src/bomresizer.cpp" line="1239"/>
+        <location filename="../src/bomresizer.cpp" line="1218"/>
+        <location filename="../src/bomresizer.cpp" line="1262"/>
         <source>The copy couldn&apos;t be saved.</source>
         <translation type="unfinished">কপিটি সংরক্ষণ করা যায়নি।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1201"/>
+        <location filename="../src/bomresizer.cpp" line="1224"/>
         <source>Saved without when and where it was taken, or the camera.</source>
         <extracomment>A note after Resize…: this photo was saved without its date, place and camera</extracomment>
         <translation type="unfinished">তোলার সময়, স্থান ও ক্যামেরার তথ্য ছাড়াই সংরক্ষণ করা হয়েছে।</translation>
@@ -914,7 +914,7 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="obsolete">আসলটি তার নামে ফিরতে পারেনি। পূর্বাবস্থায় ফেরালে এটি ফিরে আসবে।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1321"/>
+        <location filename="../src/bomresizer.cpp" line="1344"/>
         <source>There is no Trash here.</source>
         <translation type="unfinished">এখানে কোনো ট্র্যাশ নেই।</translation>
     </message>
@@ -924,95 +924,95 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="obsolete">ট্র্যাশ আসলটি নিতে পারেনি, আর এটি তার নামেও ফিরতে পারেনি। পূর্বাবস্থায় ফেরালে এটি ফিরে আসবে।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1448"/>
+        <location filename="../src/bomresizer.cpp" line="1471"/>
         <source>Saved a Copy</source>
         <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
         <translation type="unfinished">কপি সংরক্ষিত হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1451"/>
+        <location filename="../src/bomresizer.cpp" line="1474"/>
         <source>Saved %1 Copies</source>
         <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
         <translation type="unfinished">%1টি কপি সংরক্ষিত হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1455"/>
+        <location filename="../src/bomresizer.cpp" line="1478"/>
         <source>Couldn&apos;t resize it</source>
         <extracomment>The note when Resize… couldn&apos;t replace a photo, whose original Undo brings back</extracomment>
         <translation type="unfinished">আকার বদলানো যায়নি</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1460"/>
+        <location filename="../src/bomresizer.cpp" line="1483"/>
         <source>Resized</source>
         <extracomment>The note after making a photo smaller in place of the original</extracomment>
         <translation type="unfinished">আকার বদলানো হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1463"/>
+        <location filename="../src/bomresizer.cpp" line="1486"/>
         <source>Resized %1 Photos</source>
         <extracomment>The note after making several photos smaller in place of their originals</extracomment>
         <translation type="unfinished">%1টি ছবির আকার বদলানো হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1470"/>
+        <location filename="../src/bomresizer.cpp" line="1493"/>
         <source>Couldn&apos;t use the Trash, so saved a copy</source>
         <extracomment>The note when the Trash couldn&apos;t take the original, so a smaller copy was saved beside it instead (nothing is replaced for good)</extracomment>
         <translation type="unfinished">ট্র্যাশ ব্যবহার করা যায়নি, তাই একটি কপি সংরক্ষণ করা হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1473"/>
+        <location filename="../src/bomresizer.cpp" line="1496"/>
         <source>Couldn&apos;t use the Trash, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation type="unfinished">ট্র্যাশ ব্যবহার করা যায়নি, তাই %1টি কপি সংরক্ষণ করা হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1478"/>
+        <location filename="../src/bomresizer.cpp" line="1501"/>
         <source>Couldn&apos;t replace it, so saved a copy</source>
         <extracomment>The note when the original couldn&apos;t be replaced for another reason than the Trash (a folder that can&apos;t swap files safely, no permission), so a smaller copy was saved</extracomment>
         <translation type="unfinished">প্রতিস্থাপন করা যায়নি, তাই একটি কপি সংরক্ষণ করা হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1481"/>
+        <location filename="../src/bomresizer.cpp" line="1504"/>
         <source>Couldn&apos;t replace them, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation type="unfinished">প্রতিস্থাপন করা যায়নি, তাই %1টি কপি সংরক্ষণ করা হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1485"/>
+        <location filename="../src/bomresizer.cpp" line="1508"/>
         <source>Resized %1, saved %2 as copies</source>
         <extracomment>The note when some photos were made smaller in place of their originals and others, whose originals couldn&apos;t be replaced, were saved as copies</extracomment>
         <translation type="unfinished">%1টি ছোট করা হয়েছে, %2টি কপি হিসেবে সংরক্ষিত</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1492"/>
+        <location filename="../src/bomresizer.cpp" line="1515"/>
         <source>Couldn&apos;t undo it</source>
         <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">পূর্বাবস্থায় ফেরানো যায়নি</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1495"/>
+        <location filename="../src/bomresizer.cpp" line="1518"/>
         <source>Couldn&apos;t undo all of it</source>
         <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">সবটা পূর্বাবস্থায় ফেরানো যায়নি</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1501"/>
+        <location filename="../src/bomresizer.cpp" line="1524"/>
         <source>Try Again</source>
         <extracomment>The action on the note after an Undo that couldn&apos;t put everything back yet</extracomment>
         <translation type="unfinished">আবার চেষ্টা করুন</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1507"/>
+        <location filename="../src/bomresizer.cpp" line="1530"/>
         <source>Couldn&apos;t resize %1.</source>
         <translation type="unfinished">%1-এর আকার বদলানো যায়নি।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1508"/>
+        <location filename="../src/bomresizer.cpp" line="1531"/>
         <source>Couldn&apos;t resize %1 photos.</source>
         <translation type="unfinished">%1টি ছবির আকার বদলানো যায়নি।</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1514"/>
+        <location filename="../src/bomresizer.cpp" line="1537"/>
         <source>Resize</source>
         <extracomment>The title of the message after Resize… with photos it couldn&apos;t do, or put back</extracomment>
         <translation type="unfinished">আকার বদলান</translation>
