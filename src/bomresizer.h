@@ -21,15 +21,15 @@ struct BomResizeRecord;
 // still the one the window read, make it smaller into a hidden file beside it, and put that in
 // place. A copy takes its name ("IMG_4203 (smaller).jpg").
 //
-// Replace the Original never lets the original leave its folder before the smaller photo is in
-// place: the original steps aside to a hidden name beside it, the smaller photo takes the final
-// name (a.jpg for a.png made a JPEG), and only then does the original, checked to be the same file
-// still, go to the Trash, whose item is checked too. Where the Trash refuses, everything goes back
-// and the smaller photo is saved as a copy. Whatever can't go back stays where it is (an original
-// under its hidden name, say), said where, and its Undo tries again. Nothing is replaced for good.
-// In a folder whose files can't be moved without the risk of replacing another (no exclusive
-// rename and no hard links: FAT, exFAT, some network volumes) the original stays and a copy is
-// saved.
+// Replace the Original sends the original, checked to be the file the window read, to the Trash
+// from its own name (so the Trash keeps that name, and its folder as the place to put it back to),
+// checks the Trash's item is it, and then gives the smaller photo, written beside it under a hidden
+// name, the final name (a.jpg for a.png made a JPEG). Where the Trash refuses, nothing has changed
+// and the smaller photo is saved as a copy; where the smaller photo can't take the name, it is a
+// copy, and the original is in the Trash, said where, for Undo to bring back. Nothing is replaced
+// for good. In a folder whose files can't be moved without the risk of replacing another (no
+// exclusive rename and no hard links: FAT, exFAT, some network volumes) the original stays and a
+// copy is saved.
 //
 // What the threat model covers (spec §6.8): Bom's own failures, and files another app changed up to
 // the moment Bom touches them. Every step checks the file right before (device, number, size,

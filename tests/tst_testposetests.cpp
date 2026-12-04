@@ -310,7 +310,8 @@ void TestPoseTests::resizeRecovery()
     const QStringList lines = box->detailedText().split(QLatin1Char('\n'));
     QCOMPARE(lines.size(), 7);
     QVERIFY(lines.at(0).startsWith(QStringLiteral("pose.png: its original is at ")));
-    QVERIFY(lines.at(0).contains(QStringLiteral(".pose.png.bom-resize-orig-")));
+    QVERIFY(lines.at(0).contains(QStringLiteral("Trash")));
+    QVERIFY(lines.at(1).contains(QStringLiteral("its smaller photo is at")));
     QVERIFY(lines.join(QLatin1Char('\n'))
                     .contains(QStringLiteral("a file Bom couldn't check is at")));
     QVERIFY(lines.join(QLatin1Char('\n'))

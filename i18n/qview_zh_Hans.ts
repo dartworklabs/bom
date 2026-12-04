@@ -817,218 +817,216 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
 <context>
     <name>BomResizer</name>
     <message>
-        <location filename="../src/bomresizer.cpp" line="331"/>
+        <location filename="../src/bomresizer.cpp" line="330"/>
         <source>It changed since Resize… read it, so it was left as it is.</source>
         <extracomment>Why Resize… left a photo as it was: it changed after the window read it</extracomment>
         <translation type="unfinished">“调整大小”读取后照片已被更改，因此保持原样。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="338"/>
+        <location filename="../src/bomresizer.cpp" line="337"/>
         <source>It changed while Resize… was working on it.</source>
         <extracomment>Why Resize… couldn&apos;t finish a photo: another app changed or moved one of its files while Resize… was working on it (the message lists what is where)</extracomment>
         <translation type="unfinished">在调整大小时它被更改了。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="346"/>
+        <location filename="../src/bomresizer.cpp" line="344"/>
         <source>%1: its original is at %2</source>
-        <extracomment>Where the original of a photo Resize… couldn&apos;t put back is now (a hidden name beside it, or the Trash)</extracomment>
+        <extracomment>Where the original of a photo Resize… couldn&apos;t put back is now (in the Trash)</extracomment>
         <translation type="unfinished">%1：原件位于 %2</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="352"/>
+        <location filename="../src/bomresizer.cpp" line="350"/>
         <source>%1: its smaller photo is at %2</source>
         <extracomment>Where the smaller photo made by Resize… is now, when Undo couldn&apos;t put things back</extracomment>
         <translation type="unfinished">%1：缩小后的照片位于 %2</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="359"/>
+        <location filename="../src/bomresizer.cpp" line="357"/>
         <source>%1: a file Bom couldn&apos;t check is at %2</source>
         <extracomment>A file Resize… found where it expected one of its own (the original or the smaller photo), but that isn&apos;t that file as far as Bom can tell: it is never treated as the photo&apos;s</extracomment>
         <translation type="unfinished">%1：Bom 无法核实的文件位于 %2</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="365"/>
+        <location filename="../src/bomresizer.cpp" line="363"/>
         <source>%1: its original&apos;s location is unknown</source>
         <extracomment>Resize… can&apos;t tell where the original of this photo is (another app moved or replaced it)</extracomment>
         <translation type="unfinished">%1：原件位置未知</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="370"/>
+        <location filename="../src/bomresizer.cpp" line="368"/>
         <source>The original went to the Trash, but which item it is there couldn&apos;t be told; look for it in the Trash.</source>
         <translation type="unfinished">原件已移到废纸篓，但无法确定是哪一项；请在废纸篓中查找。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="377"/>
+        <location filename="../src/bomresizer.cpp" line="375"/>
         <source>Another file has its name now.</source>
         <extracomment>Why Undo couldn&apos;t put an original back: another file has the photo&apos;s name now</extracomment>
         <translation type="unfinished">现在另一个文件使用了它的名称。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="384"/>
+        <location filename="../src/bomresizer.cpp" line="382"/>
         <source>Bom can&apos;t move it back from where the Trash keeps it; put it back from the Trash.</source>
         <extracomment>Why Undo couldn&apos;t put an original back: the Trash keeps it on another disk, from where Bom can&apos;t move it back; the Trash&apos;s own Put Back can</extracomment>
         <translation type="unfinished">Bom 无法从废纸篓存放它的位置将其移回；请从废纸篓中放回。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="391"/>
+        <location filename="../src/bomresizer.cpp" line="389"/>
         <source>It couldn&apos;t be moved back.</source>
         <extracomment>Why Undo couldn&apos;t put a photo back (no permission, say)</extracomment>
         <translation type="unfinished">无法将其移回。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="397"/>
+        <location filename="../src/bomresizer.cpp" line="395"/>
         <source>It couldn&apos;t be removed.</source>
         <extracomment>Why Undo couldn&apos;t remove a smaller copy it saved (no permission, say)</extracomment>
         <translation type="unfinished">无法将其删除。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="404"/>
+        <location filename="../src/bomresizer.cpp" line="402"/>
         <source>Files can&apos;t be swapped safely in this folder, so a copy was saved.</source>
         <extracomment>Why Resize… saved a copy instead of replacing the original: this folder&apos;s disk (FAT, exFAT, some network disks) can&apos;t move a file without the risk of replacing another one</extracomment>
         <translation type="unfinished">此文件夹无法安全地替换文件，因此已存储副本。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="411"/>
+        <location filename="../src/bomresizer.cpp" line="409"/>
         <source>It couldn&apos;t take the original&apos;s place, so a copy was saved.</source>
         <extracomment>Why Resize… saved a copy instead of replacing the original: the original couldn&apos;t be moved aside, or the smaller photo couldn&apos;t take its name (no permission, say)</extracomment>
         <translation type="unfinished">无法放到原件的位置，因此已存储副本。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="621"/>
+        <location filename="../src/bomresizer.cpp" line="619"/>
         <source>A file couldn&apos;t be moved in its folder.</source>
         <extracomment>Why Resize… couldn&apos;t do a photo: a file couldn&apos;t be moved in the photo&apos;s folder, for a reason the system didn&apos;t give (when it gives one, that is shown instead)</extracomment>
         <translation type="unfinished">无法在其文件夹中移动文件。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1132"/>
+        <location filename="../src/bomresizer.cpp" line="1130"/>
         <source>It isn&apos;t larger than the size chosen, so it was left as it is.</source>
         <translation type="unfinished">不大于所选大小，因此保持原样。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1140"/>
+        <location filename="../src/bomresizer.cpp" line="1138"/>
         <location filename="../src/qvcocoaresize.mm" line="101"/>
         <source>This photo couldn&apos;t be read.</source>
         <translation type="unfinished">无法读取此照片。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1165"/>
-        <location filename="../src/bomresizer.cpp" line="1209"/>
+        <location filename="../src/bomresizer.cpp" line="1163"/>
+        <location filename="../src/bomresizer.cpp" line="1207"/>
         <source>The copy couldn&apos;t be saved.</source>
         <translation type="unfinished">无法存储副本。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1171"/>
+        <location filename="../src/bomresizer.cpp" line="1169"/>
         <source>Saved without when and where it was taken, or the camera.</source>
         <extracomment>A note after Resize…: this photo was saved without its date, place and camera</extracomment>
         <translation type="unfinished">已存储，但不含拍摄日期、地点和相机信息。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1356"/>
         <source>The original couldn&apos;t go back to its name. Undo puts it back.</source>
         <extracomment>Why Resize… couldn&apos;t replace a photo: its original, moved aside to a hidden name beside it, couldn&apos;t take its own name again (the message lists where it is)</extracomment>
-        <translation type="unfinished">原件无法恢复原来的名称。撤销可将其放回。</translation>
+        <translation type="obsolete">原件无法恢复原来的名称。撤销可将其放回。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1379"/>
+        <location filename="../src/bomresizer.cpp" line="1289"/>
         <source>There is no Trash here.</source>
         <translation type="unfinished">此处没有废纸篓。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1439"/>
         <source>The Trash couldn&apos;t take the original, and it couldn&apos;t go back to its name. Undo puts it back.</source>
         <extracomment>Why Resize… couldn&apos;t replace a photo: the Trash refused its original, which couldn&apos;t take its own name again either (the message lists where it is)</extracomment>
-        <translation type="unfinished">废纸篓无法接收原件，原件也无法恢复原来的名称。撤销可将其放回。</translation>
+        <translation type="obsolete">废纸篓无法接收原件，原件也无法恢复原来的名称。撤销可将其放回。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1530"/>
+        <location filename="../src/bomresizer.cpp" line="1396"/>
         <source>Saved a Copy</source>
         <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
         <translation type="unfinished">已存储副本</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1533"/>
+        <location filename="../src/bomresizer.cpp" line="1399"/>
         <source>Saved %1 Copies</source>
         <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
         <translation type="unfinished">已存储 %1 个副本</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1537"/>
+        <location filename="../src/bomresizer.cpp" line="1403"/>
         <source>Couldn&apos;t resize it</source>
         <extracomment>The note when Resize… couldn&apos;t replace a photo, whose original Undo brings back</extracomment>
         <translation type="unfinished">无法调整大小</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1542"/>
+        <location filename="../src/bomresizer.cpp" line="1408"/>
         <source>Resized</source>
         <extracomment>The note after making a photo smaller in place of the original</extracomment>
         <translation type="unfinished">已调整大小</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1545"/>
+        <location filename="../src/bomresizer.cpp" line="1411"/>
         <source>Resized %1 Photos</source>
         <extracomment>The note after making several photos smaller in place of their originals</extracomment>
         <translation type="unfinished">已调整 %1 张照片的大小</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1552"/>
+        <location filename="../src/bomresizer.cpp" line="1418"/>
         <source>Couldn&apos;t use the Trash, so saved a copy</source>
         <extracomment>The note when the Trash couldn&apos;t take the original, so a smaller copy was saved beside it instead (nothing is replaced for good)</extracomment>
         <translation type="unfinished">无法使用废纸篓，因此已存储副本</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1555"/>
+        <location filename="../src/bomresizer.cpp" line="1421"/>
         <source>Couldn&apos;t use the Trash, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation type="unfinished">无法使用废纸篓，因此已存储 %1 个副本</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1560"/>
+        <location filename="../src/bomresizer.cpp" line="1426"/>
         <source>Couldn&apos;t replace it, so saved a copy</source>
         <extracomment>The note when the original couldn&apos;t be replaced for another reason than the Trash (a folder that can&apos;t swap files safely, no permission), so a smaller copy was saved</extracomment>
         <translation type="unfinished">无法替换原件，因此已存储副本</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1563"/>
+        <location filename="../src/bomresizer.cpp" line="1429"/>
         <source>Couldn&apos;t replace them, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation type="unfinished">无法替换原件，因此已存储 %1 个副本</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1567"/>
+        <location filename="../src/bomresizer.cpp" line="1433"/>
         <source>Resized %1, saved %2 as copies</source>
         <extracomment>The note when some photos were made smaller in place of their originals and others, whose originals couldn&apos;t be replaced, were saved as copies</extracomment>
         <translation type="unfinished">已调整 %1 张，%2 张存储为副本</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1574"/>
+        <location filename="../src/bomresizer.cpp" line="1440"/>
         <source>Couldn&apos;t undo it</source>
         <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">无法撤销</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1577"/>
+        <location filename="../src/bomresizer.cpp" line="1443"/>
         <source>Couldn&apos;t undo all of it</source>
         <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">无法全部撤销</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1583"/>
+        <location filename="../src/bomresizer.cpp" line="1449"/>
         <source>Try Again</source>
         <extracomment>The action on the note after an Undo that couldn&apos;t put everything back yet</extracomment>
         <translation type="unfinished">重试</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1589"/>
+        <location filename="../src/bomresizer.cpp" line="1455"/>
         <source>Couldn&apos;t resize %1.</source>
         <translation type="unfinished">无法调整 %1 的大小。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1590"/>
+        <location filename="../src/bomresizer.cpp" line="1456"/>
         <source>Couldn&apos;t resize %1 photos.</source>
         <translation type="unfinished">无法调整 %1 张照片的大小。</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1596"/>
+        <location filename="../src/bomresizer.cpp" line="1462"/>
         <source>Resize</source>
         <extracomment>The title of the message after Resize… with photos it couldn&apos;t do, or put back</extracomment>
         <translation type="unfinished">调整大小</translation>

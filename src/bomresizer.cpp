@@ -54,8 +54,7 @@ struct BomResizeRecord
     struct Original
     {
         QString source;
-        // Where the original is (in the Trash, or under a hidden name beside its photo's), and
-        // which file it is
+        // Where the original is (its item in the Trash, under its own name), and which file it is
         QString originalAt;
         QString originalIdentity;
         // The smaller photo put at the photo's name (empty when none is Bom's there), the file Bom
@@ -341,8 +340,7 @@ QString changingText()
 // Where something is that couldn't go back to its name, checked to be it
 QString originalAtText(const QString &name, const QString &path)
 {
-    //: Where the original of a photo Resize… couldn't put back is now (a hidden name beside it, or
-    //: the Trash)
+    //: Where the original of a photo Resize… couldn't put back is now (in the Trash)
     return BomResizer::tr("%1: its original is at %2").arg(name, native(path));
 }
 
@@ -1281,187 +1279,55 @@ void BomResizer::replaceWith(Run &run, const Item &item, QString temp, const QSt
         return;
     }
 
-    // The original back to its name from its hidden one: only while that still is it. Says where
-    // things are when it can't.
-    enum class Back { Done, Kept, Unknown };
-    const auto putBack = [&](const QString &backup) {
-        if (!calls.holds(backup, original)) {
-            run.result.recovery << uncheckedAtText(name, backup) << originalUnknownText(name);
-            return Back::Unknown;
-        }
-        const Moved moved = moveFile(calls, backup, item.source, original, Way::ToVisible);
-        if (moved == Moved::Yes)
-            return Back::Done;
-        if (moved == Moved::Unverified) {
-            run.result.recovery << uncheckedAtText(name, item.source) << originalUnknownText(name);
-            return Back::Unknown;
-        }
-        return Back::Kept;
-    };
-
-    // 3. The original steps aside to a hidden name beside it. One that can't move (no
-    //    permission) stays, and the smaller photo is a copy instead.
-    QString backup;
-    Moved aside = Moved::No;
-    for (int attempt = 0; attempt < 20 && backup.isEmpty(); ++attempt) {
-        const QString candidate = hiddenName(item.source, QStringLiteral("orig"));
-        if (candidate.isEmpty())
-            break;
-        FsStatus why = FsStatus::Failed;
-        aside = moveFile(calls, item.source, candidate, original, Way::ToHidden, &why);
-        if (aside != Moved::No)
-            backup = candidate;
-        else if (why != FsStatus::Taken)
-            break;
-    }
-    if (aside == Moved::No) {
-        saveCopy(run, item, temp, written, CopyReason::Other);
-        return;
-    }
-    if (aside == Moved::Unverified) {
-        // It left its name, but the file under the hidden one isn't it: another app stepped in
-        dropTemp(temp);
-        run.fail(name, changingText());
-        run.result.recovery << uncheckedAtText(name, backup) << originalUnknownText(name);
-        return;
-    }
-
-    // 4. The smaller photo takes the final name, checked to be the file written
-    const Moved placed = moveFile(calls, temp, output, written, Way::ToVisible);
-    if (placed == Moved::Yes)
-        releaseTemp(temp);
-    if (placed == Moved::Unverified) {
-        // What has the final name couldn't be checked to be the smaller photo: never taken for it.
-        // The original goes back to its name if that is free, or stays aside.
-        run.fail(name, changingText());
-        run.result.recovery << uncheckedAtText(name, output);
-        if (putBack(backup) == Back::Kept)
-            run.keepAside({ item.source, backup, original, QString(), QString(), QString() });
-        return;
-    }
-    if (placed == Moved::No) {
-        // It can't: the original goes back to its name, and the smaller photo is a copy
-        const Back back = putBack(backup);
-        if (back == Back::Done) {
-            saveCopy(run, item, temp, written, CopyReason::Other);
-            return;
-        }
-        dropTemp(temp);
-        if (back == Back::Kept) {
-            // It stays under its hidden name, said where, and Undo brings it back once its name is
-            // free
-            run.keepAside({ item.source, backup, original, QString(), QString(), QString() });
-            //: Why Resize… couldn't replace a photo: its original, moved aside to a hidden name
-            //: beside it, couldn't take its own name again (the message lists where it is)
-            run.fail(name, tr("The original couldn't go back to its name. Undo puts it back."));
-        } else {
-            run.fail(name, changingText());
-        }
-        return;
-    }
-
-    // 5. Still the original under its hidden name: something else there (a sync client's file,
-    //    say) never goes to the Trash and is never taken for the original. The smaller photo
-    //    keeps the photo's place, said where.
-    if (!calls.holds(backup, original)) {
-        run.fail(name, changingText());
-        run.result.recovery << uncheckedAtText(name, backup) << originalUnknownText(name);
-        if (calls.holds(output, written))
-            run.result.recovery << outputAtText(name, output);
-        return;
-    }
-
-    // 6. The original to the Trash
+    // 3. The original to the Trash from its own name, which the Trash keeps, and its folder as the
+    //    place to put it back to. One the Trash refuses stays as it is: nothing has changed, and
+    //    the smaller photo is a copy.
     QVCocoaFunctions::TrashResult trashed;
     if (run.trash)
-        trashed = run.trash(backup);
+        trashed = run.trash(item.source);
     else
         trashed.errorDescription = tr("There is no Trash here.");
     if (!trashed.success) {
-        // Everything back: the smaller photo off the final name (only while it is the one
-        // written), the original to its own (only while it is it); the smaller photo is a copy
-        QString again;
-        if (calls.holds(output, written)) {
-            const QString hidden = hiddenName(output, QStringLiteral("new"));
-            const Moved off = hidden.isEmpty()
-                    ? Moved::No
-                    : moveFile(calls, output, hidden, written, Way::ToHidden);
-            if (off == Moved::Yes) {
-                again = hidden;
-                holdTemp(calls, again, written);
-            } else if (off == Moved::Unverified) {
-                run.result.recovery << uncheckedAtText(name, hidden);
-            }
-        }
-        const Back back = putBack(backup);
-        if (back == Back::Done) {
-            if (!again.isEmpty()) {
-                saveCopy(run, item, again, written, CopyReason::Trash);
-            } else if (output != item.source && calls.holds(output, written)) {
-                // It stayed at its new name (a.jpg beside a.png): that is its copy
-                run.record->copies.append({ output, written, item.source });
-                run.result.copies += 1;
-                run.result.trashCopies += 1;
-                run.result.copyPaths << output;
-                run.result.copySources << item.source;
-            } else {
-                // Another file is where the smaller photo was: the photo is as it was
-                run.fail(name, changingText());
-            }
-            return;
-        }
-        // The original can't go back to its name: the smaller photo goes back to the final name
-        // (it holds the photo's place meanwhile)
-        QString outputAt = output;
-        if (!again.isEmpty()) {
-            const Moved home = moveFile(calls, again, output, written, Way::ToVisible);
-            if (home == Moved::Yes) {
-                releaseTemp(again);
-            } else if (home == Moved::Unverified) {
-                releaseTemp(again);
-                run.result.recovery << uncheckedAtText(name, output);
-                outputAt.clear();
-            } else {
-                // Kept where it is, for Undo
-                releaseTemp(again);
-                outputAt = again;
-            }
-        } else if (!calls.holds(output, written)) {
-            outputAt.clear();
-        }
-        if (back == Back::Kept) {
-            run.keepAside({ item.source, backup, original, outputAt.isEmpty() ? QString() : output,
-                            outputAt.isEmpty() ? QString() : written, outputAt });
-            //: Why Resize… couldn't replace a photo: the Trash refused its original, which couldn't
-            //: take its own name again either (the message lists where it is)
-            run.fail(
-                    name,
-                    tr("The Trash couldn't take the original, and it couldn't go back to its name. "
-                       "Undo puts it back."));
-        } else {
-            // The original's place is unknown: where the smaller photo is, checked, wherever it is
-            run.fail(name, changingText());
-            if (!outputAt.isEmpty())
-                run.result.recovery << outputAtText(name, outputAt);
-        }
+        saveCopy(run, item, temp, written, CopyReason::Trash);
         return;
+    }
+    // Which item it is in the Trash: the original, checked, so that only it ever comes back. One
+    // the Trash can't say, or whose place holds another file, is in the Trash for the person to
+    // find, and has no Undo; it is never said to be at a place not checked to hold it.
+    const bool inTrash =
+            !trashed.pathInTrash.isEmpty() && calls.holds(trashed.pathInTrash, original);
+    if (!inTrash) {
+        run.result.notes << failureLine(name, lookInTrashText());
+        if (!trashed.pathInTrash.isEmpty())
+            run.result.recovery << uncheckedAtText(name, trashed.pathInTrash);
     }
 
-    // 7. Which item it is in the Trash: the original, checked, so that only it ever comes back
-    run.result.replaced += 1;
-    run.result.replacedSources << item.source;
-    run.result.replacedOutputs << output;
-    if (!trashed.pathInTrash.isEmpty() && calls.holds(trashed.pathInTrash, original)) {
-        run.record->originals.append(
-                { item.source, trashed.pathInTrash, original, output, written, output });
+    // 4. The smaller photo takes the final name, never over another file, checked to be the file
+    //    written
+    const Moved placed = moveFile(calls, temp, output, written, Way::ToVisible);
+    if (placed == Moved::Yes) {
+        releaseTemp(temp);
+        run.result.replaced += 1;
+        run.result.replacedSources << item.source;
+        run.result.replacedOutputs << output;
+        if (inTrash) {
+            run.record->originals.append(
+                    { item.source, trashed.pathInTrash, original, output, written, output });
+        }
         return;
     }
-    // The Trash took it but can't say where, or what is at the place it gave can't be checked to
-    // be it: the smaller photo stays in its place, the original is in the Trash for the person to
-    // find, and no Undo
-    run.result.notes << failureLine(name, lookInTrashText());
-    if (!trashed.pathInTrash.isEmpty())
-        run.result.recovery << uncheckedAtText(name, trashed.pathInTrash);
+    // It couldn't: the original is in the Trash, said where, and Undo brings it back from there
+    if (inTrash)
+        run.keepAside(
+                { item.source, trashed.pathInTrash, original, QString(), QString(), QString() });
+    if (placed == Moved::Unverified) {
+        // What has the final name couldn't be checked to be the smaller photo: never taken for it
+        run.fail(name, changingText());
+        run.result.recovery << uncheckedAtText(name, output);
+        return;
+    }
+    // Another file took the name meanwhile (or no permission): the smaller photo is a copy
+    saveCopy(run, item, temp, written, CopyReason::Other);
 }
 
 void BomResizer::finish(const std::shared_ptr<Run> &doneRun)
@@ -1662,17 +1528,18 @@ BomResizer::UndoResult BomResizer::posedUndoLeft(const QString &photo, const QSt
                                            .arg(name, QLatin1String(what), QLatin1String(tag)));
     };
 
-    // As undoEntries answers: one put back; then an original under its hidden name whose name
-    // another file has, its smaller photo set aside; one whose place in the Trash holds another
-    // file; one the Trash keeps where Bom can't move it back from
+    // As undoEntries answers: one put back; then an original in the Trash that couldn't be moved
+    // back, its smaller photo set aside and unable to come back to the photo's name either; one
+    // whose place in the Trash holds another file; one the Trash keeps where Bom can't move it
+    // back from
     UndoResult result;
     result.undone = 1;
     result.left = 3;
     // An id no record has: Try Again shows, and does nothing
     result.retryId = ~quint64(0);
-    result.recovery << originalAtText(names.at(0), hidden(names.at(0), "orig", "1a2b3c4d"))
+    result.recovery << originalAtText(names.at(0), QDir(trash).filePath(names.at(0)))
                     << outputAtText(names.at(0), hidden(names.at(0), "aside", "5e6f7a8b"));
-    result.failures << failureLine(names.at(0), nameTakenText());
+    result.failures << failureLine(names.at(0), notMovedBackText());
     result.recovery << uncheckedAtText(names.at(1), QDir(trash).filePath(names.at(1)))
                     << originalUnknownText(names.at(1));
     result.recovery << originalAtText(names.at(2), QDir(trash).filePath(names.at(2)));
