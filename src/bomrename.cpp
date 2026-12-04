@@ -108,28 +108,23 @@ bool isEntry(const QString &path)
     return info.exists() || info.isSymLink();
 }
 
-// What a rename did: nothing (the file is still at from), moved it (it is at to), or moved it
-// where what is at to afterwards isn't seen to be it (so it is at neither, as far as is known)
-enum class Moved { No, Yes, Unverified };
-
-Moved renameFile(const QString &from, const QString &to, QString *error)
+bool renameFile(const QString &from, const QString &to, Temporary temporary, QString *error)
 {
-    bool moved = false;
-    const bool done = [&]() {
 #ifdef QV_BUILDING_TESTS
-        if (const RenameFunction &rename = renameForTests())
-            return rename(from, to, error);
+    if (const RenameFunction &rename = renameForTests())
+        return rename(from, to, error);
 #endif
-        return renameWithoutReplacing(from, to, error, &moved);
-    }();
-    if (done)
-        return Moved::Yes;
-    if (moved)
-        return Moved::Unverified;
-    // Said not to have moved, but gone from its name all the same (another app moved it, or a
-    // network volume did the rename and still said it failed): looked for at to, as if moved
-    return isEntry(from) ? Moved::No : Moved::Unverified;
+    return renameWithoutReplacing(from, to, temporary, error);
 }
+
+#ifndef Q_OS_WIN
+// The errors link() gives where a volume has no hard links (vfat and exFAT on Linux, msdos,
+// exFAT and SMB shares on macOS)
+bool hasNoHardLinks(int error)
+{
+    return error == EPERM || error == ENOTSUP || error == EOPNOTSUPP || error == ENOSYS;
+}
+#endif
 
 QString numberText(int number, int digits)
 {
@@ -325,11 +320,11 @@ QString sanitized(const QString &text)
     return made;
 }
 
-bool renameWithoutReplacing(const QString &from, const QString &to, QString *error, bool *moved)
+bool renameWithoutReplacing(const QString &from, const QString &to, Temporary temporary,
+                            QString *error)
 {
-    if (moved)
-        *moved = false;
 #ifdef Q_OS_WIN
+    Q_UNUSED(temporary)
     // MoveFileEx without MOVEFILE_REPLACE_EXISTING fails when the target exists. Extended-length
     // paths, as the image core uses, so long ones work too.
     const auto nativePath = [](const QString &path) {
@@ -344,11 +339,8 @@ bool renameWithoutReplacing(const QString &from, const QString &to, QString *err
     };
     const std::wstring source = nativePath(from);
     const std::wstring target = nativePath(to);
-    if (::MoveFileExW(source.c_str(), target.c_str(), 0)) {
-        if (moved)
-            *moved = true;
+    if (::MoveFileExW(source.c_str(), target.c_str(), 0))
         return true;
-    }
     if (error)
         *error = qt_error_string(int(::GetLastError()));
     return false;
@@ -365,47 +357,26 @@ bool renameWithoutReplacing(const QString &from, const QString &to, QString *err
 #  if defined(Q_OS_DARWIN)
         // One step that fails when the target exists (APFS, HFS+, most volumes)
         if (__builtin_available(macOS 10.12, *)) {
-            if (::renamex_np(source.constData(), target.constData(), RENAME_EXCL) == 0) {
-                if (moved)
-                    *moved = true;
+            if (::renamex_np(source.constData(), target.constData(), RENAME_EXCL) == 0)
                 return true;
-            }
             if (errno != ENOTSUP && errno != EINVAL)
                 return failed();
         }
 #  elif defined(Q_OS_LINUX) && defined(SYS_renameat2)
         if (::syscall(SYS_renameat2, AT_FDCWD, source.constData(), AT_FDCWD, target.constData(),
                       RENAME_NOREPLACE)
-            == 0) {
-            if (moved)
-                *moved = true;
+            == 0)
             return true;
-        }
         if (errno != EINVAL && errno != ENOSYS && errno != ENOTSUP)
             return failed();
 #  endif
     }
 
-    // A volume without it (FAT, exFAT, some network volumes), where refusing would leave no way
-    // to rename at all: a look right before the rename and another right after. Only a file
-    // appearing at the new name between the two could be replaced; one there after is seen. No
-    // hard link and unlink instead: an unlink can't be made to remove only the photo's name, so
-    // between a look and it another app's file, or the photo's last name, could go.
+    // A volume without it (NFS, FAT, exFAT, SMB): the photo as it is before it moves, to know it
+    // by right after
     struct stat photo;
     if (::lstat(source.constData(), &photo) != 0)
         return failed();
-    struct stat st;
-    if (::lstat(target.constData(), &st) == 0) {
-        errno = EEXIST;
-        return failed();
-    }
-    renameStep(RenameStep::Looked);
-    if (::rename(source.constData(), target.constData()) != 0)
-        return failed();
-    if (moved)
-        *moved = true;
-    renameStep(RenameStep::Renamed);
-    // The photo by its size and time (FAT gives a file another number when it is renamed)
 #  ifdef Q_OS_DARWIN
     const auto sameTime = [&photo](const struct stat &other) {
         return other.st_mtimespec.tv_sec == photo.st_mtimespec.tv_sec
@@ -417,12 +388,59 @@ bool renameWithoutReplacing(const QString &from, const QString &to, QString *err
                 && other.st_mtim.tv_nsec == photo.st_mtim.tv_nsec;
     };
 #  endif
-    if (::lstat(target.constData(), &st) == 0 && st.st_dev == photo.st_dev
-        && st.st_size == photo.st_size && sameTime(st))
-        return true;
-    if (error)
-        *error = changedWhileRenamingText();
-    return false;
+    // Whether the photo is at the new name: by its device, size and time, and its number where
+    // the volume keeps it (FAT gives a renamed file another one)
+    const auto arrived = [&](bool byNumber) {
+        struct stat st;
+        if (::lstat(target.constData(), &st) == 0 && st.st_dev == photo.st_dev
+            && (!byNumber || st.st_ino == photo.st_ino) && st.st_size == photo.st_size
+            && sameTime(st))
+            return true;
+        if (error)
+            *error = changedWhileRenamingText();
+        return false;
+    };
+
+    // Out of the hidden temporary name to one people see: a second name, which the system
+    // refuses where anything is, then the temporary name away. The only name ever removed is the
+    // renaming's own, never another app's file at the new name or the photo's last name.
+    if (temporary == Temporary::Source && renameMethod() != RenameMethod::Look) {
+        renameStep(RenameStep::Looked);
+        if (::link(source.constData(), target.constData()) == 0) {
+            renameStep(RenameStep::Linked);
+            if (::unlink(source.constData()) != 0) {
+                // It stays under its temporary name: the new name goes again, while it is still
+                // the photo's (another app's file put there meanwhile stays)
+                const int saved = errno;
+                struct stat st;
+                if (::lstat(target.constData(), &st) == 0 && st.st_dev == photo.st_dev
+                    && st.st_ino == photo.st_ino)
+                    ::unlink(target.constData());
+                errno = saved;
+                return failed();
+            }
+            renameStep(RenameStep::Renamed);
+            return arrived(true);
+        }
+        if (!hasNoHardLinks(errno))
+            return failed();
+    }
+
+    // Into the hidden temporary name (only the renaming's own unique name could be taken in
+    // between), or, on a volume without hard links either, out of it: a look right before the
+    // rename and another right after. Refusing would leave no way to rename at all there; only a
+    // file appearing at the new name between the two could be replaced, and one there after is
+    // seen.
+    struct stat st;
+    if (::lstat(target.constData(), &st) == 0) {
+        errno = EEXIST;
+        return failed();
+    }
+    renameStep(RenameStep::Looked);
+    if (::rename(source.constData(), target.constData()) != 0)
+        return failed();
+    renameStep(RenameStep::Renamed);
+    return arrived(false);
 #endif
 }
 
@@ -650,7 +668,7 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
     }
     // Each photo the preview showed still the one it was, unchanged, whether it is renamed or not
     // (by its size and time where the volume renumbers renamed files: an Undo on FAT)
-    const bool stableIds = hasStableFileIds(folder.absolutePath());
+    bool stableIds = hasStableFileIds(folder.absolutePath());
     for (const QList<Change> *list : { &changes, &unchanged }) {
         for (const Change &change : *list) {
             if (!isUnchanged(change.from, change.version, stableIds)) {
@@ -681,18 +699,19 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
         wanted.insert(key);
     }
 
-    // Where each photo is while it moves: the name it was last moved to (also by a rename that
-    // went through without the photo being seen there after), or listed in result.left
+    // Where each photo is while it moves: the name it was last seen at after a move, or listed in
+    // result.left
     enum class Where { Original, Temporary, New, Listed };
-    QVector<Where> where(int(changes.size()), Where::Original);
-    QStringList temporary;
-    // Whether what is at path is the photo of change i, as it was
+    const int count = int(changes.size());
+    QVector<Where> where(count, Where::Original);
+    QVector<QString> temporary(count);
+    // Whether what is at path is the photo of change i: the same file, changed or not (by its
+    // device and number; by its size and time where the volume renumbers renamed files)
     const auto holds = [&](int i, const QString &path) {
-        return isUnchanged(path, changes.at(i).version, stableIds);
+        return isSameFile(path, changes.at(i).version, stableIds);
     };
     // A photo that can't go back, listed with where it is: a place only when it is seen to hold
-    // the photo right then (after a failed move too: another app may have moved it on and put
-    // its own file there meanwhile), else no place, as it changed while it was being renamed
+    // the photo right then, else no place, as it changed while it was being renamed
     const auto list = [&](int i, const QString &place, const QString &error) {
         if (!place.isEmpty() && holds(i, place))
             result.left << Result::Left{ changes.at(i).from, place, error };
@@ -701,51 +720,75 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
                                          changedWhileRenamingText() };
         where[i] = Where::Listed;
     };
+    // Where a move left a photo: under the name it left, the one it went to, or neither seen
+    enum class Landed { Source, Target, Unknown };
+    // Moves the photo of change i between a name people see and a hidden temporary one (temporary
+    // says which is that), only from a name seen to hold it right before: the photo as it was,
+    // for a move forward (it may not have changed since), or the same file, for one back. Where
+    // it is afterwards is what is seen there, whatever the move said: at to if that holds it, at
+    // from if that does, else not known.
+    const auto move = [&](int i, const QString &from, const QString &to, Temporary temporary,
+                          QString *error, bool forward) {
+        if (forward ? !isUnchanged(from, changes.at(i).version, stableIds) : !holds(i, from)) {
+            if (error)
+                *error = changedWhileRenamingText();
+            return holds(i, from) ? Landed::Source : Landed::Unknown;
+        }
+        QString message;
+        const bool done = renameFile(from, to, temporary, &message);
+        // A volume that gives a renamed file another number without saying so (one that isn't
+        // FAT or exFAT): the photo is in the hidden name just made, with its device, size and
+        // time, under another number. Nothing else touches that name (§6.8), so from here on
+        // files are told by their size and time, as on FAT.
+        if (done && temporary == Temporary::Target && stableIds && !holds(i, to)) {
+            const QVImageCore::FileVersion there = QVImageCore::getFileVersion(to);
+            const QVImageCore::FileVersion &photo = changes.at(i).version;
+            if (there.size >= 0 && there.device == photo.device && there.size == photo.size
+                && there.modified == photo.modified)
+                stableIds = false;
+        }
+        if (holds(i, to))
+            return Landed::Target;
+        if (error)
+            *error = done ? changedWhileRenamingText() : message;
+        return holds(i, from) ? Landed::Source : Landed::Unknown;
+    };
     const auto putBack = [&]() {
         // The new names taken back to the temporary ones, which frees them for photos whose
         // original names they are. A photo that can't let go of its new name stays there.
         // Whatever is at a new name that isn't the photo any more isn't ours to move, and where
         // the photo went can't be told: no place is given for it.
-        for (int i = int(changes.size()) - 1; i >= 0; --i) {
+        for (int i = count - 1; i >= 0; --i) {
             if (where.at(i) != Where::New)
                 continue;
-            if (!holds(i, changes.at(i).to)) {
-                list(i, QString(), QString());
-                continue;
-            }
             QString error;
-            switch (renameFile(changes.at(i).to, temporary.at(i), &error)) {
-            case Moved::Yes:
-            case Moved::Unverified: // Looked at again before it moves on
+            switch (move(i, changes.at(i).to, temporary.at(i), Temporary::Target, &error, false)) {
+            case Landed::Target:
                 where[i] = Where::Temporary;
                 break;
-            case Moved::No:
+            case Landed::Source:
                 list(i, changes.at(i).to, error);
+                break;
+            case Landed::Unknown:
+                list(i, QString(), QString());
                 break;
             }
         }
         // Then every photo that can have its original name back, before any takes another name;
         // only from a place that still holds it, never another app's file put there meanwhile
-        QVector<QString> errors(int(changes.size()));
-        for (int i = int(changes.size()) - 1; i >= 0; --i) {
+        QVector<QString> errors(count);
+        for (int i = count - 1; i >= 0; --i) {
             if (where.at(i) != Where::Temporary)
                 continue;
-            if (!holds(i, temporary.at(i))) {
-                list(i, QString(), QString());
-                continue;
-            }
-            switch (renameFile(temporary.at(i), changes.at(i).from, &errors[i])) {
-            case Moved::Yes:
+            switch (move(i, temporary.at(i), changes.at(i).from, Temporary::Source, &errors[i],
+                         false)) {
+            case Landed::Target:
                 where[i] = Where::Original;
                 break;
-            case Moved::Unverified:
-                // Left its temporary name, and isn't seen under its own: back only if it is there
-                if (holds(i, changes.at(i).from))
-                    where[i] = Where::Original;
-                else
-                    list(i, QString(), QString());
+            case Landed::Source:
                 break;
-            case Moved::No:
+            case Landed::Unknown:
+                list(i, QString(), QString());
                 break;
             }
         }
@@ -754,59 +797,71 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
         // (each rename fails where a name is taken, and the next is tried). Only where no name
         // can be had does a photo stay under its hidden temporary name.
         QSet<QString> reserved;
-        for (int i = 0; i < changes.size(); ++i) {
+        for (int i = 0; i < count; ++i) {
             if (where.at(i) != Where::Original)
                 reserved.insert(nameKey(QFileInfo(changes.at(i).from).fileName()));
         }
-        for (int i = int(changes.size()) - 1; i >= 0; --i) {
+        for (int i = count - 1; i >= 0; --i) {
             if (where.at(i) != Where::Temporary)
                 continue;
-            if (!holds(i, temporary.at(i))) {
-                list(i, QString(), QString());
-                continue;
-            }
             const QStringList candidates =
                     QStringList(changes.at(i).to) + visibleNamesFor(folder, changes.at(i).from);
             QString now = temporary.at(i);
             for (const QString &candidate : candidates) {
                 if (reserved.contains(nameKey(QFileInfo(candidate).fileName())))
                     continue;
-                const Moved moved = renameFile(temporary.at(i), candidate, nullptr);
-                if (moved != Moved::No) {
+                const Landed landed =
+                        move(i, temporary.at(i), candidate, Temporary::Source, nullptr, false);
+                if (landed == Landed::Target)
                     now = candidate;
+                else if (landed == Landed::Unknown)
+                    now.clear();
+                if (landed != Landed::Source)
                     break;
-                }
             }
             list(i, now, errors.at(i));
         }
         result.incomplete = !result.left.isEmpty();
     };
 
-    // Each out of the way, under a name of its own. A rename that went through without the
-    // photo being seen at its new name still moved it: putting back starts from there.
-    for (int i = 0; i < changes.size(); ++i) {
-        const QString path = temporaryPath(folder, i, changes.at(i).from);
-        const Moved moved = renameFile(changes.at(i).from, path, &result.error);
-        if (moved != Moved::No) {
-            temporary << path;
-            where[i] = Where::Temporary;
-        }
-        if (moved != Moved::Yes) {
+    // Each out of the way, under a name of its own
+    for (int i = 0; i < count; ++i) {
+        // Still as it was right before its move: one that another app changed, replaced or took
+        // away after the checks above (while the photos before it moved) stops the renaming as
+        // those checks do, with the others put back and it untouched
+        if (!isUnchanged(changes.at(i).from, changes.at(i).version, stableIds)) {
             result.path = changes.at(i).from;
+            result.error = changedWhileRenamingText();
             putBack();
+            result.changedSince = !result.incomplete;
             return result;
         }
+        temporary[i] = temporaryPath(folder, i, changes.at(i).from);
+        const Landed landed = move(i, changes.at(i).from, temporary.at(i), Temporary::Target,
+                                   &result.error, true);
+        if (landed == Landed::Target) {
+            where[i] = Where::Temporary;
+            continue;
+        }
+        if (landed == Landed::Unknown)
+            list(i, QString(), QString());
+        result.path = changes.at(i).from;
+        putBack();
+        return result;
     }
     // Then each to its new name
-    for (int i = 0; i < changes.size(); ++i) {
-        const Moved moved = renameFile(temporary.at(i), changes.at(i).to, &result.error);
-        if (moved != Moved::No)
+    for (int i = 0; i < count; ++i) {
+        const Landed landed =
+                move(i, temporary.at(i), changes.at(i).to, Temporary::Source, &result.error, true);
+        if (landed == Landed::Target) {
             where[i] = Where::New;
-        if (moved != Moved::Yes) {
-            result.path = changes.at(i).from;
-            putBack();
-            return result;
+            continue;
         }
+        if (landed == Landed::Unknown)
+            list(i, QString(), QString());
+        result.path = changes.at(i).from;
+        putBack();
+        return result;
     }
     result.success = true;
     return result;
