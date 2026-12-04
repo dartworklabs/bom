@@ -4,6 +4,7 @@
 #include "photoresize.h"
 #include "qvcocoafunctions.h"
 
+#include <QFile>
 #include <QList>
 #include <QObject>
 #include <QStringList>
@@ -198,6 +199,13 @@ public:
     static bool sameFile(const QString &first, const QString &second, bool stableIds = true);
     // Renames from to to with the system's step that never replaces a file at to (see FileSystem)
     static bool exclusiveRename(const QString &from, const QString &to);
+    // Writes data to a new hidden file beside the file at beside (".bom-resize-XXXXXX.<suffix>"),
+    // with those permissions, and returns which file was written (see fileIdentity): on Unix from
+    // the open file, elsewhere from its name once closed (Windows sets the write time then). path
+    // gets its name when it was made; empty, with error, when it couldn't be written.
+    static QString writeHiddenFile(const QString &beside, const QString &suffix,
+                                   const QByteArray &data, QFile::Permissions permissions,
+                                   QString *path, QString *error);
     // Whether the volume of folder keeps a file's number when it is renamed (not FAT, exFAT)
     static bool hasStableFileIds(const QString &folder);
 

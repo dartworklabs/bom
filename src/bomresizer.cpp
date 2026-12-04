@@ -442,22 +442,45 @@ QString statIdentity(const struct stat &st)
 }
 #endif
 
+#ifdef Q_OS_UNIX
 // Which file an open file is (the one written, whatever its name has since)
 QString openFileIdentity(QFile &file)
 {
-#ifdef Q_OS_UNIX
     struct stat st;
     if (::fstat(file.handle(), &st) != 0 || S_ISDIR(st.st_mode))
         return {};
     return statIdentity(st);
-#else
-    return BomResizer::fileIdentity(file.fileName());
+}
 #endif
+
+#ifdef Q_OS_WIN
+// The extended-length form of a path, as the image core reads files with, so that paths beyond
+// MAX_PATH work too; one with a Win32 prefix (\\?\ or \\.\) as it is
+std::wstring longPath(const QString &path)
+{
+    QString text = QDir::toNativeSeparators(path);
+    if (!text.startsWith(QLatin1String("\\\\?\\")) && !text.startsWith(QLatin1String("\\\\.\\"))) {
+        text = QDir::toNativeSeparators(QDir::cleanPath(QFileInfo(path).absoluteFilePath()));
+        if (text.startsWith(QLatin1String("\\\\")))
+            text = QLatin1String("\\\\?\\UNC\\") + text.mid(2);
+        else
+            text = QLatin1String("\\\\?\\") + text;
+    }
+    return text.toStdWString();
+}
+#endif
+
+// The system's words for the last file system call that failed on this thread
+QString &lastSystemError()
+{
+    thread_local QString text;
+    return text;
 }
 
 #ifdef Q_OS_UNIX
 FsStatus statusOf(int error)
 {
+    lastSystemError() = qt_error_string(error);
     if (error == EEXIST || error == ENOTEMPTY)
         return FsStatus::Taken;
     if (error == EXDEV)
@@ -485,12 +508,13 @@ FsStatus systemExclusiveRename(const QString &from, const QString &to)
 #elif defined Q_OS_WIN
     // Without MOVEFILE_REPLACE_EXISTING it refuses a name that is taken, and without
     // MOVEFILE_COPY_ALLOWED it never copies
-    const QString source = native(QFileInfo(from).absoluteFilePath());
-    const QString target = native(QFileInfo(to).absoluteFilePath());
-    if (::MoveFileExW(reinterpret_cast<const wchar_t *>(source.utf16()),
-                      reinterpret_cast<const wchar_t *>(target.utf16()), 0))
+    const std::wstring source = longPath(from);
+    const std::wstring target = longPath(to);
+    if (::MoveFileExW(source.c_str(), target.c_str(), 0))
         return FsStatus::Done;
-    switch (::GetLastError()) {
+    const DWORD error = ::GetLastError();
+    lastSystemError() = qt_error_string(int(error));
+    switch (error) {
     case ERROR_ALREADY_EXISTS:
     case ERROR_FILE_EXISTS:
         return FsStatus::Taken;
@@ -590,14 +614,29 @@ Moved moveFile(const Calls &calls, const QString &from, const QString &to, const
     return looked();
 }
 
-// Whether a file can be given a name people see here without ever replacing another file: the
-// system's exclusive rename, or a hard link. Tried on this transaction's own hidden file (temp, of
-// that identity), which may end up under another hidden name (temp then says which).
-bool canMoveSafely(const Calls &calls, QString &temp, const QString &written)
+QString notMovedHereText()
 {
+    //: Why Resize… couldn't do a photo: a file couldn't be moved in the photo's folder, for a
+    //: reason the system didn't give (when it gives one, that is shown instead)
+    return BomResizer::tr("A file couldn't be moved in its folder.");
+}
+
+// Whether a file can be given a name people see here without ever replacing another file (the
+// system's exclusive rename, or a hard link), checked on this transaction's own hidden file (temp,
+// of that identity), which may end up under another hidden name (temp then says which). Only a
+// volume that has neither is Unsafe; a call that fails otherwise (no permission, the hidden file
+// gone, a path the system refuses) is Failed, with the system's words in why.
+enum class Safety { Safe, Unsafe, Failed };
+Safety canMoveSafely(const Calls &calls, QString &temp, const QString &written, QString *why)
+{
+    const auto failed = [why]() {
+        *why = lastSystemError().isEmpty() ? notMovedHereText() : lastSystemError();
+        return Safety::Failed;
+    };
+    lastSystemError().clear();
     const QString probe = hiddenName(temp, QStringLiteral("probe"));
     if (probe.isEmpty())
-        return false;
+        return failed();
     switch (calls.fs.exclusiveRename(temp, probe)) {
     case FsStatus::Done:
         if (calls.fs.exclusiveRename(probe, temp) != FsStatus::Done) {
@@ -605,24 +644,27 @@ bool canMoveSafely(const Calls &calls, QString &temp, const QString &written)
             temp = probe;
             holdTemp(calls, temp, written);
         }
-        return true;
+        return Safety::Safe;
     case FsStatus::Taken:
-        return true;
+        return Safety::Safe;
     case FsStatus::Unsupported:
         break;
     default:
-        return false;
+        return failed();
     }
+    lastSystemError().clear();
     switch (calls.fs.hardLink(temp, probe)) {
     case FsStatus::Done:
         // Another name of the same hidden file: removed now, or when the app quits
         if (!calls.fs.remove(probe))
             holdTemp(calls, probe, written);
-        return true;
+        return Safety::Safe;
     case FsStatus::Taken:
-        return true;
+        return Safety::Safe;
+    case FsStatus::Unsupported:
+        return Safety::Unsafe;
     default:
-        return false;
+        return failed();
     }
 }
 
@@ -908,6 +950,44 @@ bool BomResizer::sameFile(const QString &first, const QString &second, bool stab
     return a.at(0) == b.at(0) && a.at(2) == b.at(2) && a.at(3) == b.at(3);
 }
 
+QString BomResizer::writeHiddenFile(const QString &beside, const QString &suffix,
+                                    const QByteArray &data, QFile::Permissions permissions,
+                                    QString *path, QString *error)
+{
+    QString pattern =
+            QFileInfo(beside).absoluteDir().filePath(QStringLiteral(".bom-resize-XXXXXX"));
+    if (!suffix.isEmpty())
+        pattern += QLatin1Char('.') + suffix;
+    QTemporaryFile file(pattern);
+    file.setAutoRemove(false);
+    if (!file.open()) {
+        if (error)
+            *error = file.errorString();
+        return {};
+    }
+    if (path)
+        *path = file.fileName();
+    const bool wrote = file.write(data) == data.size() && file.flush();
+    file.setPermissions(permissions);
+    QString written;
+#ifdef Q_OS_UNIX
+    // From the open file: the one written, whatever has its name later
+    if (wrote)
+        written = openFileIdentity(file);
+#endif
+    const QString writeError = file.errorString();
+    file.close();
+#ifndef Q_OS_UNIX
+    // Windows sets the last write time once the handle that wrote is cleaned up: read it from the
+    // name after closing (Bom's own hidden names are outside what it guards against, spec §6.8)
+    if (wrote)
+        written = fileIdentity(file.fileName());
+#endif
+    if (written.isEmpty() && error)
+        *error = writeError;
+    return written;
+}
+
 bool BomResizer::exclusiveRename(const QString &from, const QString &to)
 {
     return systemExclusiveRename(from, to) == FsStatus::Done;
@@ -927,7 +1007,7 @@ bool BomResizer::hasStableFileIds(const QString &folder)
     return volume.f_type != 0x4d44 && volume.f_type != 0x2011BAB0;
 #  endif
 #elif defined Q_OS_WIN
-    const std::wstring path = native(QFileInfo(folder).absoluteFilePath()).toStdWString();
+    const std::wstring path = longPath(folder);
     wchar_t root[MAX_PATH + 1] = {};
     wchar_t type[MAX_PATH + 1] = {};
     if (!::GetVolumePathNameW(path.c_str(), root, MAX_PATH + 1)
@@ -1068,25 +1148,17 @@ void BomResizer::makeSmaller(Run &run, const Item &item)
         return;
     }
     const auto place = [&]() {
-        // Hidden, beside the photo, so taking its name is a rename on the same disk
-        const QFileInfo source(item.source);
-        QString pattern = source.absoluteDir().filePath(QStringLiteral(".bom-resize-XXXXXX"));
-        if (!item.suffix.isEmpty())
-            pattern += QLatin1Char('.') + item.suffix;
-        QTemporaryFile file(pattern);
-        file.setAutoRemove(false);
-        if (!file.open()) {
-            run.fail(name, file.errorString());
+        // Hidden, beside the photo, so taking its name is a rename on the same disk; read and
+        // written by whoever could the photo
+        QString temp;
+        QString writeError;
+        const QString written =
+                writeHiddenFile(item.source, item.suffix, data,
+                                QFileInfo(item.source).permissions(), &temp, &writeError);
+        if (temp.isEmpty()) {
+            run.fail(name, writeError);
             return;
         }
-        const QString temp = file.fileName();
-        const bool wrote = file.write(data) == data.size() && file.flush();
-        // Read and written by whoever could the photo; then which file was written, from the
-        // open file (whatever has its name later)
-        file.setPermissions(source.permissions());
-        const QString written = wrote ? openFileIdentity(file) : QString();
-        const QString writeError = file.errorString();
-        file.close();
         holdTemp(run.calls, temp, written.isEmpty() ? fileIdentity(temp) : written);
         if (written.isEmpty()) {
             dropTemp(temp);
@@ -1176,7 +1248,26 @@ void BomResizer::replaceWith(Run &run, const Item &item, QString temp, const QSt
         }
     }
 
-    // 1. Still the photo the window read, to its status change time. From here on this identity
+    // 1. Whether a file can take a visible name here without the risk of replacing another (once
+    //    per folder, on Bom's own hidden file); before the original is looked at, so that nothing
+    //    comes between that look and its move. Another failure is this photo's, with its reason.
+    bool safe = false;
+    const auto known = run.safeFolders.constFind(folderPath);
+    if (known != run.safeFolders.constEnd()) {
+        safe = known.value();
+    } else {
+        QString why;
+        const Safety safety = canMoveSafely(calls, temp, written, &why);
+        if (safety == Safety::Failed) {
+            dropTemp(temp);
+            run.fail(name, why);
+            return;
+        }
+        safe = safety == Safety::Safe;
+        run.safeFolders.insert(folderPath, safe);
+    }
+
+    // 2. Still the photo the window read, to its status change time. From here on this identity
     //    alone is the original, all through.
     const QString original = calls.identity(item.source);
     if (output.isEmpty() || original.isEmpty() || original != item.sourceIdentity) {
@@ -1184,13 +1275,8 @@ void BomResizer::replaceWith(Run &run, const Item &item, QString temp, const QSt
         run.fail(name, changedText());
         return;
     }
-
-    // 2. Only where a file can take a visible name without the risk of replacing another; else a
-    //    copy, and the original stays as it is
-    auto safe = run.safeFolders.constFind(folderPath);
-    if (safe == run.safeFolders.constEnd())
-        safe = run.safeFolders.insert(folderPath, canMoveSafely(calls, temp, written));
-    if (!safe.value()) {
+    // Where files can't be swapped safely, a copy, and the original stays as it is
+    if (!safe) {
         saveCopy(run, item, temp, written, CopyReason::Unsafe);
         return;
     }
@@ -1276,10 +1362,12 @@ void BomResizer::replaceWith(Run &run, const Item &item, QString temp, const QSt
 
     // 5. Still the original under its hidden name: something else there (a sync client's file,
     //    say) never goes to the Trash and is never taken for the original. The smaller photo
-    //    keeps the photo's place.
+    //    keeps the photo's place, said where.
     if (!calls.holds(backup, original)) {
         run.fail(name, changingText());
         run.result.recovery << uncheckedAtText(name, backup) << originalUnknownText(name);
+        if (calls.holds(output, written))
+            run.result.recovery << outputAtText(name, output);
         return;
     }
 
@@ -1351,8 +1439,9 @@ void BomResizer::replaceWith(Run &run, const Item &item, QString temp, const QSt
                     tr("The Trash couldn't take the original, and it couldn't go back to its name. "
                        "Undo puts it back."));
         } else {
+            // The original's place is unknown: where the smaller photo is, checked, wherever it is
             run.fail(name, changingText());
-            if (!outputAt.isEmpty() && outputAt != output)
+            if (!outputAt.isEmpty())
                 run.result.recovery << outputAtText(name, outputAt);
         }
         return;
