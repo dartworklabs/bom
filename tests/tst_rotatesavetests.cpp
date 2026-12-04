@@ -29,6 +29,7 @@
 
 #  include <fcntl.h>
 #  include <sys/stat.h>
+#  include <unistd.h>
 
 #  include <CoreFoundation/CoreFoundation.h>
 #  include <CoreGraphics/CoreGraphics.h>
@@ -1084,6 +1085,62 @@ void RotateSaveTests::undoAfterRotateThenDelete()
         window->rotateRight();
         QTRY_VERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
         QCOMPARE(readFile(photos.at(0)), other);
+        QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+        const QStringList left = QDir(folder).entryList(QDir::Files | QDir::Hidden);
+        QCOMPARE(left, QStringList({ "IMG_1.jpg", "IMG_2.jpg" }));
+        closeWindow(window);
+    }
+
+    // The same, but the other program rewrites the photo in place: other bytes of the same size,
+    // its modification time put back (only its change time moves). Bom still leaves it as that
+    // program wrote it, turned on screen only, and says so.
+    {
+        const QString folder = dataDir.filePath("inplacechange");
+        QVERIFY(QDir().mkpath(folder));
+        QStringList photos;
+        for (int i = 0; i < 2; ++i) {
+            const QString path = QDir(folder).filePath(QStringLiteral("IMG_%1.jpg").arg(i + 1));
+            QVERIFY(writeImageIOJpeg(path));
+            photos.append(QFileInfo(path).absoluteFilePath());
+        }
+        int previous = 0;
+        int now = 0;
+        QString error;
+        bool unsupported = false;
+        const QByteArray original = readFile(photos.at(0));
+        const QByteArray theirs = QVCocoaFunctions::reorientImageData(original, 0, 3, &previous,
+                                                                      &now, &error, &unsupported);
+        QCOMPARE(theirs.size(), original.size());
+        const QVImageCore::FileVersion version = QVImageCore::getFileVersion(photos.at(0));
+        QVCocoaFunctions::setBeforeReplaceForTests([&theirs](const QString &file, const QString &) {
+            const QByteArray nativeFile = QFile::encodeName(file);
+            struct stat st;
+            if (::stat(nativeFile.constData(), &st) != 0)
+                return false;
+            const int fd = ::open(nativeFile.constData(), O_WRONLY);
+            if (fd < 0)
+                return false;
+            const bool written = ::pwrite(fd, theirs.constData(), size_t(theirs.size()), 0)
+                    == ssize_t(theirs.size());
+            ::close(fd);
+            const struct timespec times[2] = { st.st_atimespec, st.st_mtimespec };
+            return written && ::utimensat(AT_FDCWD, nativeFile.constData(), times, 0) == 0;
+        });
+        const auto noHook = qScopeGuard([]() { QVCocoaFunctions::setBeforeReplaceForTests({}); });
+
+        MainWindow *window = showWindow();
+        QVERIFY(window);
+        auto *saver = window->findChild<BomRotationSaver *>();
+        saver->setWriter(&QVCocoaFunctions::saveOrientation);
+        saver->setCoalesceMsec(50);
+        QVERIFY(openPhoto(window, photos.at(0)));
+        window->rotateRight();
+        QTRY_VERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
+        QVERIFY(toastOf(window)->actionText().isEmpty());
+        // Its version alone can't tell; its bytes are theirs, turned as they turned it
+        QCOMPARE(QVImageCore::getFileVersion(photos.at(0)), version);
+        QCOMPARE(readFile(photos.at(0)), theirs);
+        QCOMPARE(imageIOOrientation(photos.at(0)), 3);
         QCOMPARE(shownCorner(window), QStringLiteral("blue"));
         const QStringList left = QDir(folder).entryList(QDir::Files | QDir::Hidden);
         QCOMPARE(left, QStringList({ "IMG_1.jpg", "IMG_2.jpg" }));

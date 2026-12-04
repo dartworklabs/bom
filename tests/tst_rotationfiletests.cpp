@@ -284,6 +284,7 @@ private slots:
     void lockedFileStaysAsItWas();
     void changedOrGoneFileStaysAsItWas();
     void changedBeforeTheReplaceStaysAsChanged();
+    void rewrittenInPlaceBeforeTheReplaceStaysAsRewritten();
     void failureBeforeTheReplaceLeavesTheFile();
     void endingBeforeTheReplaceLeavesTheFile();
     void linkTurnsThePhotoItLeadsTo();
@@ -625,6 +626,39 @@ void RotationFileTests::changedBeforeTheReplaceStaysAsChanged()
     // The copy was made beside it, and is gone
     QCOMPARE(QFileInfo(copySeen).absolutePath(), QFileInfo(path).absolutePath());
     QVERIFY(!QFile::exists(copySeen));
+}
+
+void RotationFileTests::rewrittenInPlaceBeforeTheReplaceStaysAsRewritten()
+{
+    // Another program rewrites the photo in place while its turned copy is made: other bytes, the
+    // same size, its modification time put back, so only its change time tells. The copy is
+    // dropped and the file stays as that program wrote it.
+    const QByteArray original = makePhoto(CFSTR("public.jpeg"), 1);
+    const QString path = photo(QStringLiteral("rewritten.jpg"), original);
+    const QVImageCore::FileVersion version = QVImageCore::getFileVersion(path);
+    int previous = 0;
+    int now = 0;
+    QString error;
+    bool unsupported = false;
+    const QByteArray theirs = QVCocoaFunctions::reorientImageData(original, 0, 3, &previous, &now,
+                                                                  &error, &unsupported);
+    QCOMPARE(theirs.size(), original.size());
+    QVERIFY(theirs != original);
+    bool rewritten = false;
+    QVCocoaFunctions::setBeforeReplaceForTests([&](const QString &file, const QString &) {
+        rewritten = rewriteInPlace(file, theirs);
+        return rewritten;
+    });
+
+    const SaveResult result = QVCocoaFunctions::saveOrientation(path, version, 1, 0);
+    QVERIFY(rewritten);
+    // Its version alone can't tell
+    QCOMPARE(QVImageCore::getFileVersion(path), version);
+    QCOMPARE(result.status, Status::Changed);
+    QCOMPARE(result.turns(), 0);
+    QVERIFY(readFile(path) == theirs);
+    QCOMPARE(readWithImageIO(readFile(path)).orientation, 3);
+    QCOMPARE(copiesIn(dir.path()), QStringList());
 }
 
 void RotationFileTests::failureBeforeTheReplaceLeavesTheFile()

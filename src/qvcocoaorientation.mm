@@ -188,6 +188,16 @@ bool sameStatus(const struct stat &a, const struct stat &b)
             && nanoseconds(a.st_ctimespec) == nanoseconds(b.st_ctimespec);
 }
 
+// Whether path still holds the very file read, untouched since: a regular file (not through a link
+// there, by its status alone, so a named pipe can't hold it up) with the same device, inode, size,
+// modification and change times. The change time also moves when another program rewrites it in
+// place and puts its modification time back.
+bool stillAsRead(const QByteArray &path, const struct stat &read)
+{
+    struct stat now;
+    return ::lstat(path.constData(), &now) == 0 && S_ISREG(now.st_mode) && sameStatus(now, read);
+}
+
 #ifdef QV_BUILDING_TESTS
 QVCocoaFunctions::BeforeReplace &beforeReplaceForTests()
 {
@@ -465,12 +475,13 @@ QVCocoaFunctions::saveOrientation(const QString &shownPath,
 #endif
 
     // Still the file read, by the way it was reached: the link (if it was one) still leads to it,
-    // or the path shown is still no link; and the file is still a regular file of the version
-    // read, not a link to one. Otherwise something else changed it meanwhile, and it stays so.
+    // or the path shown is still no link; and the file is still that regular file, untouched since
+    // it was read (change time included: a rewrite in place with its modification time put back
+    // counts), not a link to one. Otherwise something else changed it meanwhile, and it stays so.
     const bool sameWay = throughLink
             ? QFileInfo(shownPath).isSymLink() && QFileInfo(shownPath).canonicalFilePath() == path
             : !QFileInfo(shownPath).isSymLink();
-    if (!sameWay || versionNotFollowing(path) != version) {
+    if (!sameWay || !stillAsRead(nativePath, before)) {
         result.status = SaveResult::Status::Changed;
         result.detail = QStringLiteral("Changed while it was being turned");
         return result;
