@@ -221,6 +221,14 @@ set_tests_properties(TestPoseTestsContextPhoto PROPERTIES
 add_test(NAME TestPoseTestsContextEmpty COMMAND testposetests)
 set_tests_properties(TestPoseTestsContextEmpty PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=contextempty")
+# and Resize…: the sheet as chosen and its main button pressed, and the message after an Undo that
+# couldn't put everything back
+add_test(NAME TestPoseTestsResizeSheet COMMAND testposetests)
+set_tests_properties(TestPoseTestsResizeSheet PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=resizesheet")
+add_test(NAME TestPoseTestsResizeRecovery COMMAND testposetests)
+set_tests_properties(TestPoseTestsResizeRecovery PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=resizerecovery")
 
 # The empty window's guide, the shared glyphs and shadows, and no welcome dialog
 qview_add_test(emptyviewtests EmptyViewTests tst_emptyviewtests.cpp)

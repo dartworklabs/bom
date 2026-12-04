@@ -67,6 +67,17 @@ namespace {
 //                                 the first photo shows
 //   BOM_TEST_CONTEXT_MENU=empty   the empty window's right-click menu there, a second after the
 //                                 window opens, if it is still empty
+//   BOM_TEST_OPEN=resize          the Resize… sheet on the photo the app opened with, half a second
+//                                 after it shows
+//   BOM_TEST_RESIZE_SCOPE=folder  the sheet on "All N in Folder"
+//   BOM_TEST_RESIZE_SAVE=replace  the sheet with Replace the Original chosen
+//   BOM_TEST_RESIZE_ACCEPT=1      the sheet's main button pressed a second and a half after it
+//                                 opens (once it has read its photos): real files change, so only
+//                                 ever on copies
+//   BOM_TEST_RESIZE_RESULT=recovery
+//                                 instead of the sheet, what a real run shows after an Undo that
+//                                 couldn't put everything back (its note and message, with a posed
+//                                 sample of places and reasons): no file is read or moved
 struct TestPose
 {
     bool pinned = false;
@@ -76,6 +87,11 @@ struct TestPose
     bool loading = false;
     bool panelOpen = false;
     QString contextMenu;
+    bool openResize = false;
+    bool resizeFolder = false;
+    bool resizeReplace = false;
+    bool resizeAccept = false;
+    bool resizeRecovery = false;
 
     bool isSet() const
     {
@@ -98,6 +114,14 @@ const TestPose &testPose()
         read.loading = qEnvironmentVariable("BOM_TEST_LOADING") == QLatin1String("1");
         read.panelOpen = qEnvironmentVariable("BOM_TEST_PANEL") == QLatin1String("open");
         read.contextMenu = qEnvironmentVariable("BOM_TEST_CONTEXT_MENU");
+        read.openResize = qEnvironmentVariable("BOM_TEST_OPEN") == QLatin1String("resize");
+        read.resizeFolder =
+                qEnvironmentVariable("BOM_TEST_RESIZE_SCOPE") == QLatin1String("folder");
+        read.resizeReplace =
+                qEnvironmentVariable("BOM_TEST_RESIZE_SAVE") == QLatin1String("replace");
+        read.resizeAccept = qEnvironmentVariable("BOM_TEST_RESIZE_ACCEPT") == QLatin1String("1");
+        read.resizeRecovery =
+                qEnvironmentVariable("BOM_TEST_RESIZE_RESULT") == QLatin1String("recovery");
         return read;
     }();
     return pose;
@@ -567,6 +591,52 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
                     popUp();
             });
         }
+    }
+
+    // Resize… (see testPose), in the first window, half a second after its first photo shows: the
+    // sheet as chosen, or instead what an Undo that couldn't put everything back shows
+    static bool resizePosed = false;
+    if (!resizePosed && (testPose().openResize || testPose().resizeRecovery)) {
+        resizePosed = true;
+        const auto shown = std::make_shared<bool>(false);
+        connect(graphicsView, &QVGraphicsView::fileChanged, this, [this, shown]() {
+            if (*shown || !getCurrentFileDetails().isPixmapLoaded)
+                return;
+            *shown = true;
+            QTimer::singleShot(500, this, [this]() {
+                const TestPose &pose = testPose();
+                if (pose.resizeRecovery) {
+                    // As a real run answers: no file is read or moved
+                    const QVImageCore::FileDetails &details = getCurrentFileDetails();
+                    QStringList folder;
+                    for (const auto &file : details.folderFileInfoList)
+                        folder << file.absoluteFilePath;
+                    resizeUndone(
+                            BomResizer::posedUndoLeft(details.fileInfo.absoluteFilePath(), folder));
+                    return;
+                }
+                openResizeWindow();
+                auto *sheet = findChild<BomResizeWindow *>(QString(), Qt::FindDirectChildrenOnly);
+                if (!sheet)
+                    return;
+                if (pose.resizeFolder)
+                    sheet->setFolderMode(true);
+                if (pose.resizeReplace)
+                    sheet->setReplaceOriginal(true);
+                if (pose.resizeAccept) {
+                    // A second and a half on, as soon as it has read its photos
+                    auto *press = new QTimer(sheet);
+                    press->setInterval(200);
+                    connect(press, &QTimer::timeout, sheet, [sheet, press]() {
+                        if (!sheet->isReady() || !sheet->mainButton()->isEnabled())
+                            return;
+                        press->stop();
+                        sheet->mainButton()->click();
+                    });
+                    QTimer::singleShot(1500, press, [press]() { press->start(); });
+                }
+            });
+        });
     }
 #endif
 }

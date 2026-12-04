@@ -222,6 +222,11 @@ public:
     static QMessageBox *showDetails(const QString &text, const QStringList &lines, QWidget *parent);
     static void showFailures(const Result &result, QWidget *parent);
     static void showUndoFailures(const UndoResult &result, QWidget *parent);
+#ifdef QV_TEST_IDENTITY
+    // Builds for manual testing only: what an Undo that couldn't put everything back answers, in
+    // its own words, posed on photo and others of its folder (nothing is read or moved)
+    static UndoResult posedUndoLeft(const QString &photo, const QStringList &folder);
+#endif
 
     // Runs work on the threads Resize… uses (never waited for when the app quits), and its answer
     // on the GUI thread, unless the app is quitting

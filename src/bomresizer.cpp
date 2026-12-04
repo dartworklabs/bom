@@ -1639,3 +1639,44 @@ void BomResizer::showUndoFailures(const UndoResult &result, QWidget *parent)
     if (!lines.isEmpty())
         showDetails(undoLeftText(result), lines, parent);
 }
+
+#ifdef QV_TEST_IDENTITY
+BomResizer::UndoResult BomResizer::posedUndoLeft(const QString &photo, const QStringList &folder)
+{
+    // Three photos: the one showing, then others of its folder (or its name again)
+    QStringList names = { fileName(photo) };
+    for (const QString &path : folder) {
+        if (names.size() < 3 && path != photo)
+            names << fileName(path);
+    }
+    while (names.size() < 3)
+        names << names.constFirst();
+    const QString here = QFileInfo(photo).absolutePath();
+#  ifdef Q_OS_MACOS
+    const QString trash = QDir::homePath() + QStringLiteral("/.Trash");
+#  else
+    const QString trash = QDir::homePath() + QStringLiteral("/.local/share/Trash/files");
+#  endif
+    const auto hidden = [&here](const QString &name, const char *what, const char *tag) {
+        return QDir(here).filePath(QStringLiteral(".%1.bom-resize-%2-%3")
+                                           .arg(name, QLatin1String(what), QLatin1String(tag)));
+    };
+
+    // As undoEntries answers: one put back; then an original under its hidden name whose name
+    // another file has, its smaller photo set aside; one whose place in the Trash holds another
+    // file; one the Trash keeps where Bom can't move it back from
+    UndoResult result;
+    result.undone = 1;
+    result.left = 3;
+    // An id no record has: Try Again shows, and does nothing
+    result.retryId = ~quint64(0);
+    result.recovery << originalAtText(names.at(0), hidden(names.at(0), "orig", "1a2b3c4d"))
+                    << outputAtText(names.at(0), hidden(names.at(0), "aside", "5e6f7a8b"));
+    result.failures << failureLine(names.at(0), nameTakenText());
+    result.recovery << uncheckedAtText(names.at(1), QDir(trash).filePath(names.at(1)))
+                    << originalUnknownText(names.at(1));
+    result.recovery << originalAtText(names.at(2), QDir(trash).filePath(names.at(2)));
+    result.failures << failureLine(names.at(2), trashElsewhereText());
+    return result;
+}
+#endif
