@@ -115,12 +115,15 @@ bool isFileName(const QString &name);
 
 // Moves the file at from to to only if nothing is at to, never replacing another file, also one
 // that appears meanwhile: in one step where the system has it (renamex_np RENAME_EXCL on macOS,
-// renameat2 RENAME_NOREPLACE on Linux, MoveFileEx on Windows). Else a hard link, and the old name
-// unlinked only while both names are still the photo's (never another file's entry, never the
-// photo's last name). Else (no hard links either: FAT, exFAT, some network volumes) a look right
-// before the rename and right after: only a file appearing at to between the two could be
-// replaced. error gets the system's words, or changedWhileRenamingText(). What renaming does.
-bool renameWithoutReplacing(const QString &from, const QString &to, QString *error = nullptr);
+// renameat2 RENAME_NOREPLACE on Linux, MoveFileEx on Windows). On a volume without that (FAT,
+// exFAT, some network volumes), a look right before the rename and right after: only a file
+// appearing at to between the two could be replaced. Returns whether the file is at to, seen to
+// be it. moved says whether it left from: also true when the rename went through but what is at
+// to afterwards isn't the file (another app moved it on and put its own there), which then is
+// neither at from nor known to be at to. error gets the system's words, or
+// changedWhileRenamingText(). What renaming does.
+bool renameWithoutReplacing(const QString &from, const QString &to, QString *error = nullptr,
+                            bool *moved = nullptr);
 
 // "It changed while it was being renamed"
 QString changedWhileRenamingText();
@@ -135,12 +138,13 @@ bool isUnchanged(const QString &path, const QVImageCore::FileVersion &expected, 
 // without stable ones, the same size and modification time)
 bool isSameFile(const QString &path, const QVImageCore::FileVersion &expected, bool stableIds);
 
-// How renameWithoutReplacing goes about it, and where in it another app could step in
-enum class RenameMethod { Native, Link, Look };
-enum class RenameStep { Linked, Looked, Renamed };
+// How renameWithoutReplacing goes about it, and where in the look before and after another app
+// could step in (Unix: Windows has MoveFileEx alone)
+enum class RenameMethod { Native, Look };
+enum class RenameStep { Looked, Renamed };
 #ifdef QV_BUILDING_TESTS
-// For tests: the way to rename (as on a volume without the native one), something to do between
-// its steps (another app's move), and whether volumes keep file numbers (-1: as they say)
+// For tests: the way to rename (Look: as on a volume without the native one), something to do
+// between its steps (another app's move), and whether volumes keep file numbers (-1: as they say)
 void setRenameMethodForTests(RenameMethod method);
 void setRenameStepForTests(std::function<void(RenameStep)> hook);
 void setStableFileIdsForTests(int stable);
@@ -183,8 +187,9 @@ QList<Change> reversed(const QList<Change> &changes);
 struct Result
 {
     // A photo a failed rename couldn't put back under its own name, and where it is now: its new
-    // name, another visible name, or (where no name was free) a hidden temporary one; empty when
-    // where it is can't be told (what is at the name it went to isn't it any more)
+    // name, another visible name, or (where no name was free) a hidden temporary one, each seen
+    // to hold the photo right before it is given; empty when where it is can't be told (what is
+    // at the name it went to isn't it any more), error then changedWhileRenamingText()
     struct Left
     {
         QString original;
@@ -210,13 +215,17 @@ struct Result
 // its photo's folder, that each file, and each one in unchanged (the photos the preview showed
 // keeping their names), is still the version it was, and that each new name is free (but for
 // names the others give up): first each to a temporary name of its own, then each to its new
-// name, so names can swap or go round. Any failure puts back every name changed so far; a photo
-// that can't go back is left under its new name or another visible one rather than a hidden
-// temporary name, and is listed in the result.
+// name, so names can swap or go round. Any failure puts back every name changed so far, also
+// one whose rename went through but couldn't be seen to have, or said it failed while the file
+// left its name all the same (looked for at the new name); a photo is moved back only from a
+// place seen to hold it, and one that can't go back is left under its new name or another
+// visible one rather than a hidden temporary name, and is listed in the result.
 Result apply(const QList<Change> &changes, const QList<Change> &unchanged = {});
 
 #ifdef QV_BUILDING_TESTS
-// For tests: what renaming a file does instead of QFile::rename (null for that again)
+// For tests: what renaming a file does instead of renameWithoutReplacing (null for that again).
+// It says only whether it worked; when it says not, the file is taken to have moved if nothing
+// is at from any more, as for a real rename.
 using RenameFunction = std::function<bool(const QString &from, const QString &to, QString *error)>;
 void setRenameFunctionForTests(RenameFunction rename);
 #endif
