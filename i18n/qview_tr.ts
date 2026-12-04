@@ -526,7 +526,7 @@
 <context>
     <name>BomRenameWindow</name>
     <message>
-        <location filename="../src/bomrename.cpp" line="442"/>
+        <location filename="../src/bomrename.cpp" line="433"/>
         <source>It changed while it was being renamed</source>
         <extracomment>Why a photo couldn&apos;t be renamed: another app moved or replaced it, or put a file at its new name, while Bom was renaming it</extracomment>
         <translation type="unfinished">Yeniden adlandırılırken değişti</translation>
