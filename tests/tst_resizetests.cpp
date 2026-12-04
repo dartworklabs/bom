@@ -332,6 +332,7 @@ private slots:
     void photoWindowWaitsWhileASheetIsOpen();
     void photoWindowWaitsWhileUndoing();
     void photoWindowListsCopiesAtOnce();
+    void turnFromAnotherWindowIsReadBeforeTheJob();
     void koreanWords();
     void renderPreviews();
     // Last: once the app quits, nothing resizes again in this process
@@ -3544,6 +3545,64 @@ void ResizeTests::photoWindowListsCopiesAtOnce()
     QVERIFY(!QFile::exists(QDir(folder).filePath("IMG_1 (smaller).jpg")));
     QCOMPARE(window->getCurrentFileDetails().folderFileInfoList.size(), 2);
     QCOMPARE(bar->positionText(), QStringLiteral("1 / 2"));
+    closeWindow(window);
+}
+
+void ResizeTests::turnFromAnotherWindowIsReadBeforeTheJob()
+{
+    // Another window can turn the photo while Resize… is open on this one. Its turn goes into the
+    // file when the job starts, after the window read the photo: the window reads it again first
+    // (its turned size, and which file it is now), and the next press makes it smaller, rather
+    // than a job that finds the photo changed every time
+    BomRotationSaver::setWriterForTests(&turnPixels);
+    const auto noWriter = qScopeGuard([]() { BomRotationSaver::setWriterForTests({}); });
+    const QStringList photos = makeFolder("otherwindow", { QSize(1200, 800), QSize(1000, 800) });
+    QVERIFY(photos.size() == 2);
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    const auto openWindow = [&photos]() {
+        auto *window = new MainWindow;
+        window->resize(780, 560);
+        window->show();
+        if (!QTest::qWaitForWindowExposed(window))
+            return static_cast<MainWindow *>(nullptr);
+        window->findChild<BomToast *>()->setFadeDuration(0);
+        window->findChild<BomRotationSaver *>()->setCoalesceMsec(60000);
+        window->openFile(photos.at(0));
+        return window;
+    };
+    MainWindow *window = openWindow();
+    QVERIFY(window);
+    QTRY_VERIFY(window->getIsPixmapLoaded());
+    window->openResizeWindow();
+    BomResizeWindow *sheet = window->findChild<BomResizeWindow *>();
+    QVERIFY(sheet);
+    QTRY_VERIFY(sheet->isReady());
+    sheet->setPreset(Preset::Half);
+    QCOMPARE(sheet->presetValue(Preset::Half), QStringLiteral("600 × 400"));
+
+    MainWindow *other = openWindow();
+    QVERIFY(other);
+    QTRY_VERIFY(other->getIsPixmapLoaded());
+    auto *otherSaver = other->findChild<BomRotationSaver *>();
+    other->rotateRight();
+    QVERIFY(otherSaver->isBusy(photos.at(0)));
+
+    // The first press writes the turn and reads the photo again; nothing is made smaller yet
+    sheet->mainButton()->click();
+    QVERIFY(!otherSaver->isBusy(photos.at(0)));
+    QCOMPARE(QImage(photos.at(0)).size(), QSize(800, 1200));
+    auto *resizer = window->findChild<BomResizer *>();
+    QVERIFY(!resizer->isRunning());
+    QTRY_VERIFY(sheet->isReady());
+    QCOMPARE(sheet->presetValue(Preset::Half), QStringLiteral("400 × 600"));
+
+    // The next one does, as the photo is now
+    sheet->mainButton()->click();
+    auto *toast = window->findChild<BomToast *>();
+    QTRY_COMPARE(toast->text(), QStringLiteral("Saved a Copy"));
+    QVERIFY(!messageBoxShows());
+    QCOMPARE(QImage(QDir(folder).filePath("IMG_1 (smaller).jpg")).size(), QSize(400, 600));
+    closeWindow(other);
     closeWindow(window);
 }
 

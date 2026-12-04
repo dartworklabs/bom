@@ -659,6 +659,20 @@ void BomResizeWindow::readFolder()
     });
 }
 
+void BomResizeWindow::readAgain(const QStringList &changed)
+{
+    // Until then the main button waits, and then the window shows the photos as they are now
+    if (changed.contains(photo.path)) {
+        photoRead = false;
+        readSource();
+    }
+    if (folderMode) {
+        folderRead = false;
+        readFolder();
+    }
+    refresh();
+}
+
 void BomResizeWindow::setFolderMode(bool folder)
 {
     if (working)
@@ -726,13 +740,19 @@ void BomResizeWindow::start()
     BomResizer::Job job;
     job.replaceOriginals = current.replaceOriginal;
     const QList<Photo> photos = scopePhotos();
-    // No write of a turn comes between the job and these files (there is none waiting since they
-    // were read, as this window keeps the photo window from turning them)
+    // No write of a turn comes between the job and these files. This window keeps its photo
+    // window from turning them, but another window may have turned one since it was read: its turn
+    // goes into the file now, and that photo is read again (its new size, and which file it is
+    // now) before anything is made smaller, else the job would find it changed every time.
     if (settle) {
         QStringList paths;
         for (const Photo &each : photos)
             paths << each.path;
-        settle(paths);
+        const QStringList changed = settle(paths);
+        if (!changed.isEmpty()) {
+            readAgain(changed);
+            return;
+        }
     }
     for (const Photo &each : photos) {
         if (!changes(each))

@@ -414,6 +414,16 @@ bool BomRotationSaver::isBusy(const QString &path) const
     return it != photos.constEnd() && (it->hasPending || it->inFlight);
 }
 
+bool BomRotationSaver::isBusyAnywhere(const QString &path)
+{
+    const auto all = savers();
+    for (const BomRotationSaver *saver : all) {
+        if (saver->isBusy(path))
+            return true;
+    }
+    return false;
+}
+
 void BomRotationSaver::settleEverywhere(const QString &path)
 {
     const auto all = savers();
