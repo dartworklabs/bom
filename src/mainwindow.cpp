@@ -9,6 +9,7 @@
 #include "bomtheme.h"
 #include "bomtoast.h"
 #include "menusymbols.h"
+#include "bomresizewindow.h"
 #include "qvapplication.h"
 #include "qvcocoafunctions.h"
 
@@ -86,6 +87,17 @@ namespace {
 //                                 after a rename that couldn't put every photo back, from made-up
 //                                 lines (one of them Location unknown, more than the list shows at
 //                                 once); nothing is renamed. It opens the window by itself.
+//   BOM_TEST_OPEN=resize          the Resize… sheet on the photo the app opened with, half a second
+//                                 after it shows
+//   BOM_TEST_RESIZE_SCOPE=folder  the sheet on "All N in Folder"
+//   BOM_TEST_RESIZE_SAVE=replace  the sheet with Replace the Original chosen
+//   BOM_TEST_RESIZE_ACCEPT=1      the sheet's main button pressed a second and a half after it
+//                                 opens (once it has read its photos): real files change, so only
+//                                 ever on copies
+//   BOM_TEST_RESIZE_RESULT=recovery
+//                                 instead of the sheet, what a real run shows after an Undo that
+//                                 couldn't put everything back (its note and message, with a posed
+//                                 sample of places and reasons): no file is read or moved
 struct TestPose
 {
     bool pinned = false;
@@ -102,6 +114,11 @@ struct TestPose
     QString renameText;
     bool renameAccept = false;
     bool renameRecovery = false;
+    bool openResize = false;
+    bool resizeFolder = false;
+    bool resizeReplace = false;
+    bool resizeAccept = false;
+    bool resizeRecovery = false;
 
     bool isSet() const
     {
@@ -140,6 +157,14 @@ const TestPose &testPose()
                 isNumber && rule >= 0 && rule <= int(BomRename::Preset::DateName) ? rule : -1;
         read.renameText = qEnvironmentVariable("BOM_TEST_RENAME_TEXT");
         read.renameAccept = qEnvironmentVariable("BOM_TEST_RENAME_ACCEPT") == QLatin1String("1");
+        read.openResize = qEnvironmentVariable("BOM_TEST_OPEN") == QLatin1String("resize");
+        read.resizeFolder =
+                qEnvironmentVariable("BOM_TEST_RESIZE_SCOPE") == QLatin1String("folder");
+        read.resizeReplace =
+                qEnvironmentVariable("BOM_TEST_RESIZE_SAVE") == QLatin1String("replace");
+        read.resizeAccept = qEnvironmentVariable("BOM_TEST_RESIZE_ACCEPT") == QLatin1String("1");
+        read.resizeRecovery =
+                qEnvironmentVariable("BOM_TEST_RESIZE_RESULT") == QLatin1String("recovery");
         return read;
     }();
     return pose;
@@ -289,6 +314,28 @@ static QVCocoaFunctions::TrashResult moveFileToTrash(const QString &filePath)
 #  endif
 }
 #endif
+
+// Resize…'s Replace the Original puts originals in the Trash as deleting does: the macOS way (and
+// the tests' stand-in), else Qt's, which can't tell a location without a Trash from other failures
+static QVCocoaFunctions::TrashResult moveFileToTrashForResize(const QString &filePath)
+{
+#if defined COCOA_LOADED || defined QV_BUILDING_TESTS
+    return moveFileToTrash(filePath);
+#else
+    QVCocoaFunctions::TrashResult result;
+#  if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+    QFile file(filePath);
+    result.success = file.moveToTrash();
+    if (result.success)
+        result.pathInTrash = file.fileName();
+    else
+        result.errorDescription = file.errorString();
+#  else
+    result.trashUnsupported = true;
+#  endif
+    return result;
+#endif
+}
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
@@ -442,7 +489,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     contextMenu->addSeparator();
     actionManager.addCloneOfAction(contextMenu, "rotateleft");
     actionManager.addCloneOfAction(contextMenu, "rotateright");
-    // Resize… comes here, after the rotations (spec §6.15)
+    // Resize…, after the rotations (spec §6.15)
+    actionManager.addCloneOfAction(contextMenu, "resize");
     contextMenu->addSeparator();
     actionManager.addCloneOfAction(contextMenu, "rename");
     actionManager.addCloneOfAction(contextMenu, "copy");
@@ -469,6 +517,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     });
     // Its SF Symbols on macOS, also in its submenus as they open; they go on as it pops up
     ActionManager::keepMenuSymbols(contextMenu, false);
+
+    // Resize… (spec §6.15): its originals go to the Trash as deleting sends them
+    resizer = new BomResizer(this);
+    resizer->setTrash(&moveFileToTrashForResize);
+    connect(resizer, &BomResizer::finished, this, &MainWindow::resizeFinished);
+    connect(resizer, &BomResizer::undone, this, &MainWindow::resizeUndone);
 
     emptyContextMenu = new QMenu(this);
     emptyContextMenu->setObjectName("emptyContextMenu");
@@ -619,6 +673,52 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
                 return;
             *opened = true;
             QTimer::singleShot(500, this, [this]() { poseRename(); });
+        });
+    }
+
+    // Resize… (see testPose), in the first window, half a second after its first photo shows: the
+    // sheet as chosen, or instead what an Undo that couldn't put everything back shows
+    static bool resizePosed = false;
+    if (!resizePosed && (testPose().openResize || testPose().resizeRecovery)) {
+        resizePosed = true;
+        const auto shown = std::make_shared<bool>(false);
+        connect(graphicsView, &QVGraphicsView::fileChanged, this, [this, shown]() {
+            if (*shown || !getCurrentFileDetails().isPixmapLoaded)
+                return;
+            *shown = true;
+            QTimer::singleShot(500, this, [this]() {
+                const TestPose &pose = testPose();
+                if (pose.resizeRecovery) {
+                    // As a real run answers: no file is read or moved
+                    const QVImageCore::FileDetails &details = getCurrentFileDetails();
+                    QStringList folder;
+                    for (const auto &file : details.folderFileInfoList)
+                        folder << file.absoluteFilePath;
+                    resizeUndone(
+                            BomResizer::posedUndoLeft(details.fileInfo.absoluteFilePath(), folder));
+                    return;
+                }
+                openResizeWindow();
+                auto *sheet = findChild<BomResizeWindow *>(QString(), Qt::FindDirectChildrenOnly);
+                if (!sheet)
+                    return;
+                if (pose.resizeFolder)
+                    sheet->setFolderMode(true);
+                if (pose.resizeReplace)
+                    sheet->setReplaceOriginal(true);
+                if (pose.resizeAccept) {
+                    // A second and a half on, as soon as it has read its photos
+                    auto *press = new QTimer(sheet);
+                    press->setInterval(200);
+                    connect(press, &QTimer::timeout, sheet, [sheet, press]() {
+                        if (!sheet->isReady() || !sheet->mainButton()->isEnabled())
+                            return;
+                        press->stop();
+                        sheet->mainButton()->click();
+                    });
+                    QTimer::singleShot(1500, press, [press]() { press->start(); });
+                }
+            });
         });
     }
 #endif
@@ -2828,4 +2928,107 @@ QString MainWindow::getActionFilePath() const
 QColor MainWindow::getBackgroundColor() const
 {
     return customBackgroundColor.isValid() ? customBackgroundColor : BomTheme::palette().canvas;
+}
+
+void MainWindow::openResizeWindow()
+{
+    // A photo showing: not a file that couldn't be opened, nor an empty window
+    const auto &details = getCurrentFileDetails();
+    if (!details.isPixmapLoaded || details.errorData.hasError || resizer->isRunning()
+        || resizer->isUndoing())
+        return;
+
+    // Its turns still to be written go into its file first (spec §6.13): the window reads the
+    // file as it shows, at its turned size, and the job finds the file it read, not one a write
+    // replaced meanwhile. The photo as the window knows it follows the write.
+    rotationSaver->settle(details.fileInfo.absoluteFilePath());
+
+    // What the window knows already: nothing is read from the photo again to open it
+    BomResizeWindow::Source source;
+    PhotoResize::Photo &photo = source.photo;
+    photo.path = details.fileInfo.absoluteFilePath();
+    photo.fileName = details.fileInfo.fileName();
+    photo.baseName = details.fileInfo.completeBaseName();
+    photo.suffix = details.fileInfo.suffix();
+    photo.format = PhotoResize::normalizedFormat(details.format);
+    photo.size = details.orientationSwapsSize ? details.baseImageSize.transposed()
+                                              : details.baseImageSize;
+    photo.bytes = details.fileInfo.size();
+    const bool vector = photo.format == "svg" || photo.format == "svgz";
+    photo.resizable = !details.isMovieLoaded && !vector && !photo.size.isEmpty();
+    const QPixmap &pixmap = graphicsView->getLoadedPixmap();
+    if (!pixmap.isNull()) {
+        source.thumbnail =
+                pixmap.scaled(160, 160, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation)
+                        .toImage();
+    }
+    for (const auto &file : details.folderFileInfoList)
+        source.folder << file.absoluteFilePath;
+
+    auto *window = new BomResizeWindow(this, source, resizer);
+    // And so for the folder's photos before they are read, and for the job's before it starts
+    window->setSettle([this](const QStringList &paths) {
+        for (const QString &path : paths)
+            rotationSaver->settle(path);
+    });
+    window->open();
+}
+
+void MainWindow::resizeFinished(const BomResizer::Result &result)
+{
+    // The originals replaced aren't at their names any more: nothing of their turns is written
+    // there, and their turns' Undo is over (their writes were settled before the job)
+    for (const QString &source : result.replacedSources)
+        rotationSaver->forget(source);
+
+    // Nothing done: the Resize window, still open, says why
+    if (result.done() == 0 && !result.undoable)
+        return;
+
+    // A photo replaced while it shows: the smaller one now, under its new name if it has one
+    const QString shown = getCurrentFileDetails().fileInfo.absoluteFilePath();
+    const int replaced = static_cast<int>(result.replacedSources.indexOf(shown));
+    if (!shown.isEmpty() && replaced >= 0) {
+        const QString output = result.replacedOutputs.value(replaced);
+        if (output == shown)
+            graphicsView->reloadFile();
+        else
+            openFile(output);
+    }
+
+    const quint64 id = result.id;
+    showToast(BomResizer::doneText(result), result.undoable ? undoText() : QString(),
+              [this, id]() { resizer->undo(id); });
+
+    // What it couldn't do, or else to know: said once the Resize window has closed
+    if (!result.failures.isEmpty() || !result.notes.isEmpty() || !result.recovery.isEmpty())
+        QTimer::singleShot(0, this, [this, result]() { BomResizer::showFailures(result, this); });
+}
+
+void MainWindow::resizeUndone(const BomResizer::UndoResult &result)
+{
+    // A copy showing is gone: its photo instead. A smaller photo showing gave way to its original.
+    const QString shown = getCurrentFileDetails().fileInfo.absoluteFilePath();
+    if (!shown.isEmpty()) {
+        const int copy = static_cast<int>(result.removedCopies.indexOf(shown));
+        const int output = static_cast<int>(result.removedOutputs.indexOf(shown));
+        if (copy >= 0) {
+            openFile(result.copySources.value(copy));
+        } else if (output >= 0) {
+            const QString source = result.restoredSources.value(output);
+            if (source == shown)
+                graphicsView->reloadFile();
+            else
+                openFile(source);
+        }
+    }
+    if (result.left > 0) {
+        // What is left can be tried again (an original whose name is taken now, say), and where
+        // each such original is
+        const quint64 retry = result.retryId;
+        showToast(BomResizer::undoLeftText(result),
+                  retry != 0 ? BomResizer::tryAgainText() : QString(),
+                  [this, retry]() { resizer->undo(retry); });
+        BomResizer::showUndoFailures(result, this);
+    }
 }

@@ -12,6 +12,10 @@ set(TEST_SOURCES
     ../src/qvoptionsdialog.cpp
     ../src/bomsettingswindow.cpp
     ../src/bomcontrols.cpp
+    ../src/bomeditcontrols.cpp
+    ../src/photoresize.cpp
+    ../src/bomresizer.cpp
+    ../src/bomresizewindow.cpp
     ../src/qvapplication.cpp
     ../src/qvaboutdialog.cpp
     ../src/qvloadingindicator.cpp
@@ -39,7 +43,6 @@ set(TEST_SOURCES
     ../src/bomnotices.cpp
     ../src/bominfopanel.cpp
     ../src/photometadata.cpp
-    ../src/bomeditcontrols.cpp
     ../src/bomrename.cpp
     ../src/bomrenamewindow.cpp
     ../src/photorotation.cpp
@@ -61,6 +64,10 @@ elseif(UNIX AND NOT APPLE)
     if(NOT NO_X11)
         list(APPEND TEST_SOURCES ../src/qvlinuxx11functions.cpp)
     endif()
+endif()
+# Resize…'s ImageIO writer needs no window either
+if(APPLE AND NOT NO_COCOA)
+    list(APPEND TEST_SOURCES ../src/qvcocoaresize.mm)
 endif()
 
 # Add updatechecker if enabled
@@ -232,6 +239,14 @@ foreach(ROTATE_CASE rotatesaved rotateunsaved)
     set_tests_properties(TestPoseTests-${ROTATE_CASE} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=${ROTATE_CASE}")
 endforeach()
+# and Resize…: the sheet as chosen and its main button pressed, and the message after an Undo that
+# couldn't put everything back
+add_test(NAME TestPoseTestsResizeSheet COMMAND testposetests)
+set_tests_properties(TestPoseTestsResizeSheet PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=resizesheet")
+add_test(NAME TestPoseTestsResizeRecovery COMMAND testposetests)
+set_tests_properties(TestPoseTestsResizeRecovery PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BOM_TESTPOSE_CASE=resizerecovery")
 
 # The empty window's guide, the shared glyphs and shadows, and no welcome dialog
 qview_add_test(emptyviewtests EmptyViewTests tst_emptyviewtests.cpp)
@@ -327,6 +342,25 @@ endif()
 # still asks to delete at once. Against a stand-in Trash, offscreen without the Cocoa functions.
 qview_add_test(deletetests DeleteTests tst_deletetests.cpp HEADLESS)
 set_tests_properties(DeleteTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+# Resize… (spec §6.15): sizes, copy names, the work against a stand-in Trash (Undo, stopping, a
+# folder without a Trash) and the window, in English and Bom's Korean. It shows windows, so it runs
+# offscreen without the Cocoa functions (photos go through Qt's writer).
+qview_add_test(resizetests ResizeTests tst_resizetests.cpp HEADLESS)
+set_tests_properties(ResizeTests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+# Again where points are pixels, as on macOS: the window as captured, 460 wide
+add_test(NAME ResizeTests72 COMMAND resizetests)
+set_tests_properties(ResizeTests72 PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FONT_DPI=72")
+if(TARGET kocatalog)
+    add_dependencies(resizetests kocatalog)
+    target_compile_definitions(resizetests PRIVATE "KO_CATALOG_QM=\"${KO_CATALOG_QM}\"")
+endif()
+# ImageIO's smaller photos keep what the photo says (date taken, camera, place) and come out upright
+# at exactly their size; on photos the test writes, no windows
+if(APPLE AND NOT NO_COCOA)
+    qview_add_test(resizefiletests ResizeFileTests tst_resizefiletests.cpp HEADLESS)
+    target_link_libraries(resizefiletests PRIVATE "-framework CoreGraphics")
+endif()
 
 # Word of a newer version: no dialog, About as it was, and the empty window's notice after the
 # default app offer. Built as a build for manual testing (QV_TEST_IDENTITY), whose BOM_TEST_UPDATE

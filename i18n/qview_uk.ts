@@ -119,7 +119,7 @@
         <translation>Показати &amp;інформацію про файл</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="857"/>
+        <location filename="../src/actionmanager.cpp" line="861"/>
         <source>&amp;Share...</source>
         <translation type="unfinished">&amp;Поділитися...</translation>
     </message>
@@ -164,6 +164,12 @@
         <translation>П&amp;ерейменувати...</translation>
     </message>
     <message>
+        <location filename="../src/actionmanager.cpp" line="898"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3351"/>
+        <source>Re&amp;size...</source>
+        <translation type="unfinished">Змінити ро&amp;змір…</translation>
+    </message>
+    <message>
         <location filename="../src/actionmanager.cpp" line="731"></location>
         <source>Zoom &amp;In</source>
         <translation>&amp;Збільшити</translation>
@@ -194,12 +200,12 @@
         <translation>Повернути &amp;ліворуч</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="886"/>
+        <location filename="../src/actionmanager.cpp" line="929"/>
         <source>Flip &amp;Horizontal</source>
         <translation type="unfinished">Віддзеркалити по &amp;горизонталі</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="890"/>
+        <location filename="../src/actionmanager.cpp" line="933"/>
         <source>Flip &amp;Vertical</source>
         <translation type="unfinished">Віддзеркалити по &amp;вертикалі</translation>
     </message>
@@ -302,7 +308,7 @@
         <translation>&amp;Про Bom</translation>
     </message>
     <message>
-        <location filename="../src/actionmanager.cpp" line="979"/>
+        <location filename="../src/actionmanager.cpp" line="1022"/>
         <source>Bom on &amp;GitHub</source>
         <translation type="unfinished">Bom на &amp;GitHub</translation>
     </message>
@@ -384,38 +390,38 @@
 <context>
     <name>BomControlBar</name>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Previous</source>
         <translation type="unfinished">Попереднє</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Next</source>
         <translation type="unfinished">Наступне</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="709"/>
+        <location filename="../src/bomcontrolbar.cpp" line="710"/>
         <source>Rotate</source>
         <translation type="unfinished">Повернути</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <location filename="../src/bomcontrolbar.cpp" line="711"/>
         <source>Share</source>
         <translation type="unfinished">Поділитися</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <location filename="../src/bomcontrolbar.cpp" line="711"/>
         <source>Delete</source>
         <translation type="unfinished">Видалити</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="710"/>
+        <location filename="../src/bomcontrolbar.cpp" line="711"/>
         <source>Info</source>
         <translation type="unfinished">Інформація</translation>
     </message>
     <message>
-        <location filename="../src/bomcontrolbar.cpp" line="725"/>
-        <location filename="../src/bomcontrolbar.cpp" line="751"/>
+        <location filename="../src/bomcontrolbar.cpp" line="726"/>
+        <location filename="../src/bomcontrolbar.cpp" line="752"/>
         <source>%1 / %2</source>
         <extracomment>The photo&apos;s place among the photos in its folder, as in &quot;3 / 9&quot;</extracomment>
         <translation type="unfinished">%1 / %2</translation>
@@ -424,32 +430,32 @@
 <context>
     <name>BomEmptyView</name>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="261"/>
+        <location filename="../src/bomemptyview.cpp" line="234"/>
         <source>No recent photos</source>
         <translation type="unfinished">Немає нещодавніх фото</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="785"/>
+        <location filename="../src/bomemptyview.cpp" line="759"/>
         <source>Drag a photo here.</source>
         <translation type="unfinished">Перетягніть фото сюди.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="786"/>
+        <location filename="../src/bomemptyview.cpp" line="760"/>
         <source>Or pick one to open.</source>
         <translation type="unfinished">Або виберіть, яке відкрити.</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="791"/>
+        <location filename="../src/bomemptyview.cpp" line="765"/>
         <source>Open Photo</source>
         <translation type="unfinished">Відкрити фото</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="795"/>
+        <location filename="../src/bomemptyview.cpp" line="769"/>
         <source>Recent</source>
         <translation type="unfinished">Нещодавні</translation>
     </message>
     <message>
-        <location filename="../src/bomemptyview.cpp" line="797"/>
+        <location filename="../src/bomemptyview.cpp" line="771"/>
         <source>Photos you opened recently</source>
         <translation type="unfinished">Нещодавно відкриті фото</translation>
     </message>
@@ -536,6 +542,7 @@
         <location filename="../src/bomrenamewindow.cpp" line="48"/>
         <location filename="../src/bomrenamewindow.cpp" line="53"/>
         <location filename="../src/bomrenamewindow.cpp" line="578"/>
+        <location filename="../tests/tst_renametests.cpp" line="3212"/>
         <source>Rename</source>
         <extracomment>The Rename… window&apos;s title, and its main button when it renames one photo</extracomment>
         <translation type="unfinished">Перейменувати</translation>
@@ -550,6 +557,7 @@
     <message numerus="yes">
         <location filename="../src/bomrenamewindow.cpp" line="65"/>
         <location filename="../src/bomrenamewindow.cpp" line="364"/>
+        <location filename="../tests/tst_renametests.cpp" line="3216"/>
         <source>All %n in Folder</source>
         <extracomment>The Rename… window&apos;s choice of what to rename: every photo in the photo&apos;s folder</extracomment>
         <translation type="unfinished">
@@ -650,6 +658,7 @@
     </message>
     <message>
         <location filename="../src/bomrenamewindow.cpp" line="175"/>
+        <location filename="../tests/tst_renametests.cpp" line="3219"/>
         <source>Same name</source>
         <extracomment>A tag on a line of the Rename… window&apos;s list whose new name another photo would get too</extracomment>
         <translation type="unfinished">Та сама назва</translation>
@@ -662,18 +671,21 @@
     </message>
     <message>
         <location filename="../src/bomrenamewindow.cpp" line="194"/>
+        <location filename="../tests/tst_renametests.cpp" line="3220"/>
         <source>Add a Number</source>
         <extracomment>The fix offered when names would clash in the Rename… window: a number after each name</extracomment>
         <translation type="unfinished">Додати номер</translation>
     </message>
     <message>
         <location filename="../src/bomrenamewindow.cpp" line="231"/>
+        <location filename="../tests/tst_renametests.cpp" line="3222"/>
         <source>Copy List</source>
         <extracomment>Copies the list of photos a failed rename couldn&apos;t put back, and where each one is now</extracomment>
         <translation type="unfinished">Копіювати список</translation>
     </message>
     <message>
         <location filename="../src/bomrenamewindow.cpp" line="252"/>
+        <location filename="../tests/tst_renametests.cpp" line="3221"/>
         <source>Cancel</source>
         <extracomment>The Rename… window&apos;s button that closes it without renaming anything</extracomment>
         <translation type="unfinished">Скасувати</translation>
@@ -702,6 +714,7 @@
     </message>
     <message numerus="yes">
         <location filename="../src/bomrenamewindow.cpp" line="507"/>
+        <location filename="../tests/tst_renametests.cpp" line="3218"/>
         <source>%n will change</source>
         <extracomment>Over the Rename… window&apos;s list: how many photos get a new name</extracomment>
         <translation type="unfinished">
@@ -740,6 +753,7 @@
     </message>
     <message numerus="yes">
         <location filename="../src/bomrenamewindow.cpp" line="576"/>
+        <location filename="../tests/tst_renametests.cpp" line="3214"/>
         <source>Rename %n</source>
         <extracomment>The Rename… window&apos;s main button for the folder&apos;s photos</extracomment>
         <translation type="unfinished">
@@ -777,6 +791,523 @@
         <source>Location unknown</source>
         <extracomment>In the list of photos a failed rename couldn&apos;t put back, in place of where a photo is when that can&apos;t be told</extracomment>
         <translation type="unfinished">Розташування невідоме</translation>
+    </message>
+</context>
+<context>
+    <name>BomResizeWindow</name>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="36"/>
+        <source>Long Edge 2048</source>
+        <extracomment>A size choice: the photo&apos;s long edge becomes 2048 pixels</extracomment>
+        <translation type="unfinished">Довга сторона 2048</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="39"/>
+        <source>Long Edge 1080</source>
+        <extracomment>A size choice: the photo&apos;s long edge becomes 1080 pixels</extracomment>
+        <translation type="unfinished">Довга сторона 1080</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="42"/>
+        <source>Half Size</source>
+        <extracomment>A size choice: half as wide and half as high</extracomment>
+        <translation type="unfinished">Половина розміру</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="45"/>
+        <source>Custom</source>
+        <extracomment>A size choice with a number field: a long edge in pixels, or a percentage</extracomment>
+        <translation type="unfinished">Власний</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="133"/>
+        <location filename="../src/bomresizewindow.cpp" line="573"/>
+        <source>Resize</source>
+        <extracomment>The Resize window&apos;s main button, making the photo smaller in place of the original</extracomment>
+        <translation type="unfinished">Змінити розмір</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="174"/>
+        <source>This Photo</source>
+        <extracomment>The Resize window&apos;s choice between the photo showing and all photos in its folder</extracomment>
+        <translation type="unfinished">Це фото</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="174"/>
+        <source>All %1 in Folder</source>
+        <translation type="unfinished">Усі %1 у теці</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="176"/>
+        <source>Photos</source>
+        <translation type="unfinished">Фото</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="200"/>
+        <source>Custom Size</source>
+        <extracomment>The number field of the size typed in (accessible name)</extracomment>
+        <translation type="unfinished">Власний розмір</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="202"/>
+        <source>px</source>
+        <extracomment>Units of the custom size: pixels</extracomment>
+        <translation type="unfinished">px</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="205"/>
+        <source>Unit</source>
+        <extracomment>The custom size&apos;s unit, pixels or percent</extracomment>
+        <translation type="unfinished">Одиниця</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="224"/>
+        <location filename="../src/bomresizewindow.cpp" line="869"/>
+        <source>Original</source>
+        <extracomment>The kind of file a smaller photo is saved as: as the photo is, or JPEG
+----------
+The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for one photo)</extracomment>
+        <translation type="unfinished">Як є</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="226"/>
+        <source>File Type</source>
+        <translation type="unfinished">Тип файлу</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>Best</source>
+        <extracomment>JPEG quality: 95, 85 and 70</extracomment>
+        <translation type="unfinished">Найкраща</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>High</source>
+        <translation type="unfinished">Висока</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="228"/>
+        <source>Medium</source>
+        <translation type="unfinished">Середня</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="230"/>
+        <source>Quality</source>
+        <translation type="unfinished">Якість</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="246"/>
+        <source>Save a Copy</source>
+        <translation type="unfinished">Зберегти копію</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="248"/>
+        <source>Replace the Original</source>
+        <translation type="unfinished">Замінити оригінал</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="252"/>
+        <source>Original goes to Recycle Bin</source>
+        <extracomment>The original photo, replaced by a smaller one, goes to the Recycle Bin (Windows)</extracomment>
+        <translation type="unfinished">Оригінал — до Кошика</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="255"/>
+        <source>Original goes to Trash</source>
+        <extracomment>The original photo, replaced by a smaller one, goes to the Trash</extracomment>
+        <translation type="unfinished">Оригінал — до Смітника</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="266"/>
+        <source>Where the Trash can&apos;t take an original, it stays and a copy is saved instead.</source>
+        <extracomment>Under the Save choices while Replace the Original is chosen: nothing is ever replaced for good</extracomment>
+        <translation type="unfinished">Якщо Смітник не може прийняти оригінал, він лишається, а натомість зберігається копія.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="285"/>
+        <location filename="../src/bomresizewindow.cpp" line="943"/>
+        <source>Cancel</source>
+        <translation>Скасувати</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="313"/>
+        <source>Size</source>
+        <extracomment>Headings of the Resize window&apos;s sections</extracomment>
+        <translation type="unfinished">Розмір</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="317"/>
+        <source>Format</source>
+        <translation type="unfinished">Формат</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="321"/>
+        <source>Save As</source>
+        <translation type="unfinished">Зберегти як</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="338"/>
+        <location filename="../src/bomresizewindow.cpp" line="749"/>
+        <source>Making it smaller…</source>
+        <extracomment>The Resize window while it works on several photos: &quot;3 of 10&quot;</extracomment>
+        <translation type="unfinished">Зменшення…</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="339"/>
+        <location filename="../src/bomresizewindow.cpp" line="750"/>
+        <source>%1 of %2</source>
+        <translation type="unfinished">%1 з %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="440"/>
+        <source>1 photo</source>
+        <extracomment>One photo, as in &quot;1 photo in “Jeju Trip”&quot;</extracomment>
+        <translation type="unfinished">1 фото</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="443"/>
+        <source>%1 photos</source>
+        <extracomment>A number of photos, as in &quot;10 photos in “Jeju Trip”&quot;</extracomment>
+        <translation type="unfinished">%1 фото</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="482"/>
+        <location filename="../src/bomresizewindow.cpp" line="545"/>
+        <source>Already smaller</source>
+        <extracomment>A size choice that wouldn&apos;t make the photo smaller (it is never made larger)</extracomment>
+        <translation type="unfinished">Уже менше</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="487"/>
+        <source>Up to %1</source>
+        <extracomment>The largest size a choice gives the folder&apos;s photos: &quot;Up to 2048 × 1152&quot;</extracomment>
+        <translation type="unfinished">До %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="564"/>
+        <source>about %1</source>
+        <extracomment>About how big the smaller photo (or photos) will be: &quot;about 250.3 kB&quot;</extracomment>
+        <translation type="unfinished">близько %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="576"/>
+        <source>Resize %1</source>
+        <extracomment>The main button for several photos, made smaller in place of their originals</extracomment>
+        <translation type="unfinished">Зменшити %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="580"/>
+        <source>Save Copy</source>
+        <extracomment>The Resize window&apos;s main button, saving a smaller copy beside the photo</extracomment>
+        <translation type="unfinished">Зберегти копію</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="583"/>
+        <source>Save %1 Copies</source>
+        <extracomment>The main button for several photos, each saved as a smaller copy beside it</extracomment>
+        <translation type="unfinished">Зберегти копії: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="783"/>
+        <source>%1 in “%2”</source>
+        <extracomment>The Resize window&apos;s header for a folder: &quot;10 photos in “Jeju Trip”&quot;</extracomment>
+        <translation type="unfinished">%1 у «%2»</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="818"/>
+        <source>Moving pictures and drawings can&apos;t be resized.</source>
+        <extracomment>Under the sizes, for an animated image or a drawing (SVG), whose size can&apos;t change</extracomment>
+        <translation type="unfinished">Анімовані зображення й малюнки не можна зменшити.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="830"/>
+        <source>%1 already small enough, left as is</source>
+        <extracomment>Under the sizes, for the folder&apos;s photos the choice wouldn&apos;t make smaller</extracomment>
+        <translation type="unfinished">%1 вже досить малі й лишаються як є</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="834"/>
+        <source>%1 can&apos;t be resized, left as is</source>
+        <extracomment>Under the sizes, for the folder&apos;s animated images and drawings (SVG)</extracomment>
+        <translation type="unfinished">%1 не можна зменшити, вони лишаються як є</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="869"/>
+        <source>Original (%1)</source>
+        <translation type="unfinished">Як є (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="885"/>
+        <source>Bom can&apos;t save %1 files, so it&apos;s saved as JPEG.</source>
+        <extracomment>Under the kind of file, for one photo of a kind Bom can&apos;t write (&quot;WEBP&quot;)</extracomment>
+        <translation type="unfinished">Bom не може зберігати файли %1, тому фото зберігається в JPEG.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="888"/>
+        <source>%1 can&apos;t be saved in their own format, so they&apos;re saved as JPEG.</source>
+        <extracomment>Under the kind of file, for the folder&apos;s photos of kinds Bom can&apos;t write</extracomment>
+        <translation type="unfinished">Фото (%1) не можна зберегти в їхньому форматі, тому вони зберігаються в JPEG.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="917"/>
+        <source>On this system, smaller photos don&apos;t keep when and where they were taken, or the camera.</source>
+        <extracomment>Under the Save choices on Windows and Linux, whose image writer keeps no metadata</extracomment>
+        <translation type="unfinished">У цій системі зменшені фото не зберігають дату й місце зйомки та камеру.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="923"/>
+        <source>%1 won&apos;t keep when and where they were taken, or the camera.</source>
+        <extracomment>Under the Save choices, for the folder&apos;s photos whose metadata ImageIO can&apos;t read (macOS)</extracomment>
+        <translation type="unfinished">Фото (%1) не збережуть дату, місце зйомки та камеру.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="926"/>
+        <source>This photo won&apos;t keep when and where it was taken, or the camera.</source>
+        <extracomment>The same for one photo</extracomment>
+        <translation type="unfinished">Це фото не збереже дату, місце зйомки та камеру.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizewindow.cpp" line="943"/>
+        <source>Stop</source>
+        <extracomment>Stops the resizing under way, leaving every photo as it was</extracomment>
+        <translation type="unfinished">Зупинити</translation>
+    </message>
+    <message>
+        <location filename="../src/photoresize.cpp" line="184"/>
+        <source>smaller</source>
+        <extracomment>Goes in the name of a smaller copy of a photo, in brackets after the photo&apos;s own name: &quot;IMG_4203 (smaller).jpg&quot;, then &quot;IMG_4203 (smaller 2).jpg&quot; if that name is taken</extracomment>
+        <translation type="unfinished">менше</translation>
+    </message>
+</context>
+<context>
+    <name>BomResizer</name>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="330"/>
+        <source>It changed since Resize… read it, so it was left as it is.</source>
+        <extracomment>Why Resize… left a photo as it was: it changed after the window read it</extracomment>
+        <translation type="unfinished">Фото змінилося після того, як «Змінити розмір» його прочитало, тому лишилося як є.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="337"/>
+        <source>It changed while Resize… was working on it.</source>
+        <extracomment>Why Resize… couldn&apos;t finish a photo: another app changed or moved one of its files while Resize… was working on it (the message lists what is where)</extracomment>
+        <translation type="unfinished">Його змінено, поки «Змінити розмір» працював із ним.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="344"/>
+        <source>%1: its original is at %2</source>
+        <extracomment>Where the original of a photo Resize… couldn&apos;t put back is now (in the Trash)</extracomment>
+        <translation type="unfinished">%1: оригінал у %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="350"/>
+        <source>%1: its smaller photo is at %2</source>
+        <extracomment>Where the smaller photo made by Resize… is now, when Undo couldn&apos;t put things back</extracomment>
+        <translation type="unfinished">%1: зменшене фото у %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="357"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3333"/>
+        <source>%1: a file Bom couldn&apos;t check is at %2</source>
+        <extracomment>A file Resize… found where it expected one of its own (the original or the smaller photo), but that isn&apos;t that file as far as Bom can tell: it is never treated as the photo&apos;s</extracomment>
+        <translation type="unfinished">%1: у %2 є файл, який Bom не зміг перевірити</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="363"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3331"/>
+        <source>%1: its original&apos;s location is unknown</source>
+        <extracomment>Resize… can&apos;t tell where the original of this photo is (another app moved or replaced it)</extracomment>
+        <translation type="unfinished">%1: де оригінал, невідомо</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="370"/>
+        <source>%1: its smaller photo&apos;s location is unknown</source>
+        <extracomment>Resize… can&apos;t tell where the smaller photo it made of this photo is (another app moved or removed it)</extracomment>
+        <translation type="unfinished">%1: де зменшене фото, невідомо</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="388"/>
+        <source>The original went to the Trash, but which item it is there couldn&apos;t be told; look for it in the Trash.</source>
+        <translation type="unfinished">Оригінал перемістився до Смітника, але не вдалося визначити, який це об&apos;єкт; знайдіть його у Смітнику.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="395"/>
+        <source>Another file has its name now.</source>
+        <extracomment>Why Undo couldn&apos;t put an original back: another file has the photo&apos;s name now</extracomment>
+        <translation type="unfinished">Тепер його назву має інший файл.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="402"/>
+        <source>Bom can&apos;t move it back from where the Trash keeps it; put it back from the Trash.</source>
+        <extracomment>Why Undo couldn&apos;t put an original back: the Trash keeps it on another disk, from where Bom can&apos;t move it back; the Trash&apos;s own Put Back can</extracomment>
+        <translation type="unfinished">Bom не може повернути його звідти, де його зберігає Смітник; поверніть його зі Смітника.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="409"/>
+        <source>It couldn&apos;t be moved back.</source>
+        <extracomment>Why Undo couldn&apos;t put a photo back (no permission, say)</extracomment>
+        <translation type="unfinished">Не вдалося повернути його.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="415"/>
+        <source>It couldn&apos;t be removed.</source>
+        <extracomment>Why Undo couldn&apos;t remove a smaller copy it saved (no permission, say)</extracomment>
+        <translation type="unfinished">Не вдалося видалити його.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="422"/>
+        <source>Files can&apos;t be swapped safely in this folder, so a copy was saved.</source>
+        <extracomment>Why Resize… saved a copy instead of replacing the original: this folder&apos;s disk (FAT, exFAT, some network disks) can&apos;t move a file without the risk of replacing another one</extracomment>
+        <translation type="unfinished">У цій теці не можна безпечно замінювати файли, тому збережено копію.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="429"/>
+        <source>It couldn&apos;t take the original&apos;s place, so a copy was saved.</source>
+        <extracomment>Why Resize… saved a copy instead of replacing the original: the original couldn&apos;t be moved aside, or the smaller photo couldn&apos;t take its name (no permission, say)</extracomment>
+        <translation type="unfinished">Не вдалося поставити його на місце оригіналу, тому збережено копію.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="639"/>
+        <source>A file couldn&apos;t be moved in its folder.</source>
+        <extracomment>Why Resize… couldn&apos;t do a photo: a file couldn&apos;t be moved in the photo&apos;s folder, for a reason the system didn&apos;t give (when it gives one, that is shown instead)</extracomment>
+        <translation type="unfinished">Не вдалося перемістити файл у його теці.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1219"/>
+        <source>It isn&apos;t larger than the size chosen, so it was left as it is.</source>
+        <translation type="unfinished">Воно не більше за вибраний розмір, тому лишилося як є.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1227"/>
+        <location filename="../src/qvcocoaresize.mm" line="101"/>
+        <source>This photo couldn&apos;t be read.</source>
+        <translation type="unfinished">Не вдалося прочитати це фото.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1252"/>
+        <location filename="../src/bomresizer.cpp" line="1296"/>
+        <source>The copy couldn&apos;t be saved.</source>
+        <translation type="unfinished">Не вдалося зберегти копію.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1258"/>
+        <source>Saved without when and where it was taken, or the camera.</source>
+        <extracomment>A note after Resize…: this photo was saved without its date, place and camera</extracomment>
+        <translation type="unfinished">Збережено без дати, місця зйомки та камери.</translation>
+    </message>
+    <message>
+        <source>The original couldn&apos;t go back to its name. Undo puts it back.</source>
+        <extracomment>Why Resize… couldn&apos;t replace a photo: its original, moved aside to a hidden name beside it, couldn&apos;t take its own name again (the message lists where it is)</extracomment>
+        <translation type="obsolete">Не вдалося повернути оригіналу його назву. «Скасувати» поверне його.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1378"/>
+        <source>There is no Trash here.</source>
+        <translation type="unfinished">Тут немає Смітника.</translation>
+    </message>
+    <message>
+        <source>The Trash couldn&apos;t take the original, and it couldn&apos;t go back to its name. Undo puts it back.</source>
+        <extracomment>Why Resize… couldn&apos;t replace a photo: the Trash refused its original, which couldn&apos;t take its own name again either (the message lists where it is)</extracomment>
+        <translation type="obsolete">Смітник не зміг прийняти оригінал, і не вдалося повернути йому його назву. «Скасувати» поверне його.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1511"/>
+        <source>Saved a Copy</source>
+        <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
+        <translation type="unfinished">Копію збережено</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1514"/>
+        <source>Saved %1 Copies</source>
+        <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
+        <translation type="unfinished">Копії збережено: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1518"/>
+        <source>Couldn&apos;t resize it</source>
+        <extracomment>The note when Resize… couldn&apos;t replace a photo, whose original Undo brings back</extracomment>
+        <translation type="unfinished">Не вдалося змінити розмір</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1523"/>
+        <source>Resized</source>
+        <extracomment>The note after making a photo smaller in place of the original</extracomment>
+        <translation type="unfinished">Розмір змінено</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1526"/>
+        <source>Resized %1 Photos</source>
+        <extracomment>The note after making several photos smaller in place of their originals</extracomment>
+        <translation type="unfinished">Розмір фото змінено: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1533"/>
+        <source>Couldn&apos;t use the Trash, so saved a copy</source>
+        <extracomment>The note when the Trash couldn&apos;t take the original, so a smaller copy was saved beside it instead (nothing is replaced for good)</extracomment>
+        <translation type="unfinished">Смітник недоступний, тому збережено копію</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1536"/>
+        <source>Couldn&apos;t use the Trash, so saved %1 copies</source>
+        <extracomment>The same for several photos</extracomment>
+        <translation type="unfinished">Смітник недоступний, тому збережено копії: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1541"/>
+        <source>Couldn&apos;t replace it, so saved a copy</source>
+        <extracomment>The note when the original couldn&apos;t be replaced for another reason than the Trash (a folder that can&apos;t swap files safely, no permission), so a smaller copy was saved</extracomment>
+        <translation type="unfinished">Не вдалося замінити, тому збережено копію</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1544"/>
+        <source>Couldn&apos;t replace them, so saved %1 copies</source>
+        <extracomment>The same for several photos</extracomment>
+        <translation type="unfinished">Не вдалося замінити, тому збережено копій: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1548"/>
+        <source>Resized %1, saved %2 as copies</source>
+        <extracomment>The note when some photos were made smaller in place of their originals and others, whose originals couldn&apos;t be replaced, were saved as copies</extracomment>
+        <translation type="unfinished">Зменшено: %1, збережено копіями: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1555"/>
+        <source>Couldn&apos;t undo it</source>
+        <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
+        <translation type="unfinished">Не вдалося скасувати</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1558"/>
+        <source>Couldn&apos;t undo all of it</source>
+        <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
+        <translation type="unfinished">Не вдалося скасувати все</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1564"/>
+        <source>Try Again</source>
+        <extracomment>The action on the note after an Undo that couldn&apos;t put everything back yet</extracomment>
+        <translation type="unfinished">Спробувати ще раз</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1570"/>
+        <source>Couldn&apos;t resize %1.</source>
+        <translation type="unfinished">Не вдалося зменшити %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1571"/>
+        <source>Couldn&apos;t resize %1 photos.</source>
+        <translation type="unfinished">Не вдалося зменшити фото: %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomresizer.cpp" line="1577"/>
+        <source>Resize</source>
+        <extracomment>The title of the message after Resize… with photos it couldn&apos;t do, or put back</extracomment>
+        <translation type="unfinished">Змінити розмір</translation>
+    </message>
+    <message>
+        <location filename="../src/qvcocoaresize.mm" line="106"/>
+        <source>The smaller photo couldn&apos;t be made.</source>
+        <translation type="unfinished">Не вдалося створити зменшене фото.</translation>
     </message>
 </context>
 <context>
@@ -820,7 +1351,7 @@
         <translation>Перейти у п&amp;овноекранний режим</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="251"/>
+        <location filename="../src/mainwindow.cpp" line="531"/>
         <source>Open &amp;Photo...</source>
         <translation type="unfinished">Відкрити &amp;фото...</translation>
     </message>
@@ -973,61 +1504,61 @@ No write permission or file is read-only.</source>
         <translation>Зупинити с&amp;лайд-шоу</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1724"/>
+        <location filename="../src/mainwindow.cpp" line="1966"/>
         <source>Moved to Trash</source>
         <extracomment>The note after deleting a photo on macOS and Linux</extracomment>
         <translation type="unfinished">Переміщено в кошик</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1731"/>
+        <location filename="../src/mainwindow.cpp" line="1973"/>
         <source>Undo</source>
         <extracomment>The action on the note after moving a photo to the Trash, or rotating one: puts it back as it was</extracomment>
         <translation type="unfinished">Скасувати</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1747"/>
+        <location filename="../src/mainwindow.cpp" line="1989"/>
         <source>Couldn&apos;t find it in the Trash</source>
         <extracomment>A note after Undo when the photo it would put back is no longer in the Trash</extracomment>
         <translation type="unfinished">Не знайдено в кошику</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1721"/>
+        <location filename="../src/mainwindow.cpp" line="1963"/>
         <source>Moved to Recycle Bin</source>
         <extracomment>The note after deleting a photo on Windows, whose Trash is the Recycle Bin</extracomment>
         <translation type="unfinished">Переміщено в кошик</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1744"/>
+        <location filename="../src/mainwindow.cpp" line="1986"/>
         <source>Couldn&apos;t find it in the Recycle Bin</source>
         <extracomment>A note on Windows after Undo when the photo it would put back is no longer in the Recycle Bin</extracomment>
         <translation type="unfinished">Не знайдено в кошику</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2145"/>
+        <location filename="../src/mainwindow.cpp" line="2245"/>
         <source>A photo was changed, moved or renamed again since, so every name stays as it is.</source>
         <extracomment>Why Undo after renaming photos didn&apos;t put their names back</extracomment>
         <translation type="unfinished">Відтоді фото було змінено, переміщено або знову перейменовано, тому всі назви залишаються як є.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2153"/>
+        <location filename="../src/mainwindow.cpp" line="2253"/>
         <source>Some photos couldn&apos;t get their names back. Check the folder.</source>
         <extracomment>After Undo of a rename failed halfway and some names couldn&apos;t be put back either. A list of each such photo follows: the name Undo would give it → where it is now.</extracomment>
         <translation type="unfinished">Деяким фото не вдалося повернути назви. Перевірте теку.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2160"/>
+        <location filename="../src/mainwindow.cpp" line="2260"/>
         <source>Couldn&apos;t undo the rename.</source>
         <extracomment>When Undo after renaming photos couldn&apos;t put their names back</extracomment>
         <translation type="unfinished">Не вдалося скасувати перейменування.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2225"/>
+        <location filename="../src/mainwindow.cpp" line="2325"/>
         <source>Renamed</source>
         <extracomment>The note after renaming one photo</extracomment>
         <translation type="unfinished">Перейменовано</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/mainwindow.cpp" line="2228"/>
+        <location filename="../src/mainwindow.cpp" line="2328"/>
         <source>Renamed %n Photos</source>
         <extracomment>The note after renaming several photos at once</extracomment>
         <translation type="unfinished">
@@ -1037,19 +1568,19 @@ No write permission or file is read-only.</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2328"/>
+        <location filename="../src/mainwindow.cpp" line="2428"/>
         <source>Rotated</source>
         <extracomment>The note after rotating a photo, once it is saved rotated in its file</extracomment>
         <translation type="unfinished">Повернуто</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2335"/>
+        <location filename="../src/mainwindow.cpp" line="2435"/>
         <source>Can&apos;t save this file rotated, so it&apos;s only rotated on screen</source>
         <extracomment>The note after rotating a photo whose file can&apos;t be saved rotated (it is read-only, or a kind of file that can&apos;t keep a rotation): the photo is rotated on screen only</extracomment>
         <translation type="unfinished">Цей файл не можна зберегти поверненим, тому його повернуто лише на екрані</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2342"/>
+        <location filename="../src/mainwindow.cpp" line="2442"/>
         <source>The photo changed, so it can&apos;t be undone</source>
         <extracomment>The note when Undo after rotating a photo can&apos;t put it back, as another app changed the photo (or put another file in its place) since it was saved rotated</extracomment>
         <translation type="unfinished">Фото змінилося, тому скасувати не можна</translation>
@@ -1071,6 +1602,77 @@ No write permission or file is read-only.</source>
         <location filename="../src/openwith.cpp" line="175"></location>
         <source>All Files (*)</source>
         <translation>Всі файли (*)</translation>
+    </message>
+</context>
+<context>
+    <name>QAbstractSpinBox</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="169"/>
+        <source>&amp;Select All</source>
+        <translation type="unfinished">&amp;Виділити все</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="170"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3375"/>
+        <source>&amp;Step up</source>
+        <translation type="unfinished">&amp;Збільшити</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="171"/>
+        <source>Step &amp;down</source>
+        <translation type="unfinished">З&amp;меншити</translation>
+    </message>
+</context>
+<context>
+    <name>QLineEdit</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="162"/>
+        <source>&amp;Undo</source>
+        <translation type="unfinished">&amp;Скасувати</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="163"/>
+        <source>&amp;Redo</source>
+        <translation type="unfinished">&amp;Повторити</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="164"/>
+        <source>Cu&amp;t</source>
+        <translation type="unfinished">&amp;Вирізати</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="165"/>
+        <source>&amp;Copy</source>
+        <translation type="unfinished">&amp;Копіювати</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="166"/>
+        <source>&amp;Paste</source>
+        <translation type="unfinished">Вст&amp;авити</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="167"/>
+        <source>Delete</source>
+        <translation type="unfinished">Видалити</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="168"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3377"/>
+        <source>Select All</source>
+        <translation type="unfinished">Виділити все</translation>
+    </message>
+</context>
+<context>
+    <name>QMessageBox</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="160"/>
+        <source>Show Details...</source>
+        <translation type="unfinished">Показати подробиці…</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="161"/>
+        <source>Hide Details...</source>
+        <translation type="unfinished">Сховати подробиці…</translation>
     </message>
 </context>
 <context>
@@ -1892,6 +2494,25 @@ No write permission or file is read-only.</source>
     </message>
 </context>
 <context>
+    <name>QWidgetTextControl</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="172"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3376"/>
+        <source>&amp;Copy</source>
+        <translation type="unfinished">&amp;Копіювати</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="173"/>
+        <source>Copy &amp;Link Location</source>
+        <translation type="unfinished">Копіювати &amp;адресу посилання</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="174"/>
+        <source>Select All</source>
+        <translation type="unfinished">Виділити все</translation>
+    </message>
+</context>
+<context>
     <name>ShortcutManager</name>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="45"></location>
@@ -1929,7 +2550,8 @@ No write permission or file is read-only.</source>
         <translation>Показати інформацію про файл</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="181"/>
+        <location filename="../src/shortcutmanager.cpp" line="191"/>
+        <location filename="../tests/tst_menutests.cpp" line="425"/>
         <source>Share</source>
         <translation type="unfinished">Поділитися</translation>
     </message>
@@ -1957,6 +2579,12 @@ No write permission or file is read-only.</source>
         <location filename="../src/shortcutmanager.cpp" line="62"></location>
         <source>Rename</source>
         <translation>Перейменувати</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcutmanager.cpp" line="207"/>
+        <location filename="../tests/tst_resizetests.cpp" line="3352"/>
+        <source>Resize</source>
+        <translation type="unfinished">Змінити розмір</translation>
     </message>
     <message>
         <location filename="../src/shortcutmanager.cpp" line="69"></location>
@@ -2024,12 +2652,12 @@ No write permission or file is read-only.</source>
         <translation>Повернути ліворуч</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="157"/>
+        <location filename="../src/shortcutmanager.cpp" line="269"/>
         <source>Flip Horizontal</source>
         <translation type="unfinished">Віддзеркалити по горизонталі</translation>
     </message>
     <message>
-        <location filename="../src/shortcutmanager.cpp" line="161"/>
+        <location filename="../src/shortcutmanager.cpp" line="270"/>
         <source>Flip Vertical</source>
         <translation type="unfinished">Віддзеркалити по вертикалі</translation>
     </message>
@@ -2211,6 +2839,7 @@ You can reenable them in the options dialog.</source>
         <translation type="unfinished">Розмір</translation>
     </message>
     <message>
+        <location filename="../src/qvoptionsdialog.cpp" line="48"/>
         <location filename="../src/bomsettingswindow.cpp" line="64"/>
         <location filename="../src/bomsettingswindow.cpp" line="317"/>
         <source>Unknown</source>

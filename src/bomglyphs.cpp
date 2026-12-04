@@ -284,6 +284,12 @@ void glyphPaths(BomGlyph glyph, QPainterPath &stroke, QPainterPath &fill)
         polyline(stroke, { { 7.6, 15.4 }, { 2.6, 15.4 }, { 2.6, 10.4 } });
         polyline(stroke, { { 2.6, 15.4 }, { 7.4, 10.6 } });
         break;
+    case BomGlyph::Shrink:
+        polyline(stroke, { { 7.6, 2.6 }, { 7.6, 7.6 }, { 2.6, 7.6 } });
+        polyline(stroke, { { 7.4, 7.4 }, { 2.6, 2.6 } });
+        polyline(stroke, { { 10.4, 15.4 }, { 10.4, 10.4 }, { 15.4, 10.4 } });
+        polyline(stroke, { { 10.6, 10.6 }, { 15.4, 15.4 } });
+        break;
     case BomGlyph::First:
         polyline(stroke, { { 4.4, 3.8 }, { 4.4, 14.2 } });
         polyline(stroke, { { 13, 3.8 }, { 7.8, 9 }, { 13, 14.2 } });

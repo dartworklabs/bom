@@ -46,6 +46,7 @@ const MenuIcon menuIcons[] = {
     { "copy", { "doc.on.doc" }, BomGlyph::Copy },
     { "paste", { "doc.on.clipboard" }, BomGlyph::Paste },
     { "rename", { "pencil" }, BomGlyph::Pencil },
+    { "resize", { "arrow.down.right.and.arrow.up.left" }, BomGlyph::Shrink },
     { "delete", { "trash" }, BomGlyph::Trash },
     { "deletepermanent", { "xmark.bin" }, BomGlyph::Trash },
     // View
@@ -347,6 +348,7 @@ QMenuBar *ActionManager::buildMenuBar(QWidget *parent)
     addCloneOfAction(editMenu, "copy");
     addCloneOfAction(editMenu, "paste");
     addCloneOfAction(editMenu, "rename");
+    addCloneOfAction(editMenu, "resize");
     editMenu->addSeparator();
     addCloneOfAction(editMenu, "delete");
     addCloneOfAction(editMenu, "deletepermanent");
@@ -760,6 +762,8 @@ void ActionManager::actionTriggered(QAction *triggeredAction, MainWindow *releva
         relevantWindow->paste();
     } else if (key == "rename") {
         relevantWindow->rename();
+    } else if (key == "resize") {
+        relevantWindow->openResizeWindow();
     } else if (key == "zoomin") {
         relevantWindow->zoomIn();
     } else if (key == "zoomout") {
@@ -889,6 +893,11 @@ void ActionManager::initializeActionLibrary()
                         tr("R&ename..."));
     renameAction->setData({ "disable" });
     actionLibrary.insert("rename", renameAction);
+
+    // Makes the photo, or its folder's, smaller (spec §6.15); no key unless the user gives it one
+    auto *resizeAction = new QAction(QIcon::fromTheme("transform-scale"), tr("Re&size..."));
+    resizeAction->setData({ "disable" });
+    actionLibrary.insert("resize", resizeAction);
 
     auto *zoomInAction = new QAction(QIcon::fromTheme("zoom-in"), tr("Zoom &In"));
     zoomInAction->setData({ "disable" });

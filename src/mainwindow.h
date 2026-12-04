@@ -5,6 +5,7 @@
 #include "qvgraphicsview.h"
 #include "openwith.h"
 #include "bomrename.h"
+#include "bomresizer.h"
 #ifdef QV_BUILDING_TESTS
 #  include "qvcocoafunctions.h"
 #endif
@@ -125,6 +126,8 @@ public:
 
     // The note after renaming: "Renamed", or "Renamed %n Photos" for more than one
     static QString renamedText(int count);
+    // Resize… (spec §6.15) for the photo showing, as a sheet on this window
+    void openResizeWindow();
 
     void zoomIn();
 
@@ -342,6 +345,11 @@ private:
     // Pause says Resume while the animation showing is paused (by the user), Pause otherwise
     void updatePauseActions();
 
+    // After Resize…: the note with its Undo, the smaller photo shown in place of the original; and
+    // after its Undo, the photos shown as they were again
+    void resizeFinished(const BomResizer::Result &result);
+    void resizeUndone(const BomResizer::UndoResult &result);
+
 #if defined COCOA_LOADED || defined QV_BUILDING_TESTS
     void askDeleteImmediately(const QString &filePath, const QString &identity,
                               const QString &reason);
@@ -407,6 +415,9 @@ private:
     QStack<DeletedPaths> lastDeletedFiles;
     // The deletion the note showing offers to undo, if it is one's
     DeletedPaths noteDeletion;
+
+    // Resize…'s work and its Undo
+    BomResizer *resizer;
 
     QTimer *populateOpenWithTimer;
     QFutureWatcher<QList<OpenWith::OpenWithItem>> openWithFutureWatcher;

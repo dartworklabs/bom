@@ -203,6 +203,8 @@ void ShortcutManager::initializeShortcutsList()
                            { QKeySequence(Qt::CTRL | Qt::Key_Return).toString(),
                              QKeySequence(Qt::Key_F2).toString() },
                            {} });
+    // In the Edit menu and the photo's context menu; no key unless the user gives it one
+    shortcutsList.append({ tr("Resize"), "resize", {}, {} });
 
     shortcutsList.append(
             { tr("Move to Trash"), "delete", keyBindingsToStringList(QKeySequence::Delete), {} });

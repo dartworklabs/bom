@@ -155,6 +155,23 @@ bool SettingsManager::loadTranslation() const
         QT_TRANSLATE_NOOP("MAC_APPLICATION_MENU", "Show All"),
         QT_TRANSLATE_NOOP("MAC_APPLICATION_MENU", "Quit %1"),
         QT_TRANSLATE_NOOP("MAC_APPLICATION_MENU", "About %1"),
+        // A message's details button (Resize…'s, with every place it lists), and the right-click
+        // menus of a number field (Resize…'s custom size) and of selectable text (those details)
+        QT_TRANSLATE_NOOP("QMessageBox", "Show Details..."),
+        QT_TRANSLATE_NOOP("QMessageBox", "Hide Details..."),
+        QT_TRANSLATE_NOOP("QLineEdit", "&Undo"),
+        QT_TRANSLATE_NOOP("QLineEdit", "&Redo"),
+        QT_TRANSLATE_NOOP("QLineEdit", "Cu&t"),
+        QT_TRANSLATE_NOOP("QLineEdit", "&Copy"),
+        QT_TRANSLATE_NOOP("QLineEdit", "&Paste"),
+        QT_TRANSLATE_NOOP("QLineEdit", "Delete"),
+        QT_TRANSLATE_NOOP("QLineEdit", "Select All"),
+        QT_TRANSLATE_NOOP("QAbstractSpinBox", "&Select All"),
+        QT_TRANSLATE_NOOP("QAbstractSpinBox", "&Step up"),
+        QT_TRANSLATE_NOOP("QAbstractSpinBox", "Step &down"),
+        QT_TRANSLATE_NOOP("QWidgetTextControl", "&Copy"),
+        QT_TRANSLATE_NOOP("QWidgetTextControl", "Copy &Link Location"),
+        QT_TRANSLATE_NOOP("QWidgetTextControl", "Select All"),
     };
     Q_UNUSED(qtStrings)
 

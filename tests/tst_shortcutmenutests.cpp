@@ -848,14 +848,14 @@ void ShortcutMenuTests::photoMenu()
     QVERIFY(openFile(window, photo));
     QVERIFY(!window->getCurrentFileDetails().isMovieLoaded);
 
-    // On a photo: Share | Rotate | Rename, Copy | Show in Finder, Open With, Info | Move to Trash
+    // On a photo: Share | Rotate, Resize | Rename, Copy | Show in Finder, Open With, Info | Move to
+    // Trash
     QMenu *menu = rightClick(window);
     QVERIFY(menu);
     QCOMPARE(menu, window->findChild<QMenu *>("contextMenu"));
     const QStringList still = {
-        "share",        "-",    "rotateleft", "rotateright",          "-",
-        "rename",       "copy", "-",          "opencontainingfolder", "openwith",
-        "showfileinfo", "-",    "delete"
+        "share", "-", "rotateleft",           "rotateright", "resize",       "-", "rename",
+        "copy",  "-", "opencontainingfolder", "openwith",    "showfileinfo", "-", "delete"
     };
     QCOMPARE(visibleKeys(menu), still);
 
@@ -892,6 +892,8 @@ void ShortcutMenuTests::photoMenu()
     QCOMPARE(menu, window->findChild<QMenu *>("contextMenu"));
     QVERIFY(!actionIn(menu, "share")->isEnabled());
     QVERIFY(!actionIn(menu, "rotateright")->isEnabled());
+    // Resize… is for photos that show only (spec §6.15)
+    QVERIFY(!actionIn(menu, "resize")->isEnabled());
 
     closeWindow(window);
 }
@@ -910,9 +912,9 @@ void ShortcutMenuTests::animatedPhotoMenu()
     QMenu *menu = rightClick(window);
     QVERIFY(menu);
     QCOMPARE(visibleKeys(menu),
-             QStringList({ "share", "-", "rotateleft", "rotateright", "-", "rename", "copy", "-",
-                           "opencontainingfolder", "openwith", "showfileinfo", "-", "delete", "-",
-                           "pause", "nextframe" }));
+             QStringList({ "share", "-", "rotateleft", "rotateright", "resize", "-", "rename",
+                           "copy", "-", "opencontainingfolder", "openwith", "showfileinfo", "-",
+                           "delete", "-", "pause", "nextframe" }));
     QVERIFY(actionIn(menu, "pause")->isEnabled());
     QVERIFY(actionIn(menu, "nextframe")->isEnabled());
     const auto &actionManager = qvApp->getActionManager();
