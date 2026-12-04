@@ -119,8 +119,9 @@ public:
     // offers Undo on a note, which puts every name back. What the Rename… window calls.
     BomRename::Result renamePhotos(const QList<BomRename::Change> &changes,
                                    const QList<BomRename::Change> &unchanged);
-    // Puts the names back, all of them or none
-    void undoRename(const QList<BomRename::Change> &changes);
+    // Puts the names back, all of them or none: changes are the renames done, each with the file
+    // as it was seen at its new name, told apart by size and time where the renaming did so
+    void undoRename(const QList<BomRename::Change> &changes, bool bySizeAndTime = false);
 
     // The note after renaming: "Renamed", or "Renamed %n Photos" for more than one
     static QString renamedText(int count);
@@ -335,7 +336,8 @@ private:
     // Renames the files, then lists the folder again and follows the photo showing to its new
     // name (or, after a failure that couldn't put it back, to wherever it was left)
     BomRename::Result renameFiles(const QList<BomRename::Change> &changes,
-                                  const QList<BomRename::Change> &unchanged);
+                                  const QList<BomRename::Change> &unchanged,
+                                  bool bySizeAndTime = false);
 
     // Pause says Resume while the animation showing is paused (by the user), Pause otherwise
     void updatePauseActions();

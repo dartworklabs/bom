@@ -2120,16 +2120,22 @@ BomRename::Result MainWindow::renamePhotos(const QList<BomRename::Change> &chang
 {
     const BomRename::Result result = renameFiles(changes, unchanged);
     if (result.success && !changes.isEmpty()) {
-        // One note for the batch, whose Undo puts every name back (spec §6.15)
+        // One note for the batch, whose Undo puts every name back (spec §6.15): checking each file
+        // as it was seen at its new name, the way the renaming told files apart (by size and time
+        // where the volume gave renamed files other numbers)
+        QList<BomRename::Change> done = changes;
+        for (int i = 0; i < int(done.size()) && i < int(result.renamed.size()); ++i)
+            done[i].version = result.renamed.at(i);
+        const bool bySizeAndTime = result.bySizeAndTime;
         showToast(renamedText(int(changes.size())), undoText(),
-                  [this, changes]() { undoRename(changes); });
+                  [this, done, bySizeAndTime]() { undoRename(done, bySizeAndTime); });
     }
     return result;
 }
 
-void MainWindow::undoRename(const QList<BomRename::Change> &changes)
+void MainWindow::undoRename(const QList<BomRename::Change> &changes, bool bySizeAndTime)
 {
-    const BomRename::Result result = renameFiles(BomRename::reversed(changes), {});
+    const BomRename::Result result = renameFiles(BomRename::reversed(changes), {}, bySizeAndTime);
     if (result.success)
         return;
     QString reason;
@@ -2162,7 +2168,8 @@ void MainWindow::undoRename(const QList<BomRename::Change> &changes)
 }
 
 BomRename::Result MainWindow::renameFiles(const QList<BomRename::Change> &changes,
-                                          const QList<BomRename::Change> &unchanged)
+                                          const QList<BomRename::Change> &unchanged,
+                                          bool bySizeAndTime)
 {
     // Each file's turns go into it under the name it has before it moves, and the saver lets go
     // of that name, so nothing is ever written to it afterwards (an Undo of those turns wouldn't
@@ -2187,7 +2194,7 @@ BomRename::Result MainWindow::renameFiles(const QList<BomRename::Change> &change
         }
     }
 
-    const BomRename::Result result = BomRename::apply(changes, unchanged);
+    const BomRename::Result result = BomRename::apply(changes, unchanged, bySizeAndTime);
 
     // Where the photo showing is now: its new name, or, when a failure couldn't put it back
     // under its own, wherever it was left

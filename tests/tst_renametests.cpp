@@ -17,6 +17,7 @@
 #include <QLayout>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMenuBar>
 #include <QClipboard>
 #include <QMutex>
@@ -83,6 +84,8 @@ private slots:
     void identityTellsWhereAPhotoIs();
     void eachMoveLooksFirst();
     void renumberingVolumeIsToldBySizeAndTime();
+    void symbolicLinkIsRenamedItself_data();
+    void symbolicLinkIsRenamedItself();
     void rollbackGivesNoPlaceItCantVouchFor();
     void rollbackLooksAgainAfterAFailedMove();
     void rollbackMovesOnlyThePhoto();
@@ -109,6 +112,9 @@ private slots:
     void windowFollowsTheRecoveredPhoto();
     void windowNeverOpensAPlaceItCantVouchFor_data();
     void windowNeverOpensAPlaceItCantVouchFor();
+    void windowUndoesOnARenumberingVolume();
+    void windowLeavesSymbolicLinksInTheFolder();
+    void windowRenamesALinkAsThisPhoto();
     void windowRefusesAReplacedPhoto();
     void windowReadsThumbnails();
     void windowGeometry_data();
@@ -136,6 +142,11 @@ private:
     // What renaming does, for a rename function of the tests' own to pass a move on to: the
     // hidden name, the renaming's temporary one, is the target or the source
     static bool forward(const QString &from, const QString &to, QString *error);
+    // As a volume that gives a renamed file another number: the move, then a copy with the same
+    // time in its place
+    static bool renumberingMove(const QString &from, const QString &to, QString *error);
+    // Modification times a copy can be given exactly (whole milliseconds)
+    static bool setExactTimes(const QStringList &paths);
 
     // count PNGs named name-1.png on in a folder of their own, each a different size and colour
     QStringList makeFolder(const QString &name, int count, const QString &stem = "photo");
@@ -1616,22 +1627,47 @@ void RenameTests::eachMoveLooksFirst()
     QCOMPARE(entries(folder), QStringList({ "moved-on.png", "photo-1.png", "photo-2.png" }));
 }
 
+bool RenameTests::renumberingMove(const QString &from, const QString &to, QString *error)
+{
+    if (!forward(from, to, error))
+        return false;
+    const QString copy = QFileInfo(to).dir().filePath(QStringLiteral("renumbering.tmp"));
+    const QDateTime time = QFileInfo(to).lastModified();
+    if (!QFile::copy(to, copy))
+        return false;
+    {
+        QFile file(copy);
+        if (!file.open(QIODevice::ReadWrite)
+            || !file.setFileTime(time, QFileDevice::FileModificationTime))
+            return false;
+    }
+    return QFile::remove(to) && QFile::rename(copy, to);
+}
+
+bool RenameTests::setExactTimes(const QStringList &paths)
+{
+    for (const QString &path : paths) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadWrite)
+            || !file.setFileTime(QDateTime(QDate(2026, 11, 28), QTime(9, 0)),
+                                 QFileDevice::FileModificationTime))
+            return false;
+    }
+    return true;
+}
+
 void RenameTests::renumberingVolumeIsToldBySizeAndTime()
 {
     // A volume that gives a renamed file another number without saying so (it isn't FAT or
     // exFAT): after the first move into a hidden name of the renaming's own, the photo is there
     // with its size and time under another number, and from then on photos are told by those,
-    // so the renaming goes through instead of losing track of every photo
+    // so the renaming goes through instead of losing track of every photo. Its Undo checks each
+    // file as it was seen at its new name, the same way: it goes through at once, and refuses a
+    // file that really changed since.
     const QStringList paths = makeFolder("renumbering", 3);
     const QString folder = QFileInfo(paths.first()).absolutePath();
     const QDir dir(folder);
-    // Times a copy can be given exactly
-    for (const QString &path : paths) {
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::ReadWrite));
-        QVERIFY(file.setFileTime(QDateTime(QDate(2026, 11, 28), QTime(9, 0)),
-                                 QFileDevice::FileModificationTime));
-    }
+    QVERIFY(setExactTimes(paths));
     QList<BomRename::Change> changes;
     QList<QByteArray> contents;
     for (int i = 0; i < paths.size(); ++i) {
@@ -1643,30 +1679,118 @@ void RenameTests::renumberingVolumeIsToldBySizeAndTime()
     int renumbered = 0;
     BomRename::setRenameFunctionForTests(
             [&](const QString &from, const QString &to, QString *error) {
-                if (!forward(from, to, error))
-                    return false;
-                const QString copy = dir.filePath("renumbering.tmp");
-                const QDateTime time = QFileInfo(to).lastModified();
-                if (!QFile::copy(to, copy))
-                    return false;
-                {
-                    QFile file(copy);
-                    if (!file.open(QIODevice::ReadWrite)
-                        || !file.setFileTime(time, QFileDevice::FileModificationTime))
-                        return false;
-                }
-                if (!QFile::remove(to) || !QFile::rename(copy, to))
-                    return false;
-                ++renumbered;
-                return true;
+                const bool moved = renumberingMove(from, to, error);
+                renumbered += moved ? 1 : 0;
+                return moved;
             });
     const BomRename::Result result = BomRename::apply(changes);
-    BomRename::setRenameFunctionForTests(nullptr);
     QCOMPARE(renumbered, 6);
     QVERIFY(result.success);
     for (int i = 0; i < paths.size(); ++i)
         QCOMPARE(contentOf(changes.at(i).to), contents.at(i));
     QCOMPARE(entries(folder), QStringList({ "n0.png", "n1.png", "n2.png" }));
+    // What its Undo checks: each file as seen at its new name (another number), by size and time
+    QVERIFY(result.bySizeAndTime);
+    QCOMPARE(result.renamed.size(), changes.size());
+    QList<BomRename::Change> done = changes;
+    for (int i = 0; i < done.size(); ++i) {
+        QCOMPARE(result.renamed.at(i), QVImageCore::getFileVersion(changes.at(i).to));
+        QVERIFY(result.renamed.at(i).inode != changes.at(i).version.inode);
+        done[i].version = result.renamed.at(i);
+    }
+
+    // Undone at once, even where the volume has given the files yet other numbers by then (as
+    // some do when a file is looked up again): every name back, told by size and time as before
+    for (const BomRename::Change &change : changes) {
+        const QString copy = dir.filePath(QStringLiteral("renumbering.tmp"));
+        const QDateTime time = QFileInfo(change.to).lastModified();
+        QVERIFY(QFile::copy(change.to, copy));
+        {
+            QFile file(copy);
+            QVERIFY(file.open(QIODevice::ReadWrite));
+            QVERIFY(file.setFileTime(time, QFileDevice::FileModificationTime));
+        }
+        QVERIFY(QFile::remove(change.to) && QFile::rename(copy, change.to));
+    }
+    const BomRename::Result undone =
+            BomRename::apply(BomRename::reversed(done), {}, result.bySizeAndTime);
+    QVERIFY(undone.success);
+    QCOMPARE(entries(folder), QStringList({ "photo-1.png", "photo-2.png", "photo-3.png" }));
+    for (int i = 0; i < paths.size(); ++i)
+        QCOMPARE(contentOf(paths.at(i)), contents.at(i));
+
+    // Renamed again, then one of them really changes: its Undo refuses, and nothing moves
+    for (int i = 0; i < changes.size(); ++i)
+        changes[i].version = QVImageCore::getFileVersion(paths.at(i));
+    const BomRename::Result again = BomRename::apply(changes);
+    QVERIFY(again.success);
+    done = changes;
+    for (int i = 0; i < done.size(); ++i)
+        done[i].version = again.renamed.at(i);
+    {
+        QFile file(changes.at(1).to);
+        QVERIFY(file.open(QIODevice::Append));
+        file.write("more");
+    }
+    const BomRename::Result refused =
+            BomRename::apply(BomRename::reversed(done), {}, again.bySizeAndTime);
+    BomRename::setRenameFunctionForTests(nullptr);
+    QVERIFY(!refused.success);
+    QVERIFY(refused.changedSince);
+    QCOMPARE(refused.path, changes.at(1).to);
+    QCOMPARE(entries(folder), QStringList({ "n0.png", "n1.png", "n2.png" }));
+}
+
+void RenameTests::symbolicLinkIsRenamedItself_data()
+{
+    QTest::addColumn<int>("method");
+    QTest::newRow("exclusive rename") << int(BomRename::RenameMethod::Native);
+    QTest::newRow("hard links") << int(BomRename::RenameMethod::Link);
+    QTest::newRow("neither") << int(BomRename::RenameMethod::Look);
+}
+
+void RenameTests::symbolicLinkIsRenamedItself()
+{
+#ifndef Q_OS_UNIX
+    QSKIP("Symbolic links made by the test are Unix ones (QFile::link makes a shortcut on "
+          "Windows)");
+#else
+    // A symbolic link renamed is the link, told by its own entry (not what it points to, which
+    // may change meanwhile without it changing), moved as itself under every way of renaming
+    // (a hard link of the link, not of its target), and put back by Undo
+    QFETCH(int, method);
+    BomRename::setRenameMethodForTests(BomRename::RenameMethod(method));
+    const QStringList paths = makeFolder("link-itself", 1);
+    const QDir folder(QFileInfo(paths.first()).absolutePath());
+    const QString link = folder.filePath("link.png");
+    const QString x = folder.filePath("x.png");
+    QVERIFY(QFile::link(QStringLiteral("photo-1.png"), link));
+    const QVImageCore::FileVersion entry = BomRename::entryVersion(link);
+    QVERIFY(entry.size >= 0);
+    QVERIFY(entry.inode != QVImageCore::getFileVersion(link).inode);
+    // What it points to rewritten: the link itself is as it was, so it is renamed
+    {
+        QFile file(paths.first());
+        QVERIFY(file.open(QIODevice::Append));
+        file.write("more");
+    }
+    const QByteArray target = contentOf(paths.first());
+    const BomRename::Result result = BomRename::apply({ { link, x, entry } });
+    QVERIFY(result.success);
+    QVERIFY(QFileInfo(x).isSymLink());
+    QCOMPARE(QFile::symLinkTarget(x), paths.first());
+    QVERIFY(!QFileInfo(paths.first()).isSymLink());
+    QCOMPARE(contentOf(paths.first()), target);
+    QCOMPARE(entries(folder.absolutePath()), QStringList({ "photo-1.png", "x.png" }));
+    // Undo, by the link as seen at its new name
+    QCOMPARE(result.renamed.size(), 1);
+    const BomRename::Result undone =
+            BomRename::apply({ { x, link, result.renamed.first() } }, {}, result.bySizeAndTime);
+    QVERIFY(undone.success);
+    QVERIFY(QFileInfo(link).isSymLink());
+    QCOMPARE(QFile::symLinkTarget(link), paths.first());
+    QCOMPARE(entries(folder.absolutePath()), QStringList({ "link.png", "photo-1.png" }));
+#endif
 }
 
 void RenameTests::rollbackGivesNoPlaceItCantVouchFor()
@@ -2728,6 +2852,135 @@ void RenameTests::windowNeverOpensAPlaceItCantVouchFor()
     QVERIFY(QFileInfo::exists(movedOn));
     QVERIFY(QFileInfo::exists(paths.at(1)));
     closeWindow(window);
+}
+
+void RenameTests::windowUndoesOnARenumberingVolume()
+{
+    // Renamed through the window on a volume that gives renamed files other numbers, then undone
+    // from its note at once: the names come back, as the Undo checks the files as the renaming
+    // left them, and the way it told them apart
+    const QStringList paths = makeFolder("renumbering-window", 2);
+    QVERIFY(setExactTimes(paths));
+    const QString folder = QFileInfo(paths.first()).absolutePath();
+    const QString renamed = QDir(folder).filePath("renamed.png");
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    window->openFile(paths.first());
+    QVERIFY(waitForPhoto(window, paths.first()));
+    window->rename();
+    BomRenameWindow *rename = renameWindow(window);
+    QVERIFY(rename);
+    rename->choosePreset(Preset::WordsNumber);
+    rename->findChild<BomEdit::TextField *>("words")->edit()->setText(QStringLiteral("renamed"));
+    QTRY_VERIFY(!rename->preview().pending);
+    BomRename::setRenameFunctionForTests(&RenameTests::renumberingMove);
+    rename->findChild<QPushButton *>("renameButton")->click();
+    QVERIFY(waitForPhoto(window, renamed));
+    auto *toast = window->findChild<BomToast *>();
+    QTRY_VERIFY(toast->isShowing());
+    toast->actionButton()->click();
+    QVERIFY(waitForPhoto(window, paths.first()));
+    BomRename::setRenameFunctionForTests(nullptr);
+    QVERIFY(!window->findChild<QMessageBox *>("undoRenameError"));
+    QCOMPARE(entries(folder), QStringList({ "photo-1.png", "photo-2.png" }));
+    closeWindow(window);
+}
+
+void RenameTests::windowLeavesSymbolicLinksInTheFolder()
+{
+#ifndef Q_OS_UNIX
+    QSKIP("Symbolic links made by the test are Unix ones (QFile::link makes a shortcut on "
+          "Windows)");
+#else
+    // a.png → b.png beside b.png and c.png: the folder's photos are the files; the link isn't
+    // renamed with them (nor left under a hidden name), and its name stays taken
+    const QStringList paths = makeFolder("links-folder", 3);
+    const QDir folder(QFileInfo(paths.first()).absolutePath());
+    // photo-1.png → photo-2.png, listed first
+    QVERIFY(QFile::remove(paths.at(0)));
+    QVERIFY(QFile::link(QStringLiteral("photo-2.png"), paths.at(0)));
+    const QByteArray second = contentOf(paths.at(1));
+    const QByteArray third = contentOf(paths.at(2));
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    window->openFile(paths.at(1));
+    QVERIFY(waitForPhoto(window, paths.at(1)));
+    window->rename();
+    BomRenameWindow *rename = renameWindow(window);
+    QVERIFY(rename);
+    // The link's name is taken: this photo can't have it
+    rename->choosePreset(Preset::WordsNumber);
+    rename->findChild<BomEdit::TextField *>("words")->edit()->setText(QStringLiteral("photo-1"));
+    QTRY_VERIFY(!rename->preview().pending);
+    QCOMPARE(rename->preview().rows.first().newName, QStringLiteral("photo-1.png"));
+    QCOMPARE(rename->preview().clashes, 1);
+    // The folder: the two files, not the link
+    QVERIFY(rename->offersFolder());
+    rename->setFolderScope(true);
+    rename->findChild<BomEdit::TextField *>("words")->edit()->setText(QStringLiteral("x"));
+    QTRY_VERIFY(!rename->preview().pending);
+    QStringList listed;
+    for (const BomRename::Row &row : rename->preview().rows)
+        listed << row.oldName;
+    QCOMPARE(listed, QStringList({ "photo-2.png", "photo-3.png" }));
+    rename->findChild<QPushButton *>("renameButton")->click();
+    QVERIFY(waitForPhoto(window, folder.filePath("x_001.png")));
+    QCOMPARE(entries(folder.absolutePath()),
+             QStringList({ "photo-1.png", "x_001.png", "x_002.png" }));
+    QVERIFY(QFileInfo(paths.at(0)).isSymLink());
+    QCOMPARE(QFile::symLinkTarget(paths.at(0)), folder.filePath("photo-2.png"));
+    QCOMPARE(contentOf(folder.filePath("x_001.png")), second);
+    QCOMPARE(contentOf(folder.filePath("x_002.png")), third);
+    QVERIFY(temporaries(folder.absolutePath()).isEmpty());
+    closeWindow(window);
+#endif
+}
+
+void RenameTests::windowRenamesALinkAsThisPhoto()
+{
+#ifndef Q_OS_UNIX
+    QSKIP("Symbolic links made by the test are Unix ones (QFile::link makes a shortcut on "
+          "Windows)");
+#else
+    // This photo opened through a symbolic link: the link is what is renamed (and put back by
+    // Undo), told by its own entry; what it points to stays as it is
+    const QStringList paths = makeFolder("link-subject", 2);
+    const QDir folder(QFileInfo(paths.first()).absolutePath());
+    const QString link = folder.filePath("link.png");
+    QVERIFY(QFile::link(QStringLiteral("photo-1.png"), link));
+    const QByteArray first = contentOf(paths.at(0));
+    MainWindow *window = showWindow();
+    QVERIFY(window);
+    window->openFile(link);
+    QVERIFY(waitForPhoto(window, link));
+    window->rename();
+    BomRenameWindow *rename = renameWindow(window);
+    QVERIFY(rename);
+    QCOMPARE(rename->preview().rows.size(), 1);
+    QCOMPARE(rename->preview().rows.first().oldName, QStringLiteral("link.png"));
+    rename->choosePreset(Preset::WordsNumber);
+    rename->findChild<BomEdit::TextField *>("words")->edit()->setText(QStringLiteral("renamed"));
+    QTRY_VERIFY(!rename->preview().pending);
+    rename->findChild<QPushButton *>("renameButton")->click();
+    const QString renamed = folder.filePath("renamed.png");
+    QVERIFY(waitForPhoto(window, renamed));
+    QVERIFY(QFileInfo(renamed).isSymLink());
+    QCOMPARE(QFile::symLinkTarget(renamed), paths.at(0));
+    QVERIFY(!QFileInfo(paths.at(0)).isSymLink());
+    QCOMPARE(contentOf(paths.at(0)), first);
+    QCOMPARE(entries(folder.absolutePath()),
+             QStringList({ "photo-1.png", "photo-2.png", "renamed.png" }));
+    // Undo: the link under its own name again
+    auto *toast = window->findChild<BomToast *>();
+    QTRY_VERIFY(toast->isShowing());
+    toast->actionButton()->click();
+    QVERIFY(waitForPhoto(window, link));
+    QVERIFY(QFileInfo(link).isSymLink());
+    QCOMPARE(QFile::symLinkTarget(link), paths.at(0));
+    QCOMPARE(entries(folder.absolutePath()),
+             QStringList({ "link.png", "photo-1.png", "photo-2.png" }));
+    closeWindow(window);
+#endif
 }
 
 void RenameTests::windowRefusesAReplacedPhoto()

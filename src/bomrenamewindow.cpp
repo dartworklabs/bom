@@ -290,8 +290,10 @@ BomRenameWindow::~BomRenameWindow()
 
 bool BomRenameWindow::offersFolder() const
 {
-    // Others than the photo, or (once it is gone) any left
-    return folderPhotos.size() > (photoGone ? 0 : 1);
+    // Others than the photo, or (once it is gone, or a link, which the folder's photos leave out)
+    // any
+    const bool photoAmongThem = !photoGone && folderIndex.contains(photo.path);
+    return folderPhotos.size() > (photoAmongThem ? 1 : 0);
 }
 
 void BomRenameWindow::listFolder()
@@ -330,17 +332,23 @@ void BomRenameWindow::listFolder()
     photoOthersListed = false;
     folderOthersListed = false;
 
-    // The folder as it is now, in the app's order: photos added since it was last listed too
+    // The folder as it is now, in the app's order: photos added since it was last listed too.
+    // Files only: a symbolic link isn't renamed with the folder (renaming moves the link, not
+    // what it points to, which may be among them); it keeps its name, which stays taken. This
+    // photo, a link itself, is renamed alone.
     folderPhotos.clear();
     folderIndex.clear();
     const QStringList paths = lister ? lister() : QStringList();
     bool listed = false;
     for (const QString &each : paths) {
         Photo other = BomRename::photoAt(each);
-        if (!listed && !photoGone && QVImageCore::isSameFilePath(other.path, photo.path)) {
-            listed = true;
+        const bool isPhoto =
+                !listed && !photoGone && QVImageCore::isSameFilePath(other.path, photo.path);
+        listed = listed || isPhoto;
+        if (QFileInfo(other.path).isSymLink())
+            continue;
+        if (isPhoto)
             other = photo;
-        }
         folderIndex.insert(other.path, int(folderPhotos.size()));
         folderPhotos << other;
     }

@@ -60,6 +60,10 @@ struct Photo
 
 // The photo at path, its names only
 Photo photoAt(const QString &path);
+// Which entry is at path, never following a symbolic link: a file's identity, size and
+// modification time, or a link's own (renaming moves the entry, a link included, not what it
+// points to). Unknown for anything else.
+QVImageCore::FileVersion entryVersion(const QString &path);
 // The version as text, to tell a file's versions apart (empty for an unknown one)
 QString versionKey(const QVImageCore::FileVersion &version);
 // Reads its version, and with dates its date taken (or modification date) unless already read.
@@ -218,6 +222,11 @@ struct Result
     // A rename failed and putting the names back failed too: left says where those photos are
     bool incomplete = false;
     QList<Left> left;
+    // After success, for each change in order, the file as it was seen at its new name, and
+    // whether this renaming told files by their size and time (the volume renumbers renamed
+    // files): what its Undo checks, and how
+    QList<QVImageCore::FileVersion> renamed;
+    bool bySizeAndTime = false;
     // The file it was about and the system's words, when it failed
     QString path;
     QString error;
@@ -233,7 +242,10 @@ struct Result
 // left if that is, else not known. Any failure puts back every name changed so far; a photo is
 // moved back only from a place seen to hold it, and one that can't go back is left under its new
 // name or another visible one rather than a hidden temporary name, and is listed in the result.
-Result apply(const QList<Change> &changes, const QList<Change> &unchanged = {});
+// bySizeAndTime: tell files by their size and time from the start (an Undo of a renaming that
+// did).
+Result apply(const QList<Change> &changes, const QList<Change> &unchanged = {},
+             bool bySizeAndTime = false);
 
 #ifdef QV_BUILDING_TESTS
 // For tests: what renaming a file does instead of renameWithoutReplacing (null for that again).

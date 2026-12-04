@@ -217,6 +217,19 @@ bool isSameFolder(const QString &first, const QString &second)
             == QDir::cleanPath(QFileInfo(second).absolutePath());
 }
 
+#ifdef Q_OS_WIN
+// The extended-length form of path's absolute path, as the image core uses, so long ones work too
+std::wstring nativeLongPath(const QString &path)
+{
+    QString native = QDir::toNativeSeparators(QDir::cleanPath(QFileInfo(path).absoluteFilePath()));
+    if (native.startsWith(QLatin1String("\\\\?\\")) || native.startsWith(QLatin1String("\\\\.\\")))
+        return native.toStdWString();
+    if (native.startsWith(QLatin1String("\\\\")))
+        return (QLatin1String("\\\\?\\UNC\\") + native.mid(2)).toStdWString();
+    return (QLatin1String("\\\\?\\") + native).toStdWString();
+}
+#endif
+
 } // namespace
 
 bool Rule::usesDate() const
@@ -245,6 +258,49 @@ Photo photoAt(const QString &path)
     return photo;
 }
 
+QVImageCore::FileVersion entryVersion(const QString &path)
+{
+    QVImageCore::FileVersion version;
+#ifdef Q_OS_UNIX
+    // The entry itself (lstat): for a regular file what QVImageCore::getFileVersion gives, for a
+    // symbolic link the link's own number, size and time
+    struct stat st;
+    if (::lstat(QFile::encodeName(path).constData(), &st) != 0
+        || (!S_ISREG(st.st_mode) && !S_ISLNK(st.st_mode)))
+        return version;
+    version.size = st.st_size;
+    version.inode = st.st_ino;
+    version.device = static_cast<quint64>(st.st_dev);
+#  ifdef Q_OS_DARWIN
+    version.modified = qint64(st.st_mtimespec.tv_sec) * 1000000000 + st.st_mtimespec.tv_nsec;
+#  else
+    version.modified = qint64(st.st_mtim.tv_sec) * 1000000000 + st.st_mtim.tv_nsec;
+#  endif
+#elif defined(Q_OS_WIN)
+    if (!QFileInfo(path).isSymLink())
+        return QVImageCore::getFileVersion(path);
+    // The link itself, opened as the reparse point it is rather than what it points to
+    const std::wstring native = nativeLongPath(path);
+    const HANDLE handle = ::CreateFileW(
+            native.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+            OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    if (handle == INVALID_HANDLE_VALUE)
+        return version;
+    BY_HANDLE_FILE_INFORMATION info;
+    if (::GetFileInformationByHandle(handle, &info)) {
+        version.size = (qint64(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
+        version.inode = (quint64(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
+        version.device = info.dwVolumeSerialNumber;
+        version.modified = (qint64(info.ftLastWriteTime.dwHighDateTime) << 32)
+                | info.ftLastWriteTime.dwLowDateTime;
+    }
+    ::CloseHandle(handle);
+#else
+    version = QVImageCore::getFileVersion(path);
+#endif
+    return version;
+}
+
 QString versionKey(const QVImageCore::FileVersion &version)
 {
     if (version.size < 0)
@@ -259,7 +315,7 @@ QString versionKey(const QVImageCore::FileVersion &version)
 
 void readPhoto(Photo &photo, bool dates)
 {
-    photo.version = QVImageCore::getFileVersion(photo.path);
+    photo.version = entryVersion(photo.path);
     photo.read = true;
     if (!dates || photo.dateRead)
         return;
@@ -346,20 +402,9 @@ bool renameWithoutReplacing(const QString &from, const QString &to, Temporary te
 {
 #ifdef Q_OS_WIN
     Q_UNUSED(temporary)
-    // MoveFileEx without MOVEFILE_REPLACE_EXISTING fails when the target exists. Extended-length
-    // paths, as the image core uses, so long ones work too.
-    const auto nativePath = [](const QString &path) {
-        QString native =
-                QDir::toNativeSeparators(QDir::cleanPath(QFileInfo(path).absoluteFilePath()));
-        if (native.startsWith(QLatin1String("\\\\?\\"))
-            || native.startsWith(QLatin1String("\\\\.\\")))
-            return native.toStdWString();
-        if (native.startsWith(QLatin1String("\\\\")))
-            return (QLatin1String("\\\\?\\UNC\\") + native.mid(2)).toStdWString();
-        return (QLatin1String("\\\\?\\") + native).toStdWString();
-    };
-    const std::wstring source = nativePath(from);
-    const std::wstring target = nativePath(to);
+    // MoveFileEx without MOVEFILE_REPLACE_EXISTING fails when the target exists
+    const std::wstring source = nativeLongPath(from);
+    const std::wstring target = nativeLongPath(to);
     if (::MoveFileExW(source.c_str(), target.c_str(), 0))
         return true;
     if (error)
@@ -427,7 +472,9 @@ bool renameWithoutReplacing(const QString &from, const QString &to, Temporary te
     // renaming's own, never the new one, another app's file there or the photo's last name.
     if (temporary == Temporary::Source && renameMethod() != RenameMethod::Look) {
         renameStep(RenameStep::Looked);
-        if (::link(source.constData(), target.constData()) == 0) {
+        // linkat without AT_SYMLINK_FOLLOW: a symbolic link gets a second name of its own, not of
+        // what it points to (macOS's link() follows it)
+        if (::linkat(AT_FDCWD, source.constData(), AT_FDCWD, target.constData(), 0) == 0) {
             renameStep(RenameStep::Linked);
             // Only while the new name is the photo, a second name of it: else (another app
             // removed or replaced it meanwhile) nothing is removed, and the photo stays under its
@@ -512,7 +559,7 @@ bool hasStableFileIds(const QString &folder)
 
 bool isUnchanged(const QString &path, const QVImageCore::FileVersion &expected, bool stableIds)
 {
-    const QVImageCore::FileVersion now = QVImageCore::getFileVersion(path);
+    const QVImageCore::FileVersion now = entryVersion(path);
     if (stableIds)
         return now == expected;
     return now.size >= 0 && expected.size >= 0 && now.size == expected.size
@@ -521,7 +568,7 @@ bool isUnchanged(const QString &path, const QVImageCore::FileVersion &expected, 
 
 bool isSameFile(const QString &path, const QVImageCore::FileVersion &expected, bool stableIds)
 {
-    const QVImageCore::FileVersion now = QVImageCore::getFileVersion(path);
+    const QVImageCore::FileVersion now = entryVersion(path);
     if (now.size < 0 || expected.size < 0)
         return false;
     if (stableIds && (expected.inode != 0 || expected.inodeHigh != 0 || expected.device != 0))
@@ -672,7 +719,7 @@ QList<Change> reversed(const QList<Change> &changes)
     return list;
 }
 
-Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
+Result apply(const QList<Change> &changes, const QList<Change> &unchanged, bool bySizeAndTime)
 {
     Result result;
     if (changes.isEmpty()) {
@@ -692,7 +739,7 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
     }
     // Each photo the preview showed still the one it was, unchanged, whether it is renamed or not
     // (by its size and time where the volume renumbers renamed files: an Undo on FAT)
-    bool stableIds = hasStableFileIds(folder.absolutePath());
+    bool stableIds = !bySizeAndTime && hasStableFileIds(folder.absolutePath());
     for (const QList<Change> *list : { &changes, &unchanged }) {
         for (const Change &change : *list) {
             if (!isUnchanged(change.from, change.version, stableIds)) {
@@ -766,7 +813,7 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
         // time, under another number. Nothing else touches that name (§6.8), so from here on
         // files are told by their size and time, as on FAT.
         if (done && temporary == Temporary::Target && stableIds && !holds(i, to)) {
-            const QVImageCore::FileVersion there = QVImageCore::getFileVersion(to);
+            const QVImageCore::FileVersion there = entryVersion(to);
             const QVImageCore::FileVersion &photo = changes.at(i).version;
             if (there.size >= 0 && there.device == photo.device && there.size == photo.size
                 && there.modified == photo.modified)
@@ -892,12 +939,14 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
         removeSecondNames();
         return result;
     }
-    // Then each to its new name
+    // Then each to its new name, and the file as it is seen there kept for an Undo to check
+    QList<QVImageCore::FileVersion> renamed;
     for (int i = 0; i < count; ++i) {
         const Landed landed =
                 move(i, temporary.at(i), changes.at(i).to, Temporary::Source, &result.error, true);
         if (landed == Landed::Target) {
             where[i] = Where::New;
+            renamed << entryVersion(changes.at(i).to);
             continue;
         }
         if (landed == Landed::Unknown)
@@ -909,6 +958,8 @@ Result apply(const QList<Change> &changes, const QList<Change> &unchanged)
     }
     removeSecondNames();
     result.success = true;
+    result.renamed = renamed;
+    result.bySizeAndTime = !stableIds;
     return result;
 }
 
