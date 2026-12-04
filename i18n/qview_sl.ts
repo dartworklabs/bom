@@ -512,6 +512,12 @@
 <context>
     <name>BomRenameWindow</name>
     <message>
+        <location filename="../src/bomrename.cpp" line="442"/>
+        <source>It changed while it was being renamed</source>
+        <extracomment>Why a photo couldn&apos;t be renamed: another app moved or replaced it, or put a file at its new name, while Bom was renaming it</extracomment>
+        <translation type="unfinished">Med preimenovanjem se je spremenila</translation>
+    </message>
+    <message>
         <location filename="../src/bomrenamewindow.cpp" line="48"/>
         <location filename="../src/bomrenamewindow.cpp" line="53"/>
         <location filename="../src/bomrenamewindow.cpp" line="541"/>
@@ -751,10 +757,16 @@
         <translation type="unfinished">»%1« ni bilo mogoče preimenovati (%2), nekaterim fotografijam pa ni bilo mogoče vrniti imen. Preverite mapo.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="703"/>
+        <location filename="../src/bomrenamewindow.cpp" line="700"/>
         <source>Couldn&apos;t rename “%1” (%2). Every photo keeps its name.</source>
         <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
         <translation type="unfinished">»%1« ni bilo mogoče preimenovati (%2). Vse fotografije obdržijo svoja imena.</translation>
+    </message>
+    <message>
+        <location filename="../src/bomrenamewindow.cpp" line="710"/>
+        <source>Location unknown</source>
+        <extracomment>In the list of photos a failed rename couldn&apos;t put back, in place of where a photo is when that can&apos;t be told</extracomment>
+        <translation type="unfinished">Neznana lokacija</translation>
     </message>
 </context>
 <context>
@@ -984,19 +996,19 @@ No write permission or file is read-only.</source>
         <translation type="unfinished">Nekaterim fotografijam ni bilo mogoče vrniti imen. Preverite mapo.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1961"/>
+        <location filename="../src/mainwindow.cpp" line="1956"/>
         <source>Couldn&apos;t undo the rename.</source>
         <extracomment>When Undo after renaming photos couldn&apos;t put their names back</extracomment>
         <translation type="unfinished">Preimenovanja ni mogoče razveljaviti.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2015"/>
+        <location filename="../src/mainwindow.cpp" line="2011"/>
         <source>Renamed</source>
         <extracomment>The note after renaming one photo</extracomment>
         <translation type="unfinished">Preimenovano</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/mainwindow.cpp" line="2018"/>
+        <location filename="../src/mainwindow.cpp" line="2014"/>
         <source>Renamed %n Photos</source>
         <extracomment>The note after renaming several photos at once</extracomment>
         <translation type="unfinished">
