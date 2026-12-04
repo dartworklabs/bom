@@ -2,6 +2,7 @@
 #include "bomfloatingface.h"
 #include "bomshadow.h"
 #include "bomtheme.h"
+#include "bomtrace.h"
 
 #include <QAbstractButton>
 #include <QCoreApplication>
@@ -199,6 +200,8 @@ BomToast::BomToast(QWidget *parent) : QWidget(parent)
         repaintAll();
     });
     connect(&fade, &QVariantAnimation::finished, this, [this]() {
+        BOM_TRACE("toast of " << static_cast<void *>(window()) << " fade finished at " << opacity
+                              << " showing=" << showing);
         if (!showing)
             applyVisible(false);
     });
@@ -218,6 +221,9 @@ BomToast::~BomToast()
 void BomToast::showMessage(const QString &text, const QString &actionText,
                            std::function<void()> onAction, int msec)
 {
+    BOM_TRACE("toast of " << static_cast<void *>(window()) << " showMessage '" << text
+                          << "' action='" << actionText << "' msec=" << msec
+                          << " heldBack=" << heldBack << " hidden=" << isHidden());
     // A new note: whatever press is under way on the old one's action is over, and the old note's
     // time is settled before it goes
     ++note;
@@ -245,6 +251,8 @@ void BomToast::showMessage(const QString &text, const QString &actionText,
 
 void BomToast::dismiss()
 {
+    BOM_TRACE("toast of " << static_cast<void *>(window()) << " dismiss showing=" << showing << " '"
+                          << message << "'");
     if (!showing)
         return;
     stop();
@@ -273,6 +281,8 @@ void BomToast::setHeldBack(bool held)
 {
     if (held == heldBack)
         return;
+    BOM_TRACE("toast of " << static_cast<void *>(window()) << " setHeldBack " << held
+                          << " showing=" << showing << " '" << message << "'");
     // Settled first: a note whose time ran out meanwhile is gone, and doesn't come (back) out
     const bool on = settle();
     heldBack = held;
@@ -320,6 +330,8 @@ void BomToast::setFadeDuration(int msec)
 
 void BomToast::setVisible(bool visible)
 {
+    BOM_TRACE("toast of " << static_cast<void *>(window()) << " setVisible " << visible
+                          << " (from outside) '" << message << "'");
     if (!visible) {
         hideNow();
         return;
@@ -435,6 +447,9 @@ void BomToast::paintFace(QPainter &painter, const QRectF &pill)
 
 void BomToast::applyVisible(bool visible)
 {
+    BOM_TRACE("toast of " << static_cast<void *>(window()) << " applyVisible " << visible
+                          << " hidden=" << isHidden() << " heldBack=" << heldBack
+                          << " opacity=" << opacity);
     // Held back, it stays out of sight
     if (isHidden() != visible || (visible && heldBack))
         return;
@@ -449,6 +464,7 @@ void BomToast::applyVisible(bool visible)
 
 void BomToast::hideNow()
 {
+    BOM_TRACE("toast of " << static_cast<void *>(window()) << " hideNow '" << message << "'");
     stop();
     fade.stop();
     opacity = 0;
@@ -517,11 +533,14 @@ bool BomToast::settle()
         return false;
     if (spending == Budget::Display && displayLeft <= 0) {
         // Its time on screen is up
+        BOM_TRACE("toast of " << static_cast<void *>(window()) << " time on screen up");
         dismiss();
         return false;
     }
     if (spending == Budget::Waiting && waitLeft <= 0) {
         // Waited out of sight longer than it would have shown: stale, so it never shows
+        BOM_TRACE("toast of " << static_cast<void *>(window())
+                              << " waited out of sight too long: dropped unseen");
         hideNow();
         emit placementChanged();
         return false;
@@ -576,6 +595,13 @@ void BomToast::triggerAction()
 
 bool BomToast::event(QEvent *event)
 {
+#ifdef QV_TEST_IDENTITY
+    const QEvent::Type type = event->type();
+    if (type == QEvent::Show || type == QEvent::Hide || type == QEvent::Enter
+        || type == QEvent::Leave || type == QEvent::ZOrderChange)
+        BOM_TRACE("toast of " << static_cast<void *>(window()) << " event " << int(type)
+                              << " (17 show, 18 hide, 10 enter, 11 leave, 126 z)");
+#endif
     switch (event->type()) {
     case QEvent::Enter: {
         // The pointer on the note holds it, unless its time was up first

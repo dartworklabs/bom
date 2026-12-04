@@ -2,6 +2,7 @@
 
 #include "bomcontrols.h"
 #include "bomtheme.h"
+#include "bomtrace.h"
 #include "qvapplication.h"
 
 #include <QDir>
@@ -347,7 +348,9 @@ BomResizeWindow::BomResizeWindow(QWidget *parent, const Source &source, BomResiz
             // Something done (or an original to bring back): the photo window says what, with
             // Undo, and what it couldn't do
             if (result.done() > 0 || result.undoable) {
+                BOM_TRACE("sheet accept (closing) visible=" << isVisible());
                 accept();
+                BOM_TRACE("sheet accepted visible=" << isVisible());
                 return;
             }
             // Nothing done: stopped before the first photo, or none could be

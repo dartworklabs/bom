@@ -6,6 +6,7 @@
 #include "bominfopanel.h"
 #include "bomtheme.h"
 #include "bomtoast.h"
+#include "bomtrace.h"
 #include "menusymbols.h"
 #include "bomresizewindow.h"
 #include "qvapplication.h"
@@ -47,6 +48,7 @@
 #include <QLocale>
 
 #ifdef QV_TEST_IDENTITY
+#  include "bomfloatingface.h"
 #  include <QToolTip>
 #  include <limits>
 #  include <memory>
@@ -631,6 +633,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
                         if (!sheet->isReady() || !sheet->mainButton()->isEnabled())
                             return;
                         press->stop();
+                        BOM_TRACE("MainWindow " << static_cast<void *>(sheet->parentWidget())
+                                                << " hook: pressing the sheet's main button");
                         sheet->mainButton()->click();
                     });
                     QTimer::singleShot(1500, press, [press]() { press->start(); });
@@ -648,6 +652,13 @@ MainWindow::~MainWindow()
 
 bool MainWindow::event(QEvent *event)
 {
+#ifdef QV_TEST_IDENTITY
+    const QEvent::Type type = event->type();
+    if (type == QEvent::WindowActivate || type == QEvent::WindowDeactivate
+        || type == QEvent::WindowBlocked || type == QEvent::WindowUnblocked)
+        BOM_TRACE("MainWindow " << static_cast<void *>(this) << " event " << int(type)
+                                << " (24 activate, 25 deactivate, 103 blocked, 104 unblocked)");
+#endif
     if (event->type() == QEvent::WindowActivate) {
         qvApp->addToLastActiveWindows(this);
         // Back from somewhere the file may have been mended, moved or deleted: say so
@@ -1064,6 +1075,11 @@ void MainWindow::layoutOverlays()
         const int bottom =
                 barShows ? stackBottom : bar.top() + (BomControlBar::Height + height) / 2;
         const bool fits = toast->fitsWidth() && bottom - height >= highest && bottom <= lowest;
+        BOM_TRACE("MainWindow " << static_cast<void *>(this) << " layoutOverlays toast fits="
+                                << fits << " fitsWidth=" << toast->fitsWidth()
+                                << " size=" << toast->size() << " bottom=" << bottom
+                                << " highest=" << highest << " lowest=" << lowest
+                                << " area=" << area << " bar=" << bar << " barShows=" << barShows);
         toast->setHeldBack(!fits);
         if (fits) {
             toast->move(area.left() + (area.width() - toast->width()) / 2, bottom - height);
@@ -2491,10 +2507,57 @@ void MainWindow::fillShareMenu()
 void MainWindow::showToast(const QString &text, const QString &actionText,
                            std::function<void()> onAction, int msec)
 {
+    BOM_TRACE("MainWindow " << static_cast<void *>(this) << " showToast '" << text << "' action='"
+                            << actionText << "' msec=" << msec << " active=" << isActiveWindow());
     // Whatever deletion the old note offered to undo, this one doesn't
     noteDeletion = {};
     toast->showMessage(text, actionText, std::move(onAction), msec);
     layoutOverlays();
+#ifdef QV_TEST_IDENTITY
+    // TEMPORARY: the note as it is, every half second for six seconds
+    auto *sampler = new QTimer(this);
+    sampler->setInterval(500);
+    const auto samples = std::make_shared<int>(0);
+    connect(sampler, &QTimer::timeout, this, [this, sampler, samples]() {
+        // The view's child widgets bottom to top: index, kind, v(isible) or h(idden), native
+        QString stacking;
+        const QObjectList siblings = graphicsView->children();
+        for (int i = 0; i < siblings.size(); ++i) {
+            auto *widget = qobject_cast<QWidget *>(siblings.at(i));
+            if (!widget)
+                continue;
+            QString kind = QString::fromLatin1(widget->metaObject()->className());
+            if (widget == toast)
+                kind = QStringLiteral("TOAST");
+            else if (widget == graphicsView->viewport())
+                kind = QStringLiteral("viewport");
+            else if (dynamic_cast<BomFloatingFace *>(widget))
+                kind = QStringLiteral("face");
+            stacking += QStringLiteral("%1:%2(%3%4) ")
+                                .arg(i)
+                                .arg(kind, widget->isVisible() ? "v" : "h",
+                                     widget->testAttribute(Qt::WA_NativeWindow) ? ",native" : "");
+        }
+        BOM_TRACE("MainWindow " << static_cast<void *>(this) << " sample " << *samples
+                                << " toast showing=" << toast->isShowing() << " visible="
+                                << toast->isVisible() << " heldBack=" << toast->isHeldBack()
+                                << " opacity=" << toast->revealAmount()
+                                << " geometry=" << toast->geometry()
+                                << " visibleRegion=" << toast->visibleRegion().boundingRect()
+                                << " text='" << toast->text() << "' stacking=" << stacking
+                                << " window active=" << isActiveWindow()
+                                << " modal=" << (QApplication::activeModalWidget() != nullptr)
+                                << " sheets=" << findChildren<BomResizeWindow *>().size()
+                                << " area=" << graphicsView->contentRect()
+                                << " bar=" << controlBar->barRect()
+                                << " barHidden=" << controlBar->isHidden());
+        if (++*samples >= 12) {
+            sampler->stop();
+            sampler->deleteLater();
+        }
+    });
+    sampler->start();
+#endif
 }
 
 int MainWindow::getTitlebarOverlap() const
@@ -2556,6 +2619,12 @@ void MainWindow::openResizeWindow()
 
 void MainWindow::resizeFinished(const BomResizer::Result &result)
 {
+    BOM_TRACE("MainWindow " << static_cast<void *>(this)
+                            << " resizeFinished copies=" << result.copies
+                            << " replaced=" << result.replaced << " undoable=" << result.undoable
+                            << " failures=" << result.failures.size()
+                            << " notes=" << result.notes.size()
+                            << " sheets=" << findChildren<BomResizeWindow *>().size());
     // Nothing done: the Resize window, still open, says why
     if (result.done() == 0 && !result.undoable)
         return;
