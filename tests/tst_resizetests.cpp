@@ -2952,6 +2952,31 @@ void ResizeTests::koreanWords()
     window->reject();
     const QString action = translator.translate("ActionManager", "Re&size...");
     const QString shortcutName = translator.translate("ShortcutManager", "Resize");
+    // Qt's own words in the result message: its details button, open as Resize… shows it, then
+    // closed; and those of the number field's and the details' right-click menus
+    QString detailsOpen;
+    QString detailsClosed;
+    {
+        QWidget parent;
+        QStringList lines;
+        for (int i = 1; i <= 6; ++i)
+            lines << QStringLiteral("IMG_%1.jpg: why").arg(i);
+        QMessageBox *box = BomResizer::showDetails(QStringLiteral("Couldn't"), lines, &parent);
+        QAbstractButton *details = nullptr;
+        const auto buttons = box->buttons();
+        for (QAbstractButton *button : buttons) {
+            if (box->buttonRole(button) == QMessageBox::ActionRole)
+                details = button;
+        }
+        QVERIFY(details);
+        detailsOpen = details->text();
+        details->click();
+        detailsClosed = details->text();
+        box->close();
+    }
+    const QString stepUp = QCoreApplication::translate("QAbstractSpinBox", "&Step up");
+    const QString copyText = QCoreApplication::translate("QWidgetTextControl", "&Copy");
+    const QString selectAll = QCoreApplication::translate("QLineEdit", "Select All");
     QCoreApplication::removeTranslator(&translator);
 
     // The PoC's words (appendix A)
@@ -2978,6 +3003,11 @@ void ResizeTests::koreanWords()
     QCOMPARE(qvApp->getActionManager().getAction("resize")->text(), QStringLiteral("Re&size..."));
     QCOMPARE(action, QString::fromUtf8("크기 조절(&S)…"));
     QCOMPARE(shortcutName, QString::fromUtf8("크기 조절"));
+    QCOMPARE(detailsOpen, QString::fromUtf8("자세히 숨기기…"));
+    QCOMPARE(detailsClosed, QString::fromUtf8("자세히 보기…"));
+    QCOMPARE(stepUp, QString::fromUtf8("한 단계 올리기(&S)"));
+    QCOMPARE(copyText, QString::fromUtf8("복사하기(&C)"));
+    QCOMPARE(selectAll, QString::fromUtf8("모두 선택"));
 }
 
 void ResizeTests::renderPreviews()

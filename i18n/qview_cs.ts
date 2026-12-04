@@ -1280,6 +1280,75 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
     </message>
 </context>
 <context>
+    <name>QAbstractSpinBox</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="169"/>
+        <source>&amp;Select All</source>
+        <translation type="unfinished">&amp;Vybrat vše</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="170"/>
+        <source>&amp;Step up</source>
+        <translation type="unfinished">&amp;Zvýšit</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="171"/>
+        <source>Step &amp;down</source>
+        <translation type="unfinished">&amp;Snížit</translation>
+    </message>
+</context>
+<context>
+    <name>QLineEdit</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="162"/>
+        <source>&amp;Undo</source>
+        <translation type="unfinished">&amp;Zpět</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="163"/>
+        <source>&amp;Redo</source>
+        <translation type="unfinished">Z&amp;novu</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="164"/>
+        <source>Cu&amp;t</source>
+        <translation type="unfinished">Vyj&amp;mout</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="165"/>
+        <source>&amp;Copy</source>
+        <translation type="unfinished">&amp;Kopírovat</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="166"/>
+        <source>&amp;Paste</source>
+        <translation type="unfinished">V&amp;ložit</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="167"/>
+        <source>Delete</source>
+        <translation type="unfinished">Smazat</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="168"/>
+        <source>Select All</source>
+        <translation type="unfinished">Vybrat vše</translation>
+    </message>
+</context>
+<context>
+    <name>QMessageBox</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="160"/>
+        <source>Show Details...</source>
+        <translation type="unfinished">Zobrazit podrobnosti…</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="161"/>
+        <source>Hide Details...</source>
+        <translation type="unfinished">Skrýt podrobnosti…</translation>
+    </message>
+</context>
+<context>
     <name>QObject</name>
     <message>
         <location filename="../src/main.cpp" line="18"/>
@@ -2070,6 +2139,24 @@ Není oprávnění k zápisu nebo je soubor jen ke čtení.</translation>
     <message>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
         <translation type="vanished">&lt;ul&gt;&lt;li&gt;Kliknutím pravým tlačítkem myši přejdete do hlavní nabídky&lt;/li&gt;&lt;li&gt;Přetažením obrázku změníte jeho polohu&lt;/li&gt;&lt;li&gt;Posouváním můžete obrázek zvětšovat a zmenšovat&lt;/li&gt;&lt;li&gt;Pomocí kláves se šipkami můžete přepínat soubory&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+</context>
+<context>
+    <name>QWidgetTextControl</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="172"/>
+        <source>&amp;Copy</source>
+        <translation type="unfinished">&amp;Kopírovat</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="173"/>
+        <source>Copy &amp;Link Location</source>
+        <translation type="unfinished">Kopírovat &amp;adresu odkazu</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="174"/>
+        <source>Select All</source>
+        <translation type="unfinished">Vybrat vše</translation>
     </message>
 </context>
 <context>

@@ -1344,6 +1344,75 @@ No write permission or file is read-only.</source>
     </message>
 </context>
 <context>
+    <name>QAbstractSpinBox</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="169"/>
+        <source>&amp;Select All</source>
+        <translation>모두 선택(&amp;S)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="170"/>
+        <source>&amp;Step up</source>
+        <translation>한 단계 올리기(&amp;S)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="171"/>
+        <source>Step &amp;down</source>
+        <translation>한 단계 내리기(&amp;D)</translation>
+    </message>
+</context>
+<context>
+    <name>QLineEdit</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="162"/>
+        <source>&amp;Undo</source>
+        <translation>실행 취소(&amp;U)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="163"/>
+        <source>&amp;Redo</source>
+        <translation>실행 복귀(&amp;R)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="164"/>
+        <source>Cu&amp;t</source>
+        <translation>오려두기(&amp;T)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="165"/>
+        <source>&amp;Copy</source>
+        <translation>복사하기(&amp;C)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="166"/>
+        <source>&amp;Paste</source>
+        <translation>붙여넣기(&amp;P)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="167"/>
+        <source>Delete</source>
+        <translation>삭제</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="168"/>
+        <source>Select All</source>
+        <translation>모두 선택</translation>
+    </message>
+</context>
+<context>
+    <name>QMessageBox</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="160"/>
+        <source>Show Details...</source>
+        <translation>자세히 보기…</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="161"/>
+        <source>Hide Details...</source>
+        <translation>자세히 숨기기…</translation>
+    </message>
+</context>
+<context>
     <name>QObject</name>
     <message>
         <location filename="../src/main.cpp" line="18"/>
@@ -2201,6 +2270,24 @@ No write permission or file is read-only.</source>
     <message>
         <source>&lt;ul&gt;&lt;li&gt;Right click to access the main menu&lt;/li&gt;&lt;li&gt;Drag the image to reposition it&lt;/li&gt;&lt;li&gt;Scroll to zoom in and out&lt;/li&gt;&lt;li&gt;Use arrow keys to switch files&lt;/li&gt;&lt;/ul&gt;</source>
         <translation type="vanished">&lt;ul&gt;&lt;li&gt;우클릭으로 메인 메뉴 진입&lt;/li&gt;&lt;li&gt;이미지를 드래그해 위치 변경&lt;/li&gt;&lt;li&gt;스크롤로 확대/축소&lt;/li&gt;&lt;li&gt;화살표 키를 이용해 파일 전환&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+</context>
+<context>
+    <name>QWidgetTextControl</name>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="172"/>
+        <source>&amp;Copy</source>
+        <translation>복사하기(&amp;C)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="173"/>
+        <source>Copy &amp;Link Location</source>
+        <translation>링크 위치 복사(&amp;L)</translation>
+    </message>
+    <message>
+        <location filename="../src/settingsmanager.cpp" line="174"/>
+        <source>Select All</source>
+        <translation>모두 선택</translation>
     </message>
 </context>
 <context>
