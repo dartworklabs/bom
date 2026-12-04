@@ -17,6 +17,9 @@ on:
 jobs:
   build:
     strategy:
+      # One platform's failure must not cancel the others: a release ships the macOS build even
+      # when another platform's packaging fails
+      fail-fast: false
       matrix:
         include:
           - runner: 'ubuntu-22.04'
