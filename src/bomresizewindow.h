@@ -111,7 +111,9 @@ private:
     // The main button: the turns waiting written, each photo checked to be the file read, then
     // the job (startJob), or the photos changed since read again
     void start();
-    void startJob();
+    // The job the choices now make: the photos in scope that change, as the window read them
+    BomResizer::Job jobForChoices() const;
+    void startJob(const BomResizer::Job &job);
     void refresh();
 
     PhotoResize::Photo photo;

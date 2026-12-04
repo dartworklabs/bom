@@ -324,6 +324,7 @@ private slots:
     void windowForKindBomCantWrite();
     void windowForFolderSkipsSmallOnes();
     void windowWorksAndCloses();
+    void choicesAfterThePressDontChangeTheJob();
     void windowLayoutFits();
     void photoWindowOpensIt();
     void photoWindowReplacesAndUndoes();
@@ -2981,6 +2982,48 @@ void ResizeTests::windowWorksAndCloses()
     QCOMPARE(result.copies, 1);
     QVERIFY(result.failures.isEmpty());
     QCOMPARE(QImage(result.copyPaths.value(0)).size(), QSize(1450, 1000));
+}
+
+void ResizeTests::choicesAfterThePressDontChangeTheJob()
+{
+    // The press makes the job as the choices are then. While the photos are checked to be the
+    // files read, before the job starts, the choices rest; and one that slips in all the same
+    // (a copy pressed for, then "replace" chosen) doesn't change what is done
+    const QStringList photos = makeFolder("pressed", { QSize(1600, 1200) });
+    QVERIFY(photos.size() == 1);
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    useTrash(resizer);
+    QPointer<BomResizeWindow> window = openWindow(resizer, photos.at(0));
+    QTRY_VERIFY(window->isReady());
+    window->setPreset(Preset::Half);
+    window->setReplaceOriginal(false);
+    BomResizer::Result result;
+    bool finished = false;
+    connect(&resizer, &BomResizer::finished, this, [&](const BomResizer::Result &done) {
+        result = done;
+        finished = true;
+    });
+
+    window->mainButton()->click();
+    QVERIFY(!resizer.isRunning());
+    QVERIFY(!window->mainButton()->isEnabled());
+    for (const char *name : { "preset0", "customValue", "quality", "copy", "replace" }) {
+        auto *control = window->findChild<QWidget *>(QLatin1String(name));
+        QVERIFY2(control, name);
+        QVERIFY2(!control->isEnabled(), name);
+    }
+    window->setReplaceOriginal(true);
+    window->setPreset(Preset::Custom);
+
+    QTRY_VERIFY(finished);
+    QCOMPARE(result.copies, 1);
+    QCOMPARE(result.replaced, 0);
+    QVERIFY(!result.replaceJob);
+    QVERIFY(trash.asked.isEmpty());
+    QCOMPARE(QImage(photos.at(0)).size(), QSize(1600, 1200));
+    QCOMPARE(QImage(result.copyPaths.value(0)).size(), QSize(800, 600));
+    QTRY_VERIFY(!window);
 }
 
 void ResizeTests::windowLayoutFits()
