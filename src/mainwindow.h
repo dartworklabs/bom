@@ -20,6 +20,7 @@ class BomCantOpenView;
 class BomControlBar;
 class BomEmptyView;
 class BomInfoPanel;
+class BomRotationSaver;
 class BomToast;
 
 namespace Ui {
@@ -172,6 +173,14 @@ public:
     static QString notInTrashText(bool recycleBin);
     static bool trashIsRecycleBin();
 
+    // The notes after rotating a photo (spec §6.13): saved turned in its file ("Rotated · Undo"),
+    // or turned on screen only, as its file can't keep it (macOS; elsewhere photos turn on screen
+    // only and nothing is said)
+    static QString rotatedText();
+    static QString notSavedRotatedText();
+    // The note when that Undo finds the photo changed since it was saved, and leaves it
+    static QString notUndoneText();
+
     // Which item a "gio info" listing of a trash:/// item describes (Linux with a Qt older than
     // 5.15, which deletes through gio): its device and inode with its size and modification time,
     // or where the backend gives no device and inode, its size and modification time alone (the
@@ -253,6 +262,16 @@ private:
     // "Moved to Trash · Undo" for this deletion, in place of any note showing
     void showDeletionNote(const DeletedPaths &deletion);
 
+    // The photo showing was just turned on screen by quarterTurns clockwise: its file is to follow
+    void saveTurn(int quarterTurns);
+    // "Rotated · Undo" for a group of turns saved to the file at path
+    void showRotationNote(const QString &path, quint64 group);
+    // Turns of the photo at path couldn't be saved: while it shows, they stay on screen (also when
+    // it is read again) and the note says so; nothing is said for a photo left already
+    void showTurnsKeptOnScreen(const QString &path);
+    // That note's Undo: the photo turns back on screen at once, and its file follows
+    void undoRotation(const QString &path, quint64 group);
+
     // Shows the empty window's guide while there is no photo and none is loading
     void updateEmptyView();
 
@@ -311,6 +330,12 @@ private:
     BomToast *toast;
 
     BomInfoPanel *infoPanel;
+
+    // Writes the turns a photo is given into its file (spec §6.13)
+    BomRotationSaver *rotationSaver;
+    // The group of turns the note showing offers to undo, if it is one's
+    QString noteRotationPath;
+    quint64 noteRotationGroup = 0;
 
     // Where there is no share menu, Share shows the apps that open the photo: the last ones found
     // (and the file they are for, and the file a lookup is under way for), and the menu showing

@@ -3,6 +3,7 @@
 
 #include "openwith.h"
 #include "photometadata.h"
+#include "photorotation.h"
 
 #include <QWindow>
 #include <QMenu>
@@ -100,6 +101,44 @@ public:
     static std::function<void()> reverseGeocode(double latitude, double longitude,
                                                 const QString &language,
                                                 const std::function<void(const QString &)> &done);
+
+    // Turning a photo in its file (spec §6.13, in qvcocoaorientation.mm, which needs no window).
+    // A photo's bytes with its orientation turned by quarterTurns clockwise as it shows, or set to
+    // orientation when that is 1–8, copied by ImageIO without touching the pixels or anything else
+    // (CGImageDestinationCopyImageSource), and read back to check. Only for JPEG, HEIC/HEIF and
+    // TIFF holding one image; otherwise, or when ImageIO fails, empty with why in error (and
+    // unsupported set for a kind of file it can't do). The data unchanged when the orientation
+    // already is the one asked for. previous and now get the orientation before and after.
+    static QByteArray reorientImageData(const QByteArray &data, int quarterTurns, int orientation,
+                                        int *previous, int *now, QString *error, bool *unsupported);
+
+    // Turns the file at path so, if it is still the file expected (its version, and its change time
+    // too unless expected doesn't ask: an Undo asks) and the person may change it: the turned copy
+    // goes to a new file beside it, is read back and checked, and then takes the file's place in
+    // one step if the file is still the version read (NSFileManager's replace, which keeps its
+    // permissions, creation date, Finder tags and other extended attributes). Its modification
+    // date is the new one, so sync clients see the change (owner, 2026-12-04). A path that is a
+    // symbolic link turns the file it leads to, and only while it still leads there. The version
+    // and change time returned are those of the file this save put there, checked to be the copy
+    // itself with exactly the bytes checked: what an Undo may write to (unknown, matching nothing,
+    // when the file there right after isn't that). On any failure the new file goes (or later,
+    // when it can't be removed now) and the file stays as it was. It can wait on a cloud or network
+    // volume, so it is for a worker thread.
+    static PhotoRotation::SaveResult saveOrientation(const QString &path,
+                                                     const PhotoRotation::FileIdentity &expected,
+                                                     int quarterTurns, int orientation);
+
+#ifdef QV_BUILDING_TESTS
+    // For tests: called with the file and its turned copy just before the copy would take the
+    // file's place; returning false stops there, as a failure. Tests change the file meanwhile, or
+    // end the process there.
+    using BeforeReplace = std::function<bool(const QString &path, const QString &copyPath)>;
+    static void setBeforeReplaceForTests(BeforeReplace beforeReplace);
+    // Called with the file just after the turned copy took its place, before it is told apart
+    // from anything that arrived there since; tests put another file there meanwhile
+    using AfterReplace = std::function<void(const QString &path)>;
+    static void setAfterReplaceForTests(AfterReplace afterReplace);
+#endif
 };
 
 #endif // QVCOCOAFUNCTIONS_H
