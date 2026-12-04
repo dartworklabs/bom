@@ -1,6 +1,5 @@
 #include "bomresizer.h"
 
-#include "bomtrace.h"
 #include "qvimagecore.h"
 
 #include <QAbstractButton>
@@ -1476,10 +1475,7 @@ void BomResizer::finish(const std::shared_ptr<Run> &doneRun)
         records.append(doneRun->record);
         result.undoable = true;
     }
-    BOM_TRACE("resizer finished: emitting (copies=" << result.copies
-                                                    << " replaced=" << result.replaced << ")");
     emit finished(result);
-    BOM_TRACE("resizer finished: emitted");
 }
 
 bool BomResizer::canUndo(quint64 id) const
