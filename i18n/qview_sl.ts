@@ -512,7 +512,7 @@
 <context>
     <name>BomRenameWindow</name>
     <message>
-        <location filename="../src/bomrename.cpp" line="451"/>
+        <location filename="../src/bomrename.cpp" line="475"/>
         <source>It changed while it was being renamed</source>
         <extracomment>Why a photo couldn&apos;t be renamed: another app moved or replaced it, or put a file at its new name, while Bom was renaming it</extracomment>
         <translation type="unfinished">Med preimenovanjem se je spremenila</translation>
@@ -520,21 +520,21 @@
     <message>
         <location filename="../src/bomrenamewindow.cpp" line="48"/>
         <location filename="../src/bomrenamewindow.cpp" line="53"/>
-        <location filename="../src/bomrenamewindow.cpp" line="551"/>
+        <location filename="../src/bomrenamewindow.cpp" line="570"/>
         <source>Rename</source>
         <extracomment>The Rename… window&apos;s title, and its main button when it renames one photo</extracomment>
         <translation type="unfinished">Preimenuj</translation>
     </message>
     <message>
         <location filename="../src/bomrenamewindow.cpp" line="62"/>
-        <location filename="../src/bomrenamewindow.cpp" line="351"/>
+        <location filename="../src/bomrenamewindow.cpp" line="356"/>
         <source>This Photo</source>
         <extracomment>The Rename… window&apos;s choice of what to rename: the photo showing</extracomment>
         <translation type="unfinished">Ta fotografija</translation>
     </message>
     <message numerus="yes">
         <location filename="../src/bomrenamewindow.cpp" line="65"/>
-        <location filename="../src/bomrenamewindow.cpp" line="351"/>
+        <location filename="../src/bomrenamewindow.cpp" line="356"/>
         <source>All %n in Folder</source>
         <extracomment>The Rename… window&apos;s choice of what to rename: every photo in the photo&apos;s folder</extracomment>
         <translation type="unfinished">
@@ -653,25 +653,25 @@
         <translation type="unfinished">Dodaj številko</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="226"/>
+        <location filename="../src/bomrenamewindow.cpp" line="231"/>
         <source>Copy List</source>
         <extracomment>Copies the list of photos a failed rename couldn&apos;t put back, and where each one is now</extracomment>
         <translation type="unfinished">Kopiraj seznam</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="247"/>
+        <location filename="../src/bomrenamewindow.cpp" line="252"/>
         <source>Cancel</source>
         <extracomment>The Rename… window&apos;s button that closes it without renaming anything</extracomment>
         <translation type="unfinished">Prekliči</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="262"/>
+        <location filename="../src/bomrenamewindow.cpp" line="267"/>
         <source>Name Pattern</source>
         <extracomment>The heading over the Rename… window&apos;s rule and its fields</extracomment>
         <translation type="unfinished">Vzorec imena</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="440"/>
+        <location filename="../src/bomrenamewindow.cpp" line="445"/>
         <source>%n photos in “%1”</source>
         <extracomment>Under the Rename… window&apos;s title: how many photos, and their folder&apos;s name</extracomment>
         <translation type="unfinished">
@@ -682,13 +682,13 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="491"/>
+        <location filename="../src/bomrenamewindow.cpp" line="496"/>
         <source>Reading photos…</source>
         <extracomment>Over the Rename… window&apos;s list while the photos&apos; dates are being read</extracomment>
         <translation type="unfinished">Branje fotografij …</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="494"/>
+        <location filename="../src/bomrenamewindow.cpp" line="499"/>
         <source>%n will change</source>
         <extracomment>Over the Rename… window&apos;s list: how many photos get a new name</extracomment>
         <translation type="unfinished">
@@ -699,25 +699,25 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="497"/>
+        <location filename="../src/bomrenamewindow.cpp" line="502"/>
         <source>No change</source>
         <extracomment>Over the Rename… window&apos;s list when no photo would get a new name</extracomment>
         <translation type="unfinished">Brez sprememb</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="503"/>
+        <location filename="../src/bomrenamewindow.cpp" line="508"/>
         <source>Photos without a date taken use the date they were changed.</source>
         <extracomment>A note under the Rename… window&apos;s list</extracomment>
         <translation type="unfinished">Fotografije brez datuma posnetka uporabijo datum spremembe.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="507"/>
+        <location filename="../src/bomrenamewindow.cpp" line="512"/>
         <source>Numbers follow the photo order.</source>
         <extracomment>A note under the Rename… window&apos;s list: numbers go in the order the photos show in</extracomment>
         <translation type="unfinished">Številke sledijo vrstnemu redu fotografij.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="517"/>
+        <location filename="../src/bomrenamewindow.cpp" line="522"/>
         <source>%n photos would get the same name.</source>
         <extracomment>Under the Rename… window&apos;s list when new names would clash</extracomment>
         <translation type="unfinished">
@@ -728,7 +728,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/bomrenamewindow.cpp" line="549"/>
+        <location filename="../src/bomrenamewindow.cpp" line="568"/>
         <source>Rename %n</source>
         <extracomment>The Rename… window&apos;s main button for the folder&apos;s photos</extracomment>
         <translation type="unfinished">
@@ -739,31 +739,31 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="690"/>
+        <location filename="../src/bomrenamewindow.cpp" line="709"/>
         <source>Some photos changed while this window was open, so nothing was renamed. Check the list and try again.</source>
         <extracomment>Under the Rename… window&apos;s list when a photo was moved, changed or replaced, or a new name was taken, after the list was made</extracomment>
         <translation type="unfinished">Nekatere fotografije so se spremenile, medtem ko je bilo okno odprto, zato ni bilo nič preimenovano. Preverite seznam in poskusite znova.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="694"/>
+        <location filename="../src/bomrenamewindow.cpp" line="713"/>
         <source>“%1” can&apos;t be a file name here, so nothing was renamed.</source>
         <extracomment>Under the Rename… window&apos;s list when a new name isn&apos;t a file name in the photo&apos;s folder</extracomment>
         <translation type="unfinished">»%1« tukaj ne more biti ime datoteke, zato ni bilo nič preimenovano.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="698"/>
+        <location filename="../src/bomrenamewindow.cpp" line="717"/>
         <source>Couldn&apos;t rename “%1” (%2), and some photos couldn&apos;t get their names back. Check the folder.</source>
         <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason. A list of each such photo follows: its own name → where it is now.</extracomment>
         <translation type="unfinished">»%1« ni bilo mogoče preimenovati (%2), nekaterim fotografijam pa ni bilo mogoče vrniti imen. Preverite mapo.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="711"/>
+        <location filename="../src/bomrenamewindow.cpp" line="730"/>
         <source>Couldn&apos;t rename “%1” (%2). Every photo keeps its name.</source>
         <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
         <translation type="unfinished">»%1« ni bilo mogoče preimenovati (%2). Vse fotografije obdržijo svoja imena.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="721"/>
+        <location filename="../src/bomrenamewindow.cpp" line="740"/>
         <source>Location unknown</source>
         <extracomment>In the list of photos a failed rename couldn&apos;t put back, in place of where a photo is when that can&apos;t be told</extracomment>
         <translation type="unfinished">Neznana lokacija</translation>
