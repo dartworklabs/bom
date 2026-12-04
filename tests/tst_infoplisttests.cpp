@@ -2,6 +2,7 @@
 
 #include "defaultapp.h"
 
+#include <QDir>
 #include <QFile>
 #include <QSet>
 #include <QXmlStreamReader>
@@ -177,12 +178,14 @@ private slots:
     void otherTypesAreForOpenWithOnly();
     void broadImageTypeStandsAlone();
     void earlierExtensionsStillOpen();
+    void localizationsAreTheCatalogs();
 
 private:
     // The dictionary whose types include this one; empty if none
     QVariantMap dictionaryOf(const QString &type) const;
 
     QVariantList documentTypes;
+    QVariantMap root;
 };
 
 QVariantMap InfoPlistTests::dictionaryOf(const QString &type) const
@@ -203,7 +206,7 @@ void InfoPlistTests::initTestCase()
     QVERIFY(xml.readNextStartElement());
     QCOMPARE(xml.name().toString(), QString("plist"));
     QVERIFY(xml.readNextStartElement());
-    const QVariantMap root = readValue(xml).toMap();
+    root = readValue(xml).toMap();
     QVERIFY2(!xml.hasError(), qPrintable(xml.errorString()));
     documentTypes = root.value("CFBundleDocumentTypes").toList();
     QVERIFY(!documentTypes.isEmpty());
@@ -314,6 +317,34 @@ void InfoPlistTests::earlierExtensionsStillOpen()
         listed << strings(value.toMap().value("CFBundleTypeExtensions"));
     for (const char *extension : { "avif", "jxl", "pic", "kra", "xcf", "ora", "cur", "ani" })
         QVERIFY2(listed.contains(QLatin1String(extension)), extension);
+}
+
+void InfoPlistTests::localizationsAreTheCatalogs()
+{
+    // Each catalog's language as Apple writes it (Norwegian Bokmål has no region in Apple's codes;
+    // the script or region after an underscore follows a hyphen), and English, Bom's own words
+    const QStringList catalogs =
+            QDir(QStringLiteral(I18N_DIR)).entryList({ QStringLiteral("qview_*.ts") }, QDir::Files);
+    QVERIFY(catalogs.size() > 1);
+    QStringList expected = { QStringLiteral("en") };
+    for (const QString &catalog : catalogs) {
+        QString language = catalog.mid(6, catalog.size() - 6 - 3);
+        if (language == QLatin1String("nb_NO"))
+            language = QStringLiteral("nb");
+        language.replace(QLatin1Char('_'), QLatin1Char('-'));
+        expected << language;
+    }
+    QVERIFY(expected.contains(QLatin1String("ko")));
+    QVERIFY(expected.contains(QLatin1String("zh-Hans")));
+
+    // macOS draws its own panels and menus in Bom in one of these, so it must name every language
+    // Bom has words for and no other
+    const QStringList localizations = strings(root.value("CFBundleLocalizations"));
+    QCOMPARE(localizations.size(), toSet(localizations).size());
+    QCOMPARE(toSet(localizations), toSet(expected));
+    QCOMPARE(localizations.first(), QString("en"));
+    // Which language AppKit's own words are in follows this list, not each framework's
+    QVERIFY(!root.contains("CFBundleAllowMixedLocalizations"));
 }
 
 QTEST_GUILESS_MAIN(InfoPlistTests)

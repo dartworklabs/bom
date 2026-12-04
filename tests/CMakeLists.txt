@@ -418,7 +418,8 @@ add_executable(infoplisttests tst_infoplisttests.cpp ../src/defaultapp.cpp)
 target_include_directories(infoplisttests PRIVATE ../src)
 target_link_libraries(infoplisttests PRIVATE
     Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui Qt${QT_VERSION_MAJOR}::Test)
-target_compile_definitions(infoplisttests PRIVATE "INFO_PLIST=\"${INFO_PLIST}\"")
+target_compile_definitions(infoplisttests PRIVATE "INFO_PLIST=\"${INFO_PLIST}\""
+    "I18N_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../i18n\"")
 add_test(NAME InfoPlistTests COMMAND infoplisttests)
 find_program(PLUTIL plutil)
 if(PLUTIL)
