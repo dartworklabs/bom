@@ -738,31 +738,31 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="709"/>
+        <location filename="../src/bomrenamewindow.cpp" line="714"/>
         <source>Some photos changed while this window was open, so nothing was renamed. Check the list and try again.</source>
         <extracomment>Under the Rename… window&apos;s list when a photo was moved, changed or replaced, or a new name was taken, after the list was made</extracomment>
         <translation type="unfinished">Beberapa foto berubah saat jendela ini terbuka, jadi tidak ada yang diganti namanya. Periksa daftar lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="713"/>
+        <location filename="../src/bomrenamewindow.cpp" line="718"/>
         <source>“%1” can&apos;t be a file name here, so nothing was renamed.</source>
         <extracomment>Under the Rename… window&apos;s list when a new name isn&apos;t a file name in the photo&apos;s folder</extracomment>
         <translation type="unfinished">“%1” tidak bisa menjadi nama file di sini, jadi tidak ada yang diganti namanya.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="717"/>
+        <location filename="../src/bomrenamewindow.cpp" line="722"/>
         <source>Couldn&apos;t rename “%1” (%2), and some photos couldn&apos;t get their names back. Check the folder.</source>
         <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason. A list of each such photo follows: its own name → where it is now.</extracomment>
         <translation type="unfinished">Tidak dapat mengganti nama “%1” (%2), dan beberapa foto tidak bisa kembali ke namanya. Periksa folder.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="730"/>
+        <location filename="../src/bomrenamewindow.cpp" line="735"/>
         <source>Couldn&apos;t rename “%1” (%2). Every photo keeps its name.</source>
         <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
         <translation type="unfinished">Tidak dapat mengganti nama “%1” (%2). Semua foto tetap memakai namanya.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="740"/>
+        <location filename="../src/bomrenamewindow.cpp" line="745"/>
         <source>Location unknown</source>
         <extracomment>In the list of photos a failed rename couldn&apos;t put back, in place of where a photo is when that can&apos;t be told</extracomment>
         <translation type="unfinished">Lokasi tidak diketahui</translation>

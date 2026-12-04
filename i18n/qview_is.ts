@@ -743,31 +743,31 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="709"/>
+        <location filename="../src/bomrenamewindow.cpp" line="714"/>
         <source>Some photos changed while this window was open, so nothing was renamed. Check the list and try again.</source>
         <extracomment>Under the Rename… window&apos;s list when a photo was moved, changed or replaced, or a new name was taken, after the list was made</extracomment>
         <translation type="unfinished">Sumar myndir breyttust á meðan glugginn var opinn, svo ekkert var endurnefnt. Athugaðu listann og reyndu aftur.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="713"/>
+        <location filename="../src/bomrenamewindow.cpp" line="718"/>
         <source>“%1” can&apos;t be a file name here, so nothing was renamed.</source>
         <extracomment>Under the Rename… window&apos;s list when a new name isn&apos;t a file name in the photo&apos;s folder</extracomment>
         <translation type="unfinished">„%1“ getur ekki verið skráarheiti hér, svo ekkert var endurnefnt.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="717"/>
+        <location filename="../src/bomrenamewindow.cpp" line="722"/>
         <source>Couldn&apos;t rename “%1” (%2), and some photos couldn&apos;t get their names back. Check the folder.</source>
         <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason. A list of each such photo follows: its own name → where it is now.</extracomment>
         <translation type="unfinished">Ekki tókst að endurnefna „%1“ (%2) og sumar myndir fengu ekki heitið sitt aftur. Athugaðu möppuna.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="730"/>
+        <location filename="../src/bomrenamewindow.cpp" line="735"/>
         <source>Couldn&apos;t rename “%1” (%2). Every photo keeps its name.</source>
         <extracomment>Under the Rename… window&apos;s list: %1 is the photo&apos;s name, %2 the system&apos;s reason</extracomment>
         <translation type="unfinished">Ekki tókst að endurnefna „%1“ (%2). Allar myndir halda heiti sínu.</translation>
     </message>
     <message>
-        <location filename="../src/bomrenamewindow.cpp" line="740"/>
+        <location filename="../src/bomrenamewindow.cpp" line="745"/>
         <source>Location unknown</source>
         <extracomment>In the list of photos a failed rename couldn&apos;t put back, in place of where a photo is when that can&apos;t be told</extracomment>
         <translation type="unfinished">Staðsetning óþekkt</translation>
