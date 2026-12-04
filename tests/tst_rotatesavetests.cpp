@@ -21,6 +21,7 @@
 #include <QTemporaryDir>
 #include <QTranslator>
 
+#include <memory>
 #include <thread>
 
 #ifdef BOM_TEST_IMAGEIO
@@ -109,13 +110,15 @@ struct FakeWriter
     Status answer = Status::Saved;
     // Answers for the next writes, one each, before answer
     QList<Status> nextAnswers;
-    QSemaphore *gate = nullptr;
+    // Writes wait at it while it is set (HeldWrites). Shared: a write waiting keeps it, whatever
+    // the test does meanwhile.
+    std::shared_ptr<QSemaphore> gate;
     QAtomicInt held;
 
     SaveResult write(const QString &path, const PhotoRotation::FileIdentity &expected, int turns,
                      int orientation)
     {
-        QSemaphore *holdingGate = nullptr;
+        std::shared_ptr<QSemaphore> holdingGate;
         {
             QMutexLocker locker(&mutex);
             calls.append({ path, expected.version, expected.changeTime, turns, orientation,
@@ -181,8 +184,39 @@ struct FakeWriter
         orientations.clear();
         answer = Status::Saved;
         nextAnswers.clear();
-        gate = nullptr;
+        gate.reset();
     }
+};
+
+// The stand-in's writes held, each until let go, for as long as this lives; on every way out of a
+// test (a failed check too) they all go, so nothing waits for them for ever. It touches nothing
+// but the stand-in, which outlives every window.
+struct HeldWrites
+{
+    explicit HeldWrites(FakeWriter &writer) : fake(writer)
+    {
+        QMutexLocker locker(&fake.mutex);
+        fake.gate = gate;
+    }
+    ~HeldWrites()
+    {
+        stopHolding();
+        gate->release(64);
+    }
+    HeldWrites(const HeldWrites &) = delete;
+    HeldWrites &operator=(const HeldWrites &) = delete;
+
+    // The write held (or the next to come) goes on
+    void releaseOne() { gate->release(); }
+    // Writes from now on aren't held; one held already still waits for releaseOne
+    void stopHolding()
+    {
+        QMutexLocker locker(&fake.mutex);
+        fake.gate.reset();
+    }
+
+    FakeWriter &fake;
+    const std::shared_ptr<QSemaphore> gate = std::make_shared<QSemaphore>();
 };
 
 // The Trash as DeleteTests makes it: a folder of the test's own that files move into
@@ -804,11 +838,7 @@ void RotateSaveTests::comingBackWaitsForTheWrite()
     QVERIFY(openPhoto(window, photos.at(0)));
 
     // A write that takes a while (a cloud folder, say)
-    QSemaphore gate;
-    {
-        QMutexLocker locker(&fake.mutex);
-        fake.gate = &gate;
-    }
+    HeldWrites holding(fake);
     window->rotateRight();
     QTRY_COMPARE(fake.held.loadAcquire(), 1);
 
@@ -818,17 +848,14 @@ void RotateSaveTests::comingBackWaitsForTheWrite()
     QCOMPARE(fake.held.loadAcquire(), 1);
 
     // Coming back to the photo being written waits for the write, then reads it as written
-    std::thread release([&gate]() {
+    std::thread release([gate = holding.gate]() {
         QThread::msleep(300);
-        gate.release();
+        gate->release();
     });
     window->previousFile();
     const bool shown = waitForPhoto(window, photos.at(0));
     release.join();
-    {
-        QMutexLocker locker(&fake.mutex);
-        fake.gate = nullptr;
-    }
+    holding.stopHolding();
     QVERIFY(shown);
     QCOMPARE(fake.callCount(), 1);
     QCOMPARE(shownCorner(window), QStringLiteral("blue"));
@@ -1272,6 +1299,8 @@ void RotateSaveTests::turnsThatCancelOutKeepTheUndo()
     QVERIFY(window);
     QVERIFY(useFake(window, 300));
     auto *toast = window->findChild<BomToast *>();
+    // Notes stay up however long the steps take (its clock stands still)
+    toast->setClock([]() { return qint64(0); });
 
     // Saved; then, while its note is up, a turn right and one left before they are written: they
     // end where they began, so nothing is written, and the note's Undo still puts the file back
@@ -1361,6 +1390,8 @@ void RotateSaveTests::aPhotoChangedAndReadAgainStartsItsOwnUndo()
     BomRotationSaver *saver = useFake(window, 300);
     QVERIFY(saver);
     auto *toast = window->findChild<BomToast *>();
+    // Notes stay up however long the steps take (its clock stands still)
+    toast->setClock([]() { return qint64(0); });
     const QString path = photos.at(0);
     QVERIFY(openPhoto(window, path));
 
@@ -1420,6 +1451,8 @@ void RotateSaveTests::turnsJoiningAWaitingUndoKeepItsCheck()
     BomRotationSaver *saver = useFake(window, 10);
     QVERIFY(saver);
     auto *toast = window->findChild<BomToast *>();
+    // Notes stay up however long the steps take (its clock stands still)
+    toast->setClock([]() { return qint64(0); });
     const QString path = photos.at(0);
     QVERIFY(openPhoto(window, path));
 
@@ -1427,32 +1460,17 @@ void RotateSaveTests::turnsJoiningAWaitingUndoKeepItsCheck()
     QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
     QTRY_VERIFY(!saver->isBusy(path));
 
-    // Turned again while the note is up, its write taking a while; meanwhile Undo, then another
-    // turn: that turn is written together with the Undo, after the write under way
-    QSemaphore gate;
-    {
-        QMutexLocker locker(&fake.mutex);
-        fake.gate = &gate;
-    }
-    // On every way out (a failed check too), writes held go, and the gate stays until they are
-    // done with it
-    const auto open = qScopeGuard([this, &gate, saver, &path]() {
-        {
-            QMutexLocker locker(&fake.mutex);
-            fake.gate = nullptr;
-        }
-        gate.release(4);
-        QTest::qWaitFor([saver, &path]() { return !saver->isBusy(path); }, 5000);
-    });
+    // Turned again while the note is up, its write held; meanwhile Undo, then another turn: that
+    // turn is written together with the Undo, after the write held
+    HeldWrites holding(fake);
     window->rotateRight();
     QTRY_COMPARE(fake.held.loadAcquire(), 1);
     toast->actionButton()->click();
     QCOMPARE(shownCorner(window), QStringLiteral("red"));
     window->rotateRight();
     QCOMPARE(shownCorner(window), QStringLiteral("blue"));
-    QTest::qWait(50);
 
-    gate.release();
+    holding.releaseOne();
     QTRY_COMPARE(fake.callCount(), 3);
     QTRY_COMPARE(fake.held.loadAcquire(), 1);
     // The Undo in it writes only to the very file the write before left, and so the joined write
@@ -1479,12 +1497,12 @@ void RotateSaveTests::turnsJoiningAWaitingUndoKeepItsCheck()
         const struct timespec times[2] = { st.st_atimespec, st.st_mtimespec };
         QCOMPARE(::utimensat(AT_FDCWD, nativePath.constData(), times, 0), 0);
     }
-    gate.release();
+    holding.releaseOne();
     QTRY_VERIFY(!saver->isBusy(path));
     QTRY_VERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
     QCOMPARE(readFile(path), theirs);
 #else
-    gate.release();
+    holding.releaseOne();
     QTRY_VERIFY(!saver->isBusy(path));
     QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
     QCOMPARE(fileCorner(path), QStringLiteral("blue"));
@@ -1502,6 +1520,8 @@ void RotateSaveTests::aRefusedUndoWithTurnsEndsItsGroup()
     BomRotationSaver *saver = useFake(window, 10);
     QVERIFY(saver);
     auto *toast = window->findChild<BomToast *>();
+    // Notes stay up however long the steps take (its clock stands still)
+    toast->setClock([]() { return qint64(0); });
     const QString path = photos.at(0);
     QVERIFY(openPhoto(window, path));
 
@@ -1509,28 +1529,13 @@ void RotateSaveTests::aRefusedUndoWithTurnsEndsItsGroup()
     QTRY_VERIFY(noteIs(window, MainWindow::rotatedText()));
     QTRY_VERIFY(!saver->isBusy(path));
 
-    QSemaphore gate;
-    {
-        QMutexLocker locker(&fake.mutex);
-        fake.gate = &gate;
-    }
-    // On every way out, writes held go, and the gate stays until they are done with it
-    const auto open = qScopeGuard([this, &gate, saver, &path]() {
-        {
-            QMutexLocker locker(&fake.mutex);
-            fake.gate = nullptr;
-        }
-        gate.release(4);
-        QTest::qWaitFor([saver, &path]() { return !saver->isBusy(path); }, 5000);
-    });
-
-    // Turned again, its write taking a while; Undo, and a turn that joins it
+    // Turned again, its write held; Undo, and a turn that joins it
+    HeldWrites holding(fake);
     window->rotateRight();
     QTRY_COMPARE(fake.held.loadAcquire(), 1);
     toast->actionButton()->click();
     window->rotateRight();
-    QTest::qWait(50);
-    gate.release();
+    holding.releaseOne();
     QTRY_COMPARE(fake.callCount(), 3);
     QTRY_COMPARE(fake.held.loadAcquire(), 1);
     QCOMPARE(fake.call(2).orientation, 6);
@@ -1541,15 +1546,15 @@ void RotateSaveTests::aRefusedUndoWithTurnsEndsItsGroup()
     // written, and nothing is offered to undo; the screen keeps it, on screen only.
     window->rotateRight();
     QCOMPARE(shownCorner(window), QStringLiteral("white"));
-    QTest::qWait(50);
+    QVERIFY(saver->isBusy(path));
     const quint64 refusedGroup = saver->group(path);
     QVERIFY(refusedGroup != 0);
     {
         QMutexLocker locker(&fake.mutex);
         fake.nextAnswers = { Status::Changed };
-        fake.gate = nullptr;
     }
-    gate.release();
+    holding.stopHolding();
+    holding.releaseOne();
     QTRY_VERIFY(!saver->isBusy(path));
     QTest::qWait(100);
     QCOMPARE(fake.callCount(), 3);
@@ -1598,34 +1603,21 @@ void RotateSaveTests::aRefusedTurnEndsItsGroup()
     const QString path = photos.at(0);
     QVERIFY(openPhoto(window, path));
 
-    QSemaphore gate;
     {
         QMutexLocker locker(&fake.mutex);
-        fake.gate = &gate;
         fake.nextAnswers = { Status::Changed };
     }
-    const auto open = qScopeGuard([this, &gate, saver, &path]() {
-        {
-            QMutexLocker locker(&fake.mutex);
-            fake.gate = nullptr;
-        }
-        gate.release(4);
-        QTest::qWaitFor([saver, &path]() { return !saver->isBusy(path); }, 5000);
-    });
+    HeldWrites holding(fake);
 
-    // A turn whose write takes a while, and another turn waiting meanwhile; the first is refused.
-    // The one waiting was given on top of it: it isn't written either, and nothing is offered to
-    // undo; both stay on screen only.
+    // A turn whose write is held, and another turn waiting meanwhile; the first is refused. The
+    // one waiting was given on top of it: it isn't written either, and nothing is offered to undo;
+    // both stay on screen only.
     window->rotateRight();
     QTRY_COMPARE(fake.held.loadAcquire(), 1);
     window->rotateRight();
     QCOMPARE(shownCorner(window), QStringLiteral("white"));
-    QTest::qWait(50);
-    {
-        QMutexLocker locker(&fake.mutex);
-        fake.gate = nullptr;
-    }
-    gate.release();
+    holding.stopHolding();
+    holding.releaseOne();
     QTRY_VERIFY(!saver->isBusy(path));
     QTest::qWait(100);
     QCOMPARE(fake.callCount(), 1);
@@ -1659,8 +1651,9 @@ void RotateSaveTests::aTurnWhileThePhotoIsReadAgainShowsAsSaved()
     const QStringList photos = makeFolder("readingagain", 2);
     MainWindow *window = showWindow();
     QVERIFY(window);
-    // Turns are written a good while after the last, so the read below is done long before
-    BomRotationSaver *saver = useFake(window, 2000);
+    // Turns aren't written on their own time here (a minute after the last): only when something
+    // needs them written, as a load of the photo does, or Undo
+    BomRotationSaver *saver = useFake(window, 60000);
     QVERIFY(saver);
     auto *toast = window->findChild<BomToast *>();
     auto *graphicsView = window->findChild<QVGraphicsView *>();
@@ -1669,34 +1662,38 @@ void RotateSaveTests::aTurnWhileThePhotoIsReadAgainShowsAsSaved()
     // The neighbours are read ahead meanwhile
     QTest::qWait(300);
 
-    // Reads of the photo held until let go: a slow read, as of a cloud file
-    QSemaphore readGate;
-    QAtomicInt holdReads(1);
-    QAtomicInt heldReads(0);
-    QVImageCore::setReadStartedForTests([&](const QString &file) {
-        if (file != path || !holdReads.loadAcquire())
+    // Reads of the photo held until let go: a slow read, as of a cloud file. Shared with the
+    // reading threads, which may still hold a copy of the hook after the test.
+    struct ReadHold
+    {
+        QSemaphore gate;
+        QAtomicInt holding{ 1 };
+        QAtomicInt held{ 0 };
+    };
+    const auto hold = std::make_shared<ReadHold>();
+    QVImageCore::setReadStartedForTests([hold, path](const QString &file) {
+        if (file != path || !hold->holding.loadAcquire())
             return;
-        heldReads.ref();
-        readGate.acquire();
-        heldReads.deref();
+        hold->held.ref();
+        hold->gate.acquire();
+        hold->held.deref();
     });
-    const auto letGo = qScopeGuard([&]() {
-        holdReads.storeRelease(0);
-        readGate.release(4);
-        QTest::qWaitFor([&]() { return heldReads.loadAcquire() == 0; }, 5000);
+    const auto letGo = qScopeGuard([hold]() {
+        hold->holding.storeRelease(0);
+        hold->gate.release(64);
         QVImageCore::setReadStartedForTests({});
     });
 
     // Read again (Reload File), and turned while that read is under way: the photo still showing
-    // takes the turn. The read is done before the turn's time to be written.
+    // takes the turn
     window->reloadFile();
-    QTRY_COMPARE(heldReads.loadAcquire(), 1);
+    QTRY_COMPARE(hold->held.loadAcquire(), 1);
     QVERIFY(graphicsView->isLoading());
     window->rotateRight();
     QCOMPARE(shownCorner(window), QStringLiteral("blue"));
     QVERIFY(saver->isBusy(path));
-    holdReads.storeRelease(0);
-    readGate.release();
+    hold->holding.storeRelease(0);
+    hold->gate.release();
 
     // The turn is written as the read is done, and the photo shows as its file now is: turned in
     // its pixels, not on screen; then the note, whose Undo puts both back
@@ -1723,17 +1720,18 @@ void RotateSaveTests::aTurnWhileThePhotoIsReadAgainShowsAsSaved()
     // and the note says the turn couldn't be saved
     toast->dismiss();
     QTRY_VERIFY(!toast->isShowing());
-    holdReads.storeRelease(1);
+    hold->holding.storeRelease(1);
     window->reloadFile();
-    QTRY_COMPARE(heldReads.loadAcquire(), 1);
+    QTRY_COMPARE(hold->held.loadAcquire(), 1);
     window->rotateRight();
     QCOMPARE(shownCorner(window), QStringLiteral("blue"));
+    QVERIFY(saver->isBusy(path));
     {
         QMutexLocker locker(&fake.mutex);
         fake.nextAnswers = { Status::ReadOnly };
     }
-    holdReads.storeRelease(0);
-    readGate.release();
+    hold->holding.storeRelease(0);
+    hold->gate.release();
     QTRY_VERIFY(!graphicsView->isLoading() && !saver->isBusy(path));
     QTRY_VERIFY(noteIs(window, MainWindow::notSavedRotatedText()));
     QCOMPARE(fake.callCount(), 3);
