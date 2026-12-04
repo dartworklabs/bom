@@ -288,7 +288,8 @@ private slots:
     void swapDuringTheTrashStepIsCaught();
     void trashRefusingAfterASwapTouchesNothing();
     void replacedAsJpegTakesTheNewExtension();
-    void failedInstallKeepsTheOriginalInTheTrash();
+    void failedInstallPutsTheOriginalBack();
+    void failedInstallOverAnotherFileKeepsTheOriginalInTheTrash();
     void undoThatCantFinishKeepsTryingWithEveryPlace();
     void writtenFileIsTheOnlySmallerPhoto();
     void originalIsTheFileItWas();
@@ -1226,15 +1227,17 @@ void ResizeTests::replacedAsJpegTakesTheNewExtension()
     QCOMPARE(digest(photos.at(0)), a);
 }
 
-void ResizeTests::failedInstallKeepsTheOriginalInTheTrash()
+void ResizeTests::failedInstallPutsTheOriginalBack()
 {
     // The smaller photo can't take the photo's name once the original is in the Trash (a rename
-    // refused, as Windows may): it is a copy, the original stays in the Trash, said where, and Undo
-    // takes the copy away and brings the original back
+    // refused, as Windows may), and the name is still free: the original, still the Trash's item,
+    // goes back to it, the smaller photo is a copy, and the Trash is left as it was. Undo has only
+    // the copy to take away.
     const QStringList photos = makeFolder("noinstall", { QSize(1200, 800) });
     QVERIFY(!photos.isEmpty());
     const QString folder = QFileInfo(photos.at(0)).absolutePath();
     const QByteArray original = digest(photos.at(0));
+    const QString originalIdentity = BomResizer::fileIdentity(photos.at(0));
     Settings settings;
     settings.preset = Preset::Half;
     settings.replaceOriginal = true;
@@ -1242,24 +1245,33 @@ void ResizeTests::failedInstallKeepsTheOriginalInTheTrash()
     resizer.setEncoder(&PhotoResize::encodeWithQt);
     useTrash(resizer);
     const QString target = photos.at(0);
-    resizer.setRename([target](const QString &from, const QString &to) {
-        // The smaller photo's hidden file to the photo's name
-        if (to == target && QFileInfo(from).fileName().startsWith(QStringLiteral(".bom-resize-")))
+    // Refuses the smaller photo's hidden file at the photo's name; then (changing) the Trash's
+    // item is written to first
+    std::atomic<bool> changing(false);
+    QString inTrash;
+    resizer.setRename([&](const QString &from, const QString &to) {
+        if (to == target && QFileInfo(from).fileName().startsWith(QStringLiteral(".bom-resize-"))) {
+            if (changing) {
+                QFile item(trash.lastMoved());
+                if (item.open(QIODevice::Append))
+                    item.write("another app's edit");
+            }
             return false;
+        }
         return BomResizer::exclusiveRename(from, to);
     });
     const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
     QCOMPARE(trash.asked, photos);
-    const QString inTrash = trash.lastMoved();
-    QCOMPARE(digest(inTrash), original);
+    inTrash = trash.lastMoved();
+    QVERIFY(!QFile::exists(inTrash));
+    QCOMPARE(digest(photos.at(0)), original);
+    QVERIFY(BomResizer::sameFile(BomResizer::fileIdentity(photos.at(0)), originalIdentity));
     QCOMPARE(result.replaced, 0);
     QCOMPARE(result.copies, 1);
     QCOMPARE(result.trashCopies, 0);
     QVERIFY(result.undoable);
     QVERIFY(result.failures.isEmpty());
-    QCOMPARE(result.recovery,
-             QStringList(QStringLiteral("IMG_1.jpg: its original is at ")
-                         + QDir::toNativeSeparators(inTrash)));
+    QVERIFY(result.recovery.isEmpty());
     // Said as it is: not the Trash's doing
     QCOMPARE(BomResizer::doneText(result), QStringLiteral("Couldn't replace it, so saved a copy"));
     QCOMPARE(result.notes,
@@ -1267,16 +1279,71 @@ void ResizeTests::failedInstallKeepsTheOriginalInTheTrash()
     BomResizer::Result two = result;
     two.copies = 2;
     QCOMPARE(BomResizer::doneText(two), QStringLiteral("Couldn't replace them, so saved 2 copies"));
-    QCOMPARE(filesIn(folder), QStringList("IMG_1 (smaller).jpg"));
+    QCOMPARE(filesIn(folder), QStringList({ "IMG_1 (smaller).jpg", "IMG_1.jpg" }));
     QCOMPARE(QImage(result.copyPaths.value(0)).size(), QSize(600, 400));
-
     const BomResizer::UndoResult undone = undoJob(resizer, result.id);
-    QCOMPARE(undone.undone, 2);
-    QCOMPARE(undone.left, 0);
-    QCOMPARE(undone.restoredSources, QStringList(photos.at(0)));
+    QCOMPARE(undone.undone, 1);
+    QCOMPARE(undone.removedCopies, result.copyPaths);
+    QCOMPARE(filesIn(folder), QStringList("IMG_1.jpg"));
+
+    // The Trash's item changed meanwhile: it is never put back nor said to be the original
+    changing = true;
+    const BomResizer::Result changed = runJob(resizer, jobFor(resizer, photos, settings));
+    inTrash = trash.lastMoved();
+    QVERIFY(QFile::exists(inTrash));
+    QVERIFY(!QFile::exists(photos.at(0)));
+    QCOMPARE(changed.copies, 1);
+    QVERIFY(!changed.recovery.join(' ').contains(QStringLiteral("its original is at")));
+    QCOMPARE(changed.recovery,
+             QStringList({ QStringLiteral("IMG_1.jpg: a file Bom couldn't check is at ")
+                                   + QDir::toNativeSeparators(inTrash),
+                           QStringLiteral("IMG_1.jpg: its original's location is unknown") }));
+}
+
+void ResizeTests::failedInstallOverAnotherFileKeepsTheOriginalInTheTrash()
+{
+    // Another app's file took the photo's name once the original went to the Trash: that file
+    // stays, the original stays in the Trash, said where, the smaller photo is a copy, and Undo
+    // takes the copy away and brings the original back once the name is free
+    const QStringList photos = makeFolder("nameTaken", { QSize(1200, 800) });
+    QVERIFY(!photos.isEmpty());
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    const QByteArray original = digest(photos.at(0));
+    const QString target = photos.at(0);
+    trash.after = [target](const QString &, const QString &) {
+        QFile file(target);
+        if (file.open(QIODevice::WriteOnly))
+            file.write("another app's");
+    };
+    Settings settings;
+    settings.preset = Preset::Half;
+    settings.replaceOriginal = true;
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    useTrash(resizer);
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    trash.after = nullptr;
+    QCOMPARE(trash.asked, photos);
+    const QString inTrash = trash.lastMoved();
+    QCOMPARE(digest(inTrash), original);
+    QCOMPARE(result.copies, 1);
+    QVERIFY(result.undoable);
+    QCOMPARE(result.recovery,
+             QStringList(QStringLiteral("IMG_1.jpg: its original is at ")
+                         + QDir::toNativeSeparators(inTrash)));
+    QFile theirs(target);
+    QVERIFY(theirs.open(QIODevice::ReadOnly));
+    QCOMPARE(theirs.readAll(), QByteArray("another app's"));
+    theirs.close();
+
+    const BomResizer::UndoResult blocked = undoJob(resizer, result.id);
+    QCOMPARE(blocked.undone, 1);
+    QCOMPARE(blocked.left, 1);
+    QCOMPARE(blocked.failures, QStringList("IMG_1.jpg: Another file has its name now."));
+    QVERIFY(QFile::remove(target));
+    QCOMPARE(undoJob(resizer, blocked.retryId).undone, 1);
     QCOMPARE(digest(photos.at(0)), original);
     QCOMPARE(filesIn(folder), QStringList("IMG_1.jpg"));
-    QVERIFY(!QFile::exists(inTrash));
 }
 
 void ResizeTests::undoThatCantFinishKeepsTryingWithEveryPlace()
@@ -1732,9 +1799,10 @@ void ResizeTests::linkStandsInForExclusiveRename()
 void ResizeTests::linkWithoutUnlinkIsNoMove()
 {
     // A hard link whose hidden name then can't be unlinked is no move: the name people see goes
-    // again (it is still Bom's file), for the photo's name and then the copy's; nothing is said to
-    // be done, the original is in the Trash, said where, for Undo to bring back, and the hidden
-    // file that couldn't be removed stays kept track of until quitting can remove it
+    // again (it is still Bom's file), for the photo's name and then the copy's; the original comes
+    // back to its name from the Trash (a link, and the Trash's name unlinked), nothing is said to
+    // be done, and the hidden file that couldn't be removed stays kept track of until quitting can
+    // remove it
     const QStringList photos = makeFolder("linknounlink", { QSize(1200, 800) });
     QVERIFY(!photos.isEmpty());
     const QString folder = QFileInfo(photos.at(0)).absolutePath();
@@ -1758,28 +1826,20 @@ void ResizeTests::linkWithoutUnlinkIsNoMove()
     resizer.setFileSystem(calls);
     const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
     QCOMPARE(result.done(), 0);
-    QVERIFY(result.undoable);
+    QVERIFY(!result.undoable);
     QCOMPARE(result.failures, QStringList("IMG_1.jpg: The copy couldn't be saved."));
     QVERIFY(result.copyPaths.isEmpty());
+    QVERIFY(result.recovery.isEmpty());
     QCOMPARE(trash.asked, photos);
-    const QString inTrash = trash.lastMoved();
-    QCOMPARE(digest(inTrash), original);
-    QCOMPARE(result.recovery,
-             QStringList(QStringLiteral("IMG_1.jpg: its original is at ")
-                         + QDir::toNativeSeparators(inTrash)));
-    QCOMPARE(BomResizer::doneText(result), QStringLiteral("Couldn't resize it"));
-    const QStringList left = filesIn(folder);
-    QCOMPARE(left.size(), 1);
-    QVERIFY(left.at(0).startsWith(QStringLiteral(".bom-resize-")));
-
-    // Undo brings the original back (a link from the Trash, whose name it may unlink)
-    QCOMPARE(undoJob(resizer, result.id).undone, 1);
+    QVERIFY(!QFile::exists(trash.lastMoved()));
     QCOMPARE(digest(photos.at(0)), original);
-    QCOMPARE(filesIn(folder), QStringList({ left.at(0), "IMG_1.jpg" }));
+    const QStringList left = filesIn(folder);
+    QCOMPARE(left.size(), 2);
+    QVERIFY(left.at(0).startsWith(QStringLiteral(".bom-resize-")));
 
     QTest::ignoreMessage(QtWarningMsg, QRegularExpression("couldn't remove its hidden file"));
     resizer.stopForQuit();
-    QCOMPARE(filesIn(folder), QStringList({ left.at(0), "IMG_1.jpg" }));
+    QCOMPARE(filesIn(folder), left);
     stuck = false;
     resizer.stopForQuit();
     QCOMPARE(filesIn(folder), QStringList("IMG_1.jpg"));

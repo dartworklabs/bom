@@ -1316,10 +1316,32 @@ void BomResizer::replaceWith(Run &run, const Item &item, QString temp, const QSt
         }
         return;
     }
-    // It couldn't: the original is in the Trash, said where, and Undo brings it back from there
-    if (inTrash)
+    // It couldn't (no permission, say): the original goes back to its name first, while the
+    // Trash's item is still it and nothing has taken the name, and the smaller photo is a copy
+    const bool stillInTrash = inTrash && calls.holds(trashed.pathInTrash, original);
+    if (placed == Moved::No && stillInTrash && !isTaken(item.source)) {
+        const Moved back =
+                moveFile(calls, trashed.pathInTrash, item.source, original, Way::ToVisible);
+        if (back == Moved::Yes) {
+            saveCopy(run, item, temp, written, CopyReason::Other);
+            return;
+        }
+        if (back == Moved::Unverified) {
+            // It left the Trash, but what has its name couldn't be checked to be it
+            run.result.recovery << uncheckedAtText(name, item.source) << originalUnknownText(name);
+            saveCopy(run, item, temp, written, CopyReason::Other);
+            return;
+        }
+    }
+    // Nor that (another file took the name, say): the original is in the Trash, said where, and
+    // Undo brings it back from there; an item there that isn't it any more is never said to be it
+    if (stillInTrash) {
         run.keepAside(
                 { item.source, trashed.pathInTrash, original, QString(), QString(), QString() });
+    } else if (inTrash) {
+        run.result.recovery << uncheckedAtText(name, trashed.pathInTrash)
+                            << originalUnknownText(name);
+    }
     if (placed == Moved::Unverified) {
         // What has the final name couldn't be checked to be the smaller photo: never taken for it
         run.fail(name, changingText());
