@@ -666,17 +666,34 @@ Safety canMoveSafely(const Calls &calls, QString &temp, const QString &written, 
     }
 }
 
-// What is left of an original, kept to try again, and where it is (checked, or can't be told)
-void keepOriginal(const BomResizeRecord::Original &original, bool checked,
+// Where an original's place is said to be: its place, only while that is checked right now to hold
+// it (true); else that its place is unknown, with what is there instead as a file Bom couldn't
+// check
+bool sayWhereOriginalIs(const BomResizeRecord::Original &original, const Calls &calls,
+                        QStringList &recovery)
+{
+    const QString name = fileName(original.source);
+    if (calls.holds(original.originalAt, original.originalIdentity)) {
+        recovery << originalAtText(name, original.originalAt);
+        return true;
+    }
+    if (!calls.identity(original.originalAt).isEmpty())
+        recovery << uncheckedAtText(name, original.originalAt);
+    recovery << originalUnknownText(name);
+    return false;
+}
+
+// What is left of an original: kept to try again, and said where, only while its place is checked
+// right now to hold it; else its place is unknown and nothing is kept for it. The smaller photo,
+// set aside, is said where either way.
+void keepOriginal(const BomResizeRecord::Original &original, const Calls &calls,
                   BomResizer::UndoResult &result, BomResizeRecord &left)
 {
     result.left += 1;
-    left.originals.append(original);
-    const QString name = fileName(original.source);
-    result.recovery << (checked ? originalAtText(name, original.originalAt)
-                                : originalUnknownText(name));
+    if (sayWhereOriginalIs(original, calls, result.recovery))
+        left.originals.append(original);
     if (!original.outputAt.isEmpty() && original.outputAt != original.output)
-        result.recovery << outputAtText(name, original.outputAt);
+        result.recovery << outputAtText(fileName(original.source), original.outputAt);
 }
 
 // Puts one original back: only the file it left, from where it left it, and only over nothing;
@@ -687,9 +704,7 @@ void undoOriginal(BomResizeRecord::Original original, const Calls &calls,
     const QString name = fileName(original.source);
     if (!calls.holds(original.originalAt, original.originalIdentity)) {
         // Gone from there, or another file there now: nothing to bring back
-        if (!calls.identity(original.originalAt).isEmpty())
-            result.recovery << uncheckedAtText(name, original.originalAt);
-        keepOriginal(original, false, result, left);
+        keepOriginal(original, calls, result, left);
         return;
     }
     bool ownOutput =
@@ -701,7 +716,7 @@ void undoOriginal(BomResizeRecord::Original original, const Calls &calls,
                 : moveFile(calls, original.output, aside, original.outputIdentity, Way::ToHidden);
         if (moved == Moved::No) {
             result.failures << failureLine(name, notMovedBackText());
-            keepOriginal(original, true, result, left);
+            keepOriginal(original, calls, result, left);
             return;
         }
         if (moved == Moved::Unverified) {
@@ -732,7 +747,7 @@ void undoOriginal(BomResizeRecord::Original original, const Calls &calls,
     if (back == Moved::Unverified) {
         // It left, but what has the photo's name couldn't be checked to be it
         result.recovery << uncheckedAtText(name, original.source);
-        keepOriginal(original, false, result, left);
+        keepOriginal(original, calls, result, left);
         return;
     }
     // It can't go back: the smaller photo back to the photo's name too
@@ -752,7 +767,7 @@ void undoOriginal(BomResizeRecord::Original original, const Calls &calls,
             : why == FsStatus::CrossDevice        ? trashElsewhereText()
                                                   : notMovedBackText();
     result.failures << failureLine(name, reason);
-    keepOriginal(original, true, result, left);
+    keepOriginal(original, calls, result, left);
 }
 
 // A job's Undo, entry by entry: none starts once the app quits (what is left stays in the record)
@@ -787,7 +802,7 @@ void undoEntries(const BomResizeRecord &record, const Calls &calls, BomResizer::
     }
     for (const BomResizeRecord::Original &original : record.originals) {
         if (!begin()) {
-            keepOriginal(original, true, result, left);
+            keepOriginal(original, calls, result, left);
             continue;
         }
         undoOriginal(original, calls, result, left);
@@ -821,10 +836,27 @@ struct BomResizer::Run
         result.failures << failureLine(name, reason);
         result.failedNames << name;
     }
-    // An original that stays away from its name, checked to be it there, for Undo, and where
+    // An original in the Trash kept for Undo, only while its item there is checked right now to
+    // be it (true); else its place is unknown, said so with what is there instead, and nothing is
+    // kept for it
+    bool recordOriginal(const BomResizeRecord::Original &original)
+    {
+        if (calls.holds(original.originalAt, original.originalIdentity)) {
+            record->originals.append(original);
+            return true;
+        }
+        const QString name = fileName(original.source);
+        if (!calls.identity(original.originalAt).isEmpty())
+            result.recovery << uncheckedAtText(name, original.originalAt);
+        result.recovery << originalUnknownText(name);
+        return false;
+    }
+    // An original that stays away from its name: kept for Undo and said where, while its place is
+    // checked right now to hold it
     void keepAside(const BomResizeRecord::Original &original)
     {
-        record->originals.append(original);
+        if (!recordOriginal(original))
+            return;
         const QString name = fileName(original.source);
         result.recovery << originalAtText(name, original.originalAt);
         if (!original.outputAt.isEmpty() && original.outputAt != original.output)
@@ -1310,10 +1342,10 @@ void BomResizer::replaceWith(Run &run, const Item &item, QString temp, const QSt
         run.result.replaced += 1;
         run.result.replacedSources << item.source;
         run.result.replacedOutputs << output;
-        if (inTrash) {
-            run.record->originals.append(
+        // Kept for Undo while the Trash's item is checked, right now, to be the original
+        if (inTrash)
+            run.recordOriginal(
                     { item.source, trashed.pathInTrash, original, output, written, output });
-        }
         return;
     }
     // It couldn't (no permission, say): the original goes back to its name first, while the
@@ -1334,14 +1366,12 @@ void BomResizer::replaceWith(Run &run, const Item &item, QString temp, const QSt
         }
     }
     // Nor that (another file took the name, say): the original is in the Trash, said where, and
-    // Undo brings it back from there; an item there that isn't it any more is never said to be it
-    if (stillInTrash) {
+    // Undo brings it back from there, while its item is checked right now to be it (a put-back
+    // that failed may have found it moved or replaced); else its place is unknown, and nothing is
+    // kept for it
+    if (inTrash)
         run.keepAside(
                 { item.source, trashed.pathInTrash, original, QString(), QString(), QString() });
-    } else if (inTrash) {
-        run.result.recovery << uncheckedAtText(name, trashed.pathInTrash)
-                            << originalUnknownText(name);
-    }
     if (placed == Moved::Unverified) {
         // What has the final name couldn't be checked to be the smaller photo: never taken for it
         run.fail(name, changingText());

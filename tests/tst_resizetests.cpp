@@ -289,6 +289,8 @@ private slots:
     void trashRefusingAfterASwapTouchesNothing();
     void replacedAsJpegTakesTheNewExtension();
     void failedInstallPutsTheOriginalBack();
+    void failedPutBackFindingTheItemGoneSaysSo();
+    void undoFindingTheItemGoneSaysSo();
     void failedInstallOverAnotherFileKeepsTheOriginalInTheTrash();
     void undoThatCantFinishKeepsTryingWithEveryPlace();
     void writtenFileIsTheOnlySmallerPhoto();
@@ -943,8 +945,10 @@ void ResizeTests::replacesThroughTheTrashAndUndoes()
     const BomResizer::UndoResult refused = undoJob(resizer, again.id);
     QCOMPARE(refused.undone, 0);
     QCOMPARE(refused.left, 1);
-    // Kept to try again, and said what was found where it was looked for: never "its original"
-    QVERIFY(refused.retryId != 0);
+    // Said what was found where it was looked for, never "its original", and not kept to try
+    // again (its place isn't checked to hold it any more)
+    QCOMPARE(refused.retryId, quint64(0));
+    QVERIFY(!resizer.canUndo(again.id));
     QCOMPARE(refused.recovery.size(), 2);
     QVERIFY(refused.recovery.at(0).contains(QDir::toNativeSeparators(secondInTrash)));
     QVERIFY(refused.recovery.at(0).contains(QStringLiteral("a file Bom couldn't check")));
@@ -1298,6 +1302,96 @@ void ResizeTests::failedInstallPutsTheOriginalBack()
              QStringList({ QStringLiteral("IMG_1.jpg: a file Bom couldn't check is at ")
                                    + QDir::toNativeSeparators(inTrash),
                            QStringLiteral("IMG_1.jpg: its original's location is unknown") }));
+}
+
+void ResizeTests::failedPutBackFindingTheItemGoneSaysSo()
+{
+    // The smaller photo can't take the photo's name, and as the original would go back, its item
+    // has left the Trash's place (another app, Finder): no stale place is given, nothing is kept
+    // for the original's Undo, and the smaller photo is still a copy that Undo can take away
+    const QStringList photos = makeFolder("putbackgone", { QSize(1200, 800) });
+    QVERIFY(!photos.isEmpty());
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    const QByteArray original = digest(photos.at(0));
+    const QString kept = QDir(folder).filePath(QStringLiteral("kept.jpg"));
+    Settings settings;
+    settings.preset = Preset::Half;
+    settings.replaceOriginal = true;
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    useTrash(resizer);
+    const QString target = photos.at(0);
+    const QString trashFolder = trash.folder;
+    resizer.setRename([&](const QString &from, const QString &to) {
+        // The smaller photo's hidden file to the photo's name: refused
+        if (to == target && QFileInfo(from).fileName().startsWith(QStringLiteral(".bom-resize-")))
+            return false;
+        // The original's way back: its item moves away first
+        if (to == target && from.startsWith(trashFolder))
+            QFile::rename(from, kept);
+        return BomResizer::exclusiveRename(from, to);
+    });
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QCOMPARE(trash.asked, photos);
+    const QString inTrash = trash.lastMoved();
+    QVERIFY(!QFile::exists(inTrash));
+    QCOMPARE(digest(kept), original);
+    QCOMPARE(result.copies, 1);
+    QVERIFY(result.undoable);
+    QCOMPARE(result.recovery, QStringList("IMG_1.jpg: its original's location is unknown"));
+    QVERIFY(!result.recovery.join(' ').contains(QDir::toNativeSeparators(inTrash)));
+    QCOMPARE(result.notes,
+             QStringList("IMG_1.jpg: It couldn't take the original's place, so a copy was saved."));
+    QCOMPARE(QImage(result.copyPaths.value(0)).size(), QSize(600, 400));
+
+    // Undo has the copy alone to take away, and nothing to try again
+    const BomResizer::UndoResult undone = undoJob(resizer, result.id);
+    QCOMPARE(undone.undone, 1);
+    QCOMPARE(undone.left, 0);
+    QCOMPARE(undone.retryId, quint64(0));
+    QCOMPARE(undone.removedCopies, result.copyPaths);
+    QCOMPARE(filesIn(folder), QStringList("kept.jpg"));
+}
+
+void ResizeTests::undoFindingTheItemGoneSaysSo()
+{
+    // Undo (and so Try Again) can't move the original back, and its item has left the Trash's
+    // place meanwhile: the smaller photo comes back to the photo's name, no stale place is given
+    // for the original, and nothing is kept to try again with it
+    const QStringList photos = makeFolder("undogone", { QSize(1200, 800) });
+    QVERIFY(!photos.isEmpty());
+    const QString folder = QFileInfo(photos.at(0)).absolutePath();
+    const QByteArray original = digest(photos.at(0));
+    const QString kept = QDir(folder).filePath(QStringLiteral("kept.jpg"));
+    Settings settings;
+    settings.preset = Preset::Half;
+    settings.replaceOriginal = true;
+    BomResizer resizer;
+    resizer.setEncoder(&PhotoResize::encodeWithQt);
+    useTrash(resizer);
+    const BomResizer::Result result = runJob(resizer, jobFor(resizer, photos, settings));
+    QCOMPARE(result.replaced, 1);
+    QVERIFY(result.undoable);
+    const QString inTrash = trash.lastMoved();
+    const QByteArray smaller = digest(photos.at(0));
+
+    const QString target = photos.at(0);
+    const QString trashFolder = trash.folder;
+    resizer.setRename([&](const QString &from, const QString &to) {
+        if (to == target && from.startsWith(trashFolder))
+            QFile::rename(from, kept);
+        return BomResizer::exclusiveRename(from, to);
+    });
+    const BomResizer::UndoResult undone = undoJob(resizer, result.id);
+    QCOMPARE(undone.undone, 0);
+    QCOMPARE(undone.left, 1);
+    QCOMPARE(undone.retryId, quint64(0));
+    QCOMPARE(undone.recovery, QStringList("IMG_1.jpg: its original's location is unknown"));
+    QVERIFY(!undone.recovery.join(' ').contains(QDir::toNativeSeparators(inTrash)));
+    QCOMPARE(undone.failures, QStringList("IMG_1.jpg: It couldn't be moved back."));
+    QCOMPARE(digest(photos.at(0)), smaller);
+    QCOMPARE(digest(kept), original);
+    QVERIFY(!resizer.canUndo(result.id));
 }
 
 void ResizeTests::failedInstallOverAnotherFileKeepsTheOriginalInTheTrash()

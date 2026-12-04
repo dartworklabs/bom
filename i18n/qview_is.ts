@@ -900,24 +900,24 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="unfinished">Ekki tókst að færa skrá í möppunni hennar.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1130"/>
+        <location filename="../src/bomresizer.cpp" line="1162"/>
         <source>It isn&apos;t larger than the size chosen, so it was left as it is.</source>
         <translation type="unfinished">Hún er ekki stærri en valin stærð, svo hún var látin óbreytt.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1138"/>
+        <location filename="../src/bomresizer.cpp" line="1170"/>
         <location filename="../src/qvcocoaresize.mm" line="101"/>
         <source>This photo couldn&apos;t be read.</source>
         <translation type="unfinished">Ekki tókst að lesa þessa mynd.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1163"/>
-        <location filename="../src/bomresizer.cpp" line="1207"/>
+        <location filename="../src/bomresizer.cpp" line="1195"/>
+        <location filename="../src/bomresizer.cpp" line="1239"/>
         <source>The copy couldn&apos;t be saved.</source>
         <translation type="unfinished">Ekki tókst að vista afritið.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1169"/>
+        <location filename="../src/bomresizer.cpp" line="1201"/>
         <source>Saved without when and where it was taken, or the camera.</source>
         <extracomment>A note after Resize…: this photo was saved without its date, place and camera</extracomment>
         <translation type="unfinished">Vistað án tíma, staðar og myndavélar.</translation>
@@ -928,7 +928,7 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="obsolete">Frumritið gat ekki fengið nafnið sitt aftur. Afturkalla setur það aftur.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1289"/>
+        <location filename="../src/bomresizer.cpp" line="1321"/>
         <source>There is no Trash here.</source>
         <translation type="unfinished">Hér er ekkert rusl.</translation>
     </message>
@@ -938,95 +938,95 @@ The first kind-of-file choice: as the photo is (&quot;Original (PNG)&quot; for o
         <translation type="obsolete">Ruslið gat ekki tekið við frumritinu og það gat ekki fengið nafnið sitt aftur. Afturkalla setur það aftur.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1418"/>
+        <location filename="../src/bomresizer.cpp" line="1448"/>
         <source>Saved a Copy</source>
         <extracomment>The note after saving a smaller copy of a photo beside it</extracomment>
         <translation type="unfinished">Afrit vistað</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1421"/>
+        <location filename="../src/bomresizer.cpp" line="1451"/>
         <source>Saved %1 Copies</source>
         <extracomment>The note after saving smaller copies of several photos beside them</extracomment>
         <translation type="unfinished">%1 afrit vistuð</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1425"/>
+        <location filename="../src/bomresizer.cpp" line="1455"/>
         <source>Couldn&apos;t resize it</source>
         <extracomment>The note when Resize… couldn&apos;t replace a photo, whose original Undo brings back</extracomment>
         <translation type="unfinished">Ekki tókst að breyta stærð</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1430"/>
+        <location filename="../src/bomresizer.cpp" line="1460"/>
         <source>Resized</source>
         <extracomment>The note after making a photo smaller in place of the original</extracomment>
         <translation type="unfinished">Stærð breytt</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1433"/>
+        <location filename="../src/bomresizer.cpp" line="1463"/>
         <source>Resized %1 Photos</source>
         <extracomment>The note after making several photos smaller in place of their originals</extracomment>
         <translation type="unfinished">Stærð %1 mynda breytt</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1440"/>
+        <location filename="../src/bomresizer.cpp" line="1470"/>
         <source>Couldn&apos;t use the Trash, so saved a copy</source>
         <extracomment>The note when the Trash couldn&apos;t take the original, so a smaller copy was saved beside it instead (nothing is replaced for good)</extracomment>
         <translation type="unfinished">Ekki var hægt að nota ruslið, svo afrit var vistað</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1443"/>
+        <location filename="../src/bomresizer.cpp" line="1473"/>
         <source>Couldn&apos;t use the Trash, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation type="unfinished">Ekki var hægt að nota ruslið, svo %1 afrit voru vistuð</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1448"/>
+        <location filename="../src/bomresizer.cpp" line="1478"/>
         <source>Couldn&apos;t replace it, so saved a copy</source>
         <extracomment>The note when the original couldn&apos;t be replaced for another reason than the Trash (a folder that can&apos;t swap files safely, no permission), so a smaller copy was saved</extracomment>
         <translation type="unfinished">Ekki tókst að skipta út, svo afrit var vistað</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1451"/>
+        <location filename="../src/bomresizer.cpp" line="1481"/>
         <source>Couldn&apos;t replace them, so saved %1 copies</source>
         <extracomment>The same for several photos</extracomment>
         <translation type="unfinished">Ekki tókst að skipta út, svo %1 afrit voru vistuð</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1455"/>
+        <location filename="../src/bomresizer.cpp" line="1485"/>
         <source>Resized %1, saved %2 as copies</source>
         <extracomment>The note when some photos were made smaller in place of their originals and others, whose originals couldn&apos;t be replaced, were saved as copies</extracomment>
         <translation type="unfinished">%1 minnkaðar, %2 vistaðar sem afrit</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1462"/>
+        <location filename="../src/bomresizer.cpp" line="1492"/>
         <source>Couldn&apos;t undo it</source>
         <extracomment>A note after Undo when what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">Ekki tókst að afturkalla</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1465"/>
+        <location filename="../src/bomresizer.cpp" line="1495"/>
         <source>Couldn&apos;t undo all of it</source>
         <extracomment>A note after Undo when some of what it would undo has changed since, or left the Trash</extracomment>
         <translation type="unfinished">Ekki tókst að afturkalla allt</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1471"/>
+        <location filename="../src/bomresizer.cpp" line="1501"/>
         <source>Try Again</source>
         <extracomment>The action on the note after an Undo that couldn&apos;t put everything back yet</extracomment>
         <translation type="unfinished">Reyna aftur</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1477"/>
+        <location filename="../src/bomresizer.cpp" line="1507"/>
         <source>Couldn&apos;t resize %1.</source>
         <translation type="unfinished">Ekki tókst að minnka %1.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1478"/>
+        <location filename="../src/bomresizer.cpp" line="1508"/>
         <source>Couldn&apos;t resize %1 photos.</source>
         <translation type="unfinished">Ekki tókst að minnka %1 myndir.</translation>
     </message>
     <message>
-        <location filename="../src/bomresizer.cpp" line="1484"/>
+        <location filename="../src/bomresizer.cpp" line="1514"/>
         <source>Resize</source>
         <extracomment>The title of the message after Resize… with photos it couldn&apos;t do, or put back</extracomment>
         <translation type="unfinished">Breyta stærð</translation>
