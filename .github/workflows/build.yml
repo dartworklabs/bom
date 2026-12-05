@@ -17,6 +17,9 @@ on:
 jobs:
   build:
     strategy:
+      # One platform's failure must not cancel the others: a release ships the macOS build even
+      # when another platform's packaging fails
+      fail-fast: false
       matrix:
         include:
           - runner: 'ubuntu-22.04'
@@ -100,39 +103,3 @@ jobs:
         with:
           name: Bom${{ env.nightlyString }}-${{ runner.os }}${{ matrix.osSuffix }}-${{ env.buildNumString }}
           path: bin
-
-  nightly-release:
-    needs: build
-    if: github.ref_name == 'main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-
-      - name: List downloaded files
-        run: ls -l artifacts/
-
-      - name: Package artifacts for release
-        run: |
-          mkdir release_files
-          cd artifacts
-          for dir in */; do
-            zip -r "../release_files/$(basename "$dir").zip" "$dir"
-          done
-          cd ..
-          ls -l release_files/
-
-      - name: Update "Nightly" Release
-        uses: andelf/nightly-release@main
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: nightly
-          name: "Bom Nightly"
-          prerelease: true
-          body: |
-            Latest automatic build from the main branch. Might be broken.
-
-          files: release_files/*.zip
